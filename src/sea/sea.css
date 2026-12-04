@@ -1,0 +1,173 @@
+/* SALTCROWN sea HUD, chart and port board. Real wood / brass / leather / parchment textures from the UI kit
+   (--tex-*, --frame-*, --plate-*), Alagard for names, pixel fonts at integer sizes for numbers. */
+
+.sea-hud { position: absolute; inset: 0; pointer-events: none; color: var(--cream); }
+.sea-hud > * { transition: opacity .35s ease, transform .35s var(--ease-out); }
+.sea-hud.quiet > .sea-helm, .sea-hud.quiet > .sea-guns, .sea-hud.quiet > .sea-tape, .sea-hud.quiet > .sea-fleet, .sea-hud.quiet > .sea-prompt { opacity: 0; }
+.sea-hud.quiet > .sea-helm { transform: translateY(40px); }
+.sea-hud.quiet > .sea-guns { transform: translateY(40px); }
+
+/* ---------------------------------------------------------------- morale (beside the chips) */
+.sea-morale { position: absolute; left: 34px; top: 76px; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 8px;
+  background: var(--tex-leather-dark) center / 256px; border: 10px solid transparent; border-image: var(--frame-brass) 20 / 10px round; border-radius: 4px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .45); }
+.sea-morale .sm-lab { font-family: var(--font-title); font-size: 16px; line-height: 16px; color: #e8d6b0; text-shadow: 0 1px 0 #000; }
+.sea-morale .sm-num { font-family: var(--font-pixel); font-size: 24px; line-height: 24px; color: #b8f08a; text-shadow: 0 2px 0 #102006, 0 0 6px rgba(0, 0, 0, .6); min-width: 30px; text-align: right; }
+
+/* ---------------------------------------------------------------- compass tape */
+.sea-tape { position: absolute; left: 50%; top: 18px; width: 620px; height: 58px; margin-left: -310px; }
+.sea-tape .st-win { position: absolute; inset: 0 26px; overflow: hidden; border: 12px solid transparent; border-image: var(--frame-leather) 32 / 12px round;
+  background: var(--tex-leather-black) center / 300px, #1a100a; box-shadow: inset 0 6px 12px rgba(0, 0, 0, .75), inset 0 -3px 6px rgba(0, 0, 0, .5), 0 6px 14px rgba(0, 0, 0, .55);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 70px, #000 calc(100% - 70px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 70px, #000 calc(100% - 70px), transparent 100%); }
+.sea-tape .st-strip { position: absolute; left: 50%; top: 0; bottom: 0; width: 0; will-change: transform; }
+.sea-tape .st-strip::before { content: ''; position: absolute; left: -1440px; width: 4320px; top: 0; height: 9px;
+  background: repeating-linear-gradient(90deg, rgba(242, 211, 108, .75) 0 2px, transparent 2px 60px), repeating-linear-gradient(90deg, rgba(242, 211, 108, .35) 0 1px, transparent 1px 20px);
+  background-position: -1px 0, -0.5px 0; }
+.sea-tape .st-card { position: absolute; top: 9px; transform: translateX(-50%); font-family: var(--font-title); font-size: 22px; line-height: 22px; color: #f3dc9a;
+  text-shadow: 0 2px 0 #1a0c04, 0 0 8px rgba(0, 0, 0, .7); }
+.sea-tape .st-card.minor { font-size: 16px; line-height: 16px; top: 12px; color: #c9b07a; }
+.sea-tape .st-lubber { position: absolute; left: 50%; top: -6px; width: 26px; height: 22px; margin-left: -13px; z-index: 3;
+  background: var(--tex-brass) center / 120px; clip-path: polygon(0 0, 100% 0, 50% 100%); filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .7)); }
+.sea-tape .st-cap { position: absolute; top: 4px; width: 34px; height: 50px; background: var(--tex-brass) center / 140px; border-radius: 8px;
+  box-shadow: inset 0 2px 2px rgba(255, 240, 200, .55), inset 0 -3px 4px rgba(60, 30, 5, .7), 0 4px 8px rgba(0, 0, 0, .6); }
+.sea-tape .st-cap::after { content: ''; position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px; background: var(--spr-screw) center / 100% no-repeat; }
+.sea-tape .st-cap.l { left: 4px; } .sea-tape .st-cap.r { right: 4px; }
+.sea-tape .st-mark { position: absolute; top: 8px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
+.sea-tape .st-mark .icon { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .8)); }
+.sea-tape .st-mark .st-d { font-family: var(--font-pixel); font-size: 16px; line-height: 14px; color: #f0e2c0; text-shadow: 0 1px 0 #000, 0 0 4px #000; }
+.sea-tape .st-mark .st-l { position: absolute; top: 66px; white-space: nowrap; font-family: var(--font-title); font-size: 16px; line-height: 16px; color: #f3e6c4;
+  text-shadow: 0 2px 0 #000, 0 0 8px rgba(0, 0, 0, .9); opacity: .9; }
+.sea-tape .st-mark.hostile .st-d { color: #ff9a80; } .sea-tape .st-mark.hostile .st-l { color: #ffb4a0; }
+.sea-tape .st-mark.waypoint .st-d { color: #ffd44a; }
+.sea-tape .st-mark.fleet .st-l, .sea-tape .st-mark.loot .st-l { display: none; }
+
+/* ---------------------------------------------------------------- helm cluster */
+.sea-helm { position: absolute; left: 26px; bottom: 22px; width: 520px; height: 236px; }
+.sea-helm::before { content: ''; position: absolute; left: 96px; right: 0; top: 34px; bottom: 0; border: 20px solid transparent; border-image: var(--frame-wood) 40 / 20px round;
+  background: var(--tex-walnut) center / 420px, #2a1a10; border-radius: 6px; box-shadow: 0 10px 24px rgba(0, 0, 0, .55), inset 0 0 22px rgba(0, 0, 0, .5); }
+.sea-helm .sh-gauge { position: absolute; left: 0; top: 0; width: 236px; height: 236px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0) 0 47%, rgba(0, 0, 0, .35) 48%), var(--tex-leather-black) center / 260px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .6), inset 0 0 0 7px rgba(60, 36, 14, .9), inset 0 0 0 9px rgba(210, 170, 90, .65), inset 0 0 18px rgba(0, 0, 0, .8); }
+.sea-helm .sh-gauge::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; background: var(--tex-brass) center / 260px; z-index: -1;
+  box-shadow: inset 0 3px 3px rgba(255, 240, 200, .5), inset 0 -4px 6px rgba(50, 25, 5, .8); }
+.sea-helm .sh-wind { position: absolute; inset: 8px; width: 220px; height: 220px; }
+.sea-helm .sh-dial { position: absolute !important; left: 43px; top: 43px; }
+.sea-helm .sh-col { position: absolute; left: 252px; top: 52px; width: 250px; }
+.sea-helm .sh-speed { display: flex; align-items: baseline; gap: 8px; }
+.sea-helm .sh-kn { font-family: var(--font-pixel); font-size: 48px; line-height: 40px; color: #f6e8c4; text-shadow: 0 3px 0 #1a0c04, 0 0 10px rgba(0, 0, 0, .6); min-width: 58px; text-align: right; }
+.sea-helm .sh-unit { font-family: var(--font-title); font-size: 16px; color: #cdb38a; text-shadow: 0 1px 0 #000; }
+.sea-helm .sh-sails { display: flex; align-items: center; gap: 2px; margin-top: 8px; }
+.sea-helm .sh-pip { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #3a2618, #140a06);
+  box-shadow: inset 0 0 0 2px #6a4a24, 0 2px 3px rgba(0, 0, 0, .6); filter: grayscale(.9) brightness(.45); transition: filter .3s; }
+.sea-helm .sh-pip.on { filter: none; box-shadow: inset 0 0 0 2px #d8b060, 0 0 10px rgba(255, 210, 120, .35); }
+.sea-helm .sh-sailtxt { margin-left: 8px; font-family: var(--font-title); font-size: 16px; color: #f3e1b4; text-shadow: 0 1px 0 #000; }
+.sea-helm .sh-point { margin-top: 6px; font-family: var(--font-title); font-size: 16px; color: #a9d68a; text-shadow: 0 1px 0 #000; }
+.sea-helm .sh-point.bad { color: #ff8a70; animation: sea-blink 1s steps(2) infinite; }
+.sea-helm .sh-bars { position: absolute; left: 252px; bottom: 26px; display: flex; flex-direction: column; gap: 6px; }
+.sea-helm.low::before { box-shadow: 0 10px 24px rgba(0, 0, 0, .55), inset 0 0 22px rgba(120, 0, 0, .55); }
+@keyframes sea-blink { 50% { opacity: .45; } }
+
+/* ---------------------------------------------------------------- guns */
+.sea-guns { position: absolute; right: 30px; bottom: 26px; display: grid; grid-template-columns: auto auto; gap: 12px 16px; }
+.sea-guns .sg-plate { position: relative; width: 150px; height: 128px; display: flex; flex-direction: column; align-items: center; padding-top: 8px;
+  border: 12px solid transparent; border-image: var(--frame-iron) 24 / 12px round; background: var(--tex-oak) center / 300px, #241810;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .55), inset 0 0 18px rgba(0, 0, 0, .55); transition: transform .2s var(--ease-pop), filter .2s; }
+.sea-guns .sg-plate.armed { transform: translateY(-8px); filter: drop-shadow(0 0 12px rgba(255, 200, 90, .55)); }
+.sea-guns .sg-plate.armed::after { content: ''; position: absolute; inset: -12px; border: 12px solid transparent; border-image: var(--frame-brass) 20 / 12px round; pointer-events: none; }
+.sea-guns .sg-slot { position: relative; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #3a2a1c, #0c0604); box-shadow: inset 0 0 0 3px #5a3c1c, inset 0 4px 10px rgba(0, 0, 0, .8); }
+.sea-guns .sg-slot .cd { border-radius: 50%; background: conic-gradient(rgba(8, 4, 2, .78) var(--a, 0deg), transparent 0); }
+.sea-guns .sg-name { margin-top: 6px; font-family: var(--font-title); font-size: 16px; color: #f0dcb0; text-shadow: 0 1px 0 #000; }
+.sea-guns .sg-n { position: absolute; right: 2px; top: 0; font-family: var(--font-pixel); font-size: 24px; line-height: 24px; color: #ffd890; text-shadow: 0 2px 0 #000; }
+.sea-guns .sg-fire { grid-column: 1 / 3; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.sea-guns .sg-fire .glyph { --gh: 34px; }
+.sea-guns .sg-fire-t { font-family: var(--font-title); font-size: 16px; color: #e6d2a8; text-shadow: 0 1px 0 #000, 0 0 6px #000; }
+
+/* ---------------------------------------------------------------- fleet roster */
+.sea-fleet { position: absolute; right: 30px; top: 200px; display: flex; flex-direction: column; gap: 8px; }
+.sea-fleet .sf-row { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 6px; border: 10px solid transparent; border-image: var(--frame-leather) 32 / 10px round;
+  background: var(--tex-leather-dark) center / 240px; box-shadow: 0 4px 10px rgba(0, 0, 0, .5); }
+.sea-fleet .sf-name { font-family: var(--font-title); font-size: 16px; color: #f2e2bc; text-shadow: 0 1px 0 #000; }
+.sea-fleet .sf-order { font-family: var(--font-title); font-size: 16px; color: #b9d78e; opacity: .9; }
+.sea-fleet .sf-hp { margin-top: 3px; width: 140px; height: 6px; border-radius: 3px; background: #1a0c06; box-shadow: inset 0 0 0 1px #5a3a1a; overflow: hidden; }
+.sea-fleet .sf-hp i { display: block; height: 100%; background: linear-gradient(#9ee070, #3c8a1e); }
+
+/* ---------------------------------------------------------------- prompt + status */
+.sea-prompt { position: absolute; left: 50%; bottom: 150px; display: flex; align-items: center; gap: 10px; padding: 8px 20px 8px 12px; transform: translate(-50%, 16px); opacity: 0;
+  background: var(--tex-parch) center / 400px, #d8c49a; border-radius: 3px; box-shadow: 0 8px 18px rgba(0, 0, 0, .55), inset 0 0 18px rgba(90, 60, 20, .45);
+  -webkit-mask-image: var(--mask-deckle); mask-image: var(--mask-deckle); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; transition: opacity .2s, transform .25s var(--ease-pop); }
+.sea-prompt.on { opacity: 1; transform: translate(-50%, 0); }
+.sea-prompt .sp-text { font-family: var(--font-title); font-size: 24px; line-height: 24px; color: #2a1808; }
+.sea-prompt .sp-ring { position: absolute; left: 6px; top: 50%; width: 62px; height: 62px; margin-top: -31px; border-radius: 50%; opacity: 0;
+  background: conic-gradient(#b8401c var(--p, 0deg), rgba(60, 30, 10, .2) 0); -webkit-mask: radial-gradient(circle, transparent 25px, #000 26px); mask: radial-gradient(circle, transparent 25px, #000 26px); }
+.sea-prompt .sp-ring.on { opacity: 1; }
+.sea-prompt .glyph { --gh: 46px; position: relative; }
+.sea-status { position: absolute; left: 50%; top: 120px; transform: translate(-50%, -10px); opacity: 0; padding: 8px 22px; font-family: var(--font-title); font-size: 24px; line-height: 24px; color: #7a1a0a;
+  background: var(--tex-parch) center / 380px, #d8c49a; box-shadow: 0 6px 14px rgba(0, 0, 0, .5); -webkit-mask-image: var(--mask-torn); mask-image: var(--mask-torn); -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  transition: opacity .25s, transform .25s; }
+.sea-status.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------------------------------------------------------------- spyglass */
+.sea-spy { position: absolute; inset: 0; opacity: 0; display: none; }
+.sea-spy.on { display: block; }
+.sea-spy .ss-glass { position: absolute; left: 50%; top: 50%; width: 84vh; height: 84vh; margin: -42vh; border-radius: 50%;
+  box-shadow: 0 0 0 200vmax #060403, inset 0 0 90px 30px rgba(0, 0, 0, .85), inset 0 0 26px 6px rgba(0, 0, 0, .9);
+  background: radial-gradient(circle at 38% 30%, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 30%), radial-gradient(circle, rgba(0, 0, 0, 0) 60%, rgba(20, 30, 40, .25) 100%); }
+.sea-spy .ss-ring { position: absolute; left: 50%; top: 50%; width: 88vh; height: 88vh; margin: -44vh; border-radius: 50%; background: var(--tex-brass) center / 500px;
+  -webkit-mask: radial-gradient(circle, transparent 47.6%, #000 47.8%, #000 49.6%, transparent 50%); mask: radial-gradient(circle, transparent 47.6%, #000 47.8%, #000 49.6%, transparent 50%);
+  filter: brightness(.75) drop-shadow(0 0 6px #000); }
+.sea-spy .ss-cross { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; opacity: .55;
+  background: linear-gradient(rgba(20, 12, 4, .8), rgba(20, 12, 4, .8)) center / 2px 100% no-repeat, linear-gradient(rgba(20, 12, 4, .8), rgba(20, 12, 4, .8)) center / 100% 2px no-repeat; }
+.sea-spy .ss-tag { position: absolute; left: 50%; top: calc(50% + 70px); transform: translateX(-50%) translateY(8px); opacity: 0; min-width: 300px; padding: 10px 22px 12px; text-align: center;
+  background: var(--tex-parch) center / 420px, #d8c49a; box-shadow: 0 8px 20px rgba(0, 0, 0, .6); -webkit-mask-image: var(--mask-deckle); mask-image: var(--mask-deckle); -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  transition: opacity .25s, transform .3s var(--ease-pop); }
+.sea-spy .ss-tag.on { opacity: 1; transform: translateX(-50%); }
+.sea-spy .ss-name { font-family: var(--font-title); font-size: 24px; line-height: 26px; color: #2a1808; }
+.sea-spy .ss-tag.hostile .ss-name { color: #7a1a0a; }
+.sea-spy .ss-sub { font-family: var(--font-title); font-size: 16px; color: #5a4024; margin-top: 2px; }
+.sea-spy .ss-hp { margin: 8px auto 0; width: 220px; height: 8px; border-radius: 4px; background: rgba(40, 20, 8, .35); box-shadow: inset 0 0 0 1px rgba(60, 30, 10, .6); overflow: hidden; }
+.sea-spy .ss-hp i { display: block; height: 100%; background: linear-gradient(#c84a2a, #7a1a0a); }
+.sea-spy .ss-mark { font-family: var(--font-title); font-size: 16px; color: #8a2a10; margin-top: 4px; min-height: 16px; }
+.sea-spy .ss-hint { position: absolute; left: 50%; bottom: 8vh; transform: translateX(-50%); font-family: var(--font-title); font-size: 16px; color: #e8d6b0; text-shadow: 0 1px 0 #000; }
+
+/* ---------------------------------------------------------------- the chart */
+.sea-chart { position: absolute; inset: 0; pointer-events: auto; display: grid; place-items: center; background: radial-gradient(circle, rgba(10, 6, 3, .55), rgba(5, 3, 1, .9));
+  opacity: 0; transition: opacity .3s; }
+.sea-chart.on { opacity: 1; }
+.sea-chart .sc-table { position: absolute; inset: 0; background: var(--tex-walnut) center / 700px; filter: brightness(.55); }
+.sea-chart .sc-sheet { position: relative; transform-origin: 50% 0; transform: scaleY(.06) translateY(-40px); transition: transform .55s var(--ease-out); filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .7)); }
+.sea-chart.on .sc-sheet { transform: none; }
+.sea-chart canvas.sc-map { display: block; cursor: var(--cursor); }
+.sea-chart .sc-roll { position: absolute; left: -18px; right: -18px; height: 34px; border-radius: 17px; background: var(--tex-parch) center / 300px, #c8b088;
+  box-shadow: inset 0 6px 8px rgba(255, 245, 220, .35), inset 0 -8px 10px rgba(80, 50, 20, .55), 0 6px 10px rgba(0, 0, 0, .5); }
+.sea-chart .sc-roll.top { top: -20px; } .sea-chart .sc-roll.bot { bottom: -20px; }
+.sea-chart .sc-roll::before, .sea-chart .sc-roll::after { content: ''; position: absolute; top: 3px; width: 28px; height: 28px; border-radius: 50%; background: var(--tex-brass) center / 80px;
+  box-shadow: inset 0 2px 2px rgba(255, 240, 200, .5), inset 0 -3px 4px rgba(50, 25, 5, .8); }
+.sea-chart .sc-roll::before { left: -10px; } .sea-chart .sc-roll::after { right: -10px; }
+.sea-chart .sc-legend { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 22px; align-items: center; font-family: var(--font-title); font-size: 16px; color: #e8d6b0; text-shadow: 0 1px 0 #000; }
+.sea-chart .sc-legend .glyph { --gh: 30px; }
+.sea-chart .sc-weight { position: absolute; width: 58px; height: 58px; border-radius: 50%; background: var(--tex-brass) center / 120px;
+  box-shadow: inset 0 3px 3px rgba(255, 240, 200, .5), inset 0 -5px 8px rgba(50, 25, 5, .85), 0 8px 12px rgba(0, 0, 0, .6); }
+.sea-chart .sc-weight::after { content: ''; position: absolute; inset: 16px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ffe9b0, #a77a2a 60%, #5a3a10); }
+
+/* ---------------------------------------------------------------- port board */
+.sea-port .pn-body { display: flex; flex-direction: column; gap: 12px; }
+.sea-port .sp-blurb { font-family: var(--font-title); font-size: 16px; line-height: 22px; color: #3a2410; max-width: 520px; }
+.sea-port .sp-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.sea-port .sp-poster { display: flex; justify-content: center; }
+
+/* ---------------------------------------------------------------- deck barks */
+.sea-bark { position: absolute; transform: translate(-50%, -100%); padding: 6px 14px; white-space: nowrap; font-family: var(--font-title); font-size: 16px; line-height: 18px; color: #2a1808;
+  background: var(--tex-parch) center / 260px, #e2d0a8; border-radius: 3px; box-shadow: 0 4px 10px rgba(0, 0, 0, .45); pointer-events: none; animation: sea-bark 3.2s ease forwards; }
+.sea-bark::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: #d8c49a; }
+@keyframes sea-bark { 0% { opacity: 0; margin-top: 8px; } 8% { opacity: 1; margin-top: 0; } 85% { opacity: 1; } 100% { opacity: 0; margin-top: -6px; } }
+
+/* ---------------------------------------------------------------- banner (sightings, discoveries) */
+.sea-banner { position: absolute; left: 50%; top: 150px; transform: translate(-50%, -10px) scale(.96); opacity: 0; text-align: center; padding: 14px 46px 16px;
+  background: var(--tex-parch) center / 480px, #d8c49a; box-shadow: 0 10px 24px rgba(0, 0, 0, .55); -webkit-mask-image: var(--mask-deckle); mask-image: var(--mask-deckle); -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  transition: opacity .35s, transform .45s var(--ease-pop); pointer-events: none; }
+.sea-banner.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.sea-banner .sb-k { font-family: var(--font-title); font-size: 16px; color: #7a4a1a; letter-spacing: 2px; }
+.sea-banner .sb-t { font-family: var(--font-title); font-size: 32px; line-height: 36px; color: #2a1406; }
+.sea-banner .sb-s { font-family: var(--font-title); font-size: 16px; color: #5a3c1c; margin-top: 4px; }
+.sea-banner.bad .sb-t { color: #7a1a0a; }

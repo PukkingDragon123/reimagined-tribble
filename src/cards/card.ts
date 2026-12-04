@@ -67,6 +67,7 @@ void main(){
   gl_FragColor = vec4(texture2D(tScreen, clamp(uv, vec2(0.0), vec2(1.0))).rgb, 1.0);
 }`;
 
+const GEM_BASE = new THREE.Color(0xd04a06), GEM_DULL = new THREE.Color(0x4a4440), GEM_GLOW = new THREE.Color(1, 0.42, 0.05);
 const BLACK = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); BLACK.needsUpdate = true;
 const FALL: Record<SkillType, [number, number]> = { sword: [0x6a8ab0, 0x1a2230], gun: [0xb08058, 0x241a14], fist: [0x8aa0b8, 0x2a2018], animal: [0x8a9a6a, 0x1e2416], ship: [0x5a6670, 0x14181c], fire: [0xb05a2a, 0x1a0c08], water: [0x4a9aaa, 0x0c2a30], support: [0xc0a070, 0x2a2014] };
 
@@ -104,7 +105,7 @@ export class Card {
   private gem: THREE.Mesh; private gemMat: THREE.MeshPhysicalMaterial;
   private costMesh: THREE.Mesh; private costMat: Std; private costN = -1; private costOK = true;
   private count = countCanvas(); private countMesh: THREE.Mesh; private countN = -1;
-  private ember: Std | null = null; private t = Math.random() * 10;
+  private ember: Std | null = null; private t = Math.random() * 10; private gemK = 1;
   private disposed = false;
 
   constructor(id: string, o: CardMeshOpts = {}) {
@@ -322,10 +323,11 @@ export class Card {
     for (const e of this.mats) { e.m.color.copy(e.c).multiplyScalar(1 - 0.42 * dim); }
     if (this.ember) this.ember.emissiveIntensity = (2.0 + 0.8 * Math.sin(this.t * 2.3) * Math.sin(this.t * 3.7 + 1) + 0.35 * Math.sin(this.t * 13.1)) * (1 - 0.6 * dim);
     // the gem: a slow inner glow when affordable, dull when not
-    const ok = this.costOK && dim < 0.5;
-    this.gemMat.emissiveIntensity = ok ? 0.45 + 0.22 * Math.sin(this.t * 2.2) : 0.04;
-    this.gemMat.color.setRGB(ok ? 1 : 0.38, ok ? 0.7 : 0.34, ok ? 0.12 : 0.3);
-    if (this.flash > 0) this.gemMat.emissive.setRGB(1, 0.15 + (1 - this.flash) * 0.4, 0.05); else this.gemMat.emissive.setRGB(1, 0.54, 0.06);
+    const ok = this.costOK && dim < 0.5, G = this.gemMat;
+    this.gemK += ((ok ? 1 : 0) - this.gemK) * Math.min(1, dt * 8);
+    G.emissiveIntensity = 0.06 + this.gemK * (0.85 + 0.25 * Math.sin(this.t * 2.2)) + this.flash * 1.2;
+    G.color.copy(GEM_DULL).lerp(GEM_BASE, this.gemK);
+    if (this.flash > 0) G.emissive.setRGB(1, 0.12 + (1 - this.flash) * 0.3, 0.04); else G.emissive.copy(GEM_GLOW);
     // cooldown count
     const n = this.cd > 0 ? Math.ceil(this.cdLeft) : 0;
     if (n !== this.countN) { this.countN = n; this.countMesh.visible = n > 0; if (n > 0) this.count.draw(n); }

@@ -170,10 +170,13 @@ export function skybornTemple(b: Build) {
   const hits: THREE.Mesh[] = [];
   const domeHit = new THREE.Mesh(lathe(domeP.slice(0, nD + 1), 24), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); domeHit.updateMatrixWorld(); hits.push(domeHit);
   const rc = new THREE.Raycaster();
+  const domeTop = yE + 0.92 + 2.6 * Math.sin(1.25), lip = 3.45 * Math.cos(1.25);
   for (let k = 0; k < (L1 ? 2 : 5); k++) {
-    const a0 = k * 1.3 + 0.4; const pts: THREE.Vector3[] = [];
+    // roots spill out of the oculus, over its lip and down the dome (clear of the broken side)
+    const a0 = gap.a + Math.PI + [0, 1.9, -1.9, 0.95, -0.95][k];
+    const pts: THREE.Vector3[] = [V(Math.sin(a0) * lip * 0.7, domeTop - 0.45, Math.cos(a0) * lip * 0.7), V(Math.sin(a0) * lip * 1.02, domeTop + 0.1, Math.cos(a0) * lip * 1.02)];
     for (let i = 0; i <= 12; i++) {
-      const t = i / 12; const a = a0 + (noise3(t * 2, k, seed) - 0.5) * 0.8; const y = yE + 3.4 - t * 3.0;
+      const t = i / 12; const a = a0 + (noise3(t * 2, k, seed) - 0.5) * 0.8; const y = domeTop - 0.1 - t * 2.9;
       rc.set(V(Math.sin(a) * 12, y, Math.cos(a) * 12), V(-Math.sin(a), 0, -Math.cos(a))); rc.far = 20;
       const h = rc.intersectObjects(hits, false)[0];
       if (h) pts.push(h.point.add(V(Math.sin(a), 0, Math.cos(a)).multiplyScalar(0.04)));

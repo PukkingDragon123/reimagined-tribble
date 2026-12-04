@@ -3,6 +3,7 @@
 //   zoom=<m>    camera distance (9..36)                yaw=<rad>  camera yaw
 //   freeze=<s>  pause the sim after s battle seconds (stills)   slow=<k>  time scale (0.1..1)
 //   loop=1      restart when it ends (default 1)       script=0   skip the encounter's director script
+//   ff=<k>      fast-forward the sim k x (headless screenshots: SwiftShader runs ~3 fps)
 // Keys: N next encounter · B previous · K defeat all foes · H toggle HUD · T toggle autoplay captain.
 // window.__combat = { battle, sim, cards, director, restart(enc?), next(d) }
 import * as THREE from 'three';
@@ -52,6 +53,8 @@ class CombatLab implements Mode {
     if (input.key('KeyT')) { const c = b.sim.captain; if (c) { c.ctl = c.ctl === 'ai' ? 'player' : 'ai'; toast(c.ctl === 'ai' ? 'Captain on autopilot' : 'You have the helm', 'info'); } }
     const sc = this.p.slow ? Math.max(0.05, Math.min(1, +this.p.slow)) : 1;
     if (this.p.freeze && !this.froze && b.sim.t >= +this.p.freeze) { this.froze = true; b.sim.paused = true; }
+    const ff = this.p.ff ? Math.max(1, Math.min(8, +this.p.ff | 0)) : 1;
+    if (!this.froze) for (let i = 1; i < ff; i++) b.sim.step(dt * sc);
     b.update(this.froze ? 0 : dt * sc, realDt);
   }
 

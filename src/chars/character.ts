@@ -47,8 +47,9 @@ export interface CharOpts {
   shadows?: boolean;
   /** override look.weapon (null: unarmed) */
   weapon?: string | null;
-  /** texture page: 1 = Limbo's in-world page (256 px; crowds), 2 = Limbo's hd page (512 px; named characters, close-ups) */
-  detail?: 1 | 2;
+  /** texture page: 1 = Limbo's in-world page (256 px; crowds), 2 = named characters / close-ups: a 1024 page under the
+   * real-fabric layers when lod is 0 and hd is not 'off' (else Limbo's 512 hd page), 4 = the 1024 page always */
+  detail?: 1 | 2 | 4;
   /** body mesh LOD: 0 full, 1 coarse (no thumbs / ears detail: far crowds) */
   lod?: number;
   /** HEROKIT race parts (default true) */
@@ -151,7 +152,11 @@ export class Character {
     const wid = opts.weapon === undefined ? S.weapon : opts.weapon;
     this.weapon = isWeapon(wid) && wid !== 'fists' ? wid : null;
     this.weaponClass = weaponClass(wid);
-    this.rig = new HumanRig(S.app, { paint: opts.detail ?? 1, proportions: S.prop, lod: opts.lod ?? 0, secondary: opts.secondary !== false, outfit: S.outfit });
+    // named / close-up characters (detail 2, lod 0, HD not off) paint a 1024 page, smooth-filtered under the real-fabric
+    // layers (fabric.ts); crowds (detail 1) keep Limbo's 256 page
+    const d0 = opts.detail ?? 1;
+    const page = d0 >= 2 && !opts.lod && opts.hd !== 'off' ? 4 : d0;
+    this.rig = new HumanRig(S.app, { paint: page, proportions: S.prop, lod: opts.lod ?? 0, secondary: opts.secondary !== false, outfit: S.outfit });
     this.rig.root.scale.setScalar(S.scale);
     this.root.add(this.rig.root);
     this.root.name = 'char';

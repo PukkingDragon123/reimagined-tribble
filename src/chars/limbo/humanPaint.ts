@@ -947,8 +947,10 @@ function suitOverlay(S: Surf, kind: 'TORSO' | 'ARM' | 'LEG', suit: NonNullable<A
 export function makePageTexture(size = PAGE): { tex: THREE.DataTexture; data: Uint8Array } {
   const data = new Uint8Array(size * size * 4);
   const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.UnsignedByteType);
-  tex.magFilter = THREE.NearestFilter;
-  // no mipmaps: the low-poly people's atlas packs small faces with empty gaps (mips would average them to black), and pixel art stays crisp
+  // SALTCROWN: the 1024 close-up page is smooth up close (the painter fills each face's padding, so bilinear taps never
+  // reach the gaps) and the real-fabric layers (fabric.ts) carry the fine detail; smaller pages stay crisp. No mipmaps: the atlas packs small faces with empty gaps
+  // (mips would average them to black).
+  tex.magFilter = size >= 1024 ? THREE.LinearFilter : THREE.NearestFilter;
   tex.minFilter = THREE.NearestFilter;
   tex.generateMipmaps = false;
   tex.flipY = false;

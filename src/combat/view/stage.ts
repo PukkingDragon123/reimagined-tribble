@@ -13,6 +13,7 @@ import type { GroundProvider, ShipSlot } from '../sim/arena';
 import type { Sim } from '../sim/sim';
 import type { Link } from '../sim/types';
 import { damp } from '../../core/util';
+import { addHeightFade, fadeUniforms, type FadeUniforms } from './fade';
 
 const BASE = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -27,7 +28,7 @@ function pbr(dir: string, id: string, rep: number, o: THREE.MeshStandardMaterial
   return new THREE.MeshStandardMaterial({ map: pbrTex(dir, id, 'diff', true, rep), normalMap: pbrTex(dir, id, 'nor', false, rep), roughnessMap: pbrTex(dir, id, 'arm', false, rep), aoMap: pbrTex(dir, id, 'arm', false, rep), roughness: 1, metalness: 0, ...o });
 }
 
-export interface ShipView { slot: ShipSlot; model: ShipModel; pitch: number; roll: number; heave: number; mat: THREE.Matrix4; inv: THREE.Matrix4; sails: THREE.Mesh | null; sailFade: number }
+export interface ShipView { slot: ShipSlot; model: ShipModel; pitch: number; roll: number; heave: number; mat: THREE.Matrix4; inv: THREE.Matrix4; sails: THREE.Mesh | null; fade: FadeUniforms }
 interface RopeView { link: Link; mesh: THREE.Mesh; end: THREE.Vector3 }
 
 export class Stage {
@@ -43,6 +44,7 @@ export class Stage {
   sim!: Sim;
   bobScale = 0.32;
   private t = 0;
+  private fadeMats: THREE.Material[] = [];
 
   /** sky / sea / weather / island: before the sim (island arenas need the ground) */
   prepare(def: EncounterDef) {
@@ -79,7 +81,9 @@ export class Stage {
       model.group.traverse((o) => { const mm = o as THREE.Mesh; if (mm.isMesh) { mm.castShadow = true; mm.receiveShadow = true; } });
       this.scene.add(model.group);
       let sails: THREE.Mesh | null = null; model.group.traverse((o) => { if (o.name === 'sails') sails = o as THREE.Mesh; });
-      const sv: ShipView = { slot: s, model, pitch: 0, roll: 0, heave: 0, mat: new THREE.Matrix4(), inv: new THREE.Matrix4(), sails, sailFade: 1 };
+      // the rig above head height dissolves under the high camera (shadows keep the full rig)
+      const fade = fadeUniforms(); addHeightFade(model.group, fade, this.fadeMats);
+      const sv: ShipView = { slot: s, model, pitch: 0, roll: 0, heave: 0, mat: new THREE.Matrix4(), inv: new THREE.Matrix4(), sails, fade };
       this.ships.push(sv);
       for (const r of s.rails) if (r?.broken) model.rails[r.i]?.break();
     }
@@ -169,7 +173,8 @@ export class Stage {
       if (this.ocean) {
         const pose = this.ocean.hullPose(s.x, s.z, 0, m.length, m.beam);
         v.heave = damp(v.heave, pose.y * this.bobScale, 4, dt); v.pitch = damp(v.pitch, pose.pitch * this.bobScale, 4, dt); v.roll = damp(v.roll, pose.roll * this.bobScale + Math.sin(this.t * 0.6 + s.idx * 2) * 0.006, 4, dt);
-        this.ocean.addWake(_v.set(s.x, this.ocean.level ?? 0, s.z), _fwd, m.beam, 0.05, m.length, true);
+        // mask kept well inside the waterline: the hull heaves and rolls on the swell (a full-beam mask shows the sky through)
+        this.ocean.addWake(_v.set(s.x, this.ocean.level ?? 0, s.z), _fwd, m.beam * 0.7, 0.05, m.length * 0.96, true);
       }
       const g = m.group; g.position.set(s.x, v.heave, s.z); g.rotation.set(0, 0, 0); g.rotateX(-v.pitch); g.rotateZ(v.roll);
       g.updateMatrixWorld(true);
@@ -177,11 +182,10 @@ export class Stage {
       v.mat.copy(g.matrixWorld).multiply(_m.makeTranslation(-s.x, 0, -s.z)); v.inv.copy(v.mat).invert();
       m.setWind?.(_wind.set(ENV.uWind.value.x, ENV.uWind.value.y), Math.min(1, ENV.uWind.value.length() / 12));
       m.update(dt, night);
-      // sails above the deck hide the fight from the high camera: thin them
-      if (v.sails) {
-        const mat = v.sails.material as THREE.MeshStandardMaterial; const want = camera.position.y > 14 ? 0.32 : 0.75;
-        v.sailFade = damp(v.sailFade, want, 3, dt); mat.transparent = v.sailFade < 0.99; mat.opacity = v.sailFade; mat.depthWrite = v.sailFade > 0.9;
-      }
+      // the rig dissolves from just above head height; a low (cutscene) camera sees the whole ship
+      const deckW = g.position.y + m.deckY, above = camera.position.y - deckW;
+      v.fade.uCbY0.value = deckW + 2.4; v.fade.uCbLen.value = 4.5;
+      v.fade.uCbAmt.value = damp(v.fade.uCbAmt.value, THREE.MathUtils.smoothstep(above, 4.5, 8.5), 4, dt);
     }
     // planks ride between the hulls
     for (const o of this.planks) { const L = o.userData.link as Link; const va = this.shipView(L.ra), vb = this.shipView(L.rb); if (!va || !vb) continue; o.position.y = (va.heave + vb.heave) / 2 + (L.a.y + L.b.y) / 2 + 0.04; }
@@ -205,6 +209,7 @@ export class Stage {
   dispose() {
     this.weather?.dispose?.(); this.sky?.dispose?.();
     for (const v of this.ships) v.model.dispose();
+    for (const m of this.fadeMats) m.dispose(); this.fadeMats.length = 0;
     this.island?.dispose?.();
     this.scene.clear();
   }

@@ -114,6 +114,9 @@ def main():
         d = 1 + (d - 1) * con
         nor = load(f['nor'], 'RGB')
         n = nor * 2 - 1
+        # high-pass: the scans' drape wrinkles would swirl across the painted folds; keep the weave and grain
+        n[..., 0] -= blur_wrap(n[..., 0], rad)
+        n[..., 1] -= blur_wrap(n[..., 1], rad)
         n[..., :2] *= nk
         n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-9
         rough = load(f['rough'], 'L')
@@ -124,7 +127,7 @@ def main():
         log(name, asset, 'detail sd %.3f' % d.std(), 'rough %.2f' % rough.mean())
     img = Image.fromarray((np.clip(strip, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA')
     path = os.path.join(OUT, 'fabrics.webp')
-    img.save(path, quality=92, method=6, exact=True)
+    img.save(path, quality=75, method=6, exact=True)
     log('wrote', path, os.path.getsize(path) // 1024, 'KB')
 
 

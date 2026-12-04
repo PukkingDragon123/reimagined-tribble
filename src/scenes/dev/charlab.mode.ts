@@ -93,7 +93,7 @@ class CharLab implements Mode {
     const grid = show === 'anims' || show === 'town' || show === 'weapons' || show === 'idles';
     const spacing = show === 'creatures' ? 3.2 : grid ? 2.1 : 1.6;
     const cols = grid ? Math.ceil(Math.sqrt(n * 1.8)) : n;
-    const detail = (p.detail ? +p.detail : show === 'town' ? 1 : 2) as 1 | 2;
+    const detail = (p.detail ? +p.detail : show === 'town' ? 1 : 2) as 1 | 2 | 4;
     let x = 0;
     list.forEach((it, i) => {
       let obj: Character | Creature;

@@ -42,7 +42,7 @@ const { colliders, walk, lights, fx, points, size, h } = lh.userData;   // same 
 | `giant_vertebra` | half-sunk vertebra (14.9k / 3.3k) | `scale` | top canal |
 | `giant_skull` | half-buried giant skull, hollow sockets (43k / 10.7k) | `scale` | mouth eye_l eye_r crown |
 | `rope_bridge` | sagging plank bridge along +Z | `len`, `sag`, `w` | start end |
-| `crab_shell_arena` | Clawhold: cracked ribbed carapace ring, claw gate, roped pit, 4 tiers of stands, banners, fire pits (~60k / 20k) | `seed` | center gate spawn pit corner_a corner_b champion seat_* |
+| `crab_shell_arena` | Clawhold: cracked ribbed carapace ring, claw gate, roped pit, 4 tiers of stands, banners, fire pits (55k / 18k) | `seed` | center gate spawn pit corner_a corner_b champion seat_* |
 | `crab_claw` | giant chela: upright gatepost/monument or lying debris (8.7k) | `lying`, `open`, `scale` | tip |
 | `crab_leg` | jointed leg debris (2.3k) | `len` | socket tip |
 | `stone_head` | Mossjaw colossal Skyborn bust (CC0 sculpt x18) with carved wings, one snapped; moss, roots (20k / 8.5k) | `scale`, `tilt` | face top spawn wing_l wing_r |
