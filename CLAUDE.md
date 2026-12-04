@@ -69,3 +69,12 @@ KBM: LMB move/attack/select · RMB command/focus · WASD move · Space dodge · 
 F (hold) command wheel · R (hold) retreat · Z tactical zoom · M map · Wheel zoom · E interact (outside combat) · Esc pause/back.
 Pad: LS move · RS cursor/camera · A confirm/attack · B dodge/back · X interact/throw · Y companion · LB block · RB cycle crew ·
 LT command wheel · RT card focus · D-pad cards 1–4 · Start pause · View map.
+
+## Agent workflow (parallel agents share this repo)
+- Work ONLY in the files/dirs your brief assigns. Never edit another agent's files; never run git commands that change state (no commit/stash/checkout/reset) — the lead commits.
+- New Mode = new file `src/**/<name>.mode.ts` exporting `export const MODE_ID = '<id>'` and `export default () => new XMode()`.
+  It is auto-registered (src/scenes/index.ts globs it) — do not edit index.ts or main.ts.
+- Document your public API in `src/<yourdir>/README.md` (signatures + 1-line purpose + usage snippet). Later agents read only that.
+- Verify visually with tools/shot.mjs on your own PORT. Fix console errors you cause. Keep `npm run typecheck` clean for your files.
+- Headless Chromium uses SwiftShader (software GL): slow fps there is expected; judge looks, not fps. Keep real-GPU perf in mind anyway.
+- Final report: terse (what exists, API entry points, known gaps). No essays.
