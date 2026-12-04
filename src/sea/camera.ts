@@ -79,8 +79,7 @@ export class SeaCam {
     // lazy follow: the orbit trails the ship's turns, eases back astern when idle at speed
     this.headingS = dampAngle(this.headingS, v.heading, 2.2, dt);
     if (this.idle > 3.5 && v.speed > 2.5 && !this.cine) {
-      const back = Math.PI + wrapPi(this.yaw - Math.PI) * 0;
-      this.yaw = dampAngle(this.yaw, back, 0.35, dt);
+      this.yaw = dampAngle(this.yaw, Math.PI, 0.35, dt);
       this.pitch = damp(this.pitch, 0.2, 0.3, dt);
     }
     this.yawS = dampAngle(this.yawS, this.yaw, 10, dt);

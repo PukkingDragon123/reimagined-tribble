@@ -74,6 +74,8 @@ export class Vessel {
   sailSet = 1; sail = 1;
   anchored = false;
   drive = 0; offWind = Math.PI; luff = 0; windF = 1; topSpeed = 10;
+  /** AI handicap / boost on top speed */
+  speedMul = 1;
   heel = 0; pitch = 0; roll = 0; y = 0;
   pose: HullPose = { y: 0, pitch: 0, roll: 0, normal: new THREE.Vector3(0, 1, 0) };
   grounded = 0; private groundCd = 0; bumpCd = 0;
@@ -203,7 +205,7 @@ export class Vessel {
     this.windF = clamp(SEA.wind.base + ws * SEA.wind.per, SEA.wind.min, SEA.wind.max);
     const sails = 1 - 0.6 * (this.design.damage?.sails ?? 0);
     const hullF = 0.72 + 0.28 * clamp(this.hp / this.maxHp * 1.4, 0, 1);
-    this.topSpeed = this.spec.speed * this.windF * sails * hullF;
+    this.topSpeed = this.spec.speed * this.windF * sails * hullF * this.speedMul;
     let vT = this.topSpeed * drive * this.sail;
     if (this.anchored) vT = 0;
     // surge: heavy hulls gather and lose way slowly
