@@ -44,7 +44,7 @@ export function giantRib(b: Build) {
     seg: L1 ? 24 : 72, up: V(0, 0, 1),
     scale: (t) => { const k = 1 - t * 0.45; const flare = 1 + Math.pow(Math.max(0, 0.12 - t) / 0.12, 2) * 0.55; return [1.05 * k * flare, 0.62 * k * flare]; },
     twist: (t) => t * 0.5,
-    disp: (t, s, p) => fbm3(p.x * 0.35, p.y * 0.35, p.z * 0.35, 3, 2) * 0.12 + (ridge3(p.x * 1.4, p.y * 0.6, p.z * 1.4, 4) - 0.6) * 0.05 - Math.pow(smooth01(0.93, 1, t), 2) * (0.6 + noise3(s * 9, 0, 0, 5) * 0.8),
+    disp: (t, s, p) => fbm3(p.x * 0.35, p.y * 0.35, p.z * 0.35, 3, 2) * 0.12 + (ridge3(p.x * 1.4, p.y * 0.6, p.z * 1.4, 4) - 0.6) * 0.05 - Math.pow(smooth01(0.95, 1, t), 2) * (0.1 + noise3(s * 9, 0, 0, 5) * 0.22),
     capEnd: true,
   });
   b.add(M.bone, g, null, boneMask);
@@ -67,12 +67,10 @@ function ribPlatform(b: Build, M: ReturnType<typeof boneMats>, path: THREE.Vecto
   for (const dx of [-half + 0.2, half - 0.2]) b.add(M.timber, chamferBox(0.16, 0.14, half * 2 + 0.2, 0.02), mat(c.x + dx, deckY - 0.08, c.z), [1, 0.5, 0, 0]);
   const pw = 0.24;
   for (let x = -half; x < half - 0.05; x += pw + 0.01) {
+    const xc = x + pw / 2; const gap = Math.abs(xc) < 1.2 ? 0.62 : 0; // leave room for the bone
     for (const side of [-1, 1]) {
-      const z0 = side > 0 ? 0.55 : -half, z1 = side > 0 ? half : -0.55; // gap where the bone passes
-      if (Math.abs(x + pw / 2) > 1.25 || true) {
-        const zz0 = Math.abs(x + pw / 2) > 1.2 ? (side > 0 ? 0 : -half) : z0, zz1 = Math.abs(x + pw / 2) > 1.2 ? (side > 0 ? half : 0) : z1;
-        b.add(M.plank, chamferBox(pw, 0.05, zz1 - zz0, 0.008), mat(c.x + x + pw / 2, deckY + R.r(-0.006, 0.006), c.z + (zz0 + zz1) / 2, R.r(-0.01, 0.01)), [1, 1, 0, 0]);
-      }
+      const za = side > 0 ? gap : -half, zb = side > 0 ? half : -gap;
+      b.add(M.plank, chamferBox(pw, 0.05, zb - za, 0.008), mat(c.x + xc, deckY + R.r(-0.006, 0.006), c.z + (za + zb) / 2, R.r(-0.01, 0.01)), [1, 1, 0, 0]);
     }
   }
   if (!L1) { // lashings: rope wraps round the bone above and below the deck
@@ -84,8 +82,8 @@ function ribPlatform(b: Build, M: ReturnType<typeof boneMats>, path: THREE.Vecto
   }
   // ladder up the open (-X, +Z) side
   const lx = c.x - half - 0.15, lz = c.z + half - 0.6;
-  for (const s of [-0.22, 0.22]) b.add(M.timber, chamferBox(0.08, deckY + 0.9, 0.08, 0.012), mat(lx, (deckY + 0.9) / 2 - 0.1, lz + s, 0, 0, -0.12), [1, 0.5, 0, 0]);
-  for (let yy = 0.3; yy < deckY + 0.2; yy += 0.32) b.add(M.timber, chamferBox(0.06, 0.05, 0.5, 0.008), mat(lx + Math.tan(0.12) * (yy - deckY / 2) * 0.0 - (yy - (deckY + 0.9) / 2) * Math.tan(-0.12) * -1, yy, lz), [1, 0.5, 0, 0]);
+  for (const s of [-0.22, 0.22]) b.add(M.timber, chamferBox(0.08, deckY + 1.0, 0.08, 0.012), mat(lx, (deckY + 1.0) / 2 - 0.1, lz + s), [1, 0.5, 0, 0]);
+  for (let yy = 0.3; yy < deckY + 0.2; yy += 0.32) b.add(M.timber, chamferBox(0.06, 0.05, 0.5, 0.008), mat(lx, yy, lz), [1, 0.5, 0, 0]);
   b.info.points.platform = V(c.x + 1.0, deckY, c.z + 1.0); b.info.points.ladder = V(lx - 0.5, 0, lz);
   b.info.walk.push({ x: c.x, z: c.z, w: half * 2, d: half * 2, y0: deckY });
 }
@@ -144,7 +142,7 @@ export function giantSkull(b: Build) {
   const toothRow: SDF = (x, y, z) => { let d = 1e9; for (const t of teeth) d = Math.min(d, t(x, y, z)); return d; };
   const all: SDF = (x, y, z) => smin(f(x, y, z), toothRow(x, y, z), 0.15);
   const field: SDF = (x, y, z) => { x /= s; y /= s; z /= s; return (all(x, y, z) + fbm3(x * 0.45, y * 0.45, z * 0.45, 3, 3) * 0.2 + (ridge3(x * 1.2, y * 1.2, z * 1.2, 4) - 0.7) * 0.08) * s; };
-  const cell = (b.lod1 ? 0.42 : 0.2) * s;
+  const cell = (b.lod1 ? 0.44 : 0.22) * s;
   const g = sdfMesh(field, V(-6.6 * s, -1.0 * s, -8 * s), V(6.6 * s, 11.6 * s, 6.6 * s), cell, { smooth: 2 });
   b.add(M.bone, g, mat(0, -1.6 * s, 0, 0, -0.12, 0.06), boneMask);
   const I = b.info; I.size = [12.5 * s, 14 * s]; I.h = 10.5 * s;

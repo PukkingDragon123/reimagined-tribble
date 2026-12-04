@@ -14,6 +14,7 @@ import { lighthouse, lighthouseLive } from './lighthouse';
 import { loadGlb } from './glb';
 import { dock, dockSection, DOCK_MODULE } from './dock';
 import { hut } from './hut';
+import { giantRib, giantVertebra, giantSkull, ropeBridge } from './bones';
 
 export type { SetpieceInfo, SetpieceOpts } from './core';
 export { spMat, texSet, glassMat, lampMat } from './mats';
@@ -57,6 +58,23 @@ export const SETPIECES = {
     desc: "Fisher's hut on stilts: board-and-batten walls, layered reed thatch, porch with rail and steps, lantern, nets (o.w, o.d, o.h floor)",
     size: [5.5, 6.7], h: 6.2, anchors: ['door', 'porch', 'steps', 'spawn', 'window', 'lamp'],
     ao: { cell: 0.1, dist: 1.2, rays: 20, ground: 0, strength: 1.0 }, build: hut,
+  },
+  giant_rib: {
+    desc: "Sea-giant rib (Port Brindle): 24 m bleached bone arch with barnacles, moss; lashed timber platform + ladder (o.h, o.span, o.platform)",
+    size: [18, 4], h: 25, hero: true, anchors: ['base', 'apex', 'rope_0', 'rope_1', 'rope_2', 'platform', 'ladder'],
+    ao: { cell: 0.3, dist: 3, rays: 16, ground: 0, strength: 1.0 }, build: giantRib,
+  },
+  giant_vertebra: {
+    desc: 'Sea-giant vertebra: sculpted drum, neural arch, spine and wings, half sunk (o.scale)',
+    size: [11, 6], h: 10.5, hero: true, anchors: ['top', 'canal'], ao: { cell: 0.25, dist: 2.5, rays: 16, ground: 0, strength: 1.1 }, build: giantVertebra,
+  },
+  giant_skull: {
+    desc: 'Sea-giant skull half buried in the sand: heavy brow, hollow sockets, worn teeth, broken crown (o.scale)',
+    size: [12.5, 14], h: 10.5, hero: true, anchors: ['mouth', 'eye_l', 'eye_r', 'crown'], ao: { cell: 0.3, dist: 3, rays: 16, ground: 0, strength: 1.1 }, build: giantSkull,
+  },
+  rope_bridge: {
+    desc: 'Sagging plank rope bridge along +Z (o.len span, o.sag, o.w); ends at y = 0 (start, end anchors)',
+    size: [1.5, 12], h: 1.2, anchors: ['start', 'end'], ao: false, build: ropeBridge,
   },
 } satisfies Record<string, SetpieceDef>;
 export type SetpieceName = keyof typeof SETPIECES;
