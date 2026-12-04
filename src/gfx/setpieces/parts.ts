@@ -99,16 +99,16 @@ export function ropeGeo(a: THREE.Vector3, c: THREE.Vector3, sag: number, r = 0.0
   for (let i = 0; i <= seg; i++) { const t = i / seg; const p = a.clone().lerp(c, t); p.y -= sag * 4 * t * (1 - t); pts.push(p); }
   return tube(pts, r, radial);
 }
-/** Coil of rope lying on a surface (centre at origin, y up) */
+/** Flemish coil of rope lying flat (centre at origin, y up), with the tail running off */
 export function ropeCoilGeo(r = 0.32, turns = 4, rr = 0.028, lod1 = false) {
-  const pts: THREE.Vector3[] = []; const n = Math.round(turns * (lod1 ? 10 : 18));
+  const pts: THREE.Vector3[] = []; const n = Math.round(turns * (lod1 ? 10 : 20));
   for (let i = 0; i <= n; i++) {
-    const t = i / n; const a = t * turns * Math.PI * 2; const rad = r * (0.55 + 0.45 * ((i / n) * turns % 1 < 0.5 ? t : t)) ; const k = Math.floor(t * turns);
-    const rk = r - k * rr * 1.9 + Math.sin(a * 3.1) * 0.006;
-    pts.push(V(Math.sin(a) * Math.max(rr * 2, rk), rr + (k % 2) * rr * 1.4 + Math.sin(a * 2) * 0.004, Math.cos(a) * Math.max(rr * 2, rk))); void rad;
+    const t = i / n; const a = t * turns * Math.PI * 2; const rk = Math.max(rr * 1.5, r - t * turns * rr * 2.05) + Math.sin(a * 3.1) * 0.004;
+    pts.push(V(Math.sin(a) * rk, rr * 0.95 + Math.sin(a * 2.3) * 0.003, Math.cos(a) * rk));
   }
-  // tail running off
-  const last = pts[pts.length - 1]; pts.push(last.clone().add(V(0.25, -0.0, 0.1)), last.clone().add(V(0.55, -rr * 0.6, 0.12)));
+  pts.reverse(); // start in the centre, end on the outside
+  const e = pts[pts.length - 1]; const d = V(Math.cos(0), 0, 0);
+  pts.push(e.clone().add(V(0.2, 0, 0.12)).addScaledVector(d, 0), e.clone().add(V(0.5, 0, 0.18)));
   return tube(pts, rr, lod1 ? 4 : 6);
 }
 
