@@ -59,8 +59,10 @@ hp: Record<crewId, number>, kills }`. On a win the haul is already added to `G` 
 Defeat: the `combat` mode goes to `'rewind'` (ink transition) when that mode exists, else to `ret`.
 
 `Battle`: `def · sim (Sim) · stage · cam (BattleCamera) · presenter · player (PlayerControl) · hud (BattleHud) ·
-director (Director) · cards (CardHand = CardHandHost) · outcome · result · scene · camera · update(dt, realDt) ·
-retreat() · dispose()`.
+director (Director) · cards (CardHand = CardHandHost) · hand (mounted 3D hand or null) · outcome · result · scene · camera ·
+update(dt, realDt) · retreat() · showHand(on) · cardsBusy · pausePoll() · dispose()`.
+A mode that drives a battle itself (`drive: false`) calls `if (battle.pausePoll()) return; battle.update(dt, realDt)`:
+`pausePoll()` is `pauseMenu.poll()` except while the card hand is targeting (then Esc / pad B belong to the hand).
 
 Bus events (`bus` from core/state): `battle:start` (battle) · `battle:end` (result: BattleResult) · `battle:death` (unit) ·
 `battle:ko` (unit) · `battle:wave` (index: number) · `battle:card` (id, unit).
