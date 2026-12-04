@@ -31,7 +31,27 @@ function groundMat(name: string, rep: number) {
     return x;
   };
   const arm = t('arm', false);
-  return new THREE.MeshStandardMaterial({ map: t('diff', true), normalMap: t('nor', false), aoMap: arm, roughnessMap: arm, metalnessMap: arm, metalness: 1 });
+  const m = new THREE.MeshStandardMaterial({ map: t('diff', true), normalMap: t('nor', false), aoMap: arm, roughnessMap: arm, metalnessMap: arm, metalness: 1 });
+  // anti-tiling (IQ "texture no-tile"): every map lookup blends two randomly offset copies of the tile, picked by a
+  // low-frequency value noise, so the 2.5 m tile no longer prints stripes toward the horizon. Same offsets for all maps.
+  m.onBeforeCompile = (sh) => {
+    const lib = THREE.ShaderChunk as unknown as Record<string, string>;
+    for (const c of ['map_fragment', 'normal_fragment_maps', 'roughnessmap_fragment', 'metalnessmap_fragment', 'aomap_fragment'])
+      sh.fragmentShader = sh.fragmentShader.replace(`#include <${c}>`, lib[c].replace(/texture2D\( (\w+), (\w+) \)/g, 'noTile( $1, $2 )'));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+float ntHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float ntNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(ntHash(i), ntHash(i + vec2(1.0, 0.0)), f.x), mix(ntHash(i + vec2(0.0, 1.0)), ntHash(i + vec2(1.0)), f.x), f.y);
+}
+vec4 noTile(sampler2D s, vec2 uv) {
+  float l = ntNoise(uv * 0.9) * 8.0, i = floor(l), f = fract(l);
+  vec2 dx = dFdx(uv), dy = dFdy(uv);
+  return mix(textureGrad(s, uv + sin(vec2(3.0, 7.0) * i), dx, dy), textureGrad(s, uv + sin(vec2(3.0, 7.0) * (i + 1.0)), dx, dy),
+    smoothstep(0.2, 0.8, f));
+}`);
+  };
+  return m;
 }
 
 interface Slot { id: string; c: Creature; home: THREE.Vector3; clip: number; t: number; loopT: number }
@@ -136,7 +156,7 @@ class BestiaryMode implements Mode {
       // fit the whole row (plus ~2 m margin) into the horizontal FOV at any aspect ratio
       const halfW = ((this.slots.length - 1) / 2) * SPACING + 2;
       const tanH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect;
-      this.yaw = 0.0; this.pitch = 0.2; this.dist = Math.max(12, halfW / tanH);
+      this.yaw = 0.0; this.pitch = 0.17; this.dist = Math.max(12, halfW / tanH);
     }
     else { this.yaw = 0.7; this.pitch = 0.26; this.dist = Math.max(3.2, s.c.height * 3.6); }
     Object.assign(this, this.camOver);
@@ -195,7 +215,8 @@ class BestiaryMode implements Mode {
     if (input.down('zoomOut') || input.down('wheel')) this.dist *= Math.exp(realDt * 1.2);
     this.pitch = Math.max(-0.05, Math.min(1.35, this.pitch));
     this.dist = Math.max(1.2, Math.min(40, this.dist));
-    const focus = this.cam === 'lineup' ? new THREE.Vector3(0, 0.6, 0) : s.c.root.position.clone().setY(s.c.height * 0.5);
+    // lineup: aim ~1.9 m above the row so it sits in the lower third, clear of the HUD
+    const focus = this.cam === 'lineup' ? new THREE.Vector3(0, 2.5, 0) : s.c.root.position.clone().setY(s.c.height * 0.5);
     this.target.lerp(focus, 1 - Math.exp(-realDt * 6));
     this.camera.position.set(
       this.target.x + Math.sin(this.yaw) * Math.cos(this.pitch) * this.dist,

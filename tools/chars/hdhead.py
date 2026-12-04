@@ -13,7 +13,7 @@ What it does
   hand  : the left hand island, decimated, re-framed into the Limbo hand frame (wrist at 0, fingers -Y,
           thumb +Z, back of the hand +X), skin weights for hand/fing1/fing2/thumb.
   eyes, brows (3 styles), lashes, teeth : MakeHuman proxies fitted to hm08 (mhclo), teeth decimated.
-  hair  : MakeHuman hair proxies (short01-04, bob01/02, long01, ponytail01, braid01, afro01) fitted and decimated.
+  hair  : MakeHuman hair proxies (short01-04, bob02, long01, ponytail01, braid01, afro01) fitted and decimated.
   beards: alpha cards grown on the hm08 face surface per style (full, long, braided, moustache, goatee, chops,
           handlebar, soul patch, chin strap).
   morphs: identity (macro gender/age/weight/muscle/ethnic + ~70 face detail modifiers) and expression units
@@ -92,8 +92,8 @@ EXPR = [
 ]
 MORPHS = IDENT + EXPR
 # hair proxies kept, with their decimation budgets (triangles)
-HAIRS = {'short01': 700, 'short02': 760, 'short03': 640, 'short04': 560, 'bob01': 900, 'bob02': 760,
-         'long01': 900, 'ponytail01': 950, 'braid01': 950, 'afro01': 760}
+HAIRS = {'short01': 700, 'short02': 760, 'short03': 640, 'short04': 560, 'bob02': 760,
+         'long01': 860, 'ponytail01': 880, 'braid01': 880, 'afro01': 760}
 BROWS = {'thick': 'eyebrow009', 'mid': 'eyebrow001', 'thin': 'eyebrow010'}
 SKINS = {  # variant -> MakeHuman photo skin (the detail layer; colour comes from the look)
     'ym': 'young_caucasian_male', 'mm': 'middleage_caucasian_male', 'om': 'old_caucasian_male',
@@ -495,8 +495,12 @@ def main():
     pos, pVT, pv, pt, tris, clo = proxy(os.path.join(X, 'eyelashes/eyelashes01/eyelashes01.obj'), os.path.join(X, 'eyelashes/eyelashes01/eyelashes01.mhclo'))
     u = pVT[pt]
     lsrc = (u[:, 0].min(), u[:, 1].min(), u[:, 0].max(), u[:, 1].max())
-    parts['lashes'] = Part('lashes', pos[pv], remap_uv(u, lsrc, SLOT['lash']), tris, clo=sub_clo(clo, pv), reg=5)
+    n0 = len(tris)
+    t2 = simplify(pos[pv], tris, 180, u, [2.0, 2.0], None, [], err=0.02)
+    t2, (pv2, pt2), _ = compact(t2, pv, pt)
+    parts['lashes'] = Part('lashes', pos[pv2], remap_uv(pVT[pt2], lsrc, SLOT['lash']), t2, clo=sub_clo(clo, pv2), reg=5)
     src['lash'] = lsrc
+    log('lashes', n0, '->', len(t2))
     # brows
     for k, b in BROWS.items():
         pos, pVT, pv, pt, tris, clo = proxy(os.path.join(X, 'eyebrows/%s/%s.obj' % (b, b)), os.path.join(X, 'eyebrows/%s/%s.mhclo' % (b, b)))
@@ -506,12 +510,18 @@ def main():
         src['brow_' + k] = bs
     # teeth (decimated)
     pos, pVT, pv, pt, tris, clo = proxy(os.path.join(X, 'teeth/teeth_base/teeth_base.obj'), os.path.join(X, 'teeth/teeth_base/teeth_base.mhclo'))
-    t2 = simplify(pos[pv], tris, 160, np.concatenate([pVT[pt]], 1), [0.3, 0.3], None, ['Prune'], err=0.05)
+    n0 = len(tris)
+    tz = pos[pv][tris].mean(1)[:, 2]
+    tris = tris[tz > tz.max() - 0.3]  # only the teeth a smile shows: incisors, canines, premolars
+    for e_ in (0.05, 0.1, 0.2, 0.4):
+        t2 = simplify(pos[pv], tris, 120, np.concatenate([pVT[pt]], 1), [0.3, 0.3], None, ['Prune'], err=e_)
+        if len(t2) <= 140:
+            break
     t2, (pv2, pt2), _ = compact(t2, pv, pt)
     u = pVT[pt2]
     tsrc = (0, 0, 1, 1)
     parts['teeth'] = Part('teeth', pos[pv2], remap_uv(u, tsrc, SLOT['teeth']), t2, clo=sub_clo(clo, pv2), reg=2)
-    log('teeth', len(tris), '->', len(t2))
+    log('teeth', n0, '->', len(t2))
 
     # ---- hair styles
     hairs = {}
@@ -520,7 +530,10 @@ def main():
         pos, pVT, pv, pt, tris, clo = proxy(os.path.join(d, hs + '.obj'), os.path.join(d, hs + '.mhclo'))
         P_ = pos[pv]
         ex = (P_.max(0) - P_.min(0)).max()
-        t2 = simplify(P_, tris, budget, np.concatenate([pVT[pt], (P_ - P_.min(0)) / ex], 1), [1.2, 1.2, 0.5, 0.5, 0.5], None, ['Prune'], err=0.03)
+        for e_ in (0.03, 0.06, 0.12, 0.25, 0.5):
+            t2 = simplify(P_, tris, budget, np.concatenate([pVT[pt], (P_ - P_.min(0)) / ex], 1), [1.2, 1.2, 0.5, 0.5, 0.5], None, ['Prune'], err=e_)
+            if len(t2) <= budget * 1.08:
+                break
         t2, (pv2, pt2), _ = compact(t2, pv, pt)
         hp_ = Part('hair_' + hs, pos[pv2], pVT[pt2].copy(), t2, clo=sub_clo(clo, pv2), reg=6)
         hairs[hs] = hp_
@@ -630,7 +643,7 @@ def make_beards(V, F, head, land, Ds):
     cen = (a + b + c) / 3
     styles = {
         'full': dict(zone='full', count=150, length=(0.16, 0.34), width=(0.11, 0.16), droop=0.75, slot='beard', seg=2),
-        'long': dict(zone='full', count=170, length=(0.3, 1.15), width=(0.13, 0.2), droop=1.0, slot='beard2', seg=3, chinlong=True),
+        'long': dict(zone='full', count=115, length=(0.3, 1.15), width=(0.13, 0.2), droop=1.0, slot='beard2', seg=3, chinlong=True),
         'braided': dict(zone='full', count=120, length=(0.16, 0.34), width=(0.11, 0.16), droop=0.8, slot='beard', seg=2, braid=True),
         'moustache': dict(zone='moustache', count=40, length=(0.12, 0.22), width=(0.09, 0.13), droop=0.55, slot='beard', seg=2),
         'handlebar': dict(zone='moustache', count=44, length=(0.14, 0.3), width=(0.09, 0.13), droop=0.2, slot='beard', seg=3, curl=True),

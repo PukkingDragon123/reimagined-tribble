@@ -121,7 +121,7 @@ class Acc { // positions / uv (metres) / optional uv1 + belly attributes
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 function hullGeometry(S: Shape, far: boolean) {
-  const A = new Acc(); const N = far ? 14 : Math.round(Math.min(48, 26 + S.l * 1.2)), M = far ? 6 : 16;
+  const A = new Acc(); const N = far ? 14 : Math.round(Math.min(44, 28 + S.l * 1.25)), M = far ? 6 : 16;
   const st = (i: number) => { const t = i / N; return t < 0.5 ? t : 0.5 + (1 - Math.pow(1 - (t - 0.5) * 2, 1.35)) * 0.5; }; // denser at the bow
   for (const side of [1, -1]) {
     const base = A.n; const P = V3(), Q = V3();
@@ -175,11 +175,11 @@ function navalGun(k: Kit, s = 1, long = false) { // stepped oak carriage, 4 truc
     k.extrude(sh, 0.08 * s, W, sx * 0.19 * s - 0.04 * s, 0, 0, 0, -Math.PI / 2, 0, 0.01);
   }
   k.box(0.46 * s, 0.07 * s, 0.9 * s, W, 0, 0.12 * s, -0.04 * s);
-  for (const [x, z] of [[-0.25, 0.3], [0.25, 0.3], [-0.25, -0.38], [0.25, -0.38]]) k.cyl(0.11 * s, 0.11 * s, 0.07 * s, 10, { t: 'woodDark' }, x * s, 0.11 * s, z * s, 0, 0, Math.PI / 2);
+  for (const [x, z] of [[-0.25, 0.3], [0.25, 0.3], [-0.25, -0.38], [0.25, -0.38]]) k.cyl(0.11 * s, 0.11 * s, 0.07 * s, s < 0.6 ? 8 : 10, { t: 'woodDark' }, x * s, 0.11 * s, z * s, 0, 0, Math.PI / 2);
   for (const z of [0.3, -0.38]) k.cyl(0.025 * s, 0.025 * s, 0.56 * s, 6, { t: 'iron' }, 0, 0.11 * s, z * s, 0, 0, Math.PI / 2);
   const prof = [[0, 0], [0.11, 0], [0.135, 0.03], [0.13, 0.08], [0.145, 0.1], [0.14, 0.14], [0.125, 0.16], [0.12, L * 0.45], [0.128, L * 0.47], [0.116, L * 0.5], [0.1, L * 0.9], [0.112, L * 0.94], [0.118, L], [0.085, L + 0.01], [0.085, L - 0.1], [0, L - 0.1]].map(([r, y]) => [r * s, y * s]);
-  k.at(0, 0.56 * s, -0.42 * s, 0, () => k.lathe(prof, 12, { t: 'ironDark' }, 0, 0, 0, Math.PI / 2, 0, 0), 0, 0, 1);
-  k.sphere(0.06 * s, 8, 6, { t: 'ironDark' }, 0, 0.56 * s, -0.47 * s);
+  k.at(0, 0.56 * s, -0.42 * s, 0, () => k.lathe(prof, s < 0.6 ? 8 : 12, { t: 'ironDark' }, 0, 0, 0, Math.PI / 2, 0, 0), 0, 0, 1);
+  k.sphere(0.06 * s, s < 0.6 ? 6 : 8, s < 0.6 ? 4 : 6, { t: 'ironDark' }, 0, 0.56 * s, -0.47 * s);
   k.cyl(0.035 * s, 0.035 * s, 0.42 * s, 6, { t: 'ironDark' }, 0, 0.56 * s, -0.05 * s, 0, 0, Math.PI / 2);
 }
 function helm(k: Kit) {
@@ -194,13 +194,13 @@ function helm(k: Kit) {
 const UPV = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1);
 /** rigging block: oval elm shell (flattened cheeks), rope strop with an iron eye toward `toward` (what it hangs from),
  *  sheave pin through the cheeks; double blocks are fatter */
-function rigBlock(k: Kit, p: THREE.Vector3, toward: THREE.Vector3, size: number, dbl = false) {
+function rigBlock(k: Kit, p: THREE.Vector3, toward: THREE.Vector3, size: number, dbl = false, lo = false) {
   k.with(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(UPV, toward), ONE), () => {
-    const hw = size * (dbl ? 0.34 : 0.27), hl = size * 0.5, ht = size * (dbl ? 0.28 : 0.2);
-    k.add(prim.sphere(7, 5), { t: 'woodDark', c: '#8a6e58' }, mat4(0, 0, 0, 0, 0, 0, hw, hl, ht));
-    const ring: THREE.Vector3[] = []; for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; ring.push(new THREE.Vector3(Math.cos(a) * hw * 1.03, Math.sin(a) * hl * 1.03, 0)); }
-    k.tube(ring, size * 0.055, { t: 'rope', c: '#5a4a38' }, 3, true, 7);
-    k.tube([new THREE.Vector3(0, hl * 1.0, 0), new THREE.Vector3(size * 0.11, hl * 1.28, 0), new THREE.Vector3(0, hl * 1.56, 0), new THREE.Vector3(-size * 0.11, hl * 1.28, 0)], size * 0.04, { t: 'iron' }, 3, true, 4);
+    const hw = size * (dbl ? 0.34 : 0.27), hl = size * 0.5, ht = size * (dbl ? 0.28 : 0.2); const n = lo ? 6 : 7;
+    k.add(lo ? prim.sphere(6, 4) : prim.sphere(7, 5), { t: 'woodDark', c: '#8a6e58' }, mat4(0, 0, 0, 0, 0, 0, hw, hl, ht));
+    const ring: THREE.Vector3[] = []; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; ring.push(new THREE.Vector3(Math.cos(a) * hw * 1.03, Math.sin(a) * hl * 1.03, 0)); }
+    k.tube(ring, size * 0.055, { t: 'rope', c: '#5a4a38' }, 3, true, n);
+    k.tube([new THREE.Vector3(0, hl * 1.0, 0), new THREE.Vector3(size * 0.11, hl * 1.28, 0), new THREE.Vector3(0, hl * 1.56, 0), new THREE.Vector3(-size * 0.11, hl * 1.28, 0)], size * 0.04, { t: 'iron' }, 3, true, lo ? 3 : 4);
   });
 }
 /** deadeye: a grooved elm disc (lathe profile around y) */
@@ -325,7 +325,8 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
     quadTo(A, [V3(x0, y1, z0), V3(x1, y1, z0), V3(x1, y1, z1), V3(x0, y1, z1)], uvTop, V3(0, 1, 0));
   };
   const segment = (z0: number, z1: number, side: number, port: boolean) => {
-    const n = 3; const out: THREE.Vector3[] = [], top: THREE.Vector3[] = [], inB: THREE.Vector3[] = [], inT: THREE.Vector3[] = [];
+    const pa = S.pt(S.sAt(z0), 1, side), pb = S.pt(S.sAt(z1), 1, side), pm = S.pt(S.sAt((z0 + z1) / 2), 1, side);
+    const n = far ? 1 : Math.min(3, Math.max(1, Math.ceil(pm.distanceTo(pa.add(pb).multiplyScalar(0.5)) / 0.004))); const out: THREE.Vector3[] = [], top: THREE.Vector3[] = [], inB: THREE.Vector3[] = [], inT: THREE.Vector3[] = [];
     const hgt = F.bul * (port ? 0.32 : 1);
     for (let i = 0; i <= n; i++) {
       const z = z0 + ((z1 - z0) * i) / n; const base = S.pt(S.sAt(z), 1, side);
@@ -426,13 +427,14 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
   const deadeyes = (lo: THREE.Vector3, up: THREE.Vector3, dir: THREE.Vector3, r: number) => {
     if (far) return;
     const ax = V3().crossVectors(dir, V3(0, 0, 1)).normalize(); const q = new THREE.Quaternion().setFromUnitVectors(UPV, ax);
-    for (const c of [lo, up]) k.with(new THREE.Matrix4().compose(c, q, ONE), () => k.lathe(deadeyeProfile(r), 8, { t: 'woodDark', c: '#5e4c3e' }));
+    const DE = { t: 'woodDark' as TexKey, c: '#5e4c3e' };
+    for (const c of [lo, up]) k.with(new THREE.Matrix4().compose(c, q, ONE), () => w >= 5 ? k.cyl(r, r, r * 0.5, 6, DE) : k.lathe(deadeyeProfile(r), 8, DE));
     for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + Math.PI / 2; const off = V3(0, 0, Math.cos(a) * r * 0.5).addScaledVector(dir, Math.sin(a) * r * 0.5); rope(lo.clone().add(off), up.clone().add(off), 0.0065, true, 0); }
   };
   /** ratline: tarred line seized across a set of shrouds at height y */
   const ratline = (ups: THREE.Vector3[], head: THREE.Vector3, y: number) => { const pts = ups.map((u) => u.clone().lerp(head, (y - u.y) / (head.y - u.y))); for (let i = 0; i < pts.length - 1; i++) rope(pts[i], pts[i + 1], 0.0075, true, 0); };
   const sail = (corners: THREE.Vector3[], belly: THREE.Vector3, depth: number, fore = false, reef: 0 | 1 | 2 = 0) => { // corners: foot0, foot1, head1, head0 (quad) or 3 for a triangle
-    const nx = far ? 6 : 14, ny = far ? 5 : 12; const base = sails.n; const id = sailN++; const cx = id % 4, cy = Math.floor(id / 4);
+    const nx = far ? 6 : w >= 7 ? 12 : 14, ny = far ? 5 : w >= 7 ? 10 : 12; const base = sails.n; const id = sailN++; const cx = id % 4, cy = Math.floor(id / 4);
     sailInfo[id]?.set(reef, ((id * 0.618 + 0.13) % 1) * 10, 0, 0);
     const tri = corners.length === 3; const [a, b, c2, d2] = tri ? [corners[0], corners[1], corners[2], corners[2]] : corners;
     const wgt = (u: number, v: number) => fore ? Math.sin(Math.PI * Math.min(1, u * 1.15)) * (0.55 + 0.45 * Math.sin(Math.PI * v)) : Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 0.85 + 0.15));
@@ -443,9 +445,9 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
     // reef points: short tie lines hanging from each reef band on both faces (uv1 < 0 marks them rope); they billow with the cloth
     const nrm = V3().subVectors(b, a).cross(V3().subVectors(d2, a)).normalize(); const al = V3().subVectors(b, a).normalize().multiplyScalar(0.008);
     for (const vb of reef === 1 ? [0.86, 0.72] : [0.135, 0.27]) {
-      const n = Math.max(3, Math.floor(at(0, vb).distanceTo(at(1, vb)) / 0.42));
+      const n = Math.max(3, Math.floor(at(0, vb).distanceTo(at(1, vb)) / (w >= 7 ? 0.7 : w >= 5 ? 0.55 : 0.42)));
       for (let i = 0; i < n; i++) { const u = (i + 0.5) / n; const P = at(u, vb), bw = depth * wgt(u, vb);
-        for (const sd of [1, -1]) { const t0 = P.clone().addScaledVector(nrm, sd * 0.014), e = t0.clone().add(V3(0, -0.19 - (i % 3) * 0.025, 0)).addScaledVector(nrm, sd * 0.022);
+        for (const sd of w >= 5 ? [1] : [1, -1]) { const t0 = P.clone().addScaledVector(nrm, sd * 0.014), e = t0.clone().add(V3(0, -0.19 - (i % 3) * 0.025, 0)).addScaledVector(nrm, sd * 0.022);
           const q = [t0.clone().sub(al), t0.clone().add(al), e.clone().add(al), e.clone().sub(al)].map((v) => sails.v(v, 0, 0, -1, -1, belly, bw)); sails.q(q[0], q[1], q[2], q[3]); } }
     }
   };
@@ -468,7 +470,7 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
   const gaffGear = (mz: number, r0: number, yB: number, yT: number, bEnd: THREE.Vector3, gEnd: THREE.Vector3, top: number, mastR: (y: number) => number) => {
     if (far) return;
     for (const [y, end] of [[yB, bEnd], [yT, gEnd]] as const) { const d = V3().subVectors(end, V3(0, y, mz - r0)).normalize(); for (const sx of [-1, 1]) k.beam(V3(sx * r0 * 0.85, y, mz - r0 * 0.15), V3(sx * r0 * 0.55, y + d.y * 0.45, mz - r0 - 0.42), 0.045, 0.1, { t: 'woodDark' }); }
-    for (let y = yB + 0.42; y < yT - 0.12; y += 0.46) { const r = mastR(y) + 0.028; const ring: THREE.Vector3[] = []; for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; ring.push(V3(Math.cos(a) * r, y, mz + Math.sin(a) * r)); } k.tube(ring, 0.013, { t: 'beam' }, 3, true); }
+    const nh = w >= 5 ? 8 : 10; for (let y = yB + 0.42; y < yT - 0.12; y += w >= 5 ? 0.62 : 0.46) { const r = mastR(y) + 0.028; const ring: THREE.Vector3[] = []; for (let i = 0; i < nh; i++) { const a = (i / nh) * Math.PI * 2; ring.push(V3(Math.cos(a) * r, y, mz + Math.sin(a) * r)); } k.tube(ring, 0.013, { t: 'beam' }, 3, true, nh); }
     const hb1 = blk(V3(0, top - 0.75, mz - r0 * 0.9), V3(0, 1, 0)), hb2 = blk(V3(0, top - 0.45, mz - r0 * 0.8), V3(0, 1, 0.3));
     rope(V3(0, yT + 0.06, mz - r0 * 1.3), hb1, 0.012, false, 0);
     const throat = V3(0, yT, mz - r0); const pk1 = gEnd.clone().lerp(throat, 0.55), pk2 = gEnd.clone().lerp(throat, 0.12);
@@ -491,13 +493,13 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
   masts.forEach((m0, mi) => {
     const main = masts.length === 1 || mi === 1; const mizzen = masts.length === 3 && mi === 2; const H = F.mastH * (main ? 1 : mi === 0 ? 0.92 : 0.8); const r0 = 0.1 + w * 0.022; const top = deckY + H; const mz = m0.z;
     const dbl = square ? 0.64 : 0.76; const yd = deckY + H * dbl; // doubling: lower masthead / topmast heel
-    k.cyl(r0 * 0.55, r0, H * (dbl + 0.02), 10, { t: 'beam', rot: true }, 0, deckY + (H * (dbl + 0.02)) / 2, mz);
-    k.cyl(r0 * 0.3, r0 * 0.5, H * (1.02 - dbl), 8, { t: 'beam', rot: true }, 0, deckY + H * (dbl - 0.02) + (H * (1.02 - dbl)) / 2, mz);
+    k.cyl(r0 * 0.55, r0, H * (dbl + 0.02), 10, { t: 'beam', rot: true }, 0, deckY + (H * (dbl + 0.02)) / 2, mz, 0, 0, 0, true); // ends hidden by the partners / cap
+    k.cyl(r0 * 0.3, r0 * 0.5, H * (1.02 - dbl), 8, { t: 'beam', rot: true }, 0, deckY + H * (dbl - 0.02) + (H * (1.02 - dbl)) / 2, mz, 0, 0, 0, true);
     k.cyl(r0 * 0.9, r0 * 1.1, 0.25, 10, { t: 'woodDark' }, 0, deckY + 0.12, mz); // partners
-    k.sphere(r0 * 0.45, 8, 6, { t: 'woodDark' }, 0, top + 0.08, mz);         // truck
+    k.sphere(r0 * 0.45, 7, 5, { t: 'woodDark' }, 0, top + 0.08, mz);         // truck
     const mastR = (y: number) => (y < yd ? r0 - r0 * 0.45 * ((y - deckY) / (H * (dbl + 0.02))) : r0 * 0.5 - r0 * 0.2 * ((y - yd) / Math.max(0.1, top - yd)));
     if (!far) {
-      for (let y = deckY + 0.9; y < yd - 1.2; y += 1.1) { const r = mastR(y) + 0.01; k.cyl(r, r, 0.05, 10, { t: 'ironDark' }, 0, y, mz); } // iron bands
+      for (let y = deckY + 0.9; y < yd - 1.2; y += w >= 7 ? 1.4 : 1.1) { const r = mastR(y) + 0.01; k.cyl(r, r, 0.05, 9, { t: 'ironDark' }, 0, y, mz, 0, 0, 0, true); } // iron bands
       k.box(r0 * 1.7, 0.15, r0 * 2.2, { t: 'woodDark' }, 0, deckY + H * (dbl + 0.02) + 0.07, mz);                                         // cap
       for (const sx of [-1, 1]) k.box(0.05 + w * 0.006, 0.1, r0 * 4.4, { t: 'beam' }, sx * r0 * 0.62, yd - 0.06, mz);                  // trestle trees
       for (const sz of [-1, 1]) k.box(r0 * (square ? 6.4 : 5.4) + 0.2, 0.07, 0.07 + w * 0.006, { t: 'beam' }, 0, yd, mz + sz * r0 * 0.75); // crosstrees
@@ -519,8 +521,8 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
         // topmast shrouds from the rim of the top (small deadeyes), futtock shrouds under it, their ratlines
         const tw2 = r0 * 3.3, yT2 = deckY + H * 0.86;
         for (const side of [-1, 1]) { const hd = V3(side * r0 * 0.35, yT2, mz); const ups: THREE.Vector3[] = [];
-          for (let j = 0; j < 3; j++) { const lo = V3(side * tw2 * 0.95, yd + 0.15, mz - r0 * 0.9 + j * r0 * 0.9); const dir = V3().subVectors(hd, lo).normalize(); const up = lo.clone().addScaledVector(dir, 0.3); deadeyes(lo, up, dir, 0.045 + w * 0.004); rope(up, hd, 0.013 + w * 0.0012, true, 0.002); ups.push(up); rope(lo, V3(side * r0 * 0.75, yd - 1.1, mz - r0 * 0.4 + j * r0 * 0.4), 0.012, true, 0); }
-          for (let y = ups[0].y + 0.38; y < yT2 - 0.6; y += 0.38) ratline(ups, hd, y); }
+          for (let j = 0; j < 3; j++) { const lo = V3(side * tw2 * 0.95, yd + 0.15, mz - r0 * 0.9 + j * r0 * 0.9); const dir = V3().subVectors(hd, lo).normalize(); const up = lo.clone().addScaledVector(dir, 0.3); rope(lo, hd, 0.013 + w * 0.0012, true, 0); ups.push(up); rope(lo, V3(side * r0 * 0.75, yd - 1.1, mz - r0 * 0.4 + j * r0 * 0.4), 0.012, true, 0); }
+          for (let y = ups[0].y + 0.38; y < yT2 - 0.6; y += w >= 7 ? 0.55 : 0.46) ratline(ups, hd, y); }
       }
     } else if (!mizzen) { // gaff rig: boom + gaff + mainsail (aft of the mast)
       const boomL = Math.min(l * 0.55, H * 0.55), gaffL = boomL * 0.7; const yB = deckY + 1.25, yT = deckY + H * 0.72;
@@ -536,7 +538,7 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
       gaffGear(mz, r0, yB, yT, bEnd, gEnd, top, mastR);
     }
     // shrouds set up on deadeyes over the channels (chain plates down the topsides), ratlines, backstays, pin rails
-    const yTop = yd - 0.05; const nS = square && w >= 7 ? 4 : 3; const rd = 0.055 + w * 0.008;
+    const yTop = yd - 0.05; const nS = square && w >= 7 && !mizzen ? 4 : 3; const rd = 0.055 + w * 0.008;
     for (const side of [-1, 1]) {
       const head = V3(side * r0 * 0.7, yTop, mz); const ups: THREE.Vector3[] = [];
       const zc = mz - 0.25 - (nS - 1) * 0.275; const pc = S.pt(S.sAt(zc), 1, side);
@@ -544,14 +546,14 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
       for (let j = 0; j < nS; j++) {
         const z = mz - 0.25 - j * 0.55; const p = S.pt(S.sAt(z), 1, side);
         const lo = V3(p.x + side * 0.27, p.y + 0.06 + rd, z); const dir = V3().subVectors(head, lo).normalize(); const up = lo.clone().addScaledVector(dir, 0.34 + rd * 2);
-        ups.push(up); rope(up, head, 0.02 + w * 0.002, true, 0.002); deadeyes(lo, up, dir, rd);
+        ups.push(up); rope(up, head, 0.02 + w * 0.002, true, 0); deadeyes(lo, up, dir, rd);
         if (!far) { const pl = S.pt(S.sAt(z), 0.8, side); k.rod(lo.clone().add(V3(0, -rd * 0.9, 0)), V3(pl.x + side * 0.035, pl.y, z), 0.014, 4, { t: 'ironDark' }); }
       }
-      if (!far) for (let y = ups[0].y + 0.42; y < yTop - 0.45; y += 0.4) ratline(ups, head, y);
-      for (let j = 0; j < (square ? 2 : 1); j++) { // backstays aft of the channel
+      if (!far) for (let y = ups[0].y + 0.42; y < yTop - 0.45; y += w >= 7 ? 0.55 : w >= 5 ? 0.46 : 0.4) ratline(ups, head, y);
+      for (let j = 0; j < (square && !mizzen ? 2 : 1); j++) { // backstays aft of the channel
         const z = mz - 0.25 - nS * 0.55 - 0.25 - j * 0.6; if (z < S.zS + 0.7) break;
         const p = S.pt(S.sAt(z), 1, side); const lo = V3(p.x + side * 0.16, p.y + 0.06 + rd, z); const hd = V3(side * r0 * 0.35, square ? deckY + H * 0.86 : top - 0.4, mz);
-        const dir = V3().subVectors(hd, lo).normalize(); const up = lo.clone().addScaledVector(dir, 0.3 + rd * 2); rope(up, hd, 0.017 + w * 0.0015, true, 0.002); deadeyes(lo, up, dir, rd * 0.85);
+        const dir = V3().subVectors(hd, lo).normalize(); const up = lo.clone().addScaledVector(dir, 0.3 + rd * 2); rope(up, hd, 0.017 + w * 0.0015, true, 0); deadeyes(lo, up, dir, rd * 0.85);
       }
       if (!far && F.bul >= 0.6) { // pin rail inside the bulwark by the shrouds (not across a gun port)
         const zr = mz - 0.55; if (!gunCells.has(side + ':' + Math.floor(l / 2 - zr))) { const yR = deckY + F.bul * 0.62; const xr = side * (S.halfAt(S.sAt(zr), yR) - T - 0.07);
@@ -600,19 +602,27 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
     } else { k.boxB(0.15, 0.6, 0.15, W, 0, deckY, zb); k.cyl(0.018, 0.018, 0.4, 6, { t: 'iron' }, 0, deckY + 0.45, zb, 0, 0, Math.PI / 2); }
     const p = S.pt(0.9, 1, 1); const sc = 0.45 + w * 0.07; putM('anchor', p.x + 0.1, Math.max(0.25, p.y - 1.5 * sc * 0.82), p.z, Math.PI / 2, sc);
   }
+  if (!far && w < 5) { // small boats: old rope fenders hung over the side on short lanyards from the cap rail
+    const prof = [[0.001, -0.16], [0.05, -0.15], [0.075, -0.1], [0.078, 0], [0.075, 0.1], [0.05, 0.15], [0.001, 0.16]];
+    for (const side of [-1, 1]) for (const s0 of side > 0 ? [0.3, 0.64] : [0.36, 0.7]) {
+      const rim = S.pt(s0, 1, side), c = S.pt(s0, 0.78, side); const hx = Math.max(Math.abs(rim.x), Math.abs(c.x)) + 0.09;
+      const fc = V3(side * hx, c.y, c.z); k.at(fc.x, fc.y, fc.z, 0, () => k.lathe(prof, 8, { t: 'rope', c: '#7a6650' }), side * 0.06, 0);
+      rope(V3(side * (Math.abs(rim.x) + 0.02), rim.y + F.bul + 0.07, rim.z), fc.clone().add(V3(0, 0.15, 0)), 0.009, false, 0);
+    }
+  }
   // stern lanterns on every hull (one on a quarter bracket on the small boats, a big centre light on the galleon)
   if (!far) {
     const pos = w >= 4 ? [-1, 1].map((sd) => V3(sd * (tw - 0.15), sternTop + F.bul + 0.1, S.zS + 0.25)) : [V3(-(tw - 0.14), sternTop + F.bul + 0.1, S.zS + 0.3)];
     if (w >= 7) pos.push(V3(0, sternTop + F.bul + 0.35, S.zS + 0.12));
     for (const q of pos) { const big = w >= 7 && q.x === 0; k.cyl(0.03, 0.03, big ? 0.6 : 0.4, 5, { t: 'iron' }, q.x, q.y + (big ? 0.3 : 0.2), q.z); putM('lantern', q.x, q.y + (big ? 0.6 : 0.4), q.z, 0, big ? 2 : 1.4); lanterns.push({ x: q.x, y: q.y + (big ? 0.9 : 0.6), z: q.z, color: 0xffb060, intensity: big ? 8 : 6, dist: big ? 13 : 10, night: true }); }
   }
-  for (const [p, d, sz, db] of blocks) rigBlock(k, p, d, sz, db);
+  for (const [p, d, sz, db] of blocks) rigBlock(k, p, d, sz, db, w >= 5);
   for (const [p, side] of pins) { // belaying pins; every other one carries a coiled fall
-    k.cyl(0.014, 0.02, 0.3, 6, { t: 'beam' }, p.x, p.y + 0.06, p.z);
-    if (((p.x * 7.3 + p.z * 3.1) | 0) % 2) continue;
+    k.cyl(0.014, 0.02, 0.3, 5, { t: 'beam' }, p.x, p.y + 0.06, p.z, 0, 0, 0, true);
+    if (Math.abs(Math.round(p.x * 7.3 + p.z * 3.1)) % (w >= 7 ? 4 : w >= 5 ? 3 : 2)) continue;
     const ring: THREE.Vector3[] = []; const hz = side === 0 ? V3(1, 0, 0) : V3(0, 0, 1), off = side === 0 ? V3(0, 0, -0.07) : V3(-side * 0.07, 0, 0);
-    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; ring.push(p.clone().add(off).addScaledVector(hz, Math.cos(a) * 0.09).add(V3(0, -0.13 + Math.sin(a) * 0.15, 0))); }
-    k.tube(ring, 0.026, { t: 'rope', c: '#a08a66' }, 4, true);
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; ring.push(p.clone().add(off).addScaledVector(hz, Math.cos(a) * 0.09).add(V3(0, -0.13 + Math.sin(a) * 0.15, 0))); }
+    k.tube(ring, 0.026, { t: 'rope', c: '#a08a66' }, w >= 5 ? 3 : 4, true, 9);
   }
   // ---- build
   const kitG = K.build({ shadows: !far }); kitG.name = 'kit'; group.add(kitG);

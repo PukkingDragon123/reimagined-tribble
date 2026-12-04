@@ -90,7 +90,7 @@ export function crewUnit(c: CrewMember, team: Team = 0): Unit {
   const m = body(u, c.race, c.look.height ?? 1, c.look.build ?? 1);
   u.maxHp = Math.max(20, c.maxHp); u.hp = Math.max(1, Math.min(u.maxHp, c.hp || u.maxHp));
   u.str = c.stats.str; u.agi = c.stats.agi; u.grit = c.stats.grit; u.wit = c.stats.wit;
-  u.dmg = 9 + u.str * 1.6; u.speed = 4.3 * m.speed * (1 + (u.agi - 5) * 0.02);
+  u.dmg = 6 + u.str * 1.1; u.speed = 4.3 * m.speed * (1 + (u.agi - 5) * 0.02);
   u.maxStamina = 100 + (c.stamina > 100 ? c.stamina - 100 : 0); u.stamina = u.maxStamina;
   u.morale = c.morale ?? 70; u.role = c.isCaptain ? 'player' : CREW_ROLE[c.role] ?? 'frontline';
   u.skills = c.isCaptain ? [] : [c.ability];
@@ -106,7 +106,7 @@ export function companionUnit(a: AnimalInstance, team: Team = 0): Unit {
   const z = CREATURE_SIZE[a.def] ?? CREATURE_SIZE.woolwyrm;
   u.crewId = a.uid; u.creature = a.def; u.wclass = 'beast'; u.weapon = null; u.role = 'companion';
   u.radius = z.r; u.height = z.h; u.mass = z.mass; u.speed = z.speed; u.knockResist = 0.45; u.swim = 0.9; u.poise = 12;
-  u.maxHp = a.maxHp; u.hp = Math.max(1, a.hp || a.maxHp); u.dmg = 14 + a.level * 2; u.str = 7; u.agi = 4; u.grit = 7;
+  u.maxHp = a.maxHp; u.hp = Math.max(1, a.hp || a.maxHp); u.dmg = 10 + a.level * 2; u.str = 7; u.agi = 4; u.grit = 7;
   u.skills = a.def === 'woolwyrm' ? ['big_belch'] : [];
   u.order = { kind: 'follow', target: null, point: null, t: 0 };
   return u;

@@ -21,11 +21,18 @@ No AI-generated meshes or textures. Built with lowpix (PukkingDragon123/symmetri
 
 | texture | author(s) | used for |
 |---|---|---|
-| [Curly Teddy Natural](https://polyhaven.com/a/curly_teddy_natural) | colormass, Rico Cilliers | woolwyrm fleece colour + relief |
+| [Curly Teddy Natural](https://polyhaven.com/a/curly_teddy_natural) | colormass, Rico Cilliers | woolwyrm fleece colour + curl relief |
 | [Wool Boucle](https://polyhaven.com/a/wool_boucle) | colormass, Rico Cilliers | gulliath / puffgrouse down |
-| [Brown Leather](https://polyhaven.com/a/brown_leather) | Rob Tuytel | woolwyrm face/belly, bellowhog bellows, horns, hooves |
-| [Leather White](https://polyhaven.com/a/leather_white) | Rob Tuytel | skin pores: noses, lanternray, barnacow hide, gull legs, eel skin, air sacs |
-| [Coral Ground 02](https://polyhaven.com/a/coral_ground_02) | Rob Tuytel | mud / algae / reef mottling (bellowhog, barnacow, snapjaw) |
-| [Shell Floor 01](https://polyhaven.com/a/shell_floor_01) | Rob Tuytel | barnacle + oyster crust (barnacow) |
+| [Brown Leather](https://polyhaven.com/a/brown_leather) | Rob Tuytel | woolwyrm face/horns/belly, crabbit pink skin, bellowhog bellows, barnacow horns + hooves |
+| [Leather White](https://polyhaven.com/a/leather_white) | Rob Tuytel | skin pores: woolwyrm nose, bellowhog hide, snapjaw moray skin, lanternray, barnacow hide, gull legs, puffgrouse air sacs |
+| [Dark Wood](https://polyhaven.com/a/dark_wood) | Dario Barresi, Dimitrios Savva, Rico Cilliers | bellowhog bellows boards |
+| [Coral Ground 02](https://polyhaven.com/a/coral_ground_02) | Rob Tuytel | crabbit shell + leg mottling, barnacow algae mottling |
+| [Shell Floor 01](https://polyhaven.com/a/shell_floor_01) | Rob Tuytel | barnacle clusters, crust mounds + oyster plates (barnacow) |
+
+Roughness + AO (`<id>_orm.jpg`) are baked by lpkit from the same atlas layout (per-part/style roughness rules in each
+generator's `ROUGH` list); normal maps (`<id>_n.jpg`) from the painted relief. No external source.
+
+Dev viewer floor (`src/scenes/dev/bestiary.mode.ts`): Poly Haven [Leafy Grass](https://polyhaven.com/a/leafy_grass) (Charlotte Baglioni, CC0),
+reused from `public/models/tex/leafy_grass_*` (already in the project).
 
 Eye frames (`<id>_eyes.png`) are painted analytically by `src/eyes.py` (no external source).

@@ -28,7 +28,7 @@ PALETTE = {
     "hide": ["#0f1315", "#171d20", "#20282c", "#2a3439", "#354146", "#414e54", "#4f5d63", "#606f75"],
     # cow patches: warm weathered grey-brown, kept well below the chalky barnacles so the crust reads as 3D shell
     "patch": ["#2c2824", "#3b352f", "#4b443c", "#5b534a", "#6b6258", "#7b7166", "#8a8074"],
-    "algae": ["#12160c", "#1c2310", "#283116", "#36401d", "#455026", "#566230"],
+    "algae": ["#14130c", "#1f1d11", "#2b2816", "#38341c", "#464022", "#554d29"],
     "barnacle": ["#2f2d2a", "#4a4641", "#68625a", "#878075", "#a59d90", "#c0b8aa", "#d8d1c4", "#ebe6dc"],
     "crater": ["#0c0b0b", "#191614", "#28231f", "#3a332c"],
     "oyster": ["#2c2a26", "#48443d", "#676157", "#878072", "#a69e8f", "#c3bcae", "#dcd6ca"],
@@ -80,7 +80,7 @@ def styles():
             {"op": "photo", "src": "polyhaven:shell_floor_01", "scale": 3, "amount": 1.5},
             {"op": "stripes", "axis": "path", "period": 0.42, "width": 0.3, "shift": -0.9, "wobble": 0.25},
             {"op": "band", "axis": "path", "from": 0.82, "to": 1.0, "shift": 1.2},
-            {"op": "patches", "scale": 1.2, "threshold": 0.64, "ramp": "algae", "tone": 3.0, "seed": 7}]},
+            {"op": "patches", "scale": 1.2, "threshold": 0.7, "ramp": "algae", "tone": 3.4, "seed": 7}]},
         "nose": {"ramp": "nose", "tone": 3.2, "dither": 0.3, "layers": [
             {"op": "photo", "src": "polyhaven:leather_white", "scale": 1.6, "amount": 1.6},
             {"op": "patches", "scale": 0.9, "threshold": 0.6, "shift": -1.2, "seed": 4}]},

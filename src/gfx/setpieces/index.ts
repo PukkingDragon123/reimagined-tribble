@@ -16,6 +16,7 @@ import { dock, dockSection, DOCK_MODULE } from './dock';
 import { hut } from './hut';
 import { giantRib, giantVertebra, giantSkull, ropeBridge } from './bones';
 import { fortWall, fortTower, fortGate, fortLive } from './fort';
+import { crabArena, crabClaw, crabLeg } from './crab';
 
 export type { SetpieceInfo, SetpieceOpts } from './core';
 export { spMat, texSet, glassMat, lampMat } from './mats';
@@ -76,6 +77,19 @@ export const SETPIECES = {
   rope_bridge: {
     desc: 'Sagging plank rope bridge along +Z (o.len span, o.sag, o.w); ends at y = 0 (start, end anchors)',
     size: [1.5, 12], h: 1.2, anchors: ['start', 'end'], ao: false, build: ropeBridge,
+  },
+  crab_shell_arena: {
+    desc: "Clawhold arena: a dead giant crab's ribbed carapace, crown cracked open, gate of two crossed claws; roped pit, four tiers of timber stands, banners, fire pits",
+    size: [48, 41], h: 12.5, hero: true, lodDist: 160, anchors: ['center', 'gate', 'spawn', 'pit', 'corner_a', 'corner_b', 'champion', 'seat_0'],
+    ao: { cell: 0.45, dist: 4, rays: 16, ground: 0, strength: 1.1 }, build: crabArena,
+  },
+  crab_claw: {
+    desc: 'Giant crab claw (chela with toothed fingers): upright monument / gatepost, or lying debris (o.lying, o.open, o.scale)',
+    size: [3, 4.4], h: 6.9, anchors: ['tip'], ao: { cell: 0.2, dist: 2, rays: 16, ground: 0, strength: 1.0 }, build: crabClaw,
+  },
+  crab_leg: {
+    desc: 'Giant crab walking leg lying as debris: merus, carpus, propodus, pointed dactyl, knuckles, spines (o.len)',
+    size: [12, 4], h: 2.2, anchors: ['socket', 'tip'], ao: { cell: 0.2, dist: 2, rays: 16, ground: 0, strength: 1.0 }, build: crabLeg,
   },
   fort_wall: {
     desc: 'Bluecoat Watch curtain wall (CC0 modular fort, limewashed): crenellated parapet, casemate arches, guns in the crenels, Admiralty banners (o.n modules of 14 m, o.v 0 thick | 1 thin, o.guns)',

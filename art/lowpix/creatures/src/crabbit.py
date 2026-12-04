@@ -31,6 +31,11 @@ PALETTE = {
 }
 
 
+# baked per-texel roughness: soft fur, wet crab shell + legs, polished brass buttons, glossy nose + teeth
+ROUGH = [("nose", 0.3), ("incisor_[lr]", 0.3), ("eye_[lr]", 0.12), ("button_\\d+", 0.32), ("style:fur", 0.9),
+         ("style:cream", 0.88), ("style:shell", 0.38), ("style:leg", 0.42), ("style:tip", 0.35), ("style:pink", 0.55),
+         ("style:brass", 0.32), ("style:tooth", 0.3)]
+
 def styles():
     return {
         "fur": {"ramp": "fur", "tone": 4.2, "dither": 0.3, "layers": [
@@ -213,5 +218,5 @@ if __name__ == "__main__":
     spec = make_spec(dens)
     strips = ["idle", "walk", "attack", "ko", "happy", "snip"] if "--strips" in sys.argv else []
     eyes = eye_strip(EYE, 96, round(96 * EYE_SIZE[1] / EYE_SIZE[0]))
-    K.build(spec, CID, quick=quick, strips=strips, publish=not quick, eyes=eyes, nstrength=1.6,
+    K.build(spec, CID, quick=quick, strips=strips, publish=not quick, eyes=eyes, nstrength=1.6, orm=dict(rough=ROUGH),
             views=[("iso", dict(yaw=45, pitch=40)), ("head", dict(yaw=25, pitch=12, zoom=2.0))])

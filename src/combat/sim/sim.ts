@@ -7,7 +7,7 @@ import { ENCOUNTERS, FOES, type EncounterDef, type FoeSpec, type Side } from '..
 import { Arena, type GroundProvider } from './arena';
 import { Unit, Prop, type Act, type FireCell, type Link, type Order, type Outcome, type Proj, type ProjKind, type PropKind, type SimEvent, type StatusId, type Team, type Telegraph } from './types';
 import { WEAPONS, crewUnit, companionUnit, foeUnit, type Swing } from './units';
-import { aiThink, aiStep } from './ai';
+import { aiThink, aiStep, playerStep } from './ai';
 import { tickSkills } from './skills';
 
 export const DT = 1 / 60;
@@ -150,11 +150,13 @@ export class Sim {
     }
     // units: timers, statuses, think
     const cap = this.captain;
-    if (cap && cap.alive) cap.energy = Math.min(cap.maxEnergy, cap.energy + h * 2.2 * this.energyRate);
+    if (cap && cap.alive) cap.energy = Math.min(cap.maxEnergy, cap.energy + h * 1.6 * this.energyRate);
     for (const u of this.units) this.tickUnit(u, h);
     tickSkills(this, h);
-    if (!this.aiOff) for (const u of this.units) {
-      if (!u.alive || u.ctl !== 'ai') continue;
+    for (const u of this.units) {
+      if (!u.alive) { u.want.set(0, 0, 0); continue; }
+      if (u.ctl !== 'ai') { playerStep(this, u, h); continue; }
+      if (this.aiOff) { u.want.set(0, 0, 0); continue; }
       u.think -= h; if (u.think <= 0) { u.think = 0.2 + this.rng.next() * 0.06; aiThink(this, u); }
       aiStep(this, u, h);
     }
@@ -202,7 +204,7 @@ export class Sim {
       case 'dodge': if (u.st >= 0.42) this.setState(u, 'free'); break;
       case 'stagger': if (u.st >= u.downT) this.setState(u, 'free'); break;
       case 'down': if (u.st >= u.downT) { this.setState(u, 'getup'); this.emit({ type: 'getup', u }); } break;
-      case 'getup': if (u.st >= 0.95) this.setState(u, 'free'); break;
+      case 'getup': if (u.st >= 1.1) this.setState(u, 'free'); break;
       case 'climb': {
         const c = u.climb!; c.t += h;
         if (c.t >= c.dur) { u.region = c.region; u.pos.copy(c.to); u.vel.set(0, 0, 0); u.climb = null; u.waterT = 0; this.setState(u, 'free'); this.emit({ type: 'climbed', u }); }
@@ -312,7 +314,7 @@ export class Sim {
         const spread = R.spread * (o.aimed ? 0.3 : 1) * (u.status.blind > 0 ? 5 : 1) * (target && target.state === 'dodge' ? 3 : 1);
         const dir = V().subVectors(aimP, from).normalize(); dir.x += (this.rng.next() - 0.5) * spread * 2; dir.y += (this.rng.next() - 0.5) * spread; dir.z += (this.rng.next() - 0.5) * spread * 2; dir.normalize();
         const kind: ProjKind = o.kind ?? (u.wclass === 'spear' ? 'knife' : 'bullet');
-        const p = this.projectile(kind, u, from, from.clone().addScaledVector(dir, R.range * 1.4), { speed: R.speed, dmg: u.dmg * (o.mul ?? R.mul), knock: o.knock ?? (u.wclass === 'long' ? 5 : 3.5), lift: 0, radius: 0.18, pierce: !!o.pierce, skill: o.skill, status: o.status, statusDur: o.statusDur });
+        const p = this.projectile(kind, u, from, from.clone().addScaledVector(dir, R.range * 1.4), { speed: R.speed, dmg: u.dmg * (o.mul ?? (u.foeId ? 1 : R.mul)), knock: o.knock ?? (u.wclass === 'long' ? 5 : 3.5), lift: 0, radius: 0.18, pierce: !!o.pierce, skill: o.skill, status: o.status, statusDur: o.statusDur });
         this.emit({ type: 'shot', u, from, to: p.to, proj: p, kind: u.wclass });
       } }],
     });
@@ -409,7 +411,7 @@ export class Sim {
 
   private applyDamage(src: Unit | null, dst: Unit, o: HitOpts, mul: number, crit: boolean): number {
     let base = o.dmg ?? (src ? src.dmg * (o.mul ?? 1) : 10);
-    if (src && o.dmg == null) base *= 1 + (src.str - 5) * 0.03;
+    if (src && o.dmg == null) base *= 1 + (src.str - 5) * 0.02;
     if (src) base *= (src.status.rally > 0 ? 1.25 : 1) * (src.status.enrage > 0 ? 1.3 : 1) * (src.status.fear > 0 ? 0.8 : 1);
     const S = dst.status;
     const mit = (1 - dst.armor) * (1 - Math.min(0.3, Math.max(0, dst.grit - 5) * 0.015)) * (S.armorBreak > 0 ? 1.3 : 1) * (S.guard > 0 ? 0.8 : 1) * (o.kind === 'fire' && S.soak > 0 ? 0.5 : 1);
@@ -418,7 +420,7 @@ export class Sim {
     d = Math.round(d);
     dst.hp -= d; dst.taken += d; dst.hitT = 0; if (src) { src.dealt += d; dst.lastHitBy = src; if (src.team !== dst.team && dst.ctl === 'ai' && (!dst.target || this.rng.chance(0.35))) dst.target = src; }
     dst.morale = Math.max(0, dst.morale - (d / dst.maxHp) * 18);
-    if (src && src === this.captain && src.team !== dst.team) this.gainEnergy(src, crit ? 6 : 3.5);
+    if (src && src === this.captain && src.team !== dst.team) this.gainEnergy(src, crit ? 3 : 1.5);
     if (dst.hp <= 0) { dst.hp = 0; this.down(dst, src); }
     return d;
   }
@@ -472,7 +474,7 @@ export class Sim {
     if (u.team === 1) {
       const f = FOES[u.foeId]; if (f) { this.loot.gold += f.gold; this.loot.bounty += f.bounty; this.loot.xp += f.xp; }
       this.state(u, 'dead'); this.emit({ type: 'death', u, src });
-      if (src && src.team === 0) this.gainEnergy(src, 6);
+      if (src && src.team === 0) this.gainEnergy(src, 5);
     } else { this.state(u, 'ko'); this.emit({ type: 'ko', u, src }); }
     const b = u.barks.down; if (b?.length) this.bark(u, this.rng.pick(b), 'down');
   }
@@ -668,7 +670,7 @@ export class Sim {
   dropCarry(u: Unit) {
     const c = u.carrying; if (!c) return; u.carrying = null;
     if (c instanceof Prop) { c.carriedBy = null; c.pos.set(u.pos.x + Math.sin(u.facing) * 0.6, u.pos.y, u.pos.z + Math.cos(u.facing) * 0.6); c.region = u.region; if (u.region < 0) c.alive = false; }
-    else { c.carriedBy = null; c.vel.set(0, 1, 0); c.pos.y = u.pos.y + 0.6; if (c.alive) this.setState(c, 'air'); c.air.big = true; }
+    else { c.carriedBy = null; c.vel.set(0, 1, 0); c.pos.y = u.pos.y + 0.6; this.setState(c, c.alive ? 'air' : c.team === 1 ? 'dead' : 'ko'); c.air.big = true; }
   }
   throwCarry(u: Unit, point: THREE.Vector3): boolean {
     const c = u.carrying; if (!c || !u.alive || (u.state !== 'free' && u.state !== 'block')) return false;
@@ -686,7 +688,7 @@ export class Sim {
       } else {
         c.carriedBy = null; const T = 0.45 + Math.min(d, maxD) / 18; const b = c;
         b.vel.set((to.x - from.x) / T, (to.y - from.y) / T + (GRAV * T) / 2, (to.z - from.z) / T); b.pos.copy(from);
-        if (b.alive) this.setState(b, 'air'); b.air.big = true; b.thrownBy = u;
+        this.setState(b, b.alive ? 'air' : b.team === 1 ? 'dead' : 'ko'); b.air.big = true; b.thrownBy = u;
         this.emit({ type: 'launch', u: b, vel: b.vel.clone(), big: true });
       }
     } }] });
@@ -854,7 +856,7 @@ export class Sim {
           if (dist > u.radius + p.radius || Math.abs(_d.y - cy) > u.height * 0.6 + 0.3) continue;
           p.hit.add(u.id);
           if (p.onLand && p.kind === 'hook') { p.alive = false; p.pos.copy(u.pos); p.onLand({ ...p, pos: u.pos.clone() } as Proj); this.emit({ type: 'proj_end', p, pos: p.pos.clone(), hitUnit: u }); break; }
-          const r = this.hit(p.owner, u, { dmg: p.dmg, knock: p.knock, lift: p.lift, dir: V(p.vel.x, 0, p.vel.z).normalize(), kind: p.kind === 'water' ? 'water' : p.kind === 'knife' ? 'knives' : 'bullet', skill: p.skill, status: p.status, statusDur: p.statusDur, crit: p.skill === 'long_shot' && (u.state === 'stagger' || u.state === 'stun') });
+          const r = this.hit(p.owner, u, { dmg: p.dmg, knock: p.knock, lift: p.lift, dir: V(p.vel.x, 0, p.vel.z).normalize(), kind: p.kind === 'water' ? 'water' : p.kind === 'knife' ? 'knives' : 'bullet', skill: p.skill, status: p.status, statusDur: p.statusDur, stagger: p.skill === 'flintlock_snap' ? 1.0 : undefined, crit: p.skill === 'long_shot' && (u.state === 'stagger' || u.state === 'stun') });
           if (r === 'dodged') continue;
           if (!p.pierce) { p.alive = false; this.emit({ type: 'proj_end', p, pos: p.pos.clone(), hitUnit: u }); break; }
         }

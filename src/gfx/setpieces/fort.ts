@@ -23,8 +23,8 @@ type Maps = GlbNode['parts'][number]['maps'];
 function stoneMat(maps: Maps, trim: boolean) {
   return spMat({
     maps, uvScale: 1, macro: 0.2, macroScale: 0.08, normal: 1.1,
-    band: { y0: -80, y1: 80, color: '#f2eee5', amt: 0.97, cover: trim ? 0.12 : 0.26, gain: 1.32 },
-    salt: 0.2, stain: 0.6, streakScale: 0.9,
+    band: { y0: -80, y1: 80, color: '#efe9dc', amt: 0.95, cover: trim ? -0.04 : 0.08, gain: 1.16 },
+    salt: 0.15, stain: 0.85, streakScale: 0.75,
     moss: { amt: 0.42, up: 0.72, cavity: 0.9, tint: '#858a58', scale: 0.5 },
     crust: { amt: 1, y0: -5, y1: 0.7, patch: 1.2, m: 1.2 }, wet: { y: 0.3, h: 1.0, amt: 0.8 },
   });
@@ -32,7 +32,7 @@ function stoneMat(maps: Maps, trim: boolean) {
 const doorMat = (maps: Maps) => spMat({ maps, uvScale: 1, macro: 0.12, salt: 0.15, stain: 0.35, streakScale: 2 });
 const LINEN = new THREE.Color().setRGB(146 / 255, 171 / 255, 206 / 255, THREE.SRGBColorSpace);   // mean albedo of the linen set
 /** vertex colour that turns the (pale blue) linen photo into the given cloth colour */
-const clothCol = (hex: string) => { const c = new THREE.Color(hex); return c.setRGB(c.r / LINEN.r, c.g / LINEN.g, c.b / LINEN.b); };
+export const clothCol = (hex: string) => { const c = new THREE.Color(hex); return c.setRGB(c.r / LINEN.r, c.g / LINEN.g, c.b / LINEN.b); };
 const BLUE = clothCol('#223f73'), WHITE = clothCol('#ece6d6');
 let clothMat: THREE.MeshStandardMaterial | null = null;
 function cloth() {
@@ -50,7 +50,7 @@ export function fortMats() {
     rope: spMat({ set: 'rope', m: 0.32, tint: '#cdb98f' }),
   };
 }
-type FortMats = ReturnType<typeof fortMats>;
+export type FortMats = ReturnType<typeof fortMats>;
 
 // ------------------------------------------------------------------------------------------------ GLB frames
 const _rc = new THREE.Raycaster(); const _ds = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
@@ -90,14 +90,14 @@ function runs(s: number[], y: number[], pred: (y: number) => boolean) {
 
 // ------------------------------------------------------------------------------------------------ cloth
 /** rows of a cloth grid with duplicated rows at the white bars' edges (crisp sewn seams, one mesh, vertex colours) */
-function clothRows(nv: number, bars: [number, number][]) {
+function clothRows(nv: number, bars: [number, number][], FIELD = BLUE, BAR = WHITE) {
   const cuts = bars.flat();
   const vs = new Set<number>(); for (let j = 0; j <= nv; j++) { const v = j / nv; if (!cuts.some((c) => Math.abs(c - v) < 0.45 / nv)) vs.add(v); }
   const inBar = (v: number) => bars.some(([a, b]) => v > a && v < b);
   const rows: { v: number; c: THREE.Color }[] = [];
   for (const v of [...vs, ...cuts].sort((a, b) => a - b)) {
-    if (cuts.includes(v)) { rows.push({ v, c: inBar(v - 1e-4) ? WHITE : BLUE }, { v, c: inBar(v + 1e-4) ? WHITE : BLUE }); }
-    else rows.push({ v, c: inBar(v) ? WHITE : BLUE });
+    if (cuts.includes(v)) { rows.push({ v, c: inBar(v - 1e-4) ? BAR : FIELD }, { v, c: inBar(v + 1e-4) ? BAR : FIELD }); }
+    else rows.push({ v, c: inBar(v) ? BAR : FIELD });
   }
   return rows;
 }
@@ -121,15 +121,17 @@ function clothGeo(nu: number, rows: { v: number; c: THREE.Color }[], w: number, 
   g.userData.cloth = { nu, rows, w, h, f };
   return g;
 }
+/** banner colours (vertex colours over the linen photo set): field, bars, bar rows (v ranges, 0 = top) */
+export interface BannerCols { field: THREE.Color; bar: THREE.Color; bars?: [number, number][] }
 /** hanging swallowtail banner: top edge on y = 0 (the rod), u across x, folds toward +z */
-function bannerGeo(w: number, h: number, seed: number, lod1: boolean) {
+function bannerGeo(w: number, h: number, seed: number, lod1: boolean, col?: BannerCols) {
   const tail = h * 0.16; const ph = seed * 1.7;
   const f: ClothFn = (u, v, out) => {
     const hv = h - tail * (1 - Math.abs(2 * u - 1));
     const amp = 0.012 + 0.05 * v; const fold = Math.sin(u * Math.PI * 2 * 2.5 + ph) * amp + Math.sin(u * Math.PI * 2 * 5.2 + ph * 2) * amp * 0.35;
     out.set((u - 0.5) * w * (1 - 0.03 * v), -v * hv, fold + Math.sin(u * Math.PI) * 0.05 * v + (noise3(u * 3, v * 2, seed, 4) - 0.5) * 0.03 * v);
   };
-  return clothGeo(lod1 ? 8 : 16, clothRows(lod1 ? 8 : 16, [[0.1, 0.17], [0.21, 0.24], [0.78, 0.82]]), w, h, f);
+  return clothGeo(lod1 ? 8 : 16, clothRows(lod1 ? 8 : 16, col?.bars ?? [[0.1, 0.17], [0.21, 0.24], [0.78, 0.82]], col?.field, col?.bar), w, h, f);
 }
 /** the ensign: hoist along the pole (u = 0 at the pole, out along +x), waving with t */
 function flagFn(w: number, h: number): ClothFn {
@@ -145,8 +147,8 @@ function flagGeo(w: number, h: number, lod1: boolean) {
 
 // ------------------------------------------------------------------------------------------------ dressing helpers
 /** banner on an iron rod with brass finials, hung by two ropes from wall eyes; m = rod centre, banner toward +z */
-function banner(b: Build, M: FortMats, m: THREE.Matrix4, w = 1.6, h = 4.2, seed = 1) {
-  const g = bannerGeo(w, h, seed, b.lod1);
+export function banner(b: Build, M: FortMats, m: THREE.Matrix4, w = 1.6, h = 4.2, seed = 1, col?: BannerCols) {
+  const g = bannerGeo(w, h, seed, b.lod1, col);
   const mesh = new THREE.Mesh(g, cloth()); mesh.name = 'fort-banner'; mesh.castShadow = true; mesh.receiveShadow = true;
   mesh.applyMatrix4(m.clone().multiply(mat(0, -0.03, 0.02))); b.extras.push(mesh);
   const hw = w / 2 + 0.14;
@@ -173,67 +175,73 @@ function gun(b: Build, M: FortMats, m: THREE.Matrix4, extra = true) {
   b.model('cannon', m.clone().multiply(mat(0, 0, 0, 0, 0, 0, 1.35)));
   if (!extra || b.lod1) return;
   const r = 0.085; const ball = lathe(Array.from({ length: 9 }, (_, i) => { const a = -Math.PI / 2 + (i / 8) * Math.PI; return [Math.max(0.0005, Math.cos(a) * r), Math.sin(a) * r]; }), 10);
-  const base = m.clone().multiply(mat(1.25, 0, -0.9));
-  const at: number[][] = [];
-  for (let i = 0; i < 3; i++) for (let j = 0; j < 3 - i; j++) at.push([(j - (2 - i) / 2) * 2 * r, r + i * r * 1.63, 0]);
-  for (let i = 0; i < 2; i++) at.push([(i - 0.5) * 2 * r, r, 2 * r * 0.87], [(i - 0.5) * 2 * r * 0, r + r * 1.63, r * 0.6]);
-  for (const [x, y, z] of at) b.add(M.shot, ball, base.clone().multiply(mat(x, y, z)), [1, 0, 0, 0], { ao: false });
+  const base = m.clone().multiply(mat(1.2, 0, -0.75, 0.3));
+  for (let l = 0; l < 3; l++) { const k = 3 - l; for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) b.add(M.shot, ball, base.clone().multiply(mat((i - (k - 1) / 2) * 2 * r, r + l * r * Math.SQRT2, (j - (k - 1) / 2) * 2 * r)), [1, 0, 0, 0], { ao: false }); }
   b.model('barrel', m.clone().multiply(mat(-1.2, 0, -1.1, 0.7, 0, 0, 0.85)));
 }
 
 // ------------------------------------------------------------------------------------------------ wall
+const wallInfo = new Map<string, { merlon: number; emb: number[]; zEdge: number; zW: number; walkY: number; holes: number[]; banners: number[]; zBan: number[] }>();
 export function fortWall(b: Build) {
   const o = b.o; const M = fortMats(); const I = b.info;
   const name = o.v === 1 ? 'fort_wall_thin' : 'fort_wall_thick';
-  const full = glbNode(FORT_FILE, name); if (!full) return;
+  const full = glbNode(FORT_FILE, name), walkN = glbNode(FORT_FILE, 'fort_walkway'), stairN = glbNode(FORT_FILE, 'fort_stairs');
+  if (!full || !walkN) return;
   const n = Math.max(1, Math.round((o.n as number) ?? 1));
   const thick = full.box.max.x - full.box.min.x, H = full.box.max.y;
   const c = V((full.box.min.x + full.box.max.x) / 2, 0, full.box.min.z + STEP / 2);
-  const L = n * STEP; const frames: Frame[] = [];
-  for (let k = 0; k < n; k++) { const F = new Frame(full, (k - (n - 1) / 2) * STEP, 0, -Math.PI / 2, c); frames.push(F); addStone(b, FORT_FILE, name, F); }
-  const F0 = frames[0]; const hz = thick / 2;
-  // measure the module: parapet crenels along the outer line, the walk level, the openings in the outer face
-  const xs: number[] = []; const ys: number[] = [];
-  for (let x = -STEP / 2 + 0.2; x <= STEP / 2 - 0.2; x += 0.08) { xs.push(x); ys.push(F0.top(x + F0.x, hz - 0.3)); }
-  const merlon = Math.max(...ys);
-  const cren = runs(xs, ys, (y) => y < merlon - 0.35 && y > 2).filter(([a, z]) => z - a > 0.3 && z - a < 2.5).map(([a, z]) => (a + z) / 2);
-  const xC = cren.length ? cren[Math.floor(cren.length / 2)] : 0;
-  const prof: number[] = []; for (let z = -hz + 0.15; z <= hz - 0.15; z += 0.1) prof.push(F0.top(xC + F0.x, z));
-  const walkY = Math.min(...prof.filter((y) => y > 3));
-  let zPi = hz - 0.6; for (let i = prof.length - 1; i >= 0; i--) if (Math.abs(prof[i] - walkY) < 0.05) { zPi = -hz + 0.15 + i * 0.1; break; }
-  let zIn = -hz + 0.4; for (let i = 0; i < prof.length; i++) if (Math.abs(prof[i] - walkY) < 0.05) { zIn = -hz + 0.15 + i * 0.1; break; }
-  const face: number[] = []; const fx: number[] = [];
-  for (let x = -STEP / 2 + 0.3; x <= STEP / 2 - 0.3; x += 0.1) { fx.push(x); face.push(F0.cast(V(x + F0.x, 3.6, hz + 4), V(0, 0, -1), 12)); }
-  const dFace = Math.min(...face);
-  const holes = runs(fx, face, (d) => d > dFace + 0.4).map(([a, z]) => (a + z) / 2);
-  // dressing per module: guns in alternate crenels, banners between the outer openings, lanterns
+  const L = n * STEP; const hz = thick / 2; const X = (k: number) => (k - (n - 1) / 2) * STEP;
+  const F0 = new Frame(full, X(0), 0, -Math.PI / 2, c);
+  const wc = V((walkN.box.min.x + walkN.box.max.x) / 2, 0, walkN.box.min.z + STEP / 2); const ww = walkN.box.max.x - walkN.box.min.x;
+  // measure the module once (ray casts): the embrasures between the merlon blocks, the inner face at walk height,
+  // the walk on the kit's walkway block (laid against the inner face, arcade toward the courtyard), the outer openings
+  let W = wallInfo.get(name);
+  if (!W) {
+    const F = new Frame(full, 0, 0, -Math.PI / 2, c);
+    const xs: number[] = [], ys: number[] = [];
+    for (let x = -STEP / 2 + 0.15; x <= STEP / 2 - 0.15; x += 0.1) { xs.push(x); ys.push(F.top(x, hz * 0.2)); }
+    const merlon = Math.max(...ys);
+    const emb = runs(xs, ys, (y) => y < merlon - 0.4 && y > 4).filter(([a, z]) => z - a > 0.5 && z - a < 2.6).map(([a, z]) => (a + z) / 2);
+    const xM = xs[ys.indexOf(merlon)];
+    let zEdge = -hz + 0.6; for (let z = -hz; z < hz; z += 0.05) if (F.top(xM, z) > 6.95) { zEdge = z; break; }
+    const zW = zEdge + 0.04 - ww / 2;
+    const walkY = new Frame(walkN, 0, zW, Math.PI / 2, wc).top(0, zW);
+    const face: number[] = [], fx: number[] = [];
+    for (let x = -STEP / 2 + 0.3; x <= STEP / 2 - 0.3; x += 0.12) { fx.push(x); face.push(F.cast(V(x, 3.6, hz + 4), V(0, 0, -1), 12)); }
+    const dFace = Math.min(...face);
+    const holes = runs(fx, face, (d) => d > dFace + 0.4).map(([a, z]) => (a + z) / 2);
+    const banners = holes.length >= 2 ? holes.slice(1).map((h, i) => (h + holes[i]) / 2) : [-STEP / 4, STEP / 4];
+    const zBan = banners.map((x) => { const d = F.cast(V(x, 5.0, hz + 4), V(0, 0, -1), 12); return hz + 4 - (isFinite(d) ? d : 4) + 0.13; });
+    W = { merlon, emb, zEdge, zW, walkY, holes, banners, zBan };
+    wallInfo.set(name, W);
+  }
+  const { emb, zEdge, zW, walkY, banners: gaps, zBan } = W;
+  const frames: Frame[] = [];
+  for (let k = 0; k < n; k++) {
+    const F = k === 0 ? F0 : new Frame(full, X(k), 0, -Math.PI / 2, c); frames.push(F); addStone(b, FORT_FILE, name, F);
+    addStone(b, FORT_FILE, 'fort_walkway', new Frame(walkN, X(k), zW, Math.PI / 2, wc));
+  }
+  const zIn = zW - ww / 2, zKerb = zIn + 0.1;
+  // stairs up to the walk on the courtyard side (o.stairs)
+  if (o.stairs && stairN) {
+    const sc = V((stairN.box.min.x + stairN.box.max.x) / 2, 0, stairN.box.min.z + STEP / 2); const sw = stairN.box.max.x - stairN.box.min.x;
+    addStone(b, FORT_FILE, 'fort_stairs', new Frame(stairN, X(0), zIn - sw / 2 + 0.02, Math.PI / 2, sc));
+    I.walk.push({ x: X(0), z: zIn - sw / 2, w: STEP, d: sw, rot: Math.PI / 2, y0: 0, y1: walkY });
+    b.point('stairs', X(0) - STEP / 2 + 1, 0, zIn - sw / 2);
+  }
   frames.forEach((F, k) => {
     const ox = F.x;
-    cren.forEach((x, i) => { if (i % 2 === 1 || (o.guns === false)) return; gun(b, M, mat(ox + x, walkY, zPi - 1.05), i % 4 === 0); });
-    const gaps = holes.length >= 2 ? holes.slice(1).map((h, i) => (h + holes[i]) / 2) : [-STEP / 4, STEP / 4];
-    gaps.forEach((x, i) => {
-      if ((i + k) % 2 === 1 && gaps.length > 2) return;
-      const zf = hz + 4 - F.cast(V(ox + x, 5.0, hz + 4), V(0, 0, -1), 12);
-      banner(b, M, mat(ox + x, walkY - 0.45, (isFinite(zf) ? zf : hz) + 0.13), 1.55, 4.0, k * 3 + i + 1);
-    });
+    if (o.guns !== false) emb.forEach((x, i) => { if (i % 2 === k % 2) gun(b, M, mat(ox + x, walkY, zEdge - 0.75), i % 4 === k % 4); });
+    gaps.forEach((x, i) => { if ((i + k) % 2 === 1 && gaps.length > 2) return; banner(b, M, mat(ox + x, 6.7, zBan[i]), 1.55, 4.0, k * 3 + i + 1); });
   });
-  if (!b.lod1) for (const s of [-1, 1]) {
-    const x = s * (L / 2 - 1.2); const d = frames[s < 0 ? 0 : n - 1].cast(V(x, 3.2, -hz - 4), V(0, 0, 1), 12);
-    wallLantern(b, M, mat(x, 3.2, -hz - 4 + (isFinite(d) ? d : 4) + 0.02, Math.PI));
-  }
   // gameplay data
-  I.size = [L, thick + 0.4]; I.h = H;
-  I.colliders.push({ type: 'box', x: 0, z: 0, w: L, d: thick, h: H });
-  I.walk.push({ x: 0, z: (zIn + zPi) / 2, w: L, d: Math.max(0.8, zPi - zIn), y0: walkY });
-  b.point('walk_l', -L / 2, walkY, (zIn + zPi) / 2).point('walk_r', L / 2, walkY, (zIn + zPi) / 2);
-  b.point('spawn', 0, 0, -hz - 2.5).point('outside', 0, 0, hz + 3);
-  cren.forEach((x, i) => b.point('crenel_' + i, x - (n - 1) / 2 * STEP, walkY, zPi));
-  if (o.debug) {
-    console.warn('[fort_wall]', JSON.stringify({ thick, H, merlon, walkY, zPi, zIn, cren, holes, dFace }));
-    const rows: string[] = [];
-    for (let z = -hz + 0.1; z <= hz; z += 0.25) { let r = z.toFixed(2) + ':'; for (let x = -STEP / 2 + 0.1; x <= STEP / 2; x += 0.35) { const y = F0.top(x + F0.x, z); r += ' ' + (y < 0 ? '--' : y.toFixed(1)); } rows.push(r); }
-    console.warn('[fort_wall grid]\n' + rows.join('\n'));
-  }
+  I.size = [L, hz - zIn + 0.4]; I.h = H;
+  I.colliders.push({ type: 'box', x: 0, z: (hz + zIn) / 2, w: L, d: hz - zIn, h: H });
+  I.walk.push({ x: 0, z: (zKerb + zEdge) / 2, w: L, d: zEdge - zKerb, y0: walkY });
+  b.point('walk_l', -L / 2, walkY, (zKerb + zEdge) / 2).point('walk_r', L / 2, walkY, (zKerb + zEdge) / 2);
+  b.point('spawn', 0, 0, zIn - 2.5).point('outside', 0, 0, hz + 3);
+  emb.forEach((x, i) => b.point('crenel_' + i, X(0) + x, walkY, zEdge));
+  if (o.debug) console.warn('[fort_wall]', JSON.stringify(W));
 }
 
 // ------------------------------------------------------------------------------------------------ tower
@@ -248,10 +256,11 @@ export function fortTower(b: Build) {
   for (let a = 0; a < Math.PI * 2; a += 0.01) { angs.push(a); ys.push(F.top(Math.sin(a) * (Rt - 0.3), Math.cos(a) * (Rt - 0.3))); }
   const merlon = Math.max(...ys);
   const cren = runs(angs, ys, (y) => y < merlon - 0.35 && y > 4).map(([a, z]) => (a + z) / 2);
-  const roofY = F.top(0.6, 0.6);
-  let Ri = Rt - 0.3; for (let r = 0.5; r < Rt; r += 0.05) if (F.top(r, 0) > roofY + 0.3) { Ri = r; break; }
-  // ensign on a white pole from a timber step on the roof (waves per instance, see fortLive)
-  const poleH = L1 ? 8.5 : 8.5; const py = roofY;
+  const roofS: number[] = []; for (let a = 0; a < 6.28; a += 0.4) roofS.push(F.top(Math.sin(a) * Rt * 0.55, Math.cos(a) * Rt * 0.55));
+  roofS.sort((p, q) => p - q); const roofY = roofS[Math.floor(roofS.length / 2)];
+  let Ri = Rt - 1.2; for (let r = Rt; r > 2; r -= 0.05) if (F.top(Math.sin(0.3) * r, Math.cos(0.3) * r) < roofY + 0.2) { Ri = r; break; }
+  // ensign on a white pole stepped on the stair turret (waves per instance, see fortLive)
+  const poleH = 8.5; const py = Math.max(roofY, F.top(0, 0));
   b.add(M.wood, chamferBox(1.0, 0.3, 1.0, 0.04), mat(0, py + 0.15, 0, 0.3), [1, 0, 0, 0]);
   b.add(M.iron, chamferBox(0.42, 0.7, 0.42, 0.03), mat(0, py + 0.6, 0, 0.3), [1, 0, 0, 0]);
   b.add(M.pole, lathe([[0.001, -0.1], [0.13, -0.1], [0.12, 1.0], [0.095, poleH * 0.6], [0.06, poleH], [0.001, poleH + 0.01]], L1 ? 8 : 14), mat(0, py, 0), [1, 0, 0, 0]);
@@ -333,15 +342,15 @@ export function fortGate(b: Build) {
     const lm = dm.clone().multiply(new THREE.Matrix4().makeTranslation(hx, 0, 0)).multiply(new THREE.Matrix4().makeRotationY(-sg * open)).multiply(new THREE.Matrix4().makeTranslation(-hx, 0, 0));
     for (const p of nd.parts) b.add(doorMat(p.maps), p.geo, lm, [1, 0.3, 0, 0], { ao: false });
   }
-  // walk on top, crenels
+  // walk on top (the parapet walk behind the merlons)
   const prof: number[] = []; for (let z = -hz + 0.15; z <= hz - 0.15; z += 0.1) prof.push(F.top(cx + pw / 2 + 0.8, z));
-  const walkY = Math.min(...prof.filter((y) => y > 3));
+  const walkY = Math.min(...prof.filter((y) => y > soffit + 0.5));
   // banners either side of the gate, lanterns on the jambs
-  const xb = pw / 2 + (len / 2 - pw / 2) / 2;
+  const xb = pw / 2 + (len / 2 - pw / 2) * 0.58;
   for (const sg of [-1, 1]) {
     const x = cx + sg * xb; const zf = hz + 4 - F.cast(V(x, 4.5, hz + 4), V(0, 0, -1), 12);
-    banner(b, M, mat(x, walkY - 0.5, (isFinite(zf) ? zf : hz) + 0.13), 1.5, 4.6, sg + 4);
-    const xl = cx + sg * (pw / 2 + 0.55); const zl = hz + 4 - F.cast(V(xl, 3.0, hz + 4), V(0, 0, -1), 12);
+    banner(b, M, mat(x, soffit + 0.75, (isFinite(zf) ? zf : hz) + 0.13), 1.1, 4.3, sg + 4);
+    const xl = cx + sg * (pw / 2 + 0.32); const zl = hz + 4 - F.cast(V(xl, 3.0, hz + 4), V(0, 0, -1), 12);
     if (!L1) wallLantern(b, M, mat(xl, 3.0, (isFinite(zl) ? zl : hz) - 0.02));
   }
   if (!L1) { b.model('crate', mat(cx - pw / 2 - 1.4, 0, hz + 1.2, 0.3)); b.model('barrel', mat(cx + pw / 2 + 1.3, 0, hz + 0.9, 1.1)); b.model('barrel', mat(cx + pw / 2 + 1.9, 0, hz + 1.5, 2.3)); }

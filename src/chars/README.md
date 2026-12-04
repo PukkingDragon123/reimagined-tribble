@@ -99,8 +99,13 @@ Dev: `#dev=charlab&show=crew|races|npcs|town|creatures|anims|idles|weapons|portr
 
 Eight hand-authored lowpix creatures (woolwyrm "Dumpling", crabbit, bellowhog, lanternray, barnacow, gulliath,
 puffgrouse, snapjaw), rigged + animated in lowpix (`art/lowpix/creatures/src/<id>.py` -> `<id>.json`), exported to
-`public/models/creatures/<id>.glb` + `<id>_n.jpg` (normal map) + `<id>_eyes.png` (eye-state strip).
-Realistic lit PBR (MeshStandardMaterial, Linear+mips, normal map), 2–7k tris, 1–2k atlases, 4–7 draw calls each.
+`public/models/creatures/<id>.glb` + `<id>_n.jpg` (normal map) + `<id>_orm.jpg` (R = baked AO, G = per-texel
+roughness, baked from per-part/style rules in each generator's `ROUGH` list) + `<id>_eyes.png` (eye-state strip).
+Realistic lit PBR (MeshStandard; fleece/fur class = MeshPhysical with `sheen`), Linear+mips, 2–8k tris
+(Dumpling 7.9k, 2048² atlas), 1–2k atlases, 4–8 draw calls each (one SkinnedMesh per material class:
+solid/fur/card/wet/glow/metal/eyeL/eyeR). `CreatureCfg` (`bestiary/defs.ts`) knobs: `mats` (part regex -> class),
+`rough` (class roughness without ORM), `ormRough` (class multiplier on the ORM roughness), `ao`, `fur`
+({sheen, roughness, color}), `normal`, `glowBase`, `pool` (additive ground light-spill decal under a node, follows glow).
 
 ### API (`src/chars/creatures.ts`)
 
@@ -133,7 +138,8 @@ class Creature {
 
 Clips: all have `idle walk run attack hit ko happy` (eel: `slither`/`slither_fast` behind walk/run; lanternray:
 `fly`/`fly_fast`). Specials (play by name, `'special'`, or the animal's ability id from `data/animals.ts`):
-woolwyrm `belch_charge` (hold) -> `belch` (`release` event = spawn the Big Belch fireball), `sleep`, `eat` ·
+woolwyrm `belch_charge` (hold; belly inflates, cheeks puff, maw embers + ground ember pool, `puff:nostril_*` snorts)
+-> `belch` (`release` event = spawn the Big Belch fireball), `sleep`, `eat` ·
 crabbit `snip` · bellowhog `pump` (`release`) · lanternray `flash` (`release`), `glide` · barnacow `headbutt`
 (`hit`), `swim` · gulliath `dive_steal` (`hit` = snatch), `fly`, `glide` · puffgrouse `inflate` (hold, floats up) ->
 `deflate` · snapjaw `lunge` (`hit`), `swim`.

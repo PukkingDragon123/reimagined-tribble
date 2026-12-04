@@ -33,6 +33,11 @@ PALETTE = {
 }
 
 
+# baked per-texel roughness: matte feathers, horn-glossy bill, scaly legs
+ROUGH = [("eye_[lr]", 0.12), ("style:plume", 0.84), ("style:head", 0.82), ("style:mantle", 0.82), ("style:fold", 0.8),
+         ("style:wing", 0.78), ("style:tail", 0.8), ("style:bill", 0.38), ("style:jaw", 0.4), ("style:leg", 0.55),
+         ("style:web", 0.5), ("style:mouth", 0.35)]
+
 def styles():
     feathers = {"op": "scales", "along": "z", "size": [0.7, 0.55], "shape": "round", "gradient": 0.5, "rim": -0.3,
                 "shadow": -0.45, "jitter": 0.8}
@@ -261,5 +266,5 @@ if __name__ == "__main__":
     spec = make_spec(dens)
     strips = ["idle", "walk", "happy", "fly", "dive_steal"] if "--strips" in sys.argv else []
     eyes = eye_strip(EYE, 96, round(96 * EYE_SIZE[1] / EYE_SIZE[0]))
-    K.build(spec, CID, quick=quick, strips=strips, publish=not quick, eyes=eyes, nstrength=1.4,
+    K.build(spec, CID, quick=quick, strips=strips, publish=not quick, eyes=eyes, nstrength=1.4, orm=dict(rough=ROUGH),
             views=[("iso", dict(yaw=40, pitch=25)), ("head", dict(yaw=55, pitch=8, target=(0, 21, 10), radius=10))])

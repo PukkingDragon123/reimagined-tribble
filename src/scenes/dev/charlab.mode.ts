@@ -5,6 +5,7 @@
 //          &atlas=1 (the first character's painted page) &detail=1|2 (texture page) &list=a,b,c (show=anims)
 //          &pers=<personality> (everyone) &weapon=<id|none> (everyone) &frame=head (show=one: head close-up)
 //          &portraits=1 (a strip of portrait() renders) &psize=<px> &ppose=head|bust|full|<anim> &pexpr=<expression>
+//          &hd=auto|on|off (HD heads) &hat=<id|none> &hair=<style> &beard=<style> (look overrides, everyone)
 // Mouse: LMB drag orbit, wheel zoom. Keys: 1-9 play anims on all, Space cycles every anim, P portraits strip.
 // Pad: RS orbit, LT/RT zoom, A next anim.
 import * as THREE from 'three';
@@ -97,7 +98,14 @@ class CharLab implements Mode {
     list.forEach((it, i) => {
       let obj: Character | Creature;
       if (it.creature) obj = buildCreature(it.creature);
-      else obj = new Character(it.look!, { personality: p.pers != null ? p.pers : it.personality, seed: i * 31 + 7, detail, weapon: p.weapon != null ? (p.weapon === 'none' ? null : p.weapon) : it.weapon });
+      else {
+        const lk: CharLook = { ...it.look! };
+        if (p.hat) lk.hat = p.hat;
+        if (p.hair) lk.hair = p.hair;
+        if (p.beard) lk.beard = p.beard;
+        const hd = p.hd === 'on' || p.hd === 'off' ? p.hd : 'auto';
+        obj = new Character(lk, { personality: p.pers != null ? p.pers : it.personality, seed: i * 31 + 7, detail, hd, weapon: p.weapon != null ? (p.weapon === 'none' ? null : p.weapon) : it.weapon });
+      }
       const col = i % cols, row = Math.floor(i / cols);
       const r = (obj as Character).radius ?? 0.5;
       const w = Math.max(spacing, r * 3.4);

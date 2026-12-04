@@ -16,6 +16,7 @@ import { bodySpec, type BodySpec } from './looks';
 import { ANIMS, LOCO, LIMBO_WEAPON, PERSONALITY_IDLE, type AnimDef, type AnimStep, type WeaponClass } from './anims';
 import { WEAPONS, isWeapon, loadWeapon, seatWeapon, weaponClass, type WeaponId } from './weapons';
 import { attachRaceParts, racePartsForLook, RACE_PARTS, type RaceKit } from './herokit/raceparts';
+import { buildHD, type HDHead } from './hd/hd';
 
 export type AnimEvent = 'hit' | 'release' | 'step' | 'land' | 'end' | string;
 export interface PlayOpts {
@@ -54,6 +55,12 @@ export interface CharOpts {
   raceParts?: boolean;
   /** secondary bones (coat tails, long hair); default true */
   secondary?: boolean;
+  /** HD head + hands (src/chars/hd: sculpted head, photo skin, eyes, hair cards, five-finger hands): 'auto' (default)
+   * swaps them in within `hdNear` metres of the camera and back to the painted Limbo head (the LOD1) beyond; 'on' always,
+   * 'off' never */
+  hd?: 'auto' | 'on' | 'off';
+  /** HD swap distance in metres (default 16; 9 for lod 1 crowds), scaled by the character's size */
+  hdNear?: number;
   /** deprecated (toon era): ignored */
   outline?: boolean; inkColor?: number;
 }
@@ -86,6 +93,7 @@ interface Playing {
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
 const _e = new THREE.Euler();
+const _cd = new THREE.Vector3(), _cd2 = new THREE.Vector3();
 
 export class Character {
   /** world placement (the scene positions / turns this) */
@@ -103,6 +111,11 @@ export class Character {
   /** called for every event (hit / release / step / land / end) of every play */
   onEvent: ((e: AnimEvent, anim: string) => void) | null = null;
   personality: string;
+  /** the HD head / hands once loaded (null: none for this race, or opts.hd 'off') */
+  hd: HDHead | null = null;
+  private hdMode: 'auto' | 'on' | 'off';
+  private hdNear: number;
+  private camDist = 0;
   /** HEROKIT race parts once loaded */
   raceKit: RaceKit | null = null;
   /** resolves when the weapon and race parts are on */
@@ -158,7 +171,17 @@ export class Character {
     const self = this;
     this.ragWorld = { ground(x: number, z: number) { return self.groundFn ? self.groundFn(x, z) : self.root.getWorldPosition(_v3).y; } };
     this.rig.ragWorld = this.ragWorld;
-    this.ready = Promise.all([this.equip(sh), opts.raceParts === false ? null : this.addRaceParts(sh)]).then(() => undefined);
+    this.hdMode = opts.hd ?? 'auto';
+    this.hdNear = (opts.hdNear ?? (opts.lod ? 9 : 16)) * Math.max(1, S.scale);
+    const rp = opts.raceParts === false ? Promise.resolve() : this.addRaceParts(sh);
+    this.ready = Promise.all([this.equip(sh), rp, this.hdMode === 'off' ? null : rp.then(() => this.addHD(sh))]).then(() => undefined);
+    // the camera distance for the HD swap (any perspective camera that draws the body; shadow passes are orthographic)
+    this.rig.mesh.onBeforeRender = (_r, _s, cam) => {
+      if (!(cam as THREE.PerspectiveCamera).isPerspectiveCamera) return;
+      _cd.setFromMatrixPosition(cam.matrixWorld);
+      _cd2.setFromMatrixPosition(this.root.matrixWorld);
+      this.camDist = _cd.distanceTo(_cd2);
+    };
   }
 
   // ================================================================== equipment
@@ -187,7 +210,10 @@ export class Character {
     this.rig.bones.head.add(proxy);
     this.headProxy = proxy;
     const bones: Record<string, THREE.Object3D> = { ...this.rig.bones, head: proxy };
-    const kit = await attachRaceParts({ bones, dims: this.rig.dims, root: this.rig.root, mesh: this.rig.mesh } as unknown as Parameters<typeof attachRaceParts>[0], ids, { prop: this.spec.prop, shadows });
+    // skyborn wings: the look's two feather tones (looks.ts raceDress wings.col / .tip) recolour HEROKIT's wing atlas
+    const wg = this.spec.outfit.race?.wings;
+    const tint = wg ? { feather: wg.col, tip: wg.tip } : undefined;
+    const kit = await attachRaceParts({ bones, dims: this.rig.dims, root: this.rig.root, mesh: this.rig.mesh } as unknown as Parameters<typeof attachRaceParts>[0], ids, { prop: this.spec.prop, shadows, tint });
     if (this.disposed) { kit.dispose(); return; }
     this.raceKit = kit;
     // HEROKIT's part replaces the interim Limbo-kit feature it covers (wings, the boiler); head parts hide the head with
@@ -199,6 +225,15 @@ export class Character {
       this.rig.setOutfit({ ...this.rig.outfit, race });
     }
     if (kit.parts.some((p) => p.def.replacesHead)) this.rig.setHeadHidden(true, true);
+  }
+  private async addHD(shadows: boolean) {
+    const beastHead = !!this.raceKit?.parts.some((p) => p.def.replacesHead);
+    const hd = await buildHD(this.rig, this.look, this.spec, shadows, !beastHead);
+    if (!hd || this.disposed) { hd?.dispose(); return; }
+    this.hd = hd;
+    (this.rig.mesh.parent ?? this.rig.root).add(hd.mesh);
+    this.rig.setHDParts(hd.head, hd.hands);
+    this.rig.hdActive = true;
   }
   /** race part ids HEROKIT defines for this look (whether or not their models exist yet) */
   get racePartIds() { return racePartsForLook(this.look).filter((id) => RACE_PARTS.some((p) => p.id === id)); }
@@ -479,6 +514,13 @@ export class Character {
     if (talk !== this.rig.talking) this.rig.talking = talk;
     this.rig.animate(dt, I);
     this.raceKit?.update(dt);
+    // ---------------- HD head / hands near the camera, the painted Limbo head (LOD1) beyond
+    const hd = this.hd;
+    if (hd) {
+      const on = this.hdMode === 'on' || (this.hdMode === 'auto' && this.camDist < this.hdNear * (this.rig.hdActive ? 1.2 : 1));
+      if (on !== this.rig.hdActive) { this.rig.hdActive = on; hd.mesh.visible = on; }
+      if (on) hd.update(dt);
+    }
     // ---------------- footsteps
     const n = this.rig.anim.steps;
     if (n !== this.steps) { this.steps = n; if (!action || speed > 0.3) this.fire('step', this.cur); }
@@ -497,6 +539,8 @@ export class Character {
 
   dispose() {
     this.disposed = true;
+    this.hd?.dispose();
+    this.hd = null;
     this.raceKit?.dispose();
     this.raceKit = null;
     this.rig.hold('R', null); this.rig.hold('L', null);
