@@ -22,12 +22,12 @@ function still(url: string) {
 }
 function rgba(hex: string, a: number) { const n = parseInt(hex.replace('#', '').padEnd(6, '0').slice(0, 6), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
 export function silhouette(who: string, color: string, style: 'dusk' | 'print' = 'dusk'): HTMLCanvasElement {
-  const S = Math.round(96 * devPx()), c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d')!;
+  const S = Math.round(Math.min(512, (style === 'print' ? 210 : 96) * devPx())), c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d')!;
   const seed = hashStr(who), hz = S * (0.6 + seed * 0.08);
   if (style === 'print') {                       // a poster's engraving: the captain stamp inked on pale paper
     const pg = g.createRadialGradient(S / 2, S * 0.45, S * 0.1, S / 2, S / 2, S * 0.75); pg.addColorStop(0, '#efe0bc'); pg.addColorStop(1, '#b99c68');
     g.fillStyle = pg; g.fillRect(0, 0, S, S);
-    still(uiURL(`icons/ink/captain-${S > 100 ? 128 : 64}.png`)).then((im) => { if (im) g.drawImage(im, S * 0.1, S * 0.08, S * 0.8, S * 0.8); });
+    still(uiURL(`icons/ink/captain-${S > 150 ? 256 : 128}.png`)).then((im) => { if (im) g.drawImage(im, S * 0.1, S * 0.08, S * 0.8, S * 0.8); });
     return c;
   }
   const sky = g.createLinearGradient(0, 0, 0, S);

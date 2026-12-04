@@ -10,6 +10,7 @@ import { BUILDERS, isDynamicProp, prop, scatter, type ScatterPoint } from '../pr
 import { NavGrid } from './nav';
 import { instanceModel, MODELS, type ModelName } from '../models';
 import { floraGroup, type FloraPlacement } from '../props/flora';
+import { putModel } from '../props/glb';
 
 export interface WorldCollider extends PropCollider { x: number; z: number; rot?: number; prop?: string; ref?: THREE.Object3D }
 export interface WorldWalk extends WalkSurface { upper?: boolean }
@@ -17,6 +18,8 @@ export interface PlaceOpts extends PropOpts { y?: number; dy?: number; far?: boo
 export interface IslandAnchors { dock: THREE.Vector3; shrine?: THREE.Vector3; spawn: THREE.Vector3; shops: Record<string, THREE.Vector3>; arena?: THREE.Vector3; [k: string]: THREE.Vector3 | Record<string, THREE.Vector3> | undefined }
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
+const CLIFF_ROCKS: ModelName[] = ['rock_a', 'rock_b', 'rock_c', 'rock_d', 'rock_e', 'rock_f'];
+const CLIFF_SHELVES: ModelName[] = ['coast_rocks', 'land_rocks_b', 'land_rocks_c'];
 
 export class IslandBuilder {
   readonly far: boolean; readonly rng: Rng;
@@ -148,6 +151,16 @@ export class IslandBuilder {
       placed.push([x, z]); this.place(name, x, z, this.r() * Math.PI * 2, { ...o, seed: Math.floor(this.r() * 1e5) }); n++;
     }
   }
+  /** Scanned sea-cliff walls (cliff_b) along a coast polyline (island inside on the left of a -> b), face out to sea,
+   *  base sunk below the waterline, top at ~top (m). Hides the terrain's clipped cliff with real rock. */
+  seaCliffs(pts: Pt[], top: number, o: { sink?: number; seed?: number } = {}) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1]; const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz); const nx = dz / L, nz = -dx / L;
+      const H = top + (o.sink ?? 2); const d = (MODELS.cliff_b.size[2] * H) / MODELS.cliff_b.size[1];
+      const cx = (ax + bx) / 2 - nx * (d / 2 - 1.2), cz = (az + bz) / 2 - nz * (d / 2 - 1.2);
+      this.place('cliff', cx, cz, Math.atan2(nx, nz), { h: H, seed: 1 + 2 * ((o.seed ?? 0) + i), y: -(o.sink ?? 2), far: true, tint: '#d8d2c6' });
+    }
+  }
   /** Rock GLBs on steep ground (cliff faces, banks, shelves), sunk into the slope and turned downhill, so cliffs are
    *  built from scanned rock instead of painted on. Returns the number placed. */
   cliffRocks(o: { minSlope?: number; spacing?: number; s?: [number, number]; tint?: string; minH?: number; area?: { x0: number; x1: number; z0: number; z1: number }; far?: boolean } = {}) {
@@ -158,8 +171,16 @@ export class IslandBuilder {
       const sl = T.slopeAt(jx, jz), y = T.heightAt(jx, jz);
       if (sl < (o.minSlope ?? 0.75) || y < (o.minH ?? -0.3) || T.weight('path', jx, jz) > 0.25 || this.blocked(jx, jz, 0.4)) continue;
       const e = 0.6; const gx = T.heightAt(jx + e, jz) - T.heightAt(jx - e, jz), gz = T.heightAt(jx, jz + e) - T.heightAt(jx, jz - e);
+      // bands, not polka dots: rock shows where a low-frequency field says the soil is thin
+      const band = Math.sin(jx * 0.21 + Math.sin(jz * 0.13) * 2.1) * 0.5 + Math.sin(jz * 0.17 - jx * 0.07) * 0.5; if (band < -0.35 + (sl - 0.7) * 0.8) { if (roll < 0.75) continue; }
       const sc = s0 + roll * (s1 - s0) * Math.min(1, sl / 1.2);
-      this.place('rock', jx, jz, Math.atan2(gx, gz), { scale: sc, v: Math.floor(roll * 60) % 6, tint: o.tint ?? 'grey', sink: true, dy: -0.3 * sc, far: o.far ?? true, seed: Math.floor(roll * 1e5) });
+      // banks: low scanned outcrops (exposed bedrock) laid along the slope; steep faces: boulders
+      const out = sl < 1.25 && roll < 0.55; const nm = out ? CLIFF_SHELVES[Math.floor(roll * 97) % CLIFF_SHELVES.length] : CLIFF_ROCKS[Math.floor(roll * 60) % CLIFF_ROCKS.length];
+      const sz = MODELS[nm].size; const k = ((out ? 2.6 : 1.6) * sc) / Math.max(sz[0], sz[2]); const W = Math.max(sz[0], sz[2]) * k, H = sz[1] * k;
+      const tilt = -Math.atan(sl) * 0.6; const dy = -Math.min(H * 0.55, sl * W * 0.32) - 0.1;
+      // rock emerging from the slope: leaned outward with it, uphill half buried, downhill edge just sunk
+      const b: PropBuilder = (ks, _o, info) => { putModel(ks, info, nm, 0, 0, 0, 0, k, o.tint ?? '#d6cab8', new THREE.Euler(tilt, roll * 6.283, 0, 'XYZ')); info.colliders.push({ type: 'circle', r: W * 0.38, h: H }); info.size = [W, W]; info.h = H; };
+      this.place(b, jx, jz, Math.atan2(gx, gz), { name: 'cliff_rock', dy, far: o.far ?? true, seed: Math.floor(roll * 1e5) });
       n++;
     }
     return n;

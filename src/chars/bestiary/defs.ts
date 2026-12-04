@@ -61,10 +61,10 @@ const W = 1 / 16;
 export const CREATURE_CFG: Partial<Record<CreatureId, CreatureCfg>> = {
   woolwyrm: {
     scale: W * 1.0, height: 1.1, radius: 0.62,
-    mats: [[/^eye_l$/, 'eyeL'], [/^eye_r$/, 'eyeR'], [/^nose$/, 'wet'], [/^(maw|nostril_[lr])$/, 'glow'], [/^tooth$/, 'wet'],
+    mats: [[/^eye_l$/, 'eyeL'], [/^eye_r$/, 'eyeR'], [/^(nose|nostril_[lr])$/, 'wet'], [/^maw$/, 'glow'], [/^tooth$/, 'wet'],
       [/^(body|neck|topknot|wool_\d+|collar_\d+)$/, 'fur']],
     rough: { solid: 0.8, fur: 0.97, card: 0.7, wet: 0.25, glow: 0.7, eyeL: 0.12, eyeR: 0.12 },
-    fur: { sheen: 1, roughness: 0.5, color: '#fff0d4' },
+    fur: { sheen: 0.8, roughness: 0.5, color: '#f4d8a6' },
     normal: 1.0, glowBase: 0.35,
     eyes: { l: 'eye_l', r: 'eye_r' }, head: 'head', look: { yaw: 38, pitch: 18 },
     mouth: { node: 'jaw', p: [0, 0.9, 6.4] },

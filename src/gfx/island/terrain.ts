@@ -117,7 +117,7 @@ export class Terrain {
     for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) {
       const k = j * this.nx + i; const hx = this.H(i + 1, j) - this.H(i - 1, j), hz = this.H(i, j + 1) - this.H(i, j - 1);
       const slope = Math.hypot(hx, hz) / (2 * c);
-      this.w[k * NW + 2] = Math.max(this.w[k * NW + 2], ss(0.75, 1.15, slope));
+      this.w[k * NW + 2] = Math.max(this.w[k * NW + 2], ss(0.95, 1.45, slope));
       this.w[k * NW + 3] = Math.max(this.w[k * NW + 3], ss(0.4, 0.75, slope) * 0.55); // scuffed, thin soil on banks
     }
     return this;
@@ -143,6 +143,7 @@ export class Terrain {
           const cur = this.h[k];
           if (op.mode === 'add') this.h[k] = cur + op.h * t; else if (op.mode === 'set') this.h[k] = cur + (op.h - cur) * t; else this.h[k] = Math.max(cur, cur + (op.h - cur) * t);
           if (op.cliff > 0) { const band = ss(-op.edge * 0.5, 0, dist + n) * (1 - ss(op.edge * 0.6, op.edge, dist + n)); W[k * NW + 2] = Math.max(W[k * NW + 2], band * op.cliff); }
+          if (op.clip > 0) W[k * NW] = Math.max(W[k * NW], ss(0.4, 0.9, t)); // sea-cliff tops stay grassed to the brink
         });
         break;
       }
@@ -166,7 +167,7 @@ export class Terrain {
           let best = 1e9, bh = 0;
           for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1]; const dx = bx - ax, dz = bz - az; const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); const ex = ax + dx * t - x, ez = az + dz * t - z; const d = Math.hypot(ex, ez); if (d < best) { best = d; bh = sm[i] + (sm[i + 1] - sm[i]) * t; } }
           const n = (fbm(x * 0.3, z * 0.3, 41) - 0.5) * 0.8; const edge = op.w / 2 + n;
-          const t = 1 - ss(edge - 0.4, edge + 0.6, best); if (t > 0) { const L = op.layer; if (L === 0) W[k * NW] = Math.min(W[k * NW], 1 - t); else W[k * NW + L - 1] = Math.max(W[k * NW + L - 1], t); }
+          const t = 1 - ss(edge - 0.9, edge + 0.8, best); if (t > 0) { const L = op.layer; if (L === 0) W[k * NW] = Math.min(W[k * NW], 1 - t); else W[k * NW + L - 1] = Math.max(W[k * NW + L - 1], t); }
           const tf = (1 - ss(op.w / 2, op.w / 2 + 2.2, best)) * op.flatten; if (tf > 0) this.h[k] += (bh - this.h[k]) * tf;
           // worn in, not painted on: a shallow trough with a scuffed lip, and trampled dry grass either side
           if (op.layer !== 0) {
@@ -309,7 +310,7 @@ void tLayer(int i, vec2 wuv, float macro) {
       for (int i = 0; i < 5; i++) { hb[i] = 0.0; if (w[i] > 0.01) { tLayer(i, i == 4 && steep > 0.5 ? wSide : wTop, macro); hb[i] = w[i] + (tArm[i].r * 0.5 + dot(tAlb[i], vec3(0.3, 0.59, 0.11))) * 0.3; hmax = max(hmax, hb[i]); } }
       float ws = 0.0; vec3 col = vec3(0.0), nT = vec3(0.0), armT = vec3(0.0);
       // grass drifts between lush (deeper green) and sun-bleached (straw) over tens of metres
-      vec3 gTint = mix(vec3(0.78, 0.93, 0.68), vec3(1.02, 1.0, 0.82), smoothstep(0.4, 0.9, mac2));
+      vec3 gTint = mix(vec3(0.66, 0.8, 0.56), vec3(1.0, 0.98, 0.8), smoothstep(0.3, 0.9, mac2)) * (0.9 + 0.2 * tvn(vWPos.xz * 0.11 + 1.0));
       for (int i = 0; i < 5; i++) { float k = max(hb[i] - hmax + 0.1, 0.0) * step(0.01, w[i]); if (k > 0.0) { ws += k; col += tAlb[i] * uTints[i] * (i == 1 ? gTint : vec3(1.0)) * k; nT += tNrm[i] * k; armT += tArm[i] * k; } }
       col /= max(ws, 1e-4); nT /= max(ws, 1e-4); armT /= max(ws, 1e-4);
       col *= 0.92 + 0.16 * macro;                                          // brightness drift (no two tiles alike)

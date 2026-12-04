@@ -20,9 +20,11 @@ DENSITY = 17.0
 DRAGON = K.base("dragonling_baby")
 BEAR = K.base("polar_bear_cub")
 
-EYE = dict(skin="#241d19", skin_dark="#0e0b0a", iris="#d69a2a", iris_dark="#6a3a0e", pupil_kind="hbar", pupil=0.40,
-           up=0.36, lo=0.06, look_l=(0.42, -0.30), look_r=(-0.22, 0.36), sclera="#ece3d0", rim=0.22)
-EYE_SIZE = (3.2, 2.4)
+# big dopey eyes: brown iris, fat round pupils, heavy half-mast lids, each pupil wandering its own way
+EYE = dict(skin="#4a3424", skin_dark="#1d140e", iris="#8a5a2e", iris_dark="#2e1a0c", pupil_kind="round", pupil=0.52,
+           iris_r=0.5, up=0.38, lo=0.07, look_l=(0.55, -0.2), look_r=(-0.4, 0.38), sclera="#f1e8d6", rim=0.22,
+           open_h=0.66)
+EYE_SIZE = (3.5, 2.7)
 FLEECE_PHOTO = "polyhaven:curly_teddy_natural"
 LEATHER = "polyhaven:brown_leather"
 PORES = "polyhaven:leather_white"
@@ -33,10 +35,10 @@ PALETTE = {
     "dirt": ["#2f2418", "#45372a", "#5d4b39", "#77624c", "#8f7a60", "#a69176"],
     "straw": ["#6b5222", "#8e6f2c", "#b08f3d", "#cdb058", "#e3cd7c", "#f1e1a2"],
     # Suffolk face: short dark-brown hair, not a flat black
-    "face": ["#0f0c0b", "#181311", "#211b18", "#2b231f", "#362d28", "#433832", "#52463e", "#62554b", "#74665a"],
+    "face": ["#170f0b", "#241812", "#33231a", "#443023", "#563e2d", "#694d38", "#7d5f46", "#917156", "#a68568"],
     "lip": ["#2a1f1e", "#3d2c2a", "#523b37", "#694c46", "#7f5f57", "#977468"],
     "earin": ["#3b2a2a", "#553b3a", "#70504d", "#8c6762", "#a67f78", "#bd968e"],
-    "belly": ["#5a2620", "#7d3a30", "#a05444", "#bf6f5a", "#d68a72", "#e5a48b", "#efbea6", "#f7d6c4"],
+    "belly": ["#5e2a1e", "#83402c", "#a85a3e", "#c87652", "#df9468", "#ecb080", "#f4c9a0", "#f9dcc2"],
     "horn": ["#3e3020", "#5a4630", "#776043", "#947c58", "#ae976f", "#c6b088", "#dac8a3", "#ebdfc2"],
     "nose": ["#030303", "#090807", "#11100f", "#1b1918", "#282524", "#3a3634", "#55504d"],
     "ember": ["#2a0603", "#521004", "#86230a", "#bb420f", "#e86c1c", "#ffa23d", "#ffd88a", "#fff3cf"],
@@ -54,7 +56,7 @@ ROUGH = [("nose|nostril_[lr]", 0.25), ("tooth", 0.3), ("eye_[lr]", 0.15), ("styl
 
 def styles():
     fleece_photo = {"op": "photo", "src": FLEECE_PHOTO, "scale": 12, "mode": "colour", "ramps": ["fleece"],
-                    "relight": 0.5, "tint": "#f1d9ab", "tint_amount": 0.55, "shade": 0.1}
+                    "relight": 0.5, "tint": "#ecd09c", "tint_amount": 0.62, "shade": 0.1}
     dirt_photo = {"op": "photo", "src": FLEECE_PHOTO, "scale": 12, "mode": "colour", "ramps": ["dirt"],
                   "relight": 0.5, "tint": "#7d6548", "tint_amount": 0.75, "shade": 0.1}
     return {
@@ -221,6 +223,13 @@ def make_spec(density=DENSITY):
                   parent="body", pivot=[0, -2.6, 0], sides=16, subdiv=1, style="belly"))
     for i, (t, a, sz) in enumerate(fleece_clumps()):
         P.append(clump(f"wool_{i}", "body", t, a, sz, i))
+    # rump: a ring of locks over the back cap + two hiding the tail root (Dumpling is mostly seen from behind)
+    rr = __import__("random").Random(5)
+    rump = [(round(0.018 + 0.022 * rr.random(), 3), round((k / 10 + 0.05 + rr.uniform(-0.025, 0.025)) % 1.0, 3),
+             round(rr.uniform(3.7, 4.9), 2)) for k in range(10)]
+    rump += [(0.0, 0.02, 4.6), (0.0, 0.52, 4.4), (0.075, 0.43, 4.6), (0.075, 0.57, 4.6)]
+    for j, (t, a, sz) in enumerate(rump):
+        P.append(clump(f"wool_{46 + j}", "body", t, a, sz, 70 + j, offset=-0.55))
     # ---------------------------------------------------------------- legs: stubby, black, two big cloven claws
     for nm, z, x in (("f", 4.7, 5.0), ("b", -4.6, 5.3)):
         P.append(loft(f"leg_{nm}", [R([0, 0.6, 0], [3.8, 3.8]), R([0, -1.8, 0.1], [3.4, 3.4]), R([0, -4.0, 0.2], [3.0, 3.0])],
@@ -258,8 +267,9 @@ def make_spec(density=DENSITY):
                   parent="head", pivot=[0, -2.35, 1.8], sides=10, subdiv=1, style="face",
                   paint={"layers": [{"op": "band", "id": "lip", "axis": "y", "from": 0.35, "to": 1.0, "wobble": 0.08,
                                      "ramp": "lip", "tone": 2.6}]}))
-    P.append(part("tooth", "prism", parent="jaw", pivot=[0.7, 1.05, 7.25], sides=6, size=[0.85, 0.75, 1.5],
-                  front_scale=[0.45, 0.5], offset=[0, 0, 0.75], rotation=[-96, 0, -8], style="tooth"))
+    # one blunt buck tooth jutting up over the lip (underbite)
+    P.append(part("tooth", "prism", parent="jaw", pivot=[0.55, 1.0, 7.3], sides=8, size=[1.05, 0.62, 1.15],
+                  front_scale=[0.86, 0.8], offset=[0, 0, 0.58], rotation=[-100, 0, -7], style="tooth"))
     P.append(loft("maw", [R([0, 0, -2.2], [2.6, 0.9]), R([0, 0.05, 1.4], [2.8, 1.2]), R([0, 0.1, 3.2], [2.0, 0.9])],
                   parent="head", pivot=[0, -2.05, 4.0], sides=8, subdiv=1, style="ember"))
     # cheeks: flush jowls that balloon when Dumpling holds a belch
@@ -269,14 +279,14 @@ def make_spec(density=DENSITY):
     ew, eh = EYE_SIZE
     cols, rows = max(4, round(ew * density)), max(3, round(eh * density))
     # eyes set wide on the skull, one a touch higher + rolled (the gormless look), heavy hooded lids
-    for s, x, side, y, roll in (("l", 2.78, +1, 2.2, 7), ("r", -2.78, -1, 1.85, -3)):
+    for s, x, side, y, roll in (("l", 3.0, +1, 2.35, 7), ("r", -3.0, -1, 1.95, -3)):
         art, key = eye_art(EYE, side, cols, rows)
-        P.append(part(f"eye_{s}", "card", parent="head", pivot=[x, y, 2.75], plane="xy",
-                      rotation=[4, 42 if x > 0 else -42, roll], art=art, paint={"art_key": key, "light": 0.0, "brush": {"off": True}}))
+        P.append(part(f"eye_{s}", "card", parent="head", pivot=[x, y, 3.0], plane="xy",
+                      rotation=[4, 36 if x > 0 else -36, roll], art=art, paint={"art_key": key, "light": 0.0, "brush": {"off": True}}))
         P.append(loft(f"lid_{s}", [R([0, 0, -1.55], [0.5, 0.4]), R([0, 0.15, -0.6], [1.5, 1.1]), R([0, 0.2, 0.5], [1.6, 1.15]),
                                    R([0, 0.0, 1.35], [0.5, 0.45])],
-                      parent="head", pivot=[x * 1.02, y + 1.05, 2.7], sides=8, subdiv=1, style="face",
-                      rotation=[0, 42 if x > 0 else -42, roll]))
+                      parent="head", pivot=[x * 1.0, y + 1.15, 2.95], sides=8, subdiv=1, style="face",
+                      rotation=[0, 36 if x > 0 else -36, roll]))
     # long droopy Suffolk ears straight out sideways, pink-grey inside
     P.append(loft("ear", [R([0, 0, 0], [1.7, 0.75], roll=-18), R([1.6, -0.45, -0.2], [2.7, 0.7], roll=-26),
                           R([3.3, -1.15, -0.25], [2.9, 0.6], roll=-30), R([4.8, -1.9, -0.1], [2.3, 0.5], roll=-32),
@@ -291,49 +301,54 @@ def make_spec(density=DENSITY):
     # wing frame: +X along the arm (shoulder -> wrist), -Z = trailing. The hand fan hangs off the wrist bone (wing_tip),
     # whose only rest rotation is about Z, and finger 2 runs exactly along -Z: the seam between the inner membrane and
     # the fan lies on the fold axis, so tip flaps never open a gap.
-    ARM, FING = 3.0, ((6, 3.1), (44, 2.75), (90, 2.45))   # (sweep deg from the arm, length)
-    P.append(part("wing", "bone", parent="body", pivot=[3.3, 9.3, 2.6], rotation=K.euler_axes([0.42, 0.89, -0.15], [0.86, -0.42, -0.25]),
+    WS = 1.65                                             # wing scale (frame units below are for WS = 1)
+    ARM, FING = 3.0 * WS, tuple((a, ln * WS) for a, ln in ((8, 3.1), (46, 2.8), (90, 2.5)))   # (sweep deg, length)
+    rk = WS ** 0.6                                        # bone thickness grows slower than span
+    P.append(part("wing", "bone", parent="body", pivot=[3.4, 8.9, 2.0], rotation=K.euler_axes([0.5, 0.84, -0.2], [0.9, -0.35, -0.3]),
                   mirror=True))
-    P.append(loft("wing_arm", [R([-0.6, 0, 0], [1.5, 1.3]), R([1.2, 0.12, 0], [0.82, 0.74]), R([2.3, 0.1, 0], [0.6, 0.55]),
-                               R([ARM + 0.12, 0, 0], [0.78, 0.7]), R([ARM + 0.45, 0, 0], [0.3, 0.3])],
+    P.append(loft("wing_arm", [R([-0.8, 0, 0], [1.5 * rk, 1.3 * rk]), R([1.2 * WS, 0.12, 0], [0.82 * rk, 0.74 * rk]),
+                               R([2.3 * WS, 0.1, 0], [0.6 * rk, 0.55 * rk]), R([ARM + 0.15, 0, 0], [0.8 * rk, 0.72 * rk]),
+                               R([ARM + 0.6, 0, 0], [0.3 * rk, 0.3 * rk])],
                   parent="wing", pivot=[0, 0, 0], sides=6, subdiv=0, style="membrane", paint={"tone": 2.2}))
     tips = [(ln * math.cos(math.radians(a)), -ln * math.sin(math.radians(a))) for a, ln in FING]
     edge = [(0.9 * x, 0.9 * z) for x, z in tips]                       # membrane stops short: bony finger tips poke out
-    body_pt = (-0.3, -1.5)
-    sc_in = _bez((ARM, edge[2][1]), body_pt, (1.2, 0.2), 0.42)          # inner membrane: wrist finger -> body
-    inner = [(-0.3, 0.16), (ARM, 0.16)] + [tuple(p) for p in sc_in]
-    P.append(part("wing_m", "card", parent="wing", pivot=[(ARM - 0.3) / 2, -0.05, -1.25], plane="xz",
-                  art=wing_art(inner, [sc_in], [((ARM, -0.3), (0.6, -1.1)), ((1.6, 0.0), (0.4, -1.3))],
-                               -0.3, ARM, -2.66, 0.16, density), style="membrane",
+    zlo, zhi = edge[2][1] - 0.15, 0.2
+    body_pt = (-0.4, -1.9 * WS)
+    sc_in = _bez((ARM, edge[2][1]), body_pt, (1.3 * WS, 0.0), 0.4)      # inner membrane: wrist finger -> body
+    inner = [(-0.4, zhi), (ARM, zhi)] + [tuple(p) for p in sc_in]
+    P.append(part("wing_m", "card", parent="wing", pivot=[(ARM - 0.4) / 2, -0.05, (zlo + zhi) / 2], plane="xz",
+                  art=wing_art(inner, [sc_in], [((ARM, -0.4), (0.9 * WS, -1.3 * WS)), ((1.7 * WS, 0.0), (0.5 * WS, -1.5 * WS))],
+                               -0.4, ARM, zlo, zhi, density), style="membrane",
                   flip_on_mirror=True, paint={"art_key": {"m": "membrane:3", "v": "membrane:2", "e": "membrane:1"}}))
-    P.append(part("wing_tip", "bone", parent="wing", pivot=[ARM, 0, 0], rotation=[0, 0, -14]))
-    s01 = _bez(edge[0], edge[1], (0, 0), 0.44)
-    s12 = _bez(edge[1], edge[2], (0, 0), 0.44)
-    fan = [(-0.05, 0.16), (0.5 * tips[0][0], 0.12), edge[0]] + [tuple(p) for p in s01[1:]] + [tuple(p) for p in s12[1:]] + [(-0.05, edge[2][1])]
-    P.append(part("wing_tip_m", "card", parent="wing_tip", pivot=[1.5, -0.05, -1.25], plane="xz",
+    P.append(part("wing_tip", "bone", parent="wing", pivot=[ARM, 0, 0], rotation=[0, 0, -12]))
+    s01 = _bez(edge[0], edge[1], (0, 0), 0.42)
+    s12 = _bez(edge[1], edge[2], (0, 0), 0.42)
+    fan = [(-0.05, zhi), (0.5 * tips[0][0], 0.15), edge[0]] + [tuple(p) for p in s01[1:]] + [tuple(p) for p in s12[1:]] + [(-0.05, edge[2][1])]
+    fx1 = edge[0][0] + 0.1
+    P.append(part("wing_tip_m", "card", parent="wing_tip", pivot=[(fx1 - 0.05) / 2, -0.05, (zlo + zhi) / 2], plane="xz",
                   art=wing_art(fan, [s01, s12], [((0, 0), tuple(s01[6])), ((0, 0), tuple(s12[6]))],
-                               -0.05, 3.05, -2.66, 0.16, density), style="membrane",
+                               -0.05, fx1, zlo, zhi, density), style="membrane",
                   flip_on_mirror=True, paint={"art_key": {"m": "membrane:3", "v": "membrane:2", "e": "membrane:1"}}))
     for f, (a, ln) in enumerate(FING):
-        P.append(loft(f"wing_finger{f}", [R([0, 0, 0], [0.42, 0.38]), R([ln * 0.55, 0.06, 0], [0.3, 0.27]),
-                                          R([ln * 0.9, 0.04, 0], [0.2, 0.18]), R([ln + 0.25, -0.12, 0], [0.04, 0.04])],
+        P.append(loft(f"wing_finger{f}", [R([0, 0, 0], [0.42 * rk, 0.38 * rk]), R([ln * 0.55, 0.06, 0], [0.3 * rk, 0.27 * rk]),
+                                          R([ln * 0.9, 0.04, 0], [0.2 * rk, 0.18 * rk]), R([ln + 0.35, -0.15, 0], [0.05, 0.05])],
                       parent="wing_tip", pivot=[0, 0, 0], rotation=[0, a, 0], sides=5, subdiv=0, style="membrane",
                       paint={"tone": 1.6}))
     # thumb claw hooking forward off the wrist
-    P.append(loft("wing_thumb", [R([0, 0, 0], [0.42, 0.4]), R([0.25, 0.1, 0.45], [0.26, 0.24]), R([0.1, 0.05, 0.9], [0.05, 0.05])],
+    P.append(loft("wing_thumb", [R([0, 0, 0], [0.5 * rk, 0.46 * rk]), R([0.3, 0.12, 0.55 * WS], [0.3 * rk, 0.28 * rk]),
+                                 R([0.1, 0.06, 1.1 * WS], [0.06, 0.06])],
                   parent="wing_tip", pivot=[0, 0.05, 0.1], sides=5, subdiv=0, style="claw"))
     # ---------------------------------------------------------------- tail: dragon tail curled round to lie beside the flank
     P.append(loft("tail", [R([0, 0, 0], [5.2, 4.6]), R([-1.5, -2.7, -2.5], [4.0, 3.5]), R([-5.2, -4.9, -3.3], [3.1, 2.7]),
-                           R([-9.2, -5.9, -0.8], [2.3, 2.0]), R([-11.0, -6.2, 3.8], [1.6, 1.4]), R([-11.3, -6.3, 8.4], [0.2, 0.2])],
+                           R([-9.2, -5.9, -0.8], [2.4, 2.1]), R([-11.2, -5.6, 3.6], [1.8, 1.6]), R([-11.9, -3.4, 7.0], [1.2, 1.1]),
+                           R([-11.6, -0.6, 8.6], [0.2, 0.2])],
                   parent="body", pivot=[0, -1.0, -8.6], sides=9, subdiv=2, chain=True, style="belly",
                   paint={"layers": [{"op": "band", "id": "dorsal", "axis": "around", "from": 0.8, "to": 1.0,
                                      "ramp": "membrane", "tone": 2.6, "wobble": 0.05},
                                     {"op": "band", "id": "dorsal2", "axis": "around", "from": 0.0, "to": 0.2,
-                                     "ramp": "membrane", "tone": 2.6, "wobble": 0.05},
-                                    {"op": "band", "id": "wooly", "axis": "path", "from": 0.0, "to": 0.24, "wobble": 0.08,
-                                     "ramp": "fleece", "tone": 5.0}]}))
-    P.append(part("tail_fin", "card", parent="tail", plane="yz", attach={"t": 0.74, "around": 0.0, "offset": -0.3, "align": "tangent"},
-                  art=fin_art(round(4.2 * density), round(2.3 * density)), style="fin",
+                                     "ramp": "membrane", "tone": 2.6, "wobble": 0.05}]}))
+    P.append(part("tail_fin", "card", parent="tail", plane="yz", attach={"t": 0.6, "around": 0.0, "offset": 1.1, "align": "tangent"},
+                  art=fin_art(round(5.6 * density), round(3.0 * density)), style="fin",
                   paint={"art_key": {"f": "fin:4", "s": "fin:1"}}, rotation=[0, 0, 0]))
     spec = {
         "name": "Woolwyrm",

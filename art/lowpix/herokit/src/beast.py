@@ -363,62 +363,66 @@ def build_crow():
     S.ramp("iris", ["#3a2408", "#7a5016", "#b8892e", "#e2bc62"])
     S.ramp("glint", ["#d8dde6", "#ffffff"])
     S.ramp("skin", ["#0e0e10", "#1a1a1e", "#27272c"])
-    S.style("plumage", {"ramp": "plume", "tone": 3.4, "light": 0.5, "brush": fine_brush(["plume"]),
-                        "rim": {"light": 1, "dark": 1, "light_shift": 1.4, "dark_shift": -1.0},
-                        "layers": [fur_op([0, -0.3, -1], [0.15, 0.1], length=1.9, taper=0.5, point=2.6, curl=0.12, gradient=2.0,
-                                          edge=0.7, side=0.45, strands=0.3, jitter=0.4, under=-1.5, matted=0.05, tip_shift=1.7),
-                                   {"id": "cluster", "op": "noise", "scale": 0.7, "amount": 0.6},
-                                   {"id": "sheen", "op": "gloss", "post": True, "dash": True, "length": 4, "inset": 1, "density": 0.45,
-                                    "shift": 1.8}]})
-    S.style("plumage_neck", {"ramp": "plume", "tone": 3.2, "light": 0.5, "brush": fine_brush(["plume"]),
-                             "layers": [fur_op([0, -1, -0.25], [0.17, 0.12], length=1.9, taper=0.45, point=2.0, curl=0.2, gradient=2.0,
-                                               edge=0.7, side=0.45, strands=0.35, jitter=0.4, under=-1.6, tip_shift=1.6),
-                                        {"id": "cluster", "op": "noise", "scale": 0.7, "amount": 0.6}]})
-    S.style("beak", {"ramp": "beak", "tone": 2.6, "light": 0.7, "rim": {"light": 1, "dark": 1, "light_shift": 1.6, "dark_shift": -1.0},
+    # small contour feathers lying flat and smooth (a crow's head reads glossy, not scaly): fine low-contrast locks,
+    # soft outlines; the blue sheen comes from the low roughness, not from painted highlights
+    S.style("plumage", {"ramp": "plume", "tone": 3.3, "light": 0.5, "brush": fine_brush(["plume"]),
+                        "rim": {"light": 1, "dark": 1, "light_shift": 1.0, "dark_shift": -0.8},
+                        "layers": [fur_op([0, -0.25, -1], [0.1, 0.075], length=2.3, taper=0.55, point=1.6, curl=0.08, gradient=0.9,
+                                          edge=0.3, side=0.25, outline=-0.35, strands=0.22, jitter=0.25, under=-0.6, shadow=-0.5,
+                                          matted=0.04, tip_shift=0.5),
+                                   {"id": "cluster", "op": "noise", "scale": 0.9, "amount": 0.45},
+                                   {"id": "sheen", "op": "gloss", "post": True, "dash": True, "length": 5, "inset": 1, "density": 0.2,
+                                    "shift": 1.0}]})
+    S.style("plumage_neck", {"ramp": "plume", "tone": 3.1, "light": 0.5, "brush": fine_brush(["plume"]),
+                             "layers": [fur_op([0, -1, -0.25], [0.13, 0.1], length=2.1, taper=0.45, point=1.8, curl=0.2, gradient=1.2,
+                                               edge=0.4, side=0.3, outline=-0.45, strands=0.3, jitter=0.3, under=-0.9, shadow=-0.7,
+                                               tip_shift=0.8),
+                                        {"id": "cluster", "op": "noise", "scale": 0.7, "amount": 0.5}]})
+    S.style("beak", {"ramp": "beak", "tone": 2.4, "light": 0.7, "rim": {"light": 1, "dark": 1, "light_shift": 1.0, "dark_shift": -1.0},
                      "brush": {"flow": "path", "length": 0.12, "width": 0.03, "rough": 0.3, "textures": {"beak": "organic"}},
-                     "layers": [{"id": "pits", "op": "noise", "scale": 0.06, "amount": 0.7},
-                                {"id": "streak", "op": "noise", "scale": 0.35, "amount": 0.6},
-                                {"id": "scuff", "op": "wear", "width": 1, "density": 0.25, "shift": 1.2, "post": True},
-                                {"id": "gloss", "op": "gloss", "post": True, "dash": True, "length": 6, "inset": 1, "density": 0.5,
-                                 "shift": 2.0}]})
+                     "layers": [{"id": "pits", "op": "noise", "scale": 0.06, "amount": 0.6},
+                                {"id": "streak", "op": "noise", "scale": 0.35, "amount": 0.7},
+                                {"id": "scuff", "op": "wear", "width": 1, "density": 0.3, "shift": 1.1, "post": True}]})
     S.style("gold", {"ramp": "gold", "tone": 5.0, "light": 0.6, "rim": {"light": 1, "dark": 1, "light_shift": 1.8, "dark_shift": -1.4},
                      "layers": [{"id": "wear", "op": "wear", "width": 1, "density": 0.4, "shift": 1.5, "post": True}]})
     S.style("eye", {"ramp": "skin", "tone": 0, "light": 0.0, "brush": {"off": True}, "rim": {"light": 0, "dark": 0}})
     S.style("lid", {"ramp": "plume", "tone": 2.4, "light": 0.6, "brush": fine_brush(["plume"])})
     card_style(S, "feather", "plume", chars_key(LOWER[:10], "plume", 0, 9))
     card_style(S, "chain", "gold", {"g": "gold:6", "d": "gold:2"})
-    S.mats.update({"plume": {"rough": 0.36, "relief": 1.1, "rough_var": 0.18}, "beak": {"rough": 0.28, "relief": 0.8},
+    S.mats.update({"plume": {"rough": 0.34, "relief": 0.45, "rough_var": 0.16}, "beak": {"rough": 0.42, "relief": 0.7, "rough_var": 0.2},
                    "gold": {"metal": 0.92, "rough": 0.28, "relief": 0.9}, "iris": {"rough": 0.04, "relief": 0.05},
                    "glint": {"rough": 0.04, "relief": 0.0}, "skin": {"rough": 0.08, "relief": 0.3}})
 
-    sk = Tube([(-1.8, 1.5, 1.3, 1.5), (-1.3, 1.62, 2.3, 2.6), (-0.4, 1.74, 2.75, 3.0), (0.45, 1.74, 2.65, 2.86),
-               (1.15, 1.6, 2.2, 2.35), (1.7, 1.47, 1.6, 1.66), (2.05, 1.42, 1.28, 1.24)], rnd=2.2)
-    neck_sleeve(S, "plumage_neck", r0=0.98, r1=1.15)
+    # a raven's head, not a ball: flat crown sloping into a deep beak base (the culmen continues the forehead line),
+    # the skull narrowing forward to take the beak, the chin running into the gape
+    sk = Tube([(-1.7, 1.6, 1.25, 1.35), (-1.25, 1.66, 2.05, 2.3), (-0.5, 1.74, 2.4, 2.62), (0.35, 1.74, 2.3, 2.52),
+               (1.05, 1.68, 1.98, 2.2), (1.6, 1.62, 1.66, 1.8), (2.0, 1.6, 1.42, 1.48)], rnd=2.2)
+    neck_sleeve(S, "plumage_neck", r0=0.95, r1=1.12)
     S.loft("skull", None, sk.rings(), "plumage", sides=14, rnd=2.2, subdiv=2, caps=(True, True))
-    S.loft("throat", None, [([0, 0.25, -0.7], [1.95, 1.4]), ([0, 0.5, 0.4], [1.85, 1.3]), ([0, 0.9, 1.35], [1.25, 0.9])], "plumage",
+    S.loft("throat", None, [([0, 0.25, -0.6], [1.9, 1.4]), ([0, 0.5, 0.5], [1.8, 1.25]), ([0, 0.8, 1.45], [1.2, 0.8])], "plumage",
            sides=10, rnd=2.2, subdiv=1)
-    # beak: ridged upper mandible with a slight hook, the lower mandible on the jaw, a gold ring near the tip
-    S.loft("beak_upper", None, [([0, 1.52, 1.85], [1.2, 1.05]), ([0, 1.5, 2.6], [0.95, 0.85]), ([0, 1.4, 3.4], [0.66, 0.62]),
-                                ([0, 1.22, 4.1], [0.38, 0.38]), ([0, 1.0, 4.55], [0.14, 0.16]), ([0, 0.86, 4.72], [0.03, 0.03])],
-           "beak", sides=8, rnd=2.0, angle=22.5, subdiv=2, caps=(True, True))
-    S.bone("jaw", None, [0, 1.12, 1.75])
-    S.loft("beak_lower", "jaw", [([0, 0.0, 0.1], [1.0, 0.48]), ([0, -0.06, 0.9], [0.8, 0.4]), ([0, -0.12, 1.7], [0.52, 0.28]),
-                                 ([0, -0.17, 2.35], [0.2, 0.13]), ([0, -0.2, 2.6], [0.04, 0.04])], "beak", sides=8, rnd=2.0,
+    # beak: deep at the base, ridged upper mandible curving down to a hook over the lower one, gold ring near the tip
+    S.loft("beak_upper", None, [([0, 1.6, 1.7], [1.44, 1.5]), ([0, 1.52, 2.45], [1.12, 1.16]), ([0, 1.36, 3.25], [0.8, 0.8]),
+                                ([0, 1.17, 3.95], [0.5, 0.5]), ([0, 0.98, 4.45], [0.24, 0.26]), ([0, 0.78, 4.7], [0.05, 0.05])],
+           "beak", sides=8, rnd=1.8, angle=22.5, subdiv=2, caps=(True, True))
+    S.bone("jaw", None, [0, 0.9, 1.7])
+    S.loft("beak_lower", "jaw", [([0, -0.18, 0.1], [1.2, 0.52]), ([0, -0.2, 0.9], [0.95, 0.44]), ([0, -0.2, 1.7], [0.62, 0.3]),
+                                 ([0, -0.17, 2.35], [0.28, 0.16]), ([0, -0.13, 2.7], [0.05, 0.05])], "beak", sides=8, rnd=1.8,
            subdiv=1, caps=(True, True))
     n = 12
-    S.loft("beak_ring", None, [([0.25 * math.sin(2 * math.pi * i / n), 1.26 + 0.235 * math.cos(2 * math.pi * i / n), 3.98],
-                                [0.1, 0.14]) for i in range(n + 1)], "gold", sides=5, rnd=2.0, subdiv=0, caps=(False, False))
-    # eyes: pale gold irises, side-set, smug heavy lids; brow ridges over them
+    S.loft("beak_ring", None, [([0.3 * math.sin(2 * math.pi * i / n), 1.22 + 0.3 * math.cos(2 * math.pi * i / n), 3.82],
+                                [0.09, 0.13]) for i in range(n + 1)], "gold", sides=5, rnd=2.0, subdiv=0, caps=(False, False))
+    # eyes: pale gold irises, side-set level with the beak base, smug heavy lids; brow ridges over them
     key = {**chars_key("0123", "iris", 0, 3), "k": "skin:0", "w": "glint:1", "r": "skin:1"}
     eyes = {}
     for sx, nm in ((1, "L"), (-1, "R")):
-        th = sx * 68
-        p = sk.point(1.0, th) - sk.normal(1.0, th) * 0.02
-        f = nrm(sk.normal(1.0, th) + 0.3 * Z3)
+        th = sx * 72
+        p = sk.point(1.1, th) - sk.normal(1.1, th) * 0.02
+        f = nrm(sk.normal(1.1, th) + 0.3 * Z3)
         eyes[nm] = (p, f)
         add_eye(S, f"eye_{nm}", p, f, 0.6, "eye", "lid", key, lambda c: eye_art(c, iris=0.88, pupil=0.3, seed=3), heavy=0.3,
                 lid_tube=0.1)
-        a, b = sk.point(1.42, sx * 34, 0.05), sk.point(0.62, sx * 52, 0.09)
+        a, b = sk.point(1.5, sx * 36, 0.05), sk.point(0.7, sx * 54, 0.09)
         S.loft(f"brow_{nm}", None, [(R3(a), [0.3, 0.2]), (R3(lerp3(a, b, 0.5) + np.array([0, 0.05, 0])), [0.38, 0.26]), (R3(b), [0.26, 0.18])],
                "plumage", sides=7, rnd=2.2, subdiv=1)
     # gold monocle over the left eye (own bone, so blinks do not squash it) + its chain
@@ -431,19 +435,19 @@ def build_crow():
     S.card("monocle_chain", "monocle", "xy", ch, pivot=[0.3, -0.3, -0.02], style="chain", offset=[0, -len(ch) / (2 * D), 0],
            rot=[0, 0, 24])
     # nasal bristles lying forward over the beak base
-    for k, x in enumerate((-0.3, -0.15, 0.0, 0.15, 0.3)):
-        L = 0.75 - abs(x) * 0.6
-        art = plume_art(int(0.3 * D), int(L * D), seed=40 + k, tip="point", lead=0.5, sheen=0.1, notches=0, base=0.32)
-        root = np.array([x, 2.0 - abs(x) * 0.5, 1.5])
-        tuft(S, f"bristle_{k}", "xz", art, root, [x * 0.5, -0.22, 1.0], [x * 1.2, 1.0, 0.15], L, "feather")
+    for k, x in enumerate((-0.42, -0.21, 0.0, 0.21, 0.42)):
+        L = 0.95 - abs(x) * 0.5
+        art = plume_art(int(0.32 * D), int(L * D), seed=40 + k, tip="point", lead=0.5, sheen=0.06, notches=0, base=0.3)
+        root = np.array([x, 2.32 - abs(x) * 0.55, 1.55])
+        tuft(S, f"bristle_{k}", "xz", art, root, [x * 0.45, -0.3, 1.0], [x * 1.4, 1.0, 0.25], L, "feather")
     # swept-back crest along the crown (the vain quiff): feathers follow the skull, lifting off it toward the back
     crest = []
     for k in range(7):
-        z = 0.8 - k * 0.36
+        z = 0.7 - k * 0.36
         L = 0.85 + 0.14 * k
         root = sk.point(z, 0) - np.array([0, 0.05, 0])
         tip = sk.point(z - L * 0.92, 0)
-        lift = math.radians(4 + 5 * k)
+        lift = math.radians(2 + 3.2 * k)
         c = nrm(tip - root)
         d = math.cos(lift) * c + math.sin(lift) * sk.normal(z - L * 0.5, 0)
         art = plume_art(int((0.34 + 0.02 * k) * D), int(L * D), seed=60 + k, lean=0.15, tip="round", sheen=0.24)
@@ -467,16 +471,16 @@ def build_crow():
                 cover.append(tuft(S, f"cover_{nm}{row}{j}", "xz", art, root, tip - root, sk.normal(z - L * 0.5, t), L, "feather"))
     # throat hackles: two shaggy rings of pointed feathers hanging over the neck
     hackles = []
-    for ring, (cnt, y0, rad, L0) in enumerate(((16, 0.5, 1.0, 1.35), (15, -0.45, 1.05, 1.15))):
+    for ring, (cnt, y0, rad, L0) in enumerate(((17, 0.55, 0.98, 1.25), (16, -0.25, 1.02, 1.1), (15, -1.0, 1.06, 0.95))):
         for k in range(cnt):
-            a = math.radians(-160 + 320 * (k + 0.5 * ring) / (cnt - 1 + 0.5 * ring))
+            a = math.radians(-160 + 320 * (k + 0.5 * (ring % 2)) / (cnt - 1 + 0.5 * (ring % 2)))
             rdir = np.array([math.sin(a), 0, math.cos(a)])
-            front = max(0.0, math.cos(a))
-            root = np.array([rad * math.sin(a), y0 + 0.28 * front * (1 - ring), -0.1 + (rad + 0.22 * front * (1 - ring)) * math.cos(a)])
-            L = L0 + 0.3 * front * (1 - ring) + random.Random(k + ring * 31).uniform(-0.12, 0.12)
-            d = nrm(-Y3 + 0.42 * rdir)
-            art = plume_art(int(0.52 * D), int(L * D), seed=200 + k + ring * 20, lean=random.Random(k).uniform(-0.3, 0.3),
-                            tip="point", sheen=0.18, notches=1)
+            front = max(0.0, math.cos(a)) * (ring == 0)
+            root = np.array([rad * math.sin(a), y0 + 0.25 * front, -0.1 + (rad + 0.2 * front) * math.cos(a)])
+            L = L0 + 0.3 * front + random.Random(k + ring * 31).uniform(-0.12, 0.12)
+            d = nrm(-Y3 + (0.2 + 0.05 * ring) * rdir)
+            art = plume_art(int(0.42 * D), int(L * D), seed=200 + k + ring * 20, lean=random.Random(k).uniform(-0.3, 0.3),
+                            tip="point", sheen=0.1, notches=1, base=0.36)
             hackles.append(tuft(S, f"hackle_{ring}_{k}", "xy", art, root, d, rdir, L, "feather"))
     preview_body(S)
     blink = [[0, [0, 0, 0]], [1.6, [0, 0, 0]], [1.66, [0, -0.85, 0]], [1.76, [0, 0, 0]], [4.0, [0, 0, 0]]]
@@ -504,9 +508,9 @@ def build_boar():
              "yellowed tusks curling up from the jaw, small deep-set eyes under heavy brows, leaf ears (the right one "
              "torn short) and pale claw scars across the snout and cheek.", ["soul_bull", "pipe_otter"])
     S.ramp("fur", ["#0b0806", "#140e0a", "#1e150f", "#291d14", "#36271b", "#453223", "#56402d", "#6a5039", "#80654a", "#9c8062"])
-    S.ramp("snout", ["#1e1414", "#342323", "#4d3534", "#674a46", "#805f59", "#9a776f", "#b38f84"])
+    S.ramp("snout", ["#171112", "#261d1e", "#372b2b", "#4a3a39", "#5e4b48", "#745d58", "#8b726b"])
     S.ramp("ivory", ["#2f2818", "#4c4229", "#6c6040", "#8e8159", "#ada073", "#c8bc92", "#e0d6b4"])
-    S.ramp("iris", ["#120a05", "#2c180a", "#4a2a10", "#6a4216"])
+    S.ramp("iris", ["#1a0e06", "#3c220d", "#5e3a16", "#82561f"])
     S.ramp("glint", ["#d8dde6", "#ffffff"])
     S.ramp("scar", ["#4a3530", "#634841", "#7c5f56", "#94776c", "#ab9083"])
     S.ramp("dark", ["#070504", "#120c09", "#1e1510"])
@@ -587,9 +591,9 @@ def build_boar():
     key = {**chars_key("0123", "iris", 0, 3), "k": "dark:0", "w": "glint:1", "r": "dark:1"}
     for sx, nm in ((1, "L"), (-1, "R")):
         th = sx * 60
-        p = sk.point(1.05, th) - sk.normal(1.05, th) * 0.03
+        p = sk.point(1.05, th) + sk.normal(1.05, th) * 0.01
         f = nrm(sk.normal(1.05, th) + 0.55 * Z3)
-        add_eye(S, f"eye_{nm}", p, f, 0.42, "eye", "lid", key, lambda c: eye_art(c, iris=0.86, pupil=0.34, seed=7), heavy=0.45,
+        add_eye(S, f"eye_{nm}", p, f, 0.44, "eye", "lid", key, lambda c: eye_art(c, iris=0.86, pupil=0.34, seed=7), heavy=0.3,
                 lid_tube=0.1)
     # the mane: stiff bristle tufts from the brow over the crown and down the nape
     path = [sk.point(z, 0) for z in (1.6, 1.0, 0.35, -0.3, -0.95, -1.5)]
@@ -664,7 +668,7 @@ def build_raccoon():
     S.ramp("coat", ["#0a0909", "#131110", "#1c1a18", "#272321", "#34302c", "#433e39", "#554e48", "#685f58", "#7d736b", "#958b81",
                     "#b0a69b", "#cdc5ba", "#e6e1d8"])
     S.ramp("nose", ["#040404", "#0b0b0c", "#18181a", "#2a2a2d", "#46464a"])
-    S.ramp("iris", ["#060403", "#140c07", "#24160c", "#382314"])
+    S.ramp("iris", ["#0c0705", "#24150b", "#3f2614", "#5c3a1f"])
     S.ramp("glint", ["#d8dde6", "#ffffff"])
     soft = dict(size=[0.17, 0.13], length=1.8, curl=0.4, gradient=2.4, strands=0.45, jitter=0.35, under=-1.8, tip_shift=1.5)
     S.style("fur_base", {"ramp": "coat", "tone": 7.0, "light": 0.5, "brush": fine_brush(["coat"]),
@@ -695,7 +699,7 @@ def build_raccoon():
     eyes = {}
     for sx, nm in ((1, "L"), (-1, "R")):
         th = sx * 50
-        eyes[nm] = (sk.point(1.18, th) - sk.normal(1.18, th) * 0.05, nrm(sk.normal(1.18, th) + 1.0 * Z3))
+        eyes[nm] = (sk.point(1.18, th) - sk.normal(1.18, th) * 0.01, nrm(sk.normal(1.18, th) + 1.0 * Z3))
     eL, eR = eyes["L"][0], eyes["R"][0]
     def ring(pts, k):
         return [R3(p[:3]) + [round(p[3] * k, 3)] for p in pts]
@@ -719,7 +723,7 @@ def build_raccoon():
         {"id": "stripe", "op": "spots", "centers": ring(stripe, 1.0), "shift": -2.4, "roughness": 0.35, "stretch": [0.8, 1.0, 1.0]},
         {"id": "stripe2", "op": "spots", "centers": ring(stripe_faint, 1.0), "shift": -1.0, "roughness": 0.4, "stretch": [0.8, 1.0, 1.0]},
     ]
-    neck_sleeve(S, "fur", r0=1.0, r1=1.18)
+    neck_sleeve(S, "fur", r0=1.14, r1=1.28)
     S.loft("skull", None, sk.rings(), "fur_base", sides=14, rnd=2.3, subdiv=2, caps=(True, True),
            paint={"layers": markings + [fur_op([0, -0.3, -1], **soft), {"id": "mottle", "op": "noise", "scale": 0.9, "amount": 0.6}]})
     S.loft("chin", None, [([0, 0.55, -0.4], [2.1, 1.2]), ([0, 0.68, 0.6], [1.85, 1.0]), ([0, 0.85, 1.65], [0.9, 0.48])], "fur_white",
@@ -738,13 +742,14 @@ def build_raccoon():
     ruff = []
     for sx, nm in ((1, "L"), (-1, "R")):
         for j in range(3):
-            z, th = 0.55 - 0.38 * j, sx * (102 + 9 * j)
-            root = sk.point(z, th, -0.05)
+            z, th = 0.62 - 0.36 * j, sx * (100 + 10 * j)
+            root = sk.point(z, th, -0.12)
             N = sk.normal(z, th)
-            d = nrm(0.9 * N - 0.35 * Y3 - 0.35 * Z3)
-            L = 0.85 + 0.12 * j
-            art = tuft_art(int(0.85 * D), int(L * D), 240 + j + (sx > 0) * 7, spread=0.8, tip_light=0.5)
-            ruff.append(tuft(S, f"ruff_{nm}{j}", "xy", art, root, d, nrm(Z3 + 0.3 * Y3), L, "tuft_white" if j == 0 else "tuft"))
+            d = nrm(0.55 * N - 0.5 * Y3 - 0.6 * Z3)
+            L = 0.7 + 0.1 * j
+            art = tuft_art(int(0.8 * D), int(L * D), 240 + j + (sx > 0) * 7, spread=0.6, root_dark=0.45, tip_light=0.35)
+            ruff.append(tuft(S, f"ruff_{nm}{j}", "xy", art, root, d, nrm(0.6 * N + 0.45 * Z3 + 0.2 * Y3), L,
+                             "tuft_white" if j == 0 else "tuft"))
         for k in range(2):
             art = whisker_art(int(1.3 * D), int(0.3 * D), 260 + k + (sx > 0) * 3)
             root = sk.point(2.0 - 0.15 * k, sx * (96 + 14 * k), -0.02)

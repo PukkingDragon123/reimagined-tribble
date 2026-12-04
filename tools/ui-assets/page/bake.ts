@@ -50,7 +50,7 @@ for (const n of GLYPH_LIST) JOBS['icon:ink:' + n] = async () => {
   const svg = await (await fetch(`/ui/glyph/${n}.svg`)).text(); const outs: Out[] = [];
   const im = new Image(); im.src = 'data:image/svg+xml;base64,' + btoa(svg.replace(/fill="#000"/g, 'fill="#fff"')); await im.decode();
   const seed = [...n].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) & 0xffff;
-  for (const s of [64, 128]) {
+  for (const s of n === 'captain' ? [64, 128, 256] : [64, 128]) {   // the captain is also the posters' portrait placeholder
     const S = s * 4; const c = canvas(S, S); const g = c.getContext('2d', { willReadFrequently: true })!;
     g.drawImage(im, S * 0.06, S * 0.06, S * 0.88, S * 0.88);
     const A = alphaOf(c); const halo = alphaOf(blur(c, S / 90)); const inner = alphaOf(blur(c, S / 60));

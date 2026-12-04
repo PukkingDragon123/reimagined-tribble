@@ -54,15 +54,15 @@
     "#f1e1a2"
    ],
    "face": [
-    "#0f0c0b",
-    "#181311",
-    "#211b18",
-    "#2b231f",
-    "#362d28",
-    "#433832",
-    "#52463e",
-    "#62554b",
-    "#74665a"
+    "#170f0b",
+    "#241812",
+    "#33231a",
+    "#443023",
+    "#563e2d",
+    "#694d38",
+    "#7d5f46",
+    "#917156",
+    "#a68568"
    ],
    "lip": [
     "#2a1f1e",
@@ -81,14 +81,14 @@
     "#bd968e"
    ],
    "belly": [
-    "#5a2620",
-    "#7d3a30",
-    "#a05444",
-    "#bf6f5a",
-    "#d68a72",
-    "#e5a48b",
-    "#efbea6",
-    "#f7d6c4"
+    "#5e2a1e",
+    "#83402c",
+    "#a85a3e",
+    "#c87652",
+    "#df9468",
+    "#ecb080",
+    "#f4c9a0",
+    "#f9dcc2"
    ],
    "horn": [
     "#3e3020",
@@ -205,8 +205,8 @@
       "fleece"
      ],
      "relight": 0.5,
-     "tint": "#f1d9ab",
-     "tint_amount": 0.55,
+     "tint": "#ecd09c",
+     "tint_amount": 0.62,
      "shade": 0.1
     },
     {
@@ -4228,6 +4228,1084 @@
    ]
   },
   {
+   "id": "wool_46",
+   "shape": "loft",
+   "rings": [
+    {
+     "at": [
+      0.0,
+      -1.302,
+      0.0
+     ],
+     "size": [
+      3.348,
+      3.069
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.093,
+      0.0
+     ],
+     "size": [
+      4.836,
+      4.371
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.883,
+      0.0
+     ],
+     "size": [
+      3.906,
+      3.534
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.488,
+      0.0
+     ],
+     "size": [
+      1.86,
+      1.674
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 7,
+    "round": 2.3
+   },
+   "subdiv": 0,
+   "caps": [
+    false,
+    true
+   ],
+   "parent": "body",
+   "style": "fleece",
+   "attach": {
+    "t": 0.032,
+    "around": 0.062,
+    "offset": -0.55,
+    "align": "surface"
+   },
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "rotation": [
+    3,
+    50,
+    1
+   ]
+  },
+  {
+   "id": "wool_47",
+   "shape": "loft",
+   "rings": [
+    {
+     "at": [
+      0.0,
+      -1.347,
+      0.0
+     ],
+     "size": [
+      3.463,
+      3.175
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.096,
+      0.0
+     ],
+     "size": [
+      5.002,
+      4.521
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.914,
+      0.0
+     ],
+     "size": [
+      4.04,
+      3.656
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.539,
+      0.0
+     ],
+     "size": [
+      1.924,
+      1.732
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 7,
+    "round": 2.3
+   },
+   "subdiv": 0,
+   "caps": [
+    false,
+    true
+   ],
+   "parent": "body",
+   "style": "fleece",
+   "attach": {
+    "t": 0.039,
+    "around": 0.162,
+    "offset": -0.55,
+    "align": "surface"
+   },
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "rotation": [
+    5,
+    7,
+    3
+   ]
+  },
+  {
+   "id": "wool_48",
+   "shape": "loft",
+   "rings": [
+    {
+     "at": [
+      0.0,
+      -1.352,
+      0.0
+     ],
+     "size": [
+      3.478,
+      3.188
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.097,
+      0.0
+     ],
+     "size": [
+      5.023,
+      4.54
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.918,
+      0.0
+     ],
+     "size": [
+      4.057,
+      3.671
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.546,
+      0.0
+     ],
+     "size": [
+      1.932,
+      1.739
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 7,
+    "round": 2.3
+   },
+   "subdiv": 0,
+   "caps": [
+    false,
+    true
+   ],
+   "parent": "body",
+   "style": "fleece",
+   "attach": {
+    "t": 0.019,
+    "around": 0.248,
+    "offset": -0.55,
+    "align": "surface"
+   },
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "rotation": [
+    -4,
+    54,
+    -4
+   ]
+  },
+  {
+   "id": "wool_49",
+   "shape": "loft",
+   "rings": [
+    {
+     "at": [
+      0.0,
+      -1.075,
+      0.0
+     ],
+     "size": [
+      2.765,
+      2.534
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.077,
+      0.0
+     ],
+     "size": [
+      3.994,
+      3.61
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.73,
+      0.0
+     ],
+     "size": [
+      3.226,
+      2.918
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.229,
+      0.0
+     ],
+     "size": [
+      1.536,
+      1.382
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 7,
+    "round": 2.3
+   },
+   "subdiv": 0,
+   "caps": [
+    false,
+    true
+   ],
+   "parent": "body",
+   "style": "fleece",
+   "attach": {
+    "t": 0.032,
+    "around": 0.37,
+    "offset": -0.55,
+    "align": "surface"
+   },
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "rotation": [
+    -2,
+    11,
+    -2
+   ]
+  },
+  {
+   "id": "wool_50",
+   "shape": "loft",
+   "rings": [
+    {
+     "at": [
+      0.0,
+      -1.218,
+      0.0
+     ],
+     "size": [
+      3.132,
+      2.871
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.087,
+      0.0
+     ],
+     "size": [
+      4.524,
+      4.089
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.826,
+      0.0
+     ],
+     "size": [
+      3.654,
+      3.306
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.392,
+      0.0
+     ],
+     "size": [
+      1.74,
+      1.566
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 7,
+    "round": 2.3
+   },
+   "subdiv": 0,
+   "caps": [
+    false,
+    true
+   ],
+   "parent": "body",
+   "style": "fleece",
+   "attach": {
+    "t": 0.028,
+    "around": 0.437,
+    "offset": -0.55,
+    "align": "surface"
+   },
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "rotation": [
+    0,
+    58,
+    0
+   ]
+  },
+  {
+   "id": "wool_51",
+   "shape": "loft",
+   "rings": [
+    {
+     "at": [
+      0.0,
+      -1.109,
+      0.0
+     ],
+     "size": [
+      2.851,
+      2.614
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.079,
+      0.0
+     ],
+     "size": [
+      4.118,
+      3.722
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.752,
+      0.0
+     ],
+     "size": [
+      3.326,
+      3.01
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.267,
+      0.0
+     ],
+     "size": [
+      1.584,
+      1.426
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 7,
+    "round": 2.3
+   },
+   "subdiv": 0,
+   "caps": [
+    false,
+    true
+   ],
+   "parent": "body",
+   "style": "fleece",
+   "attach": {
+    "t": 0.031,
+    "around": 0.526,
+    "offset": -0.55,
+    "align": "surface"
+   },
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "rotation": [
+    2,
+    15,
+    2
+   ]
+  },
+  {
+   "id": "wool_52",
+   "shape": "loft",
+   "rings": [
+    {
+     "at": [
+      0.0,
+      -1.294,
+      0.0
+     ],
+     "size": [
+      3.326,
+      3.049
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.092,
+      0.0
+     ],
+     "size": [
+      4.805,
+      4.343
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.878,
+      0.0
+     ],
+     "size": [
+      3.881,
+      3.511
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.478,
+      0.0
+     ],
+     "size": [
+      1.848,
+      1.663
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 7,
+    "round": 2.3
+   },
+   "subdiv": 0,
+   "caps": [
+    false,
+    true
+   ],
+   "parent": "body",
+   "style": "fleece",
+   "attach": {
+    "t": 0.024,
+    "around": 0.671,
+    "offset": -0.55,
+    "align": "surface"
+   },
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "rotation": [
+    4,
+    62,
+    4
+   ]
+  },
+  {
+   "id": "wool_53",
+   "shape": "loft",
+   "rings": [
+    {
+     "at": [
+      0.0,
+      -1.084,
+      0.0
+     ],
+     "size": [
+      2.786,
+      2.554
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.077,
+      0.0
+     ],
+     "size": [
+      4.025,
+      3.638
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.735,
+      0.0
+     ],
+     "size": [
+      3.251,
+      2.941
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.238,
+      0.0
+     ],
+     "size": [
+      1.548,
+      1.393
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 7,
+    "round": 2.3
+   },
+   "subdiv": 0,
+   "caps": [
+    false,
+    true
+   ],
+   "parent": "body",
+   "style": "fleece",
+   "attach": {
+    "t": 0.022,
+    "around": 0.765,
+    "offset": -0.55,
+    "align": "surface"
+   },
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "rotation": [
+    -5,
+    19,
+    -3
+   ]
+  },
+  {
+   "id": "wool_54",
+   "shape": "loft",
+   "rings": [
+    {
+     "at": [
+      0.0,
+      -1.036,
+      0.0
+     ],
+     "size": [
+      2.664,
+      2.442
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.074,
+      0.0
+     ],
+     "size": [
+      3.848,
+      3.478
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.703,
+      0.0
+     ],
+     "size": [
+      3.108,
+      2.812
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.184,
+      0.0
+     ],
+     "size": [
+      1.48,
+      1.332
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 7,
+    "round": 2.3
+   },
+   "subdiv": 0,
+   "caps": [
+    false,
+    true
+   ],
+   "parent": "body",
+   "style": "fleece",
+   "attach": {
+    "t": 0.032,
+    "around": 0.831,
+    "offset": -0.55,
+    "align": "surface"
+   },
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "rotation": [
+    -3,
+    66,
+    -1
+   ]
+  },
+  {
+   "id": "wool_55",
+   "shape": "loft",
+   "rings": [
+    {
+     "at": [
+      0.0,
+      -1.109,
+      0.0
+     ],
+     "size": [
+      2.851,
+      2.614
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.079,
+      0.0
+     ],
+     "size": [
+      4.118,
+      3.722
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.752,
+      0.0
+     ],
+     "size": [
+      3.326,
+      3.01
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.267,
+      0.0
+     ],
+     "size": [
+      1.584,
+      1.426
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 7,
+    "round": 2.3
+   },
+   "subdiv": 0,
+   "caps": [
+    false,
+    true
+   ],
+   "parent": "body",
+   "style": "fleece",
+   "attach": {
+    "t": 0.037,
+    "around": 0.935,
+    "offset": -0.55,
+    "align": "surface"
+   },
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "rotation": [
+    -1,
+    23,
+    1
+   ]
+  },
+  {
+   "id": "wool_56",
+   "shape": "loft",
+   "rings": [
+    {
+     "at": [
+      0.0,
+      -1.288,
+      0.0
+     ],
+     "size": [
+      3.312,
+      3.036
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.092,
+      0.0
+     ],
+     "size": [
+      4.784,
+      4.324
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.874,
+      0.0
+     ],
+     "size": [
+      3.864,
+      3.496
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.472,
+      0.0
+     ],
+     "size": [
+      1.84,
+      1.656
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 7,
+    "round": 2.3
+   },
+   "subdiv": 0,
+   "caps": [
+    false,
+    true
+   ],
+   "parent": "body",
+   "style": "fleece",
+   "attach": {
+    "t": 0.0,
+    "around": 0.02,
+    "offset": -0.55,
+    "align": "surface"
+   },
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "rotation": [
+    1,
+    70,
+    3
+   ]
+  },
+  {
+   "id": "wool_57",
+   "shape": "loft",
+   "rings": [
+    {
+     "at": [
+      0.0,
+      -1.232,
+      0.0
+     ],
+     "size": [
+      3.168,
+      2.904
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.088,
+      0.0
+     ],
+     "size": [
+      4.576,
+      4.136
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.836,
+      0.0
+     ],
+     "size": [
+      3.696,
+      3.344
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.408,
+      0.0
+     ],
+     "size": [
+      1.76,
+      1.584
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 7,
+    "round": 2.3
+   },
+   "subdiv": 0,
+   "caps": [
+    false,
+    true
+   ],
+   "parent": "body",
+   "style": "fleece",
+   "attach": {
+    "t": 0.0,
+    "around": 0.52,
+    "offset": -0.55,
+    "align": "surface"
+   },
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "rotation": [
+    3,
+    27,
+    -4
+   ]
+  },
+  {
+   "id": "wool_58",
+   "shape": "loft",
+   "rings": [
+    {
+     "at": [
+      0.0,
+      -1.288,
+      0.0
+     ],
+     "size": [
+      3.312,
+      3.036
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.092,
+      0.0
+     ],
+     "size": [
+      4.784,
+      4.324
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.874,
+      0.0
+     ],
+     "size": [
+      3.864,
+      3.496
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.472,
+      0.0
+     ],
+     "size": [
+      1.84,
+      1.656
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 7,
+    "round": 2.3
+   },
+   "subdiv": 0,
+   "caps": [
+    false,
+    true
+   ],
+   "parent": "body",
+   "style": "fleece",
+   "attach": {
+    "t": 0.075,
+    "around": 0.43,
+    "offset": -0.55,
+    "align": "surface"
+   },
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "rotation": [
+    5,
+    74,
+    -2
+   ]
+  },
+  {
+   "id": "wool_59",
+   "shape": "loft",
+   "rings": [
+    {
+     "at": [
+      0.0,
+      -1.288,
+      0.0
+     ],
+     "size": [
+      3.312,
+      3.036
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.092,
+      0.0
+     ],
+     "size": [
+      4.784,
+      4.324
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.874,
+      0.0
+     ],
+     "size": [
+      3.864,
+      3.496
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.472,
+      0.0
+     ],
+     "size": [
+      1.84,
+      1.656
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 7,
+    "round": 2.3
+   },
+   "subdiv": 0,
+   "caps": [
+    false,
+    true
+   ],
+   "parent": "body",
+   "style": "fleece",
+   "attach": {
+    "t": 0.075,
+    "around": 0.57,
+    "offset": -0.55,
+    "align": "surface"
+   },
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "rotation": [
+    -4,
+    31,
+    0
+   ]
+  },
+  {
    "id": "leg_f",
    "shape": "loft",
    "pivot": [
@@ -5871,30 +6949,30 @@
    "id": "tooth",
    "shape": "prism",
    "pivot": [
-    0.7,
-    1.05,
-    7.25
+    0.55,
+    1.0,
+    7.3
    ],
    "parent": "jaw",
-   "sides": 6,
+   "sides": 8,
    "size": [
-    0.85,
-    0.75,
-    1.5
+    1.05,
+    0.62,
+    1.15
    ],
    "front_scale": [
-    0.45,
-    0.5
+    0.86,
+    0.8
    ],
    "offset": [
     0,
     0,
-    0.75
+    0.58
    ],
    "rotation": [
-    -96,
+    -100,
     0,
-    -8
+    -7
    ],
    "style": "tooth"
   },
@@ -6029,76 +7107,81 @@
    "id": "eye_l",
    "shape": "card",
    "pivot": [
-    2.78,
-    2.2,
-    2.75
+    3.0,
+    2.35,
+    3.0
    ],
    "parent": "head",
    "plane": "xy",
    "rotation": [
     4,
-    42,
+    36,
     7
    ],
    "art": [
-    "......................................................",
-    "......................................................",
-    "......................................................",
-    "......................................................",
-    ".......................fffffffff......................",
-    "....................ffffffbbbfffffff..................",
-    ".................ffffbbbllllllllbbbffff...............",
-    "...............fffbblllllllllllllmmllbffb.............",
-    ".............fffbblllllbllmnllllllmmnnmbbbb...........",
-    "...........fffbbbbbblmndhhhhhhhhddmlmnnnmbbb..........",
-    "..........fffbbbbblnddhhhhhhhhhhhhhhdnmnnnmbbb........",
-    ".........ffbbbbblnddddhhhhhhhhhhhhhhhhhdmnnnbfb.......",
-    ".......bffbbbblnnndddhhhhhhhhhhhhhhhhhhhhnmnnbfm......",
-    "......mffbbbbnnnndddhhhhhhhhhhhhhhhhhhhhhhdmmmbbh.....",
-    ".....dbflbbmnnnndddhhhhhhhhhhhhhhhhhhhhhhhhhmmmbnh....",
-    ".....dflllnnnnnddddhhhhhdmmmmlllldhhhhhhhhhhhmllmh....",
-    "....hmblldddnndddlbbffaaaaaaaaaaaaaafffbldddddmlnhh...",
-    "...hhnllddddlbfaaaaaaaaaaaaabdlbaaaaaaaaaaafbndlndd...",
-    "...hhnlddbfaaaaaaaaaaaaaaaaaaiggggeegggihaaaaafbmnnn..",
-    "...nnmlfaaaajhiigbaaaaaaaaaaahccgekkeeeeeeggifaaflll..",
-    "..lllbaaaiggeggcciaaaaaaaaaaaicccekkkkkkkeeeeeghfbbb..",
-    "..bbbffigeeeeegcccggggggggegccccgekkkkkkkkkeeeegiblb..",
-    "..bbbigeeeekkkccccccccccccecccccckkkkkkkkkkkeeeglmm...",
-    "..lllmgeeekkkkkgccccccccccccccggkkkkkkkkkkkkeeglndd...",
-    "...nnmhgekkkkkkecccccccccccccccekkkkkkkkkkkeeglmdh....",
-    "...dddldgeekkkkkkcccccccccccgckkkkkkkkkkkkegibmdhh....",
-    "....hhnlligekkkkkkkecccccccekkkkkkkkkkkkegimlmdhh.....",
-    ".....hdnlbligcekkkkkkkkkkkkkkkkkkkkkkegginlmndh.......",
-    "......ddnlbbbhiggekkkkkkkkkkkkkkkkeggihllmnddh........",
-    "........dnmlbbblhiigggeeeeeeeegggiihmllmnddhh.........",
-    ".........nnmllbbbblndhiiiiiiihhnmlbblmnndhh...........",
-    "...........nmmmmllllmmllmmmmlbbbbllmnnddh.............",
-    "..............nnnnnnnnnnmmmllllmmmnndd................",
-    ".................ndddddddnnnnnnnndn...................",
-    "......................dhhddddnn.......................",
-    "......................................................",
-    "......................................................",
-    "......................................................",
-    "......................................................",
-    "......................................................",
-    "......................................................"
+    "............................................................",
+    "............................................................",
+    "............................................................",
+    "............................................................",
+    ".........................iiiibbbbbbib.......................",
+    ".....................iiiibhhccccccchbbbi....................",
+    "...................iiibhccgggggggggggchbbii.................",
+    ".................iibhccggggccccccggggggchbiii...............",
+    "...............iibhcgggcccccccccchhccccccchbiii.............",
+    ".............iibhcgggcccgnnlllllnnngchhhhhchhbii............",
+    "............iihcgggccgnllllllllnnnnnnngchbhhhhhiii..........",
+    "..........bibhgggccnllllllllllnnnnnngggggchbhhchbii.........",
+    ".........bibcggccnllllllllllllnnnnnggggggggghhhccbib........",
+    "........bibcgccglllllllllllllnnnnnngggggggggnghhccbih.......",
+    ".......hibccccnllllllllllllllnnnnnngggggggggnnnchccbig......",
+    "......nbbcccgnlllllllllllllllnnnnnnngggggggnnnnnghccbbn.....",
+    "......cicchgnnnllllllllllllllnnnnnnnnggggnnnnnnnnnhchin.....",
+    ".....nbhchgnnnnnllllllllllllnghhhcnnnnnnnnnnnnnnnnnhcbnn....",
+    "....nnihhgnnnnnnnnllchiiffaaaaaaaaaaaafffiihcnnnnnnghhnnn...",
+    "....nnbhcnnnnnghifaaaaaaaaaaaaaaaaaaaaaaaaaaaaffbgnnchggg...",
+    "...nnnhhgggbifaaaaaaaaaajjjjjjabbhhbimllnbiaaaaaaaaichccc...",
+    "...ggghghfaaaaaafifjjjjjjjjjjjjlmllgbkeeeekkkklhaaaaafhhhh..",
+    "...cccbfaaaaffbgglijjjjjjjjjjjjhmmmmnedddeeeeeekkklfaabbbb..",
+    "..hhhhaaabmkkbglmmnjjjjjjjjjjjjnmmmlnedddddddeeeeekkmhbbbb..",
+    "..bbbbankkkeeglmlmmajjjjjjjjiiammmmlcedddddddddeeeeekmhhh...",
+    "..hhhhmkkeeeemnlmmmmajjjjjjjdemmmlmlmddddddddddeeeeekhccc...",
+    "...cccnkeeeeeegmlmmmmijjjjjjimmmmmlceddddddddddeeeekchggg...",
+    "...ggghlkeeeddkglmlmmmllbcllmmmmlllkddddddddddddeemchcnn....",
+    "....nnghlkeedddklllmmlmmmmmmmmlmlgkddddddddddddeklhhcgn.....",
+    "....llnchgmkedddkggmmlmlmmmmlmlglkdddddddddddekmgbhcgn......",
+    ".....llnchhlmkeedeknglmlmllmngnkddddddddddeekmnhbhcgn.......",
+    "......lnnghhhlmkkeddekmclgcmkeddddddddddekmlnhbbhcgn........",
+    ".......lnngchhcnlmkkeeedddddddddddddekkmllgcbhhhcgg.........",
+    ".........lnggchhhcglllmkkkkkeeekkkkmlllngchhhhccgg..........",
+    "..........lnnggchhhhcggnllllllllllllngccccccccgg............",
+    "............lnnggcchhhhhccgggnnnggcccccggggggg..............",
+    "..............llnnggccchhhhhhhhhhccgggnnnnnn................",
+    ".................lnnnngggccccccccggnnnlll...................",
+    "....................llnnnnggggggnnnnll......................",
+    ".........................nnnnnnnnn..........................",
+    "............................................................",
+    "............................................................",
+    "............................................................",
+    "............................................................",
+    "............................................................",
+    "............................................................"
    ],
    "paint": {
     "art_key": {
-     "a": "#090707",
-     "b": "#181311",
-     "c": "#976d26",
-     "d": "#201916",
-     "e": "#a99c8c",
-     "f": "#13100d",
-     "g": "#665034",
-     "h": "#221b17",
-     "i": "#35271e",
-     "j": "#181614",
-     "k": "#d6cdbb",
-     "l": "#1b1612",
-     "m": "#1c1714",
-     "n": "#1e1814"
+     "a": "#0b0908",
+     "b": "#302217",
+     "c": "#39281b",
+     "d": "#ddd4c4",
+     "e": "#baafa1",
+     "f": "#1b140f",
+     "g": "#3e2b1d",
+     "h": "#36251a",
+     "i": "#291d14",
+     "j": "#060505",
+     "k": "#8b796b",
+     "l": "#4b3422",
+     "m": "#664529",
+     "n": "#432f20"
     },
     "light": 0.0,
     "brush": {
@@ -6110,9 +7193,9 @@
    "id": "lid_l",
    "shape": "loft",
    "pivot": [
-    2.836,
-    3.25,
-    2.7
+    3.0,
+    3.5,
+    2.95
    ],
    "rings": [
     {
@@ -6173,7 +7256,7 @@
    "style": "face",
    "rotation": [
     0,
-    42,
+    36,
     7
    ]
   },
@@ -6181,76 +7264,81 @@
    "id": "eye_r",
    "shape": "card",
    "pivot": [
-    -2.78,
-    1.85,
-    2.75
+    -3.0,
+    1.95,
+    3.0
    ],
    "parent": "head",
    "plane": "xy",
    "rotation": [
     4,
-    -42,
+    -36,
     -3
    ],
    "art": [
-    "......................................................",
-    "......................................................",
-    "......................................................",
-    "......................................................",
-    "......................bbbbbbbbb.......................",
-    "..................bbbbbbbbbbbbbbbb....................",
-    "...............bbbbbmmmmmmmlllmmmbbbb.................",
-    ".............bbbbmmmmmmmmmmmmlllllmmbbb...............",
-    "...........bbbmmllmmmmmmmmnlllmmllnnlmmbb.............",
-    "..........bbmmlllmmmnndddddggggdnlllnnnmmbb...........",
-    "........mbbmlllmlndddddddddggggggggnllnnlmbb..........",
-    ".......mbmlnlmndggdddddddddggggggggggdllnnlmb.........",
-    "......nbmnnlndgggggddddddddggggggggggggdllnnmbn.......",
-    ".....gmmnnldgggggggggggggggggggggggggggggnlnnmmd......",
-    "....cgmnnnggggggggggggggggggggggggggggggggdlnnmmg.....",
-    "....cdnndggggggggggggnnllllllddddddddggggggglllbg.....",
-    "...ccgddgggggnmbbbffffffffffffffbbbmlddddggggllmlg....",
-    "...ccgdcglbffffffffffbiiiiiiiffffffffffbmlddgdllngg...",
-    "..gggglbfffffchhahhaaaakaakaaaahhahhcffffffbmddmngd...",
-    "..dddmffbhajjjjjjaakkeeekkkkkkkkaaejjjjahlffffbllnd...",
-    "..nnnmcajjjeeeeeakkkjeeekkkkkkkkkkjeeeeejjjacfffmmll..",
-    "..dddhjjjeeeeeejakkkajejaaaaaakkkaaeeeeeeeejjjhbbmmm..",
-    "...gggajeeeeeeekkkkffffffffffffakkaeeeeeeeeeejjjcmmm..",
-    "...ccggajeeeeeekakkffffffffffffhkkaeeeeeeeeeeejjnlll..",
-    "....ccgdajeeeeekkkkcffffffffffbkkkaeeeeeeeeeeejcddd...",
-    "....cccgnhajeeejakkkkkkkkakkekkkkaaeeeeeeeeejagnggg...",
-    ".....ccggndhajeekkkkkkkkkkkkjkkkkaeeeeeeeejahddgcc....",
-    ".......cggdndcajjaakkkkkkkkkkkkaajeeeeeejahdndgcc.....",
-    "........ccgdnnnchhaaakkkkkkkkkkkjeeejjahcnndggcc......",
-    ".........ccggdnnlngchhaaaaakaaaajaahccnlnndggc........",
-    "...........ccggdnnlllndcchhhhhcccgdnllnndggcc.........",
-    ".............cgggddnnllmmlnnnnlllnnnnddgggc...........",
-    "................ggggddnnnnnnnnnddddggggg..............",
-    "...................ggggddddddgggggggg.................",
-    ".......................ggggggggg......................",
-    "......................................................",
-    "......................................................",
-    "......................................................",
-    "......................................................",
-    "......................................................",
-    "......................................................"
+    "............................................................",
+    "............................................................",
+    "............................................................",
+    "............................................................",
+    ".......................abbbbbbbbbbb.........................",
+    "....................abbbcccgggggccbbbba.....................",
+    ".................aabbccggiiiiiiiiiggccbbb...................",
+    "...............aabbcggggggggggggiiiiiggcbbb.................",
+    ".............aabbcggggggggggiiiggggggggggcbba...............",
+    "............aabcgggcccgihhnnnlllnhhigggggggcbba.............",
+    "..........babccgccccihhnnnnnllllllnnnhigggggcbba............",
+    ".........babcgcccgihhhhnnnnlllllllllnnnnigcgggcbab..........",
+    "........babcgcccihhhhhhnnnnlllllllllllnnnhicccgcbbb.........",
+    ".......babccccihhhhhhhhnnnnlllllllllllnnnnhhgccgcbbb........",
+    "......gabcccgihhhhhhhhhnnnnlllllllllllnnnnnhhiccggbbg.......",
+    ".....ibbcccghhhhhhhhhhhnnnnlllllllllllnnnnnhhhhgcggbbh......",
+    ".....iaccciiiiihhhhhhhhhnnnlllllllllllnnnnnhhhhhicggbi......",
+    "....iibccgiiiiiiiihhhhhhnniggghlllllllnnnnnnhhhhhigigcl.....",
+    "...iiibcgiiiiiiccaaaafffffffffffffaabbcgnnnnnnnnnnigicll....",
+    "...gggcciigbafffffffffffffffffffffffffffffabghnnnnniggll....",
+    "...cccccaffffffffffaaabjbjccjbjcbbaabbffffffffaagnnniilll...",
+    "..ccccafffffcleecjnnjmmmejbjnddnddjcnmmmmehaffffffaingnnn...",
+    "..bbbbffalmmmmmljnddekkkkffffaneedddjmkkkkmmmelbffffaciii...",
+    "..bbbbcemmmkkkmndeeeekkkkffffffjeeedjjkkkkkkkkmmmecfffgggg..",
+    "...cccemmkkkkkejddddjbmmafffffffdddednmkkkkkkkkkmmmmhfcccc..",
+    "...gggcmmkkkkkjdeeeeffffffffffffbeeddjekkkkkkkkkkkkmmeggcc..",
+    "...iiiggmkkkkkjddddeffffffffffffaeeednekkkkkkkkkkkkkmniig...",
+    "....hhiggemkkkjjdeeeffffffffffffbddddjekkkkkkkkkkkkmlghhi...",
+    ".....nhigglmkkededddjffffffffalfneeedjmkkkkkkkkkkkmlginn....",
+    "......nhiggnemmnndeeeafffffffmkleeddnjkkkkkkkkkkmehginnn....",
+    ".......lnhigileddeedeecffffffaneddedjmkkkkkkkkmeliiihnn.....",
+    "........lnhhigilleeeededdjcndeedednjekkkkkkmmeligihhnn......",
+    ".........llnhiggihlldeeeeeededeeddnekkkmmeelnigiihnnl.......",
+    "..........llnhiigcgihnlldeeeeededdemmelllniggiihhnl.........",
+    "............lnnhiggcccgihhllllllllllnnhiggggihhnll..........",
+    "..............nnhiggccccccgihhhhhiiigggggiihhnnl............",
+    "................hhiigggccccccccccgggggiiihhnnn..............",
+    "...................iiiggggggggggggiiihhhnnn.................",
+    "......................iiiigggggiiihhhnnn....................",
+    "..........................iiiiiiihh.........................",
+    "............................................................",
+    "............................................................",
+    "............................................................",
+    "............................................................",
+    "............................................................",
+    "............................................................"
    ],
    "paint": {
     "art_key": {
-     "a": "#6b4e28",
-     "b": "#120f0d",
-     "c": "#251e19",
-     "d": "#1d1714",
-     "e": "#cbc2b1",
+     "a": "#211811",
+     "b": "#2b1f15",
+     "c": "#342419",
+     "d": "#593a1e",
+     "e": "#69482d",
      "f": "#090707",
-     "g": "#1f1915",
-     "h": "#3b2c21",
-     "i": "#1e170a",
-     "j": "#948574",
-     "k": "#9a6e1f",
-     "l": "#1a1412",
-     "m": "#171310",
-     "n": "#1b1613"
+     "g": "#39281b",
+     "h": "#432e20",
+     "i": "#3d2b1d",
+     "j": "#412a15",
+     "k": "#cec6b7",
+     "l": "#4b3525",
+     "m": "#8d7f73",
+     "n": "#473221"
     },
     "light": 0.0,
     "brush": {
@@ -6262,9 +7350,9 @@
    "id": "lid_r",
    "shape": "loft",
    "pivot": [
-    -2.836,
-    2.9,
-    2.7
+    -3.0,
+    3.1,
+    2.95
    ],
    "rings": [
     {
@@ -6325,7 +7413,7 @@
    "style": "face",
    "rotation": [
     0,
-    -42,
+    -36,
     -3
    ]
   },
@@ -6667,15 +7755,15 @@
    "id": "wing",
    "shape": "bone",
    "pivot": [
-    3.3,
-    9.3,
-    2.6
+    3.4,
+    8.9,
+    2.0
    ],
    "parent": "body",
    "rotation": [
-    -75.41,
-    8.67,
-    64.74
+    -74.62,
+    11.56,
+    59.24
    ],
    "mirror": true
   },
@@ -6690,57 +7778,57 @@
    "rings": [
     {
      "at": [
-      -0.6,
+      -0.8,
       0.0,
       0.0
      ],
      "size": [
-      1.5,
-      1.3
+      2.026,
+      1.756
      ]
     },
     {
      "at": [
-      1.2,
+      1.98,
       0.12,
       0.0
      ],
      "size": [
-      0.82,
-      0.74
+      1.107,
+      0.999
      ]
     },
     {
      "at": [
-      2.3,
+      3.795,
       0.1,
       0.0
      ],
      "size": [
-      0.6,
-      0.55
+      0.81,
+      0.743
      ]
     },
     {
      "at": [
-      3.12,
+      5.1,
       0.0,
       0.0
      ],
      "size": [
-      0.78,
-      0.7
+      1.08,
+      0.972
      ]
     },
     {
      "at": [
-      3.45,
+      5.55,
       0.0,
       0.0
      ],
      "size": [
-      0.3,
-      0.3
+      0.405,
+      0.405
      ]
     }
    ],
@@ -6763,61 +7851,82 @@
    "id": "wing_m",
    "shape": "card",
    "pivot": [
-    1.35,
+    2.275,
     -0.05,
-    -1.25
+    -1.831
    ],
    "parent": "wing",
    "plane": "xz",
    "art": [
-    "........................................................",
-    "........................................................",
-    "........................................................",
-    "........................................................",
-    "........................................................",
-    "........................................................",
-    "........................................................",
-    "........................................................",
-    ".......................................................e",
-    ".....................................................eee",
-    "....................................................eeee",
-    "..................................................eeeeem",
-    ".................................................eeeeemm",
-    "...............................................eeeeemmmm",
-    ".............................................eeeeeemmmmm",
-    "...........................................eeeeeemmmmmmm",
-    ".........................................eeeeeemmmmmmmmm",
-    ".......................................eeeeeemmmmmmmmmmm",
-    "....................................eeeeeeemmmmmmmmmmmmm",
-    ".................................eeeeeeeemmmmmmmmmmmmmmm",
-    "eee...........................eeeeeeeemmmmmmmmmmmmmmmmmm",
-    "eeeeeee..................eeeeeeeeeeemmmmmmmmmmmmmmmmmmmm",
-    "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmm",
-    "mmmeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmm",
-    "mmmmmmmmmeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
-    "mmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
-    "mmmmmmmmmmmmmmvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
-    "mmmmmmmmmmmmmmvvvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
-    "mmmmmmmmmmmmmmmvvvvvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
-    "mmmmmmmmmmmmmmmmvvvmmvvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
-    "mmmmmmmmmmmmmmmmmvvvmmmmvvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmm",
-    "mmmmmmmmmmmmmmmmmmvvvmmmmmmvvvvvvmmmmmmmmmmmmmmmmmmmmmmm",
-    "mmmmmmmmmmmmmmmmmmmvvvmmmmmmmmvvvvvvmmmmmmmmmmmmmmmmmmmm",
-    "mmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmvvvvvvmmmmmmmmmmmmmmmmm",
-    "mmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmvvvvvvmmmmmmmmmmmmmm",
-    "mmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmvvvvvvmmmmmmmmmmm",
-    "mmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmvvvvvvmmmmmmmm",
-    "mmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmvvvvvvmmmmm",
-    "mmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmvvvvvvmm",
-    "mmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmvvvvv",
-    "mmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmvv",
-    "mmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmm",
-    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmm",
-    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmm",
-    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmm",
-    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmm",
-    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
-    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"
+    "...........................................................................................",
+    "...........................................................................................",
+    "...........................................................................................",
+    ".........................................................................................ee",
+    "........................................................................................eee",
+    "......................................................................................eeeee",
+    "....................................................................................eeeeeem",
+    "..................................................................................eeeeeemmm",
+    "................................................................................eeeeeemmmmm",
+    "..............................................................................eeeeeemmmmmmm",
+    "............................................................................eeeeeemmmmmmmmm",
+    "..........................................................................eeeeeemmmmmmmmmmm",
+    ".......................................................................eeeeeeemmmmmmmmmmmmm",
+    "eee.................................................................eeeeeeeemmmmmmmmmmmmmmm",
+    "eeeeee............................................................eeeeeeemmmmmmmmmmmmmmmmmm",
+    "meeeeeeee.....................................................eeeeeeeeemmmmmmmmmmmmmmmmmmmm",
+    "mmmeeeeeeeeee..............................................eeeeeeeeemmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmeeeeeeeeee......................................eeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmeeeeeeeeeeee...........................eeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmeeeeeeeeeeeeeeeeeee....eeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmvvvvvmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvvvmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvvvmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvvvmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvvvmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvvvmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvvvmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvvvmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvvvmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvvv",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvv",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmv",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"
    ],
    "style": "membrane",
    "flip_on_mirror": true,
@@ -6833,7 +7942,7 @@
    "id": "wing_tip",
    "shape": "bone",
    "pivot": [
-    3.0,
+    4.95,
     0.0,
     0.0
    ],
@@ -6841,68 +7950,89 @@
    "rotation": [
     0,
     0,
-    -14
+    -12
    ]
   },
   {
    "id": "wing_tip_m",
    "shape": "card",
    "pivot": [
-    1.5,
+    2.304,
     -0.05,
-    -1.25
+    -1.831
    ],
    "parent": "wing_tip",
    "plane": "xz",
    "art": [
-    ".....................................................",
-    ".....................................................",
-    ".....................................................",
-    ".....................................................",
-    ".....................................................",
-    ".....................................................",
-    ".....................................................",
-    ".....................................................",
-    "e....................................................",
-    "ee...................................................",
-    "ee...................................................",
-    "eee..................................................",
-    "eeee.................................................",
-    "meee.................................................",
-    "mmeee................................................",
-    "mmeeee...............................................",
-    "mmmeeee.......................e......................",
-    "mmmmeeeee...................eee......................",
-    "mmmmmmeeeee..............eeeee.......................",
-    "mmmmmmmeeeeeee.......eeeeeeeee.......................",
-    "mmmmmmmmmeeeeeeeeeeeeeeeeeeeee.......................",
-    "mmmmmmmmmvveeeeeeeeeeeeeemmeee.......................",
-    "mmmmmmmmmvvmmmmmmemmmmmmmmmee........................",
-    "mmmmmmmmvvvmmmmmmmmmmmmmmmmee........................",
-    "mmmmmmmmvvmmmmmmmmmmmmmmmmeee........................",
-    "mmmmmmmmvvmmmmmmmmmmmmmmmmeee........................",
-    "mmmmmmmvvmmmmmmmmmmmmmmmmmeee........................",
-    "mmmmmmmvvmmmmmmmmmmmmmmmmmmee........................",
-    "mmmmmmvvvmmmmmmmmmmmmmmmmmmeee.......................",
-    "mmmmmmvvmmmmmmmmmmmmmmmmmmmeee.......................",
-    "mmmmmmvvmmmmmmmmmmmmmmmmmmmeee.......................",
-    "mmmmmvvmmmmmmmmmmmmmmmmmmmmveee......................",
-    "mmmmmvvmmmmmmmmmmmmmmmmmmvvveeee.....................",
-    "mmmmvvvmmmmmmmmmmmmmmmmvvvvmmeeee....................",
-    "mmmmvvmmmmmmmmmmmmmmmvvvvmmmmmeeee...................",
-    "mmmmvvmmmmmmmmmmmmmvvvvmmmmmmmmeeee..................",
-    "mmmvvmmmmmmmmmmmmvvvvmmmmmmmmmmmeeeee................",
-    "mmmvvmmmmmmmmmvvvvvmmmmmmmmmmmmmmeeeeee..............",
-    "mmvvvmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmeeeeee............",
-    "mmvvmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmeeeeeeee........",
-    "mmvvmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeee.....",
-    "mvvmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmeee........",
-    "mvvmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm...........",
-    "vvvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm..............",
-    "vvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.................",
-    "vvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm....................",
-    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.......................",
-    "mmmmmmmmmmmmmmmmmmmm................................."
+    "................................................................................",
+    "................................................................................",
+    "................................................................................",
+    "e...............................................................................",
+    "ee..............................................................................",
+    "ee..............................................................................",
+    "eee.............................................................................",
+    "eeee............................................................................",
+    "meee............................................................................",
+    "mmeee...........................................................................",
+    "mmeeee..........................................................................",
+    "mmmeee..........................................................................",
+    "mmmmeee.........................................................................",
+    "mmmmmeee........................................................................",
+    "mmmmmeeee.......................................................................",
+    "mmmmmmeeee......................................ee..............................",
+    "mmmmmmmeeeee..................................eee...............................",
+    "mmmmmmmmeeeee...............................eeeee...............................",
+    "mmmmmmmmmmeeeee..........................eeeeeeee...............................",
+    "mmmmmmmmmmmeeeeee.....................eeeeeeeeee................................",
+    "mmmmmmmmmmmmmeeeeeee..............eeeeeeeeeemeee................................",
+    "mmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeemmmmeee................................",
+    "mmmmmmmmmmmmmmmmveeeeeeeeeeeeeeeeeeeeemmmmmmmeee................................",
+    "mmmmmmmmmmmmmmmmvvmmmeeeeeeeeeeeemmmmmmmmmmmmeee................................",
+    "mmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmee.................................",
+    "mmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmeee.................................",
+    "mmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmeee.................................",
+    "mmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmeee.................................",
+    "mmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmeee.................................",
+    "mmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmeee.................................",
+    "mmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmeee.................................",
+    "mmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmeee.................................",
+    "mmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmee.................................",
+    "mmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmeee................................",
+    "mmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmeee................................",
+    "mmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmeee................................",
+    "mmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmeee................................",
+    "mmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmeee...............................",
+    "mmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmeee...............................",
+    "mmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmeee..............................",
+    "mmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvveee..............................",
+    "mmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvveee.............................",
+    "mmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvvmmmeee............................",
+    "mmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvvmmmmmeeee...........................",
+    "mmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvvmmmmmmmmeeee..........................",
+    "mmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmmvvvvmmmmmmmmmmmeeee.........................",
+    "mmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmvvvvvmmmmmmmmmmmmmeeee........................",
+    "mmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmvvvvvmmmmmmmmmmmmmmmmeeeee......................",
+    "mmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmvvvvmmmmmmmmmmmmmmmmmmmeeeee.....................",
+    "mmmmmmvvmmmmmmmmmmmmmmmmmmmmmvvvvmmmmmmmmmmmmmmmmmmmmmmmeeeee...................",
+    "mmmmmvvvmmmmmmmmmmmmmmmmmmmvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeee.................",
+    "mmmmmvvmmmmmmmmmmmmmmmmmmvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeee..............",
+    "mmmmmvvmmmmmmmmmmmmmmmmvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeee...........",
+    "mmmmvvvmmmmmmmmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeee.......",
+    "mmmmvvmmmmmmmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeee...",
+    "mmmmvvmmmmmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeee....",
+    "mmmvvmmmmmmmmmmmvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm......",
+    "mmmvvmmmmmmmmmvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.........",
+    "mmvvvmmmmmmmvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm...........",
+    "mmvvmmmmmmvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm..............",
+    "mmvvmmmmvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.................",
+    "mvvmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm...................",
+    "mvvmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm......................",
+    "mvvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm........................",
+    "vvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm...........................",
+    "vvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.............................",
+    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm................................",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm..................................",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmm......................................................"
    ],
    "style": "membrane",
    "flip_on_mirror": true,
@@ -6930,41 +8060,41 @@
       0.0
      ],
      "size": [
-      0.42,
-      0.38
+      0.567,
+      0.513
      ]
     },
     {
      "at": [
-      1.705,
+      2.813,
       0.06,
       0.0
      ],
      "size": [
-      0.3,
-      0.27
+      0.405,
+      0.365
      ]
     },
     {
      "at": [
-      2.79,
+      4.604,
       0.04,
       0.0
      ],
      "size": [
-      0.2,
-      0.18
+      0.27,
+      0.243
      ]
     },
     {
      "at": [
-      3.35,
-      -0.12,
+      5.465,
+      -0.15,
       0.0
      ],
      "size": [
-      0.04,
-      0.04
+      0.05,
+      0.05
      ]
     }
    ],
@@ -6980,7 +8110,7 @@
    "parent": "wing_tip",
    "rotation": [
     0,
-    6,
+    8,
     0
    ],
    "style": "membrane",
@@ -7004,41 +8134,41 @@
       0.0
      ],
      "size": [
-      0.42,
-      0.38
+      0.567,
+      0.513
      ]
     },
     {
      "at": [
-      1.513,
+      2.541,
       0.06,
       0.0
      ],
      "size": [
-      0.3,
-      0.27
+      0.405,
+      0.365
      ]
     },
     {
      "at": [
-      2.475,
+      4.158,
       0.04,
       0.0
      ],
      "size": [
-      0.2,
-      0.18
+      0.27,
+      0.243
      ]
     },
     {
      "at": [
-      3.0,
-      -0.12,
+      4.97,
+      -0.15,
       0.0
      ],
      "size": [
-      0.04,
-      0.04
+      0.05,
+      0.05
      ]
     }
    ],
@@ -7054,7 +8184,7 @@
    "parent": "wing_tip",
    "rotation": [
     0,
-    44,
+    46,
     0
    ],
    "style": "membrane",
@@ -7078,41 +8208,41 @@
       0.0
      ],
      "size": [
-      0.42,
-      0.38
+      0.567,
+      0.513
      ]
     },
     {
      "at": [
-      1.348,
+      2.269,
       0.06,
       0.0
      ],
      "size": [
-      0.3,
-      0.27
+      0.405,
+      0.365
      ]
     },
     {
      "at": [
-      2.205,
+      3.712,
       0.04,
       0.0
      ],
      "size": [
-      0.2,
-      0.18
+      0.27,
+      0.243
      ]
     },
     {
      "at": [
-      2.7,
-      -0.12,
+      4.475,
+      -0.15,
       0.0
      ],
      "size": [
-      0.04,
-      0.04
+      0.05,
+      0.05
      ]
     }
    ],
@@ -7152,30 +8282,30 @@
       0.0
      ],
      "size": [
-      0.42,
-      0.4
+      0.675,
+      0.621
      ]
     },
     {
      "at": [
-      0.25,
-      0.1,
-      0.45
+      0.3,
+      0.12,
+      0.907
      ],
      "size": [
-      0.26,
-      0.24
+      0.405,
+      0.378
      ]
     },
     {
      "at": [
       0.1,
-      0.05,
-      0.9
+      0.06,
+      1.815
      ],
      "size": [
-      0.05,
-      0.05
+      0.06,
+      0.06
      ]
     }
    ],
@@ -7240,26 +8370,37 @@
       -0.8
      ],
      "size": [
-      2.3,
-      2.0
+      2.4,
+      2.1
      ]
     },
     {
      "at": [
-      -11.0,
-      -6.2,
-      3.8
+      -11.2,
+      -5.6,
+      3.6
      ],
      "size": [
-      1.6,
-      1.4
+      1.8,
+      1.6
      ]
     },
     {
      "at": [
-      -11.3,
-      -6.3,
-      8.4
+      -11.9,
+      -3.4,
+      7.0
+     ],
+     "size": [
+      1.2,
+      1.1
+     ]
+    },
+    {
+     "at": [
+      -11.6,
+      -0.6,
+      8.6
      ],
      "size": [
       0.2,
@@ -7300,16 +8441,6 @@
       "ramp": "membrane",
       "tone": 2.6,
       "wobble": 0.05
-     },
-     {
-      "op": "band",
-      "id": "wooly",
-      "axis": "path",
-      "from": 0.0,
-      "to": 0.24,
-      "wobble": 0.08,
-      "ramp": "fleece",
-      "tone": 5.0
      }
     ]
    }
@@ -7320,51 +8451,63 @@
    "parent": "tail",
    "plane": "yz",
    "attach": {
-    "t": 0.74,
+    "t": 0.6,
     "around": 0.0,
-    "offset": -0.3,
+    "offset": 1.1,
     "align": "tangent"
    },
    "art": [
-    ".......................................................................",
-    ".......................................................................",
-    ".......................................................................",
-    ".......................................................................",
-    ".......................................................................",
-    ".......................................................................",
-    ".......................................................................",
-    ".......................................................................",
-    ".......................................................................",
-    ".......................................................................",
-    ".......................................................................",
-    "..............................................ff.......................",
-    "...........................................ffffff......................",
-    "........................................ffffffffff.....................",
-    ".....................................ffffffffffffff....................",
-    "................................ffsssfffffffffffffff...................",
-    ".......................fffffffffffsssffffffffffffffff..................",
-    "......................ffffffffffffsssffffffffffffffff..................",
-    "......................ffffffffffffsssfffffffffffffffff.................",
-    ".....................fffffffffffffsssffffffffffffffffff................",
-    "....................ffffffffffffffsssfffffffffffffffffff...............",
-    "...................fffffffffffffffsssffffffffffffffffffff..............",
-    "...................fffffffffffffffsssfffffffffffffffffffff.............",
-    "..................ffffffffffffffffsssfffffffffffffffffffffs............",
-    ".................fffffffffffffffffsssfffffffffffffffffffffss...........",
-    "................ffffffffffffffffffsssfffffffffffffffffffffsss..........",
-    "...............fffffffffffffffffffsssfffffffffffffffffffffsssf.........",
-    "...............fffffffffffffffffffsssfffffffffffffffffffffsssf.........",
-    "..............ffffffffffffffffffffsssfffffffffffffffffffffsssff........",
-    ".............fffffffffffffffffffffsssfffffffffffffffffffffsssfff.......",
-    "............sfffffffffffffffffffffsssfffffffffffffffffffffsssffff......",
-    "...........ssfffffffffffffffffffffsssfffffffffffffffffffffsssfffff.....",
-    ".........ffssfffffffffffffffffffffsssfffffffffffffffffffffsssffffff....",
-    "........fffssfffffffffffffffffffffsssfffffffffffffffffffffsssfffffff...",
-    ".......ffffssfffffffffffffffffffffsssfffffffffffffffffffffsssffffffff..",
-    ".....ffffffssfffffffffffffffffffffsssfffffffffffffffffffffsssffffffff..",
-    "...ffffffffssfffffffffffffffffffffsssfffffffffffffffffffffsssfffffffff.",
-    "..fffffffffssfffffffffffffffffffffsssfffffffffffffffffffffsssfffffffff.",
-    "fffffffffffssfffffffffffffffffffffsssfffffffffffffffffffffsssffffffffff"
+    "...............................................................................................",
+    "...............................................................................................",
+    "...............................................................................................",
+    "...............................................................................................",
+    "...............................................................................................",
+    "...............................................................................................",
+    "...............................................................................................",
+    "...............................................................................................",
+    "...............................................................................................",
+    "...............................................................................................",
+    "...............................................................................................",
+    "...............................................................................................",
+    "...............................................................................................",
+    "...............................................................................................",
+    "...............................................................f...............................",
+    "............................................................fffff..............................",
+    ".........................................................fffffffff.............................",
+    "......................................................fffffffffffff............................",
+    "...................................................fffffffffffffffff...........................",
+    "................................................sfffffffffffffffffff...........................",
+    "........................................ffffffsssffffffffffffffffffff..........................",
+    "...............................fffffffffffffffsssfffffffffffffffffffff.........................",
+    "..............................ffffffffffffffffsssffffffffffffffffffffff........................",
+    "..............................ffffffffffffffffsssfffffffffffffffffffffff.......................",
+    ".............................fffffffffffffffffsssffffffffffffffffffffffff......................",
+    "............................ffffffffffffffffffsssfffffffffffffffffffffffff.....................",
+    "...........................fffffffffffffffffffsssffffffffffffffffffffffffff....................",
+    "...........................fffffffffffffffffffsssfffffffffffffffffffffffffff...................",
+    "..........................ffffffffffffffffffffsssfffffffffffffffffffffffffff...................",
+    ".........................fffffffffffffffffffffsssffffffffffffffffffffffffffff..................",
+    "........................ffffffffffffffffffffffsssfffffffffffffffffffffffffffff.................",
+    ".......................fffffffffffffffffffffffsssfffffffffffffffffffffffffffffs................",
+    ".......................fffffffffffffffffffffffsssfffffffffffffffffffffffffffffss...............",
+    "......................ffffffffffffffffffffffffsssfffffffffffffffffffffffffffffsss..............",
+    ".....................fffffffffffffffffffffffffsssfffffffffffffffffffffffffffffsssf.............",
+    "....................ffffffffffffffffffffffffffsssfffffffffffffffffffffffffffffsssff............",
+    "...................fffffffffffffffffffffffffffsssfffffffffffffffffffffffffffffsssfff...........",
+    "..................ffffffffffffffffffffffffffffsssfffffffffffffffffffffffffffffsssffff..........",
+    ".................sffffffffffffffffffffffffffffsssfffffffffffffffffffffffffffffsssfffff.........",
+    "................ssffffffffffffffffffffffffffffsssfffffffffffffffffffffffffffffsssffffff........",
+    "...............sssffffffffffffffffffffffffffffsssfffffffffffffffffffffffffffffsssfffffff.......",
+    "..............ssssffffffffffffffffffffffffffffsssfffffffffffffffffffffffffffffsssffffffff......",
+    ".............fssssffffffffffffffffffffffffffffsssfffffffffffffffffffffffffffffsssfffffffff.....",
+    "...........fffssssffffffffffffffffffffffffffffsssfffffffffffffffffffffffffffffsssffffffffff....",
+    "..........ffffssssffffffffffffffffffffffffffffsssfffffffffffffffffffffffffffffsssffffffffff....",
+    "........ffffffssssffffffffffffffffffffffffffffsssfffffffffffffffffffffffffffffsssfffffffffff...",
+    "......ffffffffssssffffffffffffffffffffffffffffsssfffffffffffffffffffffffffffffsssffffffffffff..",
+    ".....fffffffffssssffffffffffffffffffffffffffffsssfffffffffffffffffffffffffffffsssffffffffffff..",
+    "...fffffffffffssssffffffffffffffffffffffffffffsssfffffffffffffffffffffffffffffsssfffffffffffff.",
+    ".fffffffffffffssssffffffffffffffffffffffffffffsssfffffffffffffffffffffffffffffsssfffffffffffff.",
+    "ffffffffffffffssssffffffffffffffffffffffffffffsssfffffffffffffffffffffffffffffsssffffffffffffff"
    ],
    "style": "fin",
    "paint": {
@@ -8151,7 +9294,7 @@
        0.1333,
        [
         0.0,
-        2.539,
+        2.224,
         0.0
        ]
       ],
@@ -8159,7 +9302,7 @@
        0.15,
        [
         0.0,
-        3.637,
+        2.799,
         0.0
        ]
       ],
@@ -8167,7 +9310,7 @@
        0.1667,
        [
         0.0,
-        4.523,
+        3.675,
         0.0
        ]
       ],
@@ -8175,7 +9318,7 @@
        0.1833,
        [
         0.0,
-        5.886,
+        4.292,
         0.0
        ]
       ],
@@ -8183,7 +9326,7 @@
        0.2,
        [
         0.0,
-        6.898,
+        4.739,
         0.0
        ]
       ],
@@ -8191,7 +9334,7 @@
        0.2167,
        [
         0.0,
-        7.547,
+        5.098,
         0.0
        ]
       ],
@@ -8199,7 +9342,7 @@
        0.2333,
        [
         0.0,
-        7.845,
+        5.324,
         0.0
        ]
       ],
@@ -8207,7 +9350,7 @@
        0.25,
        [
         0.0,
-        7.814,
+        5.308,
         0.0
        ]
       ],
@@ -8215,7 +9358,7 @@
        0.2667,
        [
         0.0,
-        7.474,
+        4.988,
         0.0
        ]
       ],
@@ -8223,7 +9366,7 @@
        0.2833,
        [
         0.0,
-        6.847,
+        4.337,
         0.0
        ]
       ],
@@ -8231,7 +9374,7 @@
        0.3,
        [
         0.0,
-        5.951,
+        3.382,
         0.0
        ]
       ],
@@ -8239,7 +9382,7 @@
        0.3167,
        [
         0.0,
-        4.746,
+        2.159,
         0.0
        ]
       ],
@@ -8247,7 +9390,7 @@
        0.3333,
        [
         0.0,
-        3.209,
+        0.707,
         0.0
        ]
       ],
@@ -8255,15 +9398,7 @@
        0.35,
        [
         0.0,
-        1.41,
-        0.0
-       ]
-      ],
-      [
-       0.3667,
-       [
-        0.0,
-        0.2,
+        0.289,
         0.0
        ]
       ],
@@ -9456,7 +10591,7 @@
        0.05,
        [
         0.0,
-        0.995,
+        1.047,
         -1.622
        ]
       ],
@@ -9464,7 +10599,7 @@
        0.0667,
        [
         0.0,
-        1.179,
+        1.23,
         -1.795
        ]
       ],
@@ -9472,7 +10607,7 @@
        0.0833,
        [
         0.0,
-        1.116,
+        1.168,
         -1.785
        ]
       ],
@@ -10267,7 +11402,7 @@
        0.6,
        [
         0.0,
-        0.553,
+        2.229,
         0.0
        ]
       ],
@@ -10275,7 +11410,7 @@
        0.6167,
        [
         0.0,
-        0.847,
+        3.945,
         0.0
        ]
       ],
@@ -10283,31 +11418,15 @@
        0.6333,
        [
         0.0,
-        0.779,
+        3.986,
         0.0
        ]
       ],
       [
-       0.65,
+       0.7,
        [
         0.0,
-        0.554,
-        0.0
-       ]
-      ],
-      [
-       0.6667,
-       [
-        0.0,
-        0.532,
-        0.0
-       ]
-      ],
-      [
-       0.6833,
-       [
-        0.0,
-        0.585,
+        2.461,
         0.0
        ]
       ],
@@ -10315,7 +11434,15 @@
        0.7167,
        [
         0.0,
-        0.949,
+        2.131,
+        0.0
+       ]
+      ],
+      [
+       0.7333,
+       [
+        0.0,
+        1.858,
         0.0
        ]
       ],
@@ -10323,7 +11450,15 @@
        0.75,
        [
         0.0,
-        1.161,
+        1.659,
+        0.0
+       ]
+      ],
+      [
+       0.7667,
+       [
+        0.0,
+        1.542,
         0.0
        ]
       ],
@@ -10331,7 +11466,15 @@
        0.7833,
        [
         0.0,
-        1.221,
+        1.515,
+        0.0
+       ]
+      ],
+      [
+       0.8,
+       [
+        0.0,
+        1.584,
         0.0
        ]
       ],
@@ -10339,7 +11482,23 @@
        0.8167,
        [
         0.0,
-        1.132,
+        1.743,
+        0.0
+       ]
+      ],
+      [
+       0.8333,
+       [
+        0.0,
+        1.973,
+        0.0
+       ]
+      ],
+      [
+       0.8833,
+       [
+        0.0,
+        2.802,
         0.0
        ]
       ],
@@ -10347,7 +11506,23 @@
        0.9,
        [
         0.0,
-        0.52,
+        3.032,
+        0.0
+       ]
+      ],
+      [
+       0.9167,
+       [
+        0.0,
+        3.205,
+        0.0
+       ]
+      ],
+      [
+       0.9333,
+       [
+        0.0,
+        3.312,
         0.0
        ]
       ],
@@ -10355,7 +11530,7 @@
        1.3,
        [
         0.0,
-        0.589,
+        3.349,
         0.0
        ]
       ]
@@ -13314,7 +14489,7 @@
        0.2333,
        [
         0.0,
-        3.67,
+        3.668,
         -4.215
        ]
       ],
@@ -13322,7 +14497,7 @@
        0.25,
        [
         0.0,
-        3.681,
+        3.644,
         -4.468
        ]
       ],
@@ -13330,7 +14505,7 @@
        0.2667,
        [
         0.0,
-        3.609,
+        3.547,
         -4.652
        ]
       ],
@@ -13338,7 +14513,7 @@
        0.2833,
        [
         0.0,
-        3.462,
+        3.384,
         -4.763
        ]
       ],
@@ -13346,7 +14521,7 @@
        0.3,
        [
         0.0,
-        3.246,
+        3.164,
         -4.8
        ]
       ],
@@ -13354,24 +14529,16 @@
        0.3167,
        [
         0.0,
-        2.964,
+        2.89,
         -4.808
        ]
       ],
       [
-       0.3333,
+       0.35,
        [
         0.0,
-        2.617,
-        -4.834
-       ]
-      ],
-      [
-       0.3833,
-       [
-        0.0,
-        1.452,
-        -5.002
+        2.213,
+        -4.875
        ]
       ],
       [
@@ -13712,7 +14879,7 @@
        0.0,
        [
         0.0,
-        -0.756,
+        -0.796,
         0.0
        ]
       ],
@@ -13720,7 +14887,7 @@
        3.5833,
        [
         0.0,
-        -0.756,
+        -0.796,
         0.0
        ]
       ]

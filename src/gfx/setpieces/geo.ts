@@ -191,7 +191,7 @@ export function loft(path: THREE.Vector3[], section: THREE.Vector2[], o: LoftOpt
   return merge(parts);
 }
 /** flat fan cap over a ring (dir = outward axis) */
-function capFan(ring: THREE.Vector3[], _s: number, dir: THREE.Vector3) {
+export function capFan(ring: THREE.Vector3[], _s: number, dir: THREE.Vector3) {
   const c = ring.reduce((a, p) => a.add(p), new V3()).multiplyScalar(1 / ring.length); dir.normalize();
   const pos: number[] = [c.x, c.y, c.z], nrm: number[] = [dir.x, dir.y, dir.z], uv: number[] = [0, 0], idx: number[] = [];
   const t1 = new V3().crossVectors(dir, Math.abs(dir.y) < 0.9 ? new V3(0, 1, 0) : new V3(1, 0, 0)).normalize(); const t2 = new V3().crossVectors(dir, t1);

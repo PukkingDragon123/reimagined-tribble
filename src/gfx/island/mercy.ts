@@ -20,8 +20,9 @@ export function mercyRock(B: IslandBuilder) {
   T.path([[-1, 21], [6, 14], [13, 7], [19, 3]], 2.2);
   T.path([[6, 14], [9, 4], [5, -6], [-1, -12], [-7, -19], [-6, -26], [-5, -30]], 2.2);
   T.path([[-11, 13], [-19, 9], [-23, 6]], 1.6);
-  B.shape({ sand: 'sand', grass: 'meadow', dirt: 'jungle', path: 'dirt', rock: 'rock', sat: 0.88, dry: 0.32, tints: { rock: '#cdc3b2', path: '#e8dcc8' } });
-  B.cliffRocks({ minSlope: 0.72, spacing: 3.2, s: [0.9, 2.3], tint: '#d6cab8' }); // cliffs, banks and shelves are scanned rock
+  B.shape({ sand: 'sand', grass: 'meadow', dirt: 'jungle', path: 'dirt', rock: 'rock', sat: 0.86, dry: 0.3, tints: { rock: '#c4c0b8', path: '#d2c9bc' } });
+  B.seaCliffs([[-44, -33], [-18, -50.5], [8, -51.5], [33, -41]], 11.5);           // the north face: scanned sea cliffs
+  B.cliffRocks({ minSlope: 0.7, spacing: 3.0, s: [1.0, 2.4], tint: '#d0ccc4' });   // banks and shelves are scanned rock
 
   // ---- cove + pier
   const dock = B.place('dock', 0, 22, 0, { len: 20, w: 2.6, y: 1.3, far: true })!;
@@ -72,14 +73,18 @@ export function mercyRock(B: IslandBuilder) {
   B.sprinkle('palm', 6, { x: 0, z: 29, r: 17 }, { layer: 'sand', min: 0.5, spacing: 4.5, far: true, minH: 0.3 });
   B.sprinkle('palm', 6, { x0: 25, x1: 50, z0: 5, z1: 35 }, { layer: 'sand', min: 0.4, spacing: 5, far: true, minH: 0.3 });
   B.sprinkle('palm', 3, { x0: -50, x1: -30, z0: 10, z1: 36 }, { layer: 'sand', min: 0.4, spacing: 5, far: true, minH: 0.3 });
-  for (const [x, z, h, v] of [[-24, 15, 8, 0], [14, -30, 9, 1], [-36, -6, 7, 1], [38, -24, 8, 0], [-19, -21, 7.5, 0], [21, -15, 7, 1], [-31, 24, 6.5, 0]] as const) B.place('tree', x, z, x * 0.37, { h, v, far: true, seed: x * 7 + z });
-  B.sprinkle('bush', 20, { x0: -48, x1: 48, z0: -45, z1: 24 }, { layer: 'grass', min: 0.6, spacing: 5 });
-  B.sprinkle('bush', 9, { x0: -40, x1: 40, z0: -45, z1: -20 }, { layer: 'grass', min: 0.6, spacing: 5 });
-  B.sprinkle('bush', 7, { x0: -50, x1: 50, z0: 8, z1: 36 }, { layer: 'sand', min: 0.2, minH: 1.0, spacing: 6 });   // where the dunes meet the meadow
+  // copses of broadleaf trees on the flanks (undergrowth clumps at their feet), bush belts along the dunes and banks
+  const copses: [number, number, number][] = [[-24, 15, 3], [14, -30, 2], [-36, -6, 3], [38, -24, 3], [-19, -21, 2], [21, -15, 1], [-31, 24, 2], [33, 18, 2], [-44, 8, 2], [8, -44, 1], [44, 4, 1]];
+  copses.forEach(([cx, cz, n], ci) => { for (let i = 0; i < n; i++) { const a = ci * 2.1 + i * 2.4, d = i ? 4.5 + i : 0; const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (B.T.weight('path', x, z) > 0.2 || B.blocked(x, z, 1.5)) continue;
+    B.place('tree', x, z, a, { h: 6.5 + ((ci * 7 + i * 3) % 5) * 0.7, v: (ci + i) % 2, far: true, seed: ci * 31 + i });
+    B.place('bush', x + Math.cos(a + 1.3) * 2.6, z + Math.sin(a + 1.3) * 2.6, a, { r: 1 + (i % 2) * 0.3, seed: ci * 13 + i, far: true }); } });
+  B.sprinkle('bush', 26, { x0: -48, x1: 48, z0: -45, z1: 24 }, { layer: 'grass', min: 0.6, spacing: 4.5, far: true });
+  B.sprinkle('bush', 10, { x0: -40, x1: 40, z0: -45, z1: -20 }, { layer: 'grass', min: 0.6, spacing: 4.5, far: true });
+  B.sprinkle('bush', 12, { x0: -50, x1: 50, z0: 4, z1: 36 }, { layer: 'sand', min: 0.15, minH: 1.0, spacing: 5, far: true });   // where the dunes meet the meadow
   B.scatter('grass', 5200, { layer: 'grass', min: 0.6, tints: ['#ffffff', '#e6e8cc', '#d4d8b4', '#ece4c4', '#c8c8a8'], opts: { variants: 2 } });
   B.scatter('flowers', 150, { layer: 'grass', min: 0.7, area: { x0: -40, x1: 40, z0: -46, z1: -10 }, opts: { variants: 6 } });
   B.scatter('flowers', 40, { layer: 'grass', min: 0.7, opts: { variants: 6 } });
-  B.scatter('fern', 90, { layer: 'grass', min: 0.65, s: [0.7, 1.2], opts: { variants: 4 } });
+  B.scatter('fern', 160, { layer: 'grass', min: 0.6, s: [0.7, 1.3], opts: { variants: 4 } });
   B.scatter('shell', 40, { layer: 'sand', min: 0.8, maxH: 1.4, minH: 0.2, s: [0.6, 1.2] });
   B.scatter('rock', 70, { layer: 'grass', min: 0.3, s: [0.18, 0.36], opts: { variants: 6, tint: 'grey' } });
 }

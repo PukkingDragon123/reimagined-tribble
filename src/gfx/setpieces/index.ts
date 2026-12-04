@@ -12,6 +12,8 @@ import { texturesReady } from './mats';
 import { instanceModel, preloadModels, type ModelName } from '../models';
 import { lighthouse, lighthouseLive } from './lighthouse';
 import { loadGlb } from './glb';
+import { dock, dockSection, DOCK_MODULE } from './dock';
+import { hut } from './hut';
 
 export type { SetpieceInfo, SetpieceOpts } from './core';
 export { spMat, texSet, glassMat, lampMat } from './mats';
@@ -41,6 +43,20 @@ export const SETPIECES = {
     size: [7.6, 8.9], h: 18.9, hero: true, anchors: ['door', 'stairs', 'spawn', 'lamp', 'gallery', 'top', 'vane'],
     ao: { cell: 0.14, dist: 1.6, rays: 24, ground: 0, strength: 1.1 },
     build: lighthouse, live: lighthouseLive,
+  },
+  dock: {
+    desc: 'Timber jetty (CC0 modular pier sections) with barnacled pilings, bollards, ladder, lamp post, cargo (o.len, o.y deck height)',
+    size: [2.6, 15], h: 4.2, glb: ['pier'], stage: 'shore', anchors: ['start', 'end', 'moor', 'ladder', 'spawn', 'lamp', 'rope_0', 'rope_1'],
+    ao: false, build: dock,
+  },
+  dock_section: {
+    desc: 'One 3 m dock module for coastline layouts (o.v 0..2 look, o.end pier head, o.y deck height); see dockAlong()',
+    size: [2.6, 3], h: 2.6, glb: ['pier'], stage: 'shore', anchors: ['start', 'end'], ao: false, build: dockSection,
+  },
+  hut: {
+    desc: "Fisher's hut on stilts: board-and-batten walls, layered reed thatch, porch with rail and steps, lantern, nets (o.w, o.d, o.h floor)",
+    size: [5.5, 6.7], h: 6.2, anchors: ['door', 'porch', 'steps', 'spawn', 'window', 'lamp'],
+    ao: { cell: 0.1, dist: 1.2, rays: 20, ground: 0, strength: 1.0 }, build: hut,
   },
 } satisfies Record<string, SetpieceDef>;
 export type SetpieceName = keyof typeof SETPIECES;
@@ -121,4 +137,24 @@ export async function preloadSetpieces(names: readonly (SetpieceName | string)[]
   const models = new Set<ModelName>();
   for (const n of names) { if (!DEFS[n]) continue; const t = template(n, {}, 1); for (const mm of t.models) models.add(mm.name); if (DEFS[n].hero) template(n, {}, LOD1_Q); }
   await Promise.all([preloadModels([...models]), texturesReady()]);
+}
+
+// ---------------------------------------------------------------------------------------------- layouts
+/** Dock modules following a coastline polyline (first point on shore, out to sea): one section per 3 m, a pier head
+ *  at the end. Returns a Group (sections as children) whose userData merges walk surfaces and points (start, end). */
+export function dockAlong(path: THREE.Vector3[], o: SetpieceOpts & { y?: number } = {}): THREE.Group {
+  const g = new THREE.Group(); g.name = 'setpiece:dock_along';
+  const curve = new THREE.CatmullRomCurve3(path, false, 'centripetal'); const L = curve.getLength(); const n = Math.max(1, Math.round(L / DOCK_MODULE));
+  const walk: SetpieceInfo['walk'] = []; const pts: Record<string, THREE.Vector3> = {};
+  for (let k = 0; k < n; k++) {
+    const t0 = (k * DOCK_MODULE) / L, t1 = Math.min(1, ((k + 1) * DOCK_MODULE) / L);
+    const a = curve.getPointAt(Math.min(1, t0)), b = curve.getPointAt(t1); const ry = Math.atan2(b.x - a.x, b.z - a.z);
+    const sec = setpiece('dock_section', { ...o, v: k % 3, end: k === n - 1, lod: o.lod ?? 0 });
+    sec.position.set(a.x, path[0].y, a.z); sec.rotation.y = ry; g.add(sec);
+    const c = a.clone().lerp(b, 0.5); walk.push({ x: c.x, z: c.z, w: 2.3, d: DOCK_MODULE, rot: ry, y0: path[0].y + (o.y ?? 1.4) });
+    if (k === 0) pts.start = new THREE.Vector3(a.x, path[0].y + (o.y ?? 1.4), a.z);
+    if (k === n - 1) pts.end = new THREE.Vector3(b.x, path[0].y + (o.y ?? 1.4), b.z);
+  }
+  Object.assign(g.userData, { setpiece: 'dock_along', walk, points: pts, colliders: [] });
+  return g;
 }
