@@ -58,6 +58,14 @@ huge battles). Never copy names/designs from existing works. Everything here is 
   Budgets: small prop 800–3k tris · large prop/tree 2–8k · characters as Limbo HumanRig · ship 15–40k · set piece ≤60k.
   NEVER lazy primitive stacks, NEVER shiny/glossy surfaces (metal = brass/iron only, rough). CC0 sources (Poly Haven,
   Lerfolese `assets/models`) are fine as a BASE: the style layer converts them; reshape/repaint so they fit.
+- MODEL + TEXTURE CRAFT (owner, newest — the bar for every character, creature and prop): **LOW-POLY but BEAUTIFUL,
+  well modelled, HAND-PAINTED textures.** Like a pro low-poly artist: few, well-placed polygons with a designed silhouette
+  (heads: skull, brow, cheekbone, jaw, nose planes; animals: distinct masses, joints, muzzle planes). The texture does the
+  heavy lifting: painted on per-part UV islands with baked soft top light + AO (dark crevices, light top planes), warm
+  highlights / cool shadows, edge highlights on ridges, painted detail (brows, lashes, lip line, blush, wrinkles, fur
+  direction strokes, wool curls, scale rows, seams, stitching, wear). Crisp texels (NearestFilter) at 256–512 per
+  character/creature. Never noise fills, never flat single colours, never blob shapes, never boxes.
+  Budgets: humans 1.5–4k tris, animals 1–4k, hero creature (Dumpling) ≤6k.
 - Textures: pixel-art (hand-painted pixel pages, lowpix `pixel-hd`, or photo albedo through `pixelMap`). Never 128 px mush,
   never smooth photoreal skin/stone. Ramps: cool violet shadows, warm gold lights, rich natural colour.
 - Grass/flora: dense and alive (style.ts `celGrass` + GFX-WORLD flora: branch structure + pixel leaf-spray cards, flowers,
