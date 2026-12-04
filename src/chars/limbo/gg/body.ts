@@ -141,7 +141,7 @@ export function planBody(sp: GGSpec, P: Props, opts: PlanOpts): BodyPlan {
   const nk = noseShape(sp.face.nose), nz = lerp(1, 0.84, P.fem);
   pl.add('nose', 'head', 'nose', 'HEAD', P.noseY - 0.012 * hu, P.eyeY - 0.035 * hu, [nk.crook * hu, P.zf + 0.042 * hu * nz * nk.len * (1 - nk.flat * 0.45), 0.062 * hu * nz * nk.w, 0.046 * hu * nz], [nk.crook * hu * 0.4, P.zf + 0.004 * hu + nk.bump * hu, 0.03 * hu * nk.w, 0.02 * hu], { ch: 0.45, caps: 'bot', block: 'face' });
   const ek = earShape(sp.face.ears);
-  if (!hz) pl.add('ear', 'head', 'ear', 'HEAD', P.earBot - 0.01 * hu * (ek.size - 1) * 4, P.earTop + 0.01 * hu * (ek.size - 1) * 4, [P.hw + 0.012 * hu * ek.out, P.hcz - 0.1 * hu, 0.04 * hu * ek.size, 0.07 * hu * ek.size], [P.hw + 0.02 * hu * ek.out, P.hcz - 0.12 * hu, 0.045 * hu * ek.size, 0.08 * hu * ek.size], { ch: 0.4, mirror: true, dens: 1.3 });
+  if (!hz && !D.race?.ears) pl.add('ear', 'head', 'ear', 'HEAD', P.earBot - 0.01 * hu * (ek.size - 1) * 4, P.earTop + 0.01 * hu * (ek.size - 1) * 4, [P.hw + 0.012 * hu * ek.out, P.hcz - 0.1 * hu, 0.04 * hu * ek.size, 0.07 * hu * ek.size], [P.hw + 0.02 * hu * ek.out, P.hcz - 0.12 * hu, 0.045 * hu * ek.size, 0.08 * hu * ek.size], { ch: 0.4, mirror: true, dens: 1.3 });
   // ---- arms (left; mirrored)
   const ax = P.shX, aw = P.armX, az = P.armZ;
   const arm: Seg[] = [];
@@ -515,6 +515,19 @@ function pirateHat(pl: Plan, k: string, P: Props, th: number, yHat: number, pivo
  * skyborn folded wings; cogborn antenna and back boiler. Same kit as the body: chamfered prisms on the bones, painted
  * on the page by the 'race' painter (paint.ts), feather and fur edges alpha-cut.
  */
+/**
+ * Euler XYZ (three.js order) turning a prism's local +y onto direction d with its flat face (local +z) toward f
+ * (orthogonalised against d). The rotation's columns are (d x n, d, n).
+ */
+function aim(d: number[], f: number[]): number[] {
+  const dl = Math.hypot(d[0], d[1], d[2]) || 1, dx = d[0] / dl, dy = d[1] / dl, dz = d[2] / dl;
+  const k = f[0] * dx + f[1] * dy + f[2] * dz;
+  let nx = f[0] - k * dx, ny = f[1] - k * dy, nz = f[2] - k * dz;
+  const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+  const ux = dy * nz - dz * ny;
+  return [Math.atan2(-ny, nz), Math.asin(Math.max(-1, Math.min(1, nx))), Math.atan2(-dx, ux)];
+}
+
 function raceSegs(pl: Plan, R: NonNullable<Dress['race']>, P: Props, tTorso: number) {
   const hu = P.hu, H = P.H;
   const add = (part: string, bone: BoneKey, reg: RegKey, y0: number, y1: number, b: Ring, t: Ring | null, o: O = {}) => pl.add(part, bone, 'race', reg, y0, y1, b, t, o);
@@ -530,8 +543,10 @@ function raceSegs(pl: Plan, R: NonNullable<Dress['race']>, P: Props, tTorso: num
     fwd('snout', ym, zIn, 0.46 * hu, [0.19 * hu, 0.15 * hu], [0.16 * hu, 0.125 * hu], 0.015 * hu);
     fwd('snoutDisc', ym + 0.015 * hu, zIn + 0.46 * hu, 0.035 * hu, [0.165 * hu, 0.13 * hu], [0.15 * hu, 0.115 * hu], 0.004 * hu);
   } else if (sn === 'crow') {
-    fwd('beak', P.noseY + 0.01 * hu, zIn, 0.5 * hu, [0.14 * hu, 0.12 * hu], [0.05 * hu, 0.045 * hu], 0.035 * hu);
-    fwd('beakTip', P.noseY + 0.045 * hu, zIn + 0.5 * hu, 0.16 * hu, [0.05 * hu, 0.045 * hu], [0.008 * hu, 0.012 * hu], 0.07 * hu, { ch: 0.3 });
+    // a big crow's beak over the nose and mouth, hooked at the tip
+    const yc = ym + 0.01 * hu;
+    fwd('beak', yc, zIn, 0.52 * hu, [0.15 * hu, 0.16 * hu], [0.045 * hu, 0.055 * hu], 0.05 * hu);
+    fwd('beakTip', yc + 0.05 * hu, zIn + 0.52 * hu, 0.15 * hu, [0.045 * hu, 0.055 * hu], [0.008 * hu, 0.014 * hu], 0.075 * hu, { ch: 0.3 });
   } else if (sn === 'raccoon' || sn === 'dog' || sn === 'cat') {
     const L = sn === 'cat' ? 0.2 : sn === 'dog' ? 0.42 : 0.36;
     fwd('snout', ym + 0.01 * hu, zIn, L * hu, [0.16 * hu, 0.12 * hu], [0.06 * hu, 0.05 * hu], 0.03 * hu);
@@ -546,8 +561,9 @@ function raceSegs(pl: Plan, R: NonNullable<Dress['race']>, P: Props, tTorso: num
   if (ek) {
     const top = P.crown - 0.04 * hu;
     if (ek === 'boar') {
-      const x = P.hw * 0.78, y = P.crown - 0.2 * hu, z = P.hcz - 0.02 * hu;
-      add('ear', 'head', 'HAIR', y, y + 0.34 * hu, [x, z, 0.075 * hu, 0.016 * hu], [x, z, 0.012 * hu, 0.01 * hu], { ch: 0.3, mirror: true, rot: { p: [x, y, z], e: [0, -0.35, -2.05] } });
+      // broad flaps off the top corners of the head, flopping out and forward, the hollow facing forward
+      const x = P.hw * 0.82, y = P.crown - 0.12 * hu, z = P.hcz - 0.01 * hu;
+      add('ear', 'head', 'HAIR', y, y + 0.44 * hu, [x, z, 0.13 * hu, 0.016 * hu], [x, z, 0.03 * hu, 0.011 * hu], { ch: 0.3, mirror: true, rot: { p: [x, y, z], e: aim([0.8, 0.32, 0.42], [0, 0.35, 1]) } });
     } else if (ek === 'round') {
       const x = P.hw * 0.62, z = P.hcz - 0.04 * hu;
       add('ear', 'head', 'HAIR', top - 0.02 * hu, top + 0.17 * hu, [x, z, 0.07 * hu, 0.022 * hu], [x, z, 0.045 * hu, 0.016 * hu], { ch: 0.5, mirror: true, rot: { p: [x, top, z], e: [-0.15, 0.1, -0.38] } });

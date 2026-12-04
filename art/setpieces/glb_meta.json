@@ -1,0 +1,723 @@
+{
+ "pier_a": {
+  "file": "pier",
+  "id": "modular_wooden_pier",
+  "srcTris": 23280,
+  "tris": 6964,
+  "tris1": 2784,
+  "err": 0.005,
+  "min": [
+   -1.176,
+   -0.563,
+   -3.086
+  ],
+  "max": [
+   1.3,
+   3.699,
+   0.428
+  ],
+  "mats": [
+   "modular_wooden_pier_planks",
+   "modular_wooden_pier_poles"
+  ]
+ },
+ "pier_b": {
+  "file": "pier",
+  "id": "modular_wooden_pier",
+  "srcTris": 11758,
+  "tris": 4620,
+  "tris1": 1846,
+  "err": 0.002,
+  "min": [
+   -1.229,
+   -0.93,
+   -6.008
+  ],
+  "max": [
+   1.258,
+   2.896,
+   -2.622
+  ],
+  "mats": [
+   "modular_wooden_pier_planks",
+   "modular_wooden_pier_poles"
+  ]
+ },
+ "pier_c": {
+  "file": "pier",
+  "id": "modular_wooden_pier",
+  "srcTris": 14162,
+  "tris": 4997,
+  "tris1": 1989,
+  "err": 0.005,
+  "min": [
+   -1.228,
+   -0.667,
+   -8.925
+  ],
+  "max": [
+   1.258,
+   3.159,
+   -5.542
+  ],
+  "mats": [
+   "modular_wooden_pier_planks",
+   "modular_wooden_pier_poles"
+  ]
+ },
+ "pier_end": {
+  "file": "pier",
+  "id": "modular_wooden_pier",
+  "srcTris": 14598,
+  "tris": 5131,
+  "tris1": 2051,
+  "err": 0.002,
+  "min": [
+   -1.26,
+   -0.994,
+   -11.974
+  ],
+  "max": [
+   1.196,
+   3.164,
+   -8.817
+  ],
+  "mats": [
+   "modular_wooden_pier_planks",
+   "modular_wooden_pier_poles"
+  ]
+ },
+ "pier_frame": {
+  "file": "pier",
+  "id": "modular_wooden_pier",
+  "srcTris": 13010,
+  "tris": 4498,
+  "tris1": 1795,
+  "err": 0.005,
+  "min": [
+   -1.522,
+   -0.475,
+   -5.997
+  ],
+  "max": [
+   1.566,
+   6.522,
+   -5.534
+  ],
+  "mats": [
+   "modular_wooden_pier_planks",
+   "modular_wooden_pier_poles"
+  ]
+ },
+ "pier_poles": {
+  "file": "pier",
+  "id": "modular_wooden_pier",
+  "srcTris": 2460,
+  "tris": 1400,
+  "tris1": 560,
+  "err": 0.002,
+  "min": [
+   -1.07,
+   -0.696,
+   3.972
+  ],
+  "max": [
+   1.139,
+   3.148,
+   7.051
+  ],
+  "mats": [
+   "modular_wooden_pier_poles"
+  ]
+ },
+ "pier_planks": {
+  "file": "pier",
+  "id": "modular_wooden_pier",
+  "srcTris": 5512,
+  "tris": 2200,
+  "tris1": 880,
+  "err": 0.002,
+  "min": [
+   -1.231,
+   2.597,
+   1.09
+  ],
+  "max": [
+   1.284,
+   2.674,
+   3.292
+  ],
+  "mats": [
+   "modular_wooden_pier_planks"
+  ]
+ },
+ "fort_tower_round": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 4772,
+  "tris": 4050,
+  "tris1": 1622,
+  "err": 0.002,
+  "min": [
+   32.295,
+   0.005,
+   -33.71
+  ],
+  "max": [
+   48.034,
+   13.412,
+   -18.108
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_wall_thick": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 5996,
+  "tris": 4268,
+  "tris1": 1707,
+  "err": 0.002,
+  "min": [
+   26,
+   0,
+   -14
+  ],
+  "max": [
+   30.228,
+   8.521,
+   0.563
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_wall_thick_b": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 2340,
+  "tris": 2340,
+  "tris1": 934,
+  "err": 0,
+  "min": [
+   10,
+   0,
+   -34
+  ],
+  "max": [
+   14.172,
+   8.526,
+   -19.437
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_wall_thin": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 2376,
+  "tris": 1998,
+  "tris1": 805,
+  "err": 0.005,
+  "min": [
+   10.008,
+   0,
+   -14
+  ],
+  "max": [
+   12.55,
+   8.608,
+   0.819
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_wall_thin_b": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 1076,
+  "tris": 1076,
+  "tris1": 442,
+  "err": 0,
+  "min": [
+   19,
+   0,
+   -14.001
+  ],
+  "max": [
+   21.55,
+   8.606,
+   0.819
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_wall_thin_c": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 406,
+  "tris": 406,
+  "tris1": 161,
+  "err": 0,
+  "min": [
+   40.756,
+   0,
+   7.202
+  ],
+  "max": [
+   43.306,
+   7.794,
+   14.612
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_wall_thin_d": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 622,
+  "tris": 622,
+  "tris1": 248,
+  "err": 0,
+  "min": [
+   31.54,
+   0,
+   7.202
+  ],
+  "max": [
+   34.089,
+   8.606,
+   14.612
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_gate": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 1368,
+  "tris": 1368,
+  "tris1": 546,
+  "err": 0,
+  "min": [
+   10.071,
+   -0.011,
+   7.202
+  ],
+  "max": [
+   12.743,
+   8.606,
+   14.612
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_stairs": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 1196,
+  "tris": 1196,
+  "tris1": 487,
+  "err": 0,
+  "min": [
+   45,
+   0,
+   -14
+  ],
+  "max": [
+   48.539,
+   7.533,
+   0.819
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_walkway": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 2654,
+  "tris": 2198,
+  "tris1": 1329,
+  "err": 0.002,
+  "min": [
+   35,
+   -0.169,
+   -14
+  ],
+  "max": [
+   38.366,
+   7.533,
+   0.563
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1",
+   "modular_fort_01_plaster_1"
+  ]
+ },
+ "fort_walkway_b": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 76,
+  "tris": 76,
+  "tris1": 31,
+  "err": 0,
+  "min": [
+   19,
+   0,
+   -34
+  ],
+  "max": [
+   22.12,
+   7.518,
+   -19.437
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_walkway_end": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 76,
+  "tris": 76,
+  "tris1": 32,
+  "err": 0,
+  "min": [
+   49.55,
+   0,
+   9.555
+  ],
+  "max": [
+   52.67,
+   7.518,
+   14.404
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_walkway_corner": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 140,
+  "tris": 140,
+  "tris1": 55,
+  "err": 0,
+  "min": [
+   38.591,
+   0,
+   29.698
+  ],
+  "max": [
+   46.275,
+   7.533,
+   37.375
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_walkway_corner_b": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 94,
+  "tris": 94,
+  "tris1": 39,
+  "err": 0,
+  "min": [
+   13.155,
+   0,
+   30.194
+  ],
+  "max": [
+   15.94,
+   7.085,
+   32.98
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_corner_thick": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 816,
+  "tris": 816,
+  "tris1": 325,
+  "err": 0,
+  "min": [
+   18.378,
+   0,
+   8.53
+  ],
+  "max": [
+   24.216,
+   8.526,
+   14.357
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_corner_thick_b": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 836,
+  "tris": 836,
+  "tris1": 334,
+  "err": 0,
+  "min": [
+   10.064,
+   0,
+   19.833
+  ],
+  "max": [
+   17.136,
+   8.526,
+   25.553
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_corner_thin": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 654,
+  "tris": 654,
+  "tris1": 261,
+  "err": 0,
+  "min": [
+   38.591,
+   0,
+   32.818
+  ],
+  "max": [
+   43.155,
+   8.605,
+   37.375
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_corner_thin_b": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 708,
+  "tris": 708,
+  "tris1": 281,
+  "err": 0,
+  "min": [
+   10.605,
+   0,
+   30.194
+  ],
+  "max": [
+   15.94,
+   8.606,
+   35.529
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_corner_thin_c": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 494,
+  "tris": 494,
+  "tris1": 199,
+  "err": 0,
+  "min": [
+   24.66,
+   0,
+   30.54
+  ],
+  "max": [
+   31.116,
+   8.606,
+   35.529
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_end_thick": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 442,
+  "tris": 442,
+  "tris1": 174,
+  "err": 0,
+  "min": [
+   36.378,
+   0,
+   20.026
+  ],
+  "max": [
+   40.55,
+   7.792,
+   24.875
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_end_thick_b": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 642,
+  "tris": 642,
+  "tris1": 524,
+  "err": 0,
+  "min": [
+   48.378,
+   0,
+   20.219
+  ],
+  "max": [
+   52.55,
+   8.526,
+   25.068
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "fort_transition": {
+  "file": "fort",
+  "id": "modular_fort_01",
+  "srcTris": 434,
+  "tris": 434,
+  "tris1": 173,
+  "err": 0,
+  "min": [
+   23.216,
+   0,
+   20.367
+  ],
+  "max": [
+   27.388,
+   8.567,
+   23.924
+  ],
+  "mats": [
+   "modular_fort_01_wall_1",
+   "modular_fort_01_trim_1"
+  ]
+ },
+ "door_frame": {
+  "file": "door",
+  "id": "large_castle_door",
+  "srcTris": 880,
+  "tris": 599,
+  "tris1": 239,
+  "err": 0.002,
+  "min": [
+   -1.05,
+   -0.03,
+   -0.085
+  ],
+  "max": [
+   0.962,
+   2.932,
+   0.044
+  ],
+  "mats": [
+   "large_castle_door"
+  ]
+ },
+ "door_left": {
+  "file": "door",
+  "id": "large_castle_door",
+  "srcTris": 5439,
+  "tris": 1799,
+  "tris1": 715,
+  "err": 0.002,
+  "min": [
+   -1.008,
+   0.038,
+   -0.06
+  ],
+  "max": [
+   -0.048,
+   2.831,
+   0.101
+  ],
+  "mats": [
+   "large_castle_door"
+  ]
+ },
+ "door_right": {
+  "file": "door",
+  "id": "large_castle_door",
+  "srcTris": 6321,
+  "tris": 1799,
+  "tris1": 717,
+  "err": 0.002,
+  "min": [
+   -0.052,
+   0.038,
+   -0.055
+  ],
+  "max": [
+   0.914,
+   2.832,
+   0.211
+  ],
+  "mats": [
+   "large_castle_door"
+  ]
+ },
+ "bust": {
+  "file": "bust",
+  "id": "marble_bust_01",
+  "srcTris": 17456,
+  "tris": 14000,
+  "tris1": 5600,
+  "err": 0.002,
+  "min": [
+   -0.123,
+   0,
+   -0.145
+  ],
+  "max": [
+   0.149,
+   0.515,
+   0.155
+  ],
+  "mats": [
+   "marble_bust_01"
+  ]
+ }
+}

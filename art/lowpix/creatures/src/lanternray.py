@@ -93,6 +93,7 @@ def make_spec(density=DENSITY):
         "palette": {"ramps": PALETTE}, "styles": styles(), "parts": P,
     }
     spec["animations"] = animations()
+    K.mirror_chain_tracks(spec)
     return spec
 
 

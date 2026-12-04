@@ -576,7 +576,7 @@ class DetailMap {
   constructor(readonly size = 256, readonly tile = 16, seed = 11) {
     this.rt = new THREE.WebGLRenderTarget(size, size, {
       type: THREE.HalfFloatType, format: THREE.RGBAFormat, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping,
-      minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, depthBuffer: false, stencilBuffer: false, anisotropy: 4,
+      minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, depthBuffer: false, stencilBuffer: false, anisotropy: 8,
     });
     this.U = { uK: { value: Array.from({ length: DN }, () => new THREE.Vector4()) }, uW: { value: new Array(DN).fill(0) }, uTime: { value: 0 }, uT: { value: tile } };
     const r = mulberry(seed);
@@ -992,16 +992,20 @@ function radialGrid(spokes: number, step0: number, inner: number, far: number) {
   return g;
 }
 
-// shared photo textures for the sea bed (CC0 Poly Haven, already in public/models/tex for the islands)
+// shared photo textures for the sea bed (CC0 Poly Haven 2k sets, shared with the island terrain in public/models/terrain)
 let _bedTex: { sand: THREE.Texture; coral: THREE.Texture; ready: number } | null = null;
 function bedTextures() {
   if (_bedTex) return _bedTex;
-  const base = (import.meta.env?.BASE_URL ?? '/') + 'models/tex/';
+  // the same 2k Poly Haven albedo maps the island terrain uses (public/models/terrain/), trilinear + anisotropic
+  const base = (import.meta.env?.BASE_URL ?? '/') + 'models/terrain/';
   const L = new THREE.TextureLoader();
   const t = { sand: null as unknown as THREE.Texture, coral: null as unknown as THREE.Texture, ready: 0 };
   const mk = (f: string) => L.load(base + f, (tx) => { t.ready++; tx.needsUpdate = true; }, undefined, () => { /* missing: procedural fallback */ });
   t.sand = mk('coast_sand_01_diff.jpg'); t.coral = mk('coral_ground_02_diff.jpg');
-  for (const x of [t.sand, t.coral]) { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; }
+  for (const x of [t.sand, t.coral]) {
+    x.wrapS = x.wrapT = THREE.RepeatWrapping; x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8;
+    x.generateMipmaps = true; x.minFilter = THREE.LinearMipmapLinearFilter; x.magFilter = THREE.LinearFilter;
+  }
   _bedTex = t;
   return t;
 }

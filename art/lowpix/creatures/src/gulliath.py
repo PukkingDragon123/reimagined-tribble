@@ -141,6 +141,7 @@ def make_spec(density=DENSITY):
     }
     K.rest_on_ground(P, density)
     spec["animations"] = animations()
+    K.mirror_chain_tracks(spec)
     K.ground_lock(spec)
     return spec
 
@@ -208,12 +209,14 @@ def animations():
         (0.06, g({"body": {"r": [-14, 0, 6], "p": [0, 0, -1.6], "s": [0.1, 0.08, 0.06]}, "neck": {"r": [-24, 0, 0]}, "head": {"r": [-16, 14, 0]},
                   "jaw": {"r": [26, 0, 0]}, "fold": {"r": [0, 0, 30]}, "tail": {"r": [-20, 0, 0]}}), "out"),
         (0.22, g({"body": {"r": [4, 0, -2]}, "neck": {"r": [6, 0, 0]}, "jaw": {"r": [4, 0, 0]}}), "ease"), (0.45, g(), "ease")])
-    # ko: topples onto its back, feet up, beak agape
-    back = g({"body": {"r": [-98, 0, 0], "p": [0, -6.0, -3.0]}, "neck": {"r": [30, 0, 0]}, "head": {"r": [20, 0, 26]}, "jaw": {"r": [30, 0, 0]},
-              "leg": {"r": [-30, 0, 0]}, "ankle": {"r": [40, 0, 0]}, "fold": {"r": [0, 0, 40]}, "tail": {"r": [20, 0, 0]}})
+    # ko: keels over sideways onto its back - feet in the air twitching, wings splayed, beak agape.
+    # Ground-locked, so whatever touches the turf (back, wing, head) rests exactly on it; a small bounce on impact.
+    back = g({"body": {"r": [-14, 0, 170]}, "neck": {"r": [-28, 0, 0]}, "head": {"r": [-18, 0, 30]}, "jaw": {"r": [30, 0, 0]},
+              "leg": {"r": [-26, 0, 0]}, "ankle": {"r": [34, 0, 0]}, "fold": {"r": [0, 0, 34]}, "tail": {"r": [-14, 0, 0]}})
     A["ko"] = timeline(1.4, [
-        (0, g(), None), (0.25, g({"body": {"r": [12, 0, 0]}, "neck": {"r": [20, 0, 0]}, "jaw": {"r": [20, 0, 0]}}), "ease"),
-        (0.7, dict(back, body={"r": [-104, 0, 0], "p": [0, -5.6, -3.0]}), "in"), (0.86, back, "out"), (1.4, back, None)], lock=False,
+        (0, g(), None), (0.25, g({"body": {"r": [12, 0, -12]}, "neck": {"r": [20, 0, 0]}, "jaw": {"r": [20, 0, 0]}}), "ease"),
+        (0.7, dict(back, body={"r": [-14, 0, 182]}), "in"), (0.86, back, "out"), (1.4, back, None)],
+        lift=[[0, 0], [0.7, 0], [0.78, 1.4], [0.9, 0], [1.4, 0]],
         extra=[osc("ankle", "x", 16, 5, mirror_phase=0.5)])
     # happy: the gull "long call" - head down, then thrown back laughing HA-HA-HA-HA
     down = g({"neck": {"r": [34, 0, 0]}, "head": {"r": [24, 0, 0]}, "body": {"r": [10, 0, 0]}})

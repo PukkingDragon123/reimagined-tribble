@@ -1978,8 +1978,113 @@ export function makePainters(sp: GGSpec, P: Props, app: Appearance, cond: RigCon
     return true;
   }
 
+  // ---------------------------------------------------------------- SALTCROWN race features (body.ts raceSegs)
+  const RC = D.race;
+  const furC = RC?.fur != null ? hexc(RC.fur) : skin, fur2C = RC?.fur2 != null ? hexc(RC.fur2) : mixc(furC, [20, 18, 20], 0.7);
+  const wingC = RC?.wings ? hexc(RC.wings.col) : furC, wingT = RC?.wings ? hexc(RC.wings.tip) : fur2C;
+  const brass = RC?.cog ? hexc(RC.cog.brass) : [181, 137, 59], glow = RC?.cog ? hexc(RC.cog.glow) : [255, 170, 80];
+  const IVORY = [236, 226, 198], HORN = [38, 36, 42], PINK = [214, 150, 140];
+  const furTex = (c: Ctx, o: O4, col: C3, k = 1) => {
+    // short fur: strands along the part, a little lighter on top
+    const st = 0.9 + 0.1 * vnoise(c.i * 0.9, c.j * 0.25, 41) + (h2(c.i, c.j, 42) - 0.5) * 0.08;
+    shadeInto(o, col, k * st * (0.88 + 0.12 * Math.max(0, c.ny)));
+  };
+  const feathers = (c: Ctx, o: O4, base: C3, tip: C3, rowH: number, long: boolean) => {
+    // overlapping rows of feathers (scales on the coverts, long vanes on the primaries); returns false where the edge is cut
+    const n = long ? 5 : 7;
+    const u = (c.e + 1) * 0.5 * n, col = Math.floor(u), fu = u - col;
+    const v = c.rb / rowH, row = Math.floor(v + (long ? 0 : (col % 2) * 0.5));
+    const fv = v + (long ? 0 : (col % 2) * 0.5) - row;
+    const tipT = long ? clamp01(1 - c.rb / (c.rh * 0.45)) : 0.25 * clamp01(1 - c.rb / c.rh);
+    const k = (0.82 + 0.18 * Math.sin(fu * Math.PI)) * (long ? 1 : 0.86 + 0.14 * fv) * (0.95 + 0.1 * h2(col, row, 61));
+    shadeInto(o, mixc(base, tip, tipT) as C3, k);
+    if (long && Math.abs(fu - 0.5) < 0.06) over(o, [236, 230, 220], 0.25);
+    if (!long && fv < 0.12) over(o, INK, 0.25);
+    // pointed feather tips along the free (bottom) edge
+    if (long && c.kind === 'side' && c.rb < 0.05 * H * (1 - Math.abs(fu - 0.5) * 1.8)) o[3] = 0;
+  };
+  const racePx: Painter = (c, o) => {
+    const pt = c.part, hu2 = hu;
+    switch (pt) {
+      case 'snout': case 'snoutDisc': {
+        if (RC?.snout === 'boar') {
+          furTex(c, o, mixc(furC, PINK, 0.25) as C3, pt === 'snoutDisc' ? 0.92 : 1);
+          if (pt === 'snout' && c.kind === 'side' && Math.abs(((c.rt / (0.035 * hu2)) % 1) - 0.5) < 0.12 && c.rt < 0.14 * hu2) over(o, INK, 0.18);
+          if (c.kind === 'top') {
+            // the disc: two nostrils
+            shadeInto(o, mixc(furC, PINK, 0.55) as C3, 0.86);
+            const cy = (P.noseY + P.mouthY) / 2 + 0.02 * hu2;
+            const nq = Math.hypot((Math.abs(c.x) - 0.055 * hu2) / (0.028 * hu2), (c.y - cy) / (0.045 * hu2));
+            if (nq < 1) shadeInto(o, [40, 22, 24], 0.7 + 0.3 * nq);
+          }
+        } else {
+          // a raccoon's / dog's muzzle: pale underneath and toward the nose
+          furTex(c, o, mixc(furC, [236, 230, 220], 0.45 + 0.25 * clamp01(c.rb / Math.max(1e-4, c.rh))) as C3);
+          if (c.kind === 'side' && c.ny < -0.5) scaleO(o, 0.9);
+        }
+        return;
+      }
+      case 'noseTip': shadeInto(o, [26, 22, 24], 0.85 + 0.3 * Math.max(0, c.ny)); if (c.kind === 'top') over(o, [200, 200, 210], 0.15 * G(c.x + 0.01 * hu2, 0, 0.01 * hu2, 1)); return;
+      case 'beak': case 'beakTip': {
+        const gl = !!RC?.gilded;
+        const t = pt === 'beakTip' ? 1 : clamp01(c.rb / Math.max(1e-4, c.rh));
+        const base: C3 = gl ? mixc([214, 170, 70], [150, 108, 40], 0.3 * (1 - t)) as C3 : mixc(HORN, [96, 92, 100], t * 0.45) as C3;
+        shadeInto(o, base, 0.8 + 0.25 * Math.max(0, c.ny) + 0.1 * Math.max(0, c.nx * Math.sign(c.x || 1)));
+        if (gl && h2(c.i, c.j, 63) > 0.9) over(o, [255, 236, 170], 0.35);
+        // the gape: a dark seam along each side, low on the beak
+        if (c.kind === 'side' && Math.abs(c.nx) > 0.5 && pt === 'beak' && Math.abs(c.y - ((P.noseY + P.mouthY) / 2 - 0.035 * hu2 - 0.045 * hu2 * t)) < 0.008 * hu2) over(o, INK, 0.6);
+        // nostril slit near the base
+        if (pt === 'beak' && c.ny > 0.5 && t < 0.3 && t > 0.15 && Math.abs(Math.abs(c.x) - 0.04 * hu2) < 0.008 * hu2) over(o, INK, 0.5);
+        return;
+      }
+      case 'tusk': shadeInto(o, mixc(IVORY, [150, 128, 96], 0.35 * (1 - clamp01(c.rb / Math.max(1e-4, c.rh)))) as C3, 0.86 + 0.14 * Math.max(0, c.ny)); return;
+      case 'ear': {
+        const k = RC?.ears;
+        if (k === 'tuft') { feathers(c, o, fur2C as C3, furC as C3, 0.03 * hu2, true); return; }
+        furTex(c, o, (k === 'boar' ? mixc(furC, PINK, 0.15) : furC) as C3);
+        const v = c.rb / Math.max(1e-4, c.rh), front = c.nz > 0.3 || (k === 'boar' && c.nz > -0.2 && c.ny > 0.2);
+        if (c.kind === 'side' && front && Math.abs(c.e) < 0.62 * (1 - v * 0.6) && v > 0.12 && v < 0.85) shadeInto(o, mixc(PINK, furC, 0.2) as C3, 0.8);
+        if (k === 'round' && c.kind === 'side' && v > 0.55 && Math.hypot(c.e, (v - 0.55) / 0.45) > 1) o[3] = 0;
+        if (k === 'round' && v > 0.75 && c.kind === 'side') over(o, fur2C as C3, 0.5);
+        if ((k === 'pointed' || k === 'boar') && c.kind === 'side' && Math.abs(c.e) > 1.04 - v * 0.95) o[3] = 0;
+        // the thin edge faces follow the cut outline (they only survive where the flap is still full width)
+        if (c.kind === 'side' && c.f.s1 - c.f.s0 < 0.07 * hu2 && v > (k === 'round' ? 0.55 : 0.06)) o[3] = 0;
+        return;
+      }
+      case 'tail': case 'tailEnd': {
+        const k = RC?.tail;
+        if (k === 'curl') { furTex(c, o, mixc(furC, PINK, 0.3) as C3); return; }
+        const d = Math.hypot(c.y - (P.pelvisY - 0.015 * H), c.z + P.hipsZ);
+        furTex(c, o, furC as C3);
+        if (k === 'ringed' && (Math.floor(d / (0.045 * H)) % 2 === 1 || pt === 'tailEnd' && c.rb > c.rh * 0.45)) furTex(c, o, fur2C as C3);
+        if (pt === 'tailEnd' && c.kind === 'side' && c.rb > c.rh * 0.8 && h2(c.i, c.j, 64) > 0.55) o[3] = 0;
+        return;
+      }
+      case 'tailFan': feathers(c, o, furC as C3, fur2C as C3, 0.04 * H, true); return;
+      case 'wingArm': feathers(c, o, wingC as C3, mixc(wingC, wingT, 0.3) as C3, 0.028 * H, false); return;
+      case 'wingPrim': feathers(c, o, wingC as C3, wingT as C3, 0.05 * H, true); return;
+      case 'antenna': shadeInto(o, brass as C3, 0.8 + 0.3 * Math.max(0, c.nx)); return;
+      case 'antTip': shadeInto(o, mixc(glow, [255, 255, 255], 0.35 * Math.max(0, c.ny)) as C3, 1.05); return;
+      case 'antBase': shadeInto(o, mixc(brass, [60, 50, 40], 0.4) as C3, 0.9); return;
+      case 'boiler': case 'boilerCap': {
+        shadeInto(o, brass as C3, 0.78 + 0.14 * vnoise(c.i * 0.3, c.j * 0.3, 65) + 0.1 * Math.max(0, c.ny));
+        const y0 = P.waistY - 0.03 * H, y1 = P.shoulderY - 0.01 * H;
+        if (pt === 'boiler' && (Math.abs(c.y - y0 - 0.02 * H) < 0.008 * H || Math.abs(c.y - y1 + 0.02 * H) < 0.008 * H)) shadeInto(o, [70, 64, 60], 0.9);
+        if (pt === 'boiler' && c.kind === 'side' && Math.abs(c.y - y0 - 0.02 * H) < 0.004 * H && Math.floor((c.e + 1) * 6) % 2 === 0) over(o, [230, 200, 140], 0.5);
+        if (pt === 'boiler' && c.kind === 'side' && c.nz < -0.6) {
+          // a pressure gauge on the back
+          const gy = (y0 + y1) / 2 + 0.03 * H, q = Math.hypot(c.x, c.y - gy) / (0.022 * H);
+          if (q < 1) { shadeInto(o, q > 0.82 ? [120, 96, 50] : [232, 226, 210], 1); if (q < 0.8 && Math.abs(c.x * 0.6 + (c.y - gy)) < 0.002 * H && c.x < 0.004 * H) over(o, [160, 30, 24], 0.9); }
+        }
+        if (h2(c.i, c.j, 66) > 0.97) over(o, [60, 40, 24], 0.3);
+        return;
+      }
+      case 'stack': shadeInto(o, mixc([58, 54, 52], [20, 18, 18], clamp01(c.rb / Math.max(1e-4, c.rh))) as C3, 0.9); return;
+    }
+    furTex(c, o, furC as C3);
+  };
   return {
-    body: bodyPx, skin: neckPx, hand: handPx, shoe: shoePx, head: headPx, ear: earPx, nose: nosePx, hair: hairShellPx, hat: hatPx, hat2: hat2Px, acc: accPx,
+    body: bodyPx, skin: neckPx, hand: handPx, shoe: shoePx, head: headPx, ear: earPx, nose: nosePx, hair: hairShellPx, hat: hatPx, hat2: hat2Px, acc: accPx, race: racePx,
     overlay,
   } as Record<string, Painter> & { overlay: Painter };
 }

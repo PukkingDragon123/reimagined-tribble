@@ -136,6 +136,8 @@ abstract class Hanging extends Live {
   protected grab: { x: number; y: number } | null = null; protected down: { x: number; y: number; id: number } | null = null; protected dragged = false;
   protected last = { x: 0, y: 0, t: 0 };
   protected G = 2600; protected damp = 0.9982; protected twK = 26; protected twC = 1.1;
+  /** how far (rad, from the pin's vertical) anything may swing: past it the swing is braked, so it never leaves its canvas */
+  protected maxSwing = 0.8;
   protected cx: number; protected pinY: number; protected bodyLen: number; protected comAt: number;
   protected hitW: number; protected hitH: number;
   constructor(o: HangOpts, w: number, hh: number, cls: string, protected pitch: number, links: number, bodyLen: number, comAt: number, massBody: number) {
@@ -202,6 +204,12 @@ abstract class Hanging extends Live {
       const f = (d - R[s]) / (d * ws);
       P[a] += dx * f * wa; P[a + 1] += dy * f * wa; P[a + 2] += dz * f * wa; P[b] -= dx * f * wb; P[b + 1] -= dy * f * wb; P[b + 2] -= dz * f * wb;
     }
+    for (let i = 1; i < N; i++) {                           // a soft stop past maxSwing: pulled back, the swing braked
+      const k = i * 3, dx = P[k] - P[0], dy = P[k + 1] - P[1], r = Math.sqrt(dx * dx + dy * dy); if (r < 1) continue;
+      const ang = Math.atan2(dx, -dy), over = Math.abs(ang) - this.maxSwing; if (over <= 0) continue;
+      const a2 = Math.sign(ang) * (this.maxSwing + over * 0.6), nx = P[0] + Math.sin(a2) * r, ny = P[1] - Math.cos(a2) * r;
+      Q[k] = nx - (P[k] - Q[k]) * 0.6; Q[k + 1] = ny - (P[k + 1] - Q[k + 1]) * 0.6; P[k] = nx; P[k + 1] = ny;
+    }
     for (let i = 1; i < N; i++) {                           // the panel: nothing passes behind it; a hard hit knocks
       const k = i * 3 + 2; if (P[k] >= this.zMin[i]) continue;
       const v = P[k] - Q[k]; P[k] = this.zMin[i]; Q[k] = P[k] + v * 0.35;
@@ -255,7 +263,8 @@ abstract class Hanging extends Live {
 class Anchor extends Hanging {
   constructor(o: HangOpts) {
     const links = o.links ?? 7, size = o.size ?? 150;
-    super(o, 420, 320, 'lv-anchor', 14, links, size, size * 0.5, 9);
+    super(o, 460, 330, 'lv-anchor', 14, links, size, size * 0.5, 9);
+    this.maxSwing = 0.62;
     this.build(links, size).catch((e) => console.warn('[ui] live object', e));
   }
   private async build(links: number, size: number) {
@@ -281,9 +290,9 @@ class Lantern extends Hanging {
   private glow: HTMLDivElement; private litK: Spring; private fl = 1; private shotAcc = 0;
   constructor(private lo: LanternOpts) {
     const links = lo.links ?? 3, size = lo.size ?? 150, me: { l: Lantern | null } = { l: null };
-    super({ ...lo, onClick: () => { me.l?.toggle(); lo.onClick?.(); } }, 260, 290, 'lv-lantern', 13, links, size, size * 0.62, 6);
+    super({ ...lo, onClick: () => { me.l?.toggle(); lo.onClick?.(); } }, 340, 300, 'lv-lantern', 13, links, size, size * 0.62, 6);
     me.l = this;
-    this.damp = 0.9978; this.twK = 18; this.twC = 1.4;
+    this.damp = 0.9978; this.twK = 18; this.twC = 1.4; this.maxSwing = 0.72;
     this.lit = lo.lit ?? true; this.litK = new Spring(this.lit ? 1 : 0, 40, 9);
     this.glow = h('div', 'lv-glow'); this.el.prepend(this.glow);
     this.build(links, size).catch((e) => console.warn('[ui] live object', e));

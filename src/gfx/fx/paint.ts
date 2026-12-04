@@ -18,7 +18,7 @@ export const FX_RAMPS = {
   foam: { a: ['#b4c4c8', '#f4f7f7'], e: ['#bfe6f0', '#ffffff'] },
   fire: { a: ['#2b2521', '#5c5046'], e: ['#ff4a0a', '#ffd9a0'] },
   flash: { a: ['#6a5a48', '#cfc2b0'], e: ['#ff9a3c', '#fff4e2'] },
-  smoke: { a: ['#8e8c88', '#dcdad5'], e: ['#ff5a14', '#ffc070'] },
+  smoke: { a: ['#9a9894', '#e4e2dd'], e: ['#ff5a14', '#ffc070'] },
   soot: { a: ['#24211e', '#5e5852'], e: ['#ff4a0a', '#ffb060'] },
   steam: { a: ['#b0b5ba', '#f0f2f4'], e: ['#ffffff', '#ffffff'] },
   sand: { a: ['#8a7458', '#d6c09c'], e: ['#ff8a3c', '#ffd8a0'] },
@@ -683,7 +683,7 @@ export function fxAtlas(): FxAtlas {
     fx[sl.n].uv.set([sl.x / W, sl.y / H, (sl.x + sl.s) / W, (sl.y + sl.s) / H], sl.f * 4);
   }
   const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
-  tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true;
+  tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 8; tex.needsUpdate = true;
   // ramps: per row albedo dark, albedo light, emission cool, emission hot (linear)
   const RH = RAMP_NAMES.length, rd = new Float32Array(4 * RH * 4), c = new THREE.Color();
   RAMP_NAMES.forEach((n, row) => {

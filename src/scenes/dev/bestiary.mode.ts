@@ -151,7 +151,12 @@ class BestiaryMode implements Mode {
     const s = this.slots[this.cur];
     if (!s) return;
     if (this.cam === 'combat') { this.yaw = 0.78; this.pitch = 0.92; this.dist = 12; }
-    else if (this.cam === 'lineup') { this.yaw = 0.0; this.pitch = 0.2; this.dist = 17; }
+    else if (this.cam === 'lineup') {
+      // fit the whole row (plus ~2 m margin) into the horizontal FOV at any aspect ratio
+      const halfW = ((this.slots.length - 1) / 2) * SPACING + 2;
+      const tanH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect;
+      this.yaw = 0.0; this.pitch = 0.2; this.dist = Math.max(12, halfW / tanH);
+    }
     else { this.yaw = 0.7; this.pitch = 0.26; this.dist = Math.max(3.2, s.c.height * 3.6); }
     Object.assign(this, this.camOver);
   }

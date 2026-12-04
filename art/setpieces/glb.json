@@ -1,0 +1,16 @@
+{
+ "about": "SETPIECES GLB sources: Poly Haven (CC0) models -> public/models/setpieces/<file>.glb via art/setpieces/pipeline/build_glb.mjs. Every listed node is kept as its own named node (LOD0) plus '<name>__lod1' (lod1 x tris). nodes = {outName: source node regex}; tris = {outName: budget} (default: keep); atlas = max texture px; res = Poly Haven download resolution.",
+ "items": [
+  { "id": "modular_wooden_pier", "file": "pier", "res": "2k", "atlas": 1024, "lod1": 0.4,
+    "nodes": { "pier_a": "section_01$", "pier_b": "section_02$", "pier_c": "section_03$", "pier_end": "section_04$", "pier_frame": "section_05$", "pier_poles": "_poles$", "pier_planks": "_planks$" },
+    "tris": { "pier_a": 7000, "pier_b": 4500, "pier_c": 5000, "pier_end": 5000, "pier_frame": 4500, "pier_poles": 1400, "pier_planks": 2200 } },
+  { "id": "modular_fort_01", "file": "fort", "res": "2k", "atlas": 2048, "lod1": 0.4,
+    "nodes": { "fort_tower_round": "tower_round$", "fort_wall_thick": "wall_thick_straight_02$", "fort_wall_thick_b": "wall_thick_straight_01$", "fort_wall_thin": "wall_thin_straight_02$", "fort_wall_thin_b": "wall_thin_straight_01$", "fort_wall_thin_c": "wall_thin_straight_03$", "fort_wall_thin_d": "wall_thin_straight_04$", "fort_gate": "wall_thin_gate_01$", "fort_stairs": "wall_stairs_straight_01$", "fort_walkway": "wall_walkway_straight_01$", "fort_walkway_b": "wall_walkway_straight_02$", "fort_walkway_end": "wall_walkway_end_01$", "fort_walkway_corner": "wall_walkway_corner_01$", "fort_walkway_corner_b": "wall_walkway_corner_02$", "fort_corner_thick": "wall_thick_corner_01$", "fort_corner_thick_b": "wall_thick_corner_02$", "fort_corner_thin": "wall_thin_corner_01$", "fort_corner_thin_b": "wall_thin_corner_02$", "fort_corner_thin_c": "wall_thin_corner_03$", "fort_end_thick": "wall_thick_end_01$", "fort_end_thick_b": "wall_thick_end_02$", "fort_transition": "wall_thick_thin_transition_01$" },
+    "tris": { "fort_tower_round": 4000, "fort_wall_thick": 4200, "fort_wall_thin": 2000, "fort_walkway": 2200 } },
+  { "id": "large_castle_door", "file": "door", "res": "2k", "atlas": 1024, "lod1": 0.4,
+    "nodes": { "door_frame": "_frame$", "door_left": "_left$", "door_right": "_right$" },
+    "tris": { "door_frame": 600, "door_left": 1800, "door_right": 1800 } },
+  { "id": "marble_bust_01", "file": "bust", "res": "2k", "atlas": 2048, "lod1": 0.4,
+    "nodes": { "bust": "." }, "tris": { "bust": 14000 } }
+ ]
+}

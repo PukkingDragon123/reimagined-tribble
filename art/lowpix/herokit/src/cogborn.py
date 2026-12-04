@@ -3,7 +3,7 @@ boiler chest plate with a pressure gauge and a little back smokestack, layered s
 
 Kitbashed from the owner's `robot` (helmet + bezel/lens porthole, the tank + gauge tube + chimney with an ember, the
 riveted enamel panels, the gun-metal style) and `pot_golem` (rimmed vessel forms, the amber glow), re-made in worn
-brass with photobashed metal detail (Poly Haven metal_plate, rusty_metal), verdigris in the seams.
+brass with photobashed metal detail (Poly Haven rusty_metal_03, rusty_metal), verdigris in the seams.
 
 Every part is authored on the reference human rig (src/chars/limbo/humanModel.ts, s = 1): origin = attach joint,
 +Y up, +Z front, +X the character's left. 16 units = 1 m; parts are small, so the texel density is high (64 / unit).
@@ -107,7 +107,7 @@ def palette(S):
     S.ramp("enamel", ["#6b6352", "#9a917b", "#c4bba2", "#e2dac2", "#f3eedd"])
     S.ramp("red", ["#3d0a08", "#8a1a12", "#c4301f"])
     S.ramp("leather", ["#140a06", "#24120a", "#361c10", "#4a2817", "#5f3520", "#76452b"])
-    S.ramp("smoke", ["#2e2d2b", "#4a4845", "#66635f", "#86827c", "#a7a39b"])
+    S.ramp("smoke", ["#1f1e1d", "#2f2e2c", "#43413e", "#5a5753", "#74706a"])
     brass_layers = [
         {"id": "photo", "op": "photo", "src": "polyhaven:rusty_metal_03", "scale": 3.0, "amount": 0.45},
         {"id": "hammered", "op": "noise", "scale": 0.25, "amount": 0.35},
@@ -299,7 +299,7 @@ def build_boiler():
     pts = []
     for i in range(11):
         x = -2.55 + 5.1 * i / 10
-        pts.append(([x, 0, chest_front(x) + 0.42], [3.9, 0.52]))
+        pts.append(([x, 0, chest_front(x) + 0.42], [0.52, 3.9]))  # loft along x: size = [depth, height]
     S.loft("plate", "housing", pts, "plate", sides=8, rnd=4.0, subdiv=0, caps=(True, True))
     # pressure gauge (needle on its own joint) and a copper valve wheel
     gz = chest_front(0.9) + 0.72
@@ -347,9 +347,9 @@ def build_boiler():
                                     ([sx * 1.3, 3.65, -2.55], [0.36, 0.36])], "copper", sides=6, rnd=2.0, subdiv=1)
         S.prism(f"pipe_flange_{nm}", None, 8, [0.6, 0.6, 0.16], [sx * 1.9, 3.05, 1.85], "brass", rot=[-60, 0, 0])
         # leather strap round the ribs, buckled at the housing
-        S.loft(f"strap_{nm}", None, [([sx * 2.45, 0.6, 1.6], [0.62, 0.12]), ([sx * 3.15, 0.55, 0.35], [0.62, 0.12]),
-                                     ([sx * 3.05, 0.5, -1.0], [0.62, 0.12]), ([sx * 2.2, 0.5, -1.9], [0.62, 0.12]),
-                                     ([sx * 1.3, 0.55, -2.0], [0.62, 0.12])], "leather", sides=4, rnd=6.0, subdiv=1)
+        S.loft(f"strap_{nm}", None, [([sx * 2.45, 0.6, 1.6], [0.12, 0.62]), ([sx * 3.15, 0.55, 0.35], [0.12, 0.62]),
+                                     ([sx * 3.05, 0.5, -1.0], [0.12, 0.62]), ([sx * 2.2, 0.5, -1.9], [0.12, 0.62]),
+                                     ([sx * 1.3, 0.55, -2.0], [0.12, 0.62])], "leather", sides=4, rnd=6.0, subdiv=1)
         S.box(f"buckle_{nm}", None, [0.5, 0.75, 0.14], [sx * 2.95, 0.57, 0.85], "brass_dark", chamfer=0.05, rot=[0, sx * 62, 0])
     if PREVIEW:
         S.loft("proxy_torso", None, [([0, -2.5, 0.1], [5.6, 3.8]), ([0, 0.5, 0.15], [6.1, 4.1]), ([0, 3.2, 0.0], [5.3, 3.3]),
@@ -361,14 +361,14 @@ def build_boiler():
         {"part": "stack", "osc": {"axis": "z", "amp": 1.2, "cycles": 2}},
         {"part": "housing", "channel": "scale", "osc": {"amp": [0.012, 0.0, 0.02], "cycles": 1}},
         {"part": "stack_ember", "channel": "scale", "osc": {"amp": [0.08, 0.0, 0.08], "cycles": 3, "shape": "pulse"}},
-    ] + puff_tracks(names, 3.0, rise=2.6))
+    ] + [{"part": b, "channel": "scale", "keys": [[0, [-0.98] * 3], [3.0, [-0.98] * 3]], "ease": "step"} for b in names])
     S.clip("vent", 2.0, [
         {"part": "needle", "keys": [[0, [0, 0, 0]], [0.35, [0, 0, -105], "out_back"], [1.5, [0, 0, -98]], [2.0, [0, 0, 0]]]},
         {"part": "needle", "osc": {"axis": "z", "amp": 6, "cycles": 16}},
         {"part": "valve", "keys": [[0, [0, 0, 0]], [1.4, [0, 0, 540]], [2.0, [0, 0, 560]]], "ease": "out"},
         {"part": "stack", "osc": {"axis": "z", "amp": 5, "cycles": 12}},
         {"part": "stack_ember", "channel": "scale", "keys": [[0, [0, 0, 0]], [0.3, [0.4, 0, 0.4]], [1.6, [0.3, 0, 0.3]], [2.0, [0, 0, 0]]]},
-    ] + puff_tracks(names, 0.7, rise=3.4)[:0] + puff_tracks(names, 2.0, rise=4.2))
+    ] + puff_tracks(names, 2.0, rise=4.2))
     return S.save()
 
 

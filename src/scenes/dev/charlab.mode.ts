@@ -3,7 +3,7 @@
 //   extra: &anim=<id> (play on everyone) &char=<crewId|preset> (show=one / anims / weapons) &t=<sec> (freeze time)
 //          &cam=yaw,pitch,dist[,tx,ty,tz] &walk=<m/s> (walk on the spot) &expr=<expression> &spin=1 &time=<hour>
 //          &atlas=1 (the first character's painted page) &detail=1|2 (texture page) &list=a,b,c (show=anims)
-//          &pers=<personality> (everyone) &weapon=<id|none> (everyone)
+//          &pers=<personality> (everyone) &weapon=<id|none> (everyone) &frame=head (show=one: head close-up)
 // Mouse: LMB drag orbit, wheel zoom. Keys: 1-9 play anims on all, Space cycles every anim, P portraits strip.
 // Pad: RS orbit, LT/RT zoom, A next anim.
 import * as THREE from 'three';
@@ -115,7 +115,12 @@ class CharLab implements Mode {
     const tallest = Math.max(1.8, ...this.actors.map((a) => (a.obj as Character).height ?? 1.8));
     this.dist = Math.max(6, span * 1.25, tallest * 2.4);
     this.target.set(0, Math.min(tallest * 0.5, 1.6), 0);
-    if (show === 'one') { const h = (this.actors[0].obj as Character).height ?? 1.8; this.dist = Math.max(3.2, h * 2.3); this.target.set(0, h * 0.55, 0); }
+    if (show === 'one') {
+      const ch = this.actors[0].obj as Character, h = ch.height ?? 1.8;
+      this.dist = Math.max(3.2, h * 2.3); this.target.set(0, h * 0.55, 0);
+      // &frame=head: a close-up of the head (race features, faces)
+      if (p.frame === 'head' && ch.spec) { const k = ch.spec.scale; this.dist = 1.15 * k; this.target.set(0, h - 0.16 * k, 0); this.yaw = 0.55; this.pitch = 0.08; }
+    }
     if (grid) this.target.set(0, 0.9, -Math.floor((n - 1) / cols) * spacing * 0.75);
     if (p.cam) { const [y, pi, d, tx, ty, tz] = p.cam.split(',').map(Number); this.yaw = y; this.pitch = pi; this.dist = d; if (tx != null && !isNaN(tx)) this.target.set(tx, ty, tz); }
     this.sky.setFocus(this.target, Math.max(12, span * 0.8));

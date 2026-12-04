@@ -181,7 +181,7 @@ function skyTexture(file: string, onReady: () => void) {
   const tex = t;
   new THREE.ImageLoader().load(base + file + '.jpg', (img) => {
     tex.image = img; tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4;
+    tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.anisotropy = 8;
     tex.needsUpdate = true; tex.userData.ready = true;
     for (const f of tex.userData.wait as (() => void)[]) f();
     tex.userData.wait = [];

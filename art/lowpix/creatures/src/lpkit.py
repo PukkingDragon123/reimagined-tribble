@@ -152,6 +152,36 @@ def keys(part_, ks, axis=None, ch=None, ease=None, **kw):
     return t
 
 
+def mirror_chain_tracks(spec):
+    """lowpix mirrors a track onto the mirrored copy only when it names the *part* ("wing"); a chain segment
+    ("wing_2") is a single joint, so its twin "wing_2_mirror" needs its own track. Duplicate every track that names
+    segments of a mirrored chain (the animator itself flips Y/Z rotation and X position on mirrored joints).
+    Call once, right after building the animations (before ground_lock)."""
+    import copy
+    import re
+    chains = sorted(p["id"] for p in spec["parts"] if p.get("chain") and p.get("mirror"))
+    if not chains:
+        return spec
+    seg = re.compile(r"^(%s)_\d+$" % "|".join(map(re.escape, chains)))
+    for cname, clip in spec.get("animations", {}).items():
+        add = []
+        for tr in clip["tracks"]:
+            if tr.get("only"):
+                continue
+            if tr.get("parts"):
+                hits = [bool(seg.match(n)) for n in tr["parts"]]
+                if all(hits):
+                    add.append(dict(copy.deepcopy(tr), parts=[n + "_mirror" for n in tr["parts"]]))
+                elif any(hits):
+                    raise ValueError(f"{cname}: a parts track mixes mirrored chain segments with other parts")
+            elif seg.match(str(tr.get("part"))):
+                if tr.get("mirror_phase"):
+                    raise ValueError(f"{cname}: mirror_phase on chain segment {tr['part']!r} is not supported")
+                add.append(dict(copy.deepcopy(tr), part=tr["part"] + "_mirror"))
+        clip["tracks"] += add
+    return spec
+
+
 def ground_lock(spec, root="body", feet=None, step=1 / 60):
     """For every clip marked `_lock`: key the root's height so the lowest point of `feet` sits on the ground."""
     from lowpix.anim import Animator, eval_keys

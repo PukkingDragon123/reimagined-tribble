@@ -115,6 +115,7 @@ export class Character {
   private locoSpeed = 0;
   private inp: AnimInput;
   private idleT = 0;
+  private carryT = 0;
   private lastPos = new THREE.Vector3();
   private vel = new THREE.Vector3();
   private hasLast = false;
@@ -189,6 +190,14 @@ export class Character {
     const kit = await attachRaceParts({ bones, dims: this.rig.dims, root: this.rig.root, mesh: this.rig.mesh } as unknown as Parameters<typeof attachRaceParts>[0], ids, { prop: this.spec.prop, shadows });
     if (this.disposed) { kit.dispose(); return; }
     this.raceKit = kit;
+    // HEROKIT's part replaces the interim Limbo-kit feature it covers (wings, the boiler); head parts hide the head with
+    // the interim muzzle / ears / antenna on it
+    const has = (id: string) => kit.parts.some((p) => p.def.id === id);
+    const r = this.rig.outfit.race;
+    if (r && ((r.wings && has('sky_wings')) || (r.cog?.boiler && has('cog_boiler')))) {
+      const race = { ...r, wings: has('sky_wings') ? null : r.wings, cog: r.cog ? { ...r.cog, boiler: r.cog.boiler && !has('cog_boiler') } : r.cog };
+      this.rig.setOutfit({ ...this.rig.outfit, race });
+    }
     if (kit.parts.some((p) => p.def.replacesHead)) this.rig.setHeadHidden(true, true);
   }
   /** race part ids HEROKIT defines for this look (whether or not their models exist yet) */
@@ -453,6 +462,10 @@ export class Character {
       const pi = PERSONALITY_IDLE[this.personality];
       if (pi) { action = pi.act; actionT = this.idleT; actionDur = 4; panic = pi.panic ?? 0; tired = pi.tired ?? 0; }
     } else this.idleT = 0;
+    // a harpoon or an anchor is carried (upright / shouldered) rather than held out, standing or walking
+    if (!action && !full && stance === 'stand' && !K && this.inp.holding && (this.weaponClass === 'heavy' || this.weaponClass === 'spear')) {
+      this.carryT += dt; action = 'sc_carry'; actionT = this.carryT; actionDur = 4;
+    } else this.carryT = 0;
     // ---------------- Limbo animator input (rig units: world / scale)
     const I = this.inp;
     I.speed = speed; I.stance = stance; I.full = full; I.action = action as AnimInput['action']; I.actionT = actionT; I.actionDur = actionDur;

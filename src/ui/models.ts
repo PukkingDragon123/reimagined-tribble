@@ -567,7 +567,7 @@ function mouse(btn: 'l' | 'r' | 'm' | '') {
     g.fillStyle = '#18120c'; g.fillRect(W / 2 - W * 0.05, H * 0.15, W * 0.1, H * 0.17);
   }, { roughness: 0.42, clearcoat: 0.45 });
   body.rotation.x = -Math.PI / 2;
-  const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.045, 28), moulded(btn === 'm' ? 0xe6a93a : 0x2a2420, null, { roughness: 0.6 }));
+  const wheel = lathe([[0, -0.026], [0.062, -0.026], [0.074, -0.017], [0.079, 0], [0.074, 0.017], [0.062, 0.026], [0, 0.026]], moulded(btn === 'm' ? 0xe6a93a : 0x2a2420, null, { roughness: 0.6, clearcoat: 0.1 }), 32);
   wheel.rotation.z = Math.PI / 2; wheel.position.set(0, 0.17, -0.27);
   return G(body, wheel);
 }
@@ -579,19 +579,74 @@ const smallMark = (k: string) => (g: CanvasRenderingContext2D, S: number) => {
   else if (k === 'share') { g.beginPath(); g.moveTo(c, c + k2); g.lineTo(c, c - k2); g.moveTo(c - k2 * 0.6, c - k2 * 0.4); g.lineTo(c, c - k2); g.lineTo(c + k2 * 0.6, c - k2 * 0.4); g.stroke(); }
   else for (let i = -1; i <= 1; i++) g.fillRect(c - k2, c + i * k2 * 0.7 - S * 0.025, k2 * 2, S * 0.05);
 };
+/** keyboard prompts are old typewriter keys: a glossy black glass top printed with a cream legend, in a brass rim.
+ *  Up to 3 characters: a round key; longer labels: a stadium key (2:1). */
+const KEY_FACE = 0x15120f, LEGEND = '#efe4c8';
+function legend(g: CanvasRenderingContext2D, t: string, W: number, H: number) {
+  const arrows: Record<string, number> = { '↑': 0, '→': 1, '↓': 2, '←': 3 };
+  if (t in arrows) {                                              // a printed arrow (not every font has the glyph)
+    g.save(); g.translate(W / 2, H / 2); g.rotate((arrows[t] * Math.PI) / 2); g.fillStyle = LEGEND; const k = H * 0.2;
+    g.beginPath(); g.moveTo(0, -k * 1.25); g.lineTo(k * 0.95, -k * 0.1); g.lineTo(k * 0.34, -k * 0.1); g.lineTo(k * 0.34, k * 1.15); g.lineTo(-k * 0.34, k * 1.15); g.lineTo(-k * 0.34, -k * 0.1); g.lineTo(-k * 0.95, -k * 0.1); g.closePath(); g.fill(); g.restore(); return;
+  }
+  const n = [...t].length, px = n === 1 ? H * 0.5 : n === 2 ? H * 0.4 : n === 3 ? H * 0.3 : Math.min(H * 0.36, (W * 0.74) / (n * 0.62));
+  g.fillStyle = LEGEND; g.font = `800 ${px}px Inter, 'DejaVu Sans', Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, W / 2, H / 2 + px * 0.05);
+}
+function keyFaceTex(t: string, W: number, H: number, flipY: boolean) {
+  return decal(W, H, (g) => {
+    g.fillStyle = hex(KEY_FACE); g.fillRect(0, 0, W, H);
+    const rg = g.createRadialGradient(W * 0.4, H * 0.3, 0, W / 2, H / 2, Math.max(W, H) * 0.55); rg.addColorStop(0, 'rgba(255,240,220,.1)'); rg.addColorStop(1, 'rgba(0,0,0,.25)'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    if (t) legend(g, t, W, H);
+  }, flipY);
+}
+const glassTop = (map: THREE.Texture) => moulded(KEY_FACE, map, { roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.04, ior: 1.5 });
+async function typeKey(t: string): Promise<THREE.Object3D> {
+  const brass = await mat('brass', { repeat: 1, rough: 0.5 });
+  const wide = [...t].length > 3;
+  if (!wide) {
+    const r = 0.44;
+    const face = planarUV(lathe([[0, 0], [r, 0], [r, 0.08], [r * 0.97, 0.105], [r * 0.82, 0.13], [r * 0.5, 0.142], [0, 0.146]], glassTop(keyFaceTex(t, 256, 256, false)), 72), 1 / (2 * r));
+    const rim = planarUV(lathe([[r * 0.97, 0.02], [0.5, 0.02], [0.515, 0.06], [0.505, 0.12], [0.48, 0.155], [0.455, 0.15], [0.44, 0.12]], brass, 72), 0.8);
+    const stem = lathe([[0.36, -0.2], [0.47, -0.2], [0.49, -0.16], [0.49, 0.02], [0.36, 0.02]], moulded(0x0e0c0a, null, { roughness: 0.6, clearcoat: 0.1 }), 48);
+    return G(stem, face, rim);
+  }
+  // the stadium key: a domed glass face (extruded, heavily bevelled) inside an extruded brass ring
+  const W = 1.9, Hh = 0.9, stad = (w: number, h: number) => rrect(w, h, h / 2 - 0.001);
+  const faceShape = stad(W - 0.16, Hh - 0.16);
+  const fg = new THREE.ExtrudeGeometry(faceShape, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 6, curveSegments: 32 });
+  fg.computeBoundingBox(); const b = fg.boundingBox!; const fw = b.max.x - b.min.x, fh = b.max.y - b.min.y;
+  const tex = keyFaceTex(t, 512, Math.round((512 * fh) / fw), true); tex.repeat.set(1 / fw, 1 / fh); tex.offset.set(-b.min.x / fw, -b.min.y / fh);
+  const gm = glassTop(tex); const face = new THREE.Mesh(fg, [gm, moulded(KEY_FACE, null, { roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.04 })]);
+  const ring = stad(W + 0.1, Hh + 0.1); ring.holes.push(stad(W - 0.1, Hh - 0.1) as unknown as THREE.Path);
+  const rg = new THREE.ExtrudeGeometry(ring, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.025, bevelSegments: 4, curveSegments: 32 });
+  const rim = new THREE.Mesh(rg, brass); rim.position.z = 0.0;
+  const sk = new THREE.ExtrudeGeometry(stad(W, Hh), { depth: 0.2, bevelEnabled: false, curveSegments: 32 }); sk.translate(0, 0, -0.2);
+  const skirt = new THREE.Mesh(sk, moulded(0x0e0c0a, null, { roughness: 0.6, clearcoat: 0.1 }));
+  const g = G(skirt, face, rim); face.position.z = 0.02; g.rotation.x = -Math.PI / 2;
+  return G(g);
+}
+/** key labels (as input.ts / glyph.ts name them) -> still ids */
+export const KEY_IDS: Record<string, string> = {
+  ...Object.fromEntries([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'].map((c) => [c, c.toLowerCase()])),
+  ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`F${i + 1}`, `f${i + 1}`])),
+  Esc: 'esc', Tab: 'tab', Shift: 'shift', Ctrl: 'ctrl', Alt: 'alt', Space: 'space', Enter: 'enter', Bksp: 'bksp', Caps: 'caps', PgUp: 'pgup', PgDn: 'pgdn',
+  '↑': 'up', '↓': 'down', '←': 'left', '→': 'right', '+': 'plus', '-': 'minus', '`': 'grave', '[': 'lbracket', ']': 'rbracket', ';': 'semicolon', "'": 'quote', ',': 'comma', '.': 'period', '/': 'slash', '\\': 'backslash',
+};
 const PP: ShotOpts = { yaw: 0, pitch: 0.78, fill: 0.86, shadow: 0.45, ao: 0.35, rim: 0.4 };
 const PF: ShotOpts = { yaw: 0, pitch: 0.36, fill: 0.9, shadow: 0.45, ao: 0.35, rim: 0.4 };
-const P = (build: () => Promise<THREE.Object3D | null> | THREE.Object3D, pose: ShotOpts): IconDef => ({ kind: 'prompt', build: async () => build(), pose });
+const PK: ShotOpts = { yaw: 0, pitch: 0.82, fill: 0.88, shadow: 0.5, ao: 0.4, rim: 0.35 };
+const P = (build: () => Promise<THREE.Object3D | null> | THREE.Object3D, pose: ShotOpts, aspect = 1): IconDef => ({ kind: 'prompt', build: async () => build(), pose, aspect });
 export const PROMPT_DEFS: Record<string, IconDef> = {
   ...Object.fromEntries(Object.entries(XB).map(([k, c]) => ['xbox-' + k, P(() => faceButton(c, letterMark(k.toUpperCase())), PP)])),
   ...Object.fromEntries(Object.entries(PSC).map(([k, c]) => ['ps-' + k, P(() => faceButton(PAD, psMark(k, c)), PP)])),
-  'xbox-lb': P(() => bumper('LB', true), PF), 'xbox-rb': P(() => bumper('RB', false), PF), 'ps-l1': P(() => bumper('L1', true), PF), 'ps-r1': P(() => bumper('R1', false), PF),
+  'xbox-lb': P(() => bumper('LB', true), PF, 2), 'xbox-rb': P(() => bumper('RB', false), PF, 2), 'ps-l1': P(() => bumper('L1', true), PF, 2), 'ps-r1': P(() => bumper('R1', false), PF, 2),
   'xbox-lt': P(() => trigger('LT', true), PF), 'xbox-rt': P(() => trigger('RT', false), PF), 'ps-l2': P(() => trigger('L2', true), PF), 'ps-r2': P(() => trigger('R2', false), PF),
   'xbox-ls': P(() => stick('L'), PP), 'xbox-rs': P(() => stick('R'), PP), 'ps-l3': P(() => stick('L3'), PP), 'ps-r3': P(() => stick('R3'), PP),
   'xbox-view': P(() => faceButton(PAD, smallMark('view'), 0.4), PP), 'xbox-menu': P(() => faceButton(PAD, smallMark('menu'), 0.4), PP),
   'ps-share': P(() => faceButton(PAD, smallMark('share'), 0.4), PP), 'ps-options': P(() => faceButton(PAD, smallMark('menu'), 0.4), PP),
   'dpad-u': P(() => dpad('u'), PP), 'dpad-d': P(() => dpad('d'), PP), 'dpad-l': P(() => dpad('l'), PP), 'dpad-r': P(() => dpad('r'), PP), dpad: P(() => dpad(''), PP),
   'mouse-l': P(() => mouse('l'), { ...PP, pitch: 0.9 }), 'mouse-r': P(() => mouse('r'), { ...PP, pitch: 0.9 }), 'mouse-m': P(() => mouse('m'), { ...PP, pitch: 0.9 }), mouse: P(() => mouse(''), { ...PP, pitch: 0.9 }),
+  ...Object.fromEntries(Object.entries(KEY_IDS).map(([lab, id]) => ['key-' + id, P(() => typeKey(lab), PK, [...lab].length > 3 ? 2 : 1)])),
+  'key-blank': P(() => typeKey(''), PK), 'key-blank-w': P(() => typeKey('    '), PK, 2),
 };
 
 // ------------------------------------------------------------------ the porthole: a crew token's brass bezel (two rings, the HP channel open between)
@@ -606,7 +661,7 @@ async function porthole(): Promise<THREE.Object3D> {
 
 // ------------------------------------------------------------------ the catalogue
 export type IconKind = 'item' | 'glyph' | 'hw' | 'prompt';
-export interface IconDef { kind: IconKind; build: () => Promise<THREE.Object3D | null>; pose?: ShotOpts }
+export interface IconDef { kind: IconKind; build: () => Promise<THREE.Object3D | null>; pose?: ShotOpts; /** still width / height (default 1) */ aspect?: number }
 const I = (build: () => Promise<THREE.Object3D | null>, pose?: ShotOpts): IconDef => ({ kind: 'item', build, pose });
 const gild = (o: THREE.Object3D | null) => (o ? retint(o, (m) => { m.color = new THREE.Color(0xd09a3c); m.metalness = 1; m.roughness = 0.3; m.map = null; }) : null);
 const rust = (o: THREE.Object3D | null) => (o ? retint(o, (m) => { m.color.multiply(new THREE.Color(0xb07a58)); m.roughness = Math.min(1, m.roughness + 0.3); m.metalness *= 0.5; }) : null);

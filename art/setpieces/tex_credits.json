@@ -1,0 +1,207 @@
+{
+ "whitewash": {
+  "source": "Poly Haven",
+  "id": "worn_mossy_plasterwall",
+  "title": "Worn Mossy Plasterwall",
+  "authors": [
+   "Amal Kumar"
+  ],
+  "url": "https://polyhaven.com/a/worn_mossy_plasterwall",
+  "license": "CC0"
+ },
+ "limewash": {
+  "source": "Poly Haven",
+  "id": "white_rough_plaster",
+  "title": "White Rough Plaster",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/white_rough_plaster",
+  "license": "CC0"
+ },
+ "rubble": {
+  "source": "Poly Haven",
+  "id": "rustic_stone_wall",
+  "title": "Rustic Stone Wall",
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "url": "https://polyhaven.com/a/rustic_stone_wall",
+  "license": "CC0"
+ },
+ "bone": {
+  "source": "Poly Haven",
+  "id": "plaster_stone_wall_01",
+  "title": "Plaster Stone Wall 01",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "url": "https://polyhaven.com/a/plaster_stone_wall_01",
+  "license": "CC0"
+ },
+ "statue": {
+  "source": "Poly Haven",
+  "id": "rock_boulder_dry",
+  "title": "Rock Boulder Dry",
+  "authors": [
+   "Dimitrios Savva",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/rock_boulder_dry",
+  "license": "CC0"
+ },
+ "crust": {
+  "source": "Poly Haven",
+  "id": "coral_mud_01",
+  "title": "Coral Mud 01",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/coral_mud_01",
+  "license": "CC0"
+ },
+ "thatch": {
+  "source": "Poly Haven",
+  "id": "reed_roof_04",
+  "title": "Reed Roof 04",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/reed_roof_04",
+  "license": "CC0"
+ },
+ "planks": {
+  "source": "Poly Haven",
+  "id": "weathered_planks",
+  "title": "Weathered Planks",
+  "authors": [
+   "Dario Barresi",
+   "Dimitrios Savva"
+  ],
+  "url": "https://polyhaven.com/a/weathered_planks",
+  "license": "CC0"
+ },
+ "paintwood": {
+  "source": "Poly Haven",
+  "id": "wood_peeling_paint_weathered",
+  "title": "Wood Peeling Paint Weathered",
+  "authors": [
+   "Rob Tuytel",
+   "Dimitrios Savva"
+  ],
+  "url": "https://polyhaven.com/a/wood_peeling_paint_weathered",
+  "license": "CC0"
+ },
+ "linen": {
+  "source": "Poly Haven",
+  "id": "rough_linen",
+  "title": "Rough Linen",
+  "authors": [
+   "colormass",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/rough_linen",
+  "license": "CC0"
+ },
+ "sandblock": {
+  "source": "Poly Haven",
+  "id": "seaworn_sandstone_brick",
+  "title": "Seaworn Sandstone Brick",
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "url": "https://polyhaven.com/a/seaworn_sandstone_brick",
+  "license": "CC0"
+ },
+ "pitted": {
+  "source": "Poly Haven",
+  "id": "rock_pitted_mossy",
+  "title": "Rock Pitted Mossy",
+  "authors": [
+   "Dimitrios Savva",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/rock_pitted_mossy",
+  "license": "CC0"
+ },
+ "slabs": {
+  "source": "Poly Haven",
+  "id": "monastery_stone_floor",
+  "title": "Monastery Stone Floor",
+  "authors": [
+   "Amal Kumar"
+  ],
+  "url": "https://polyhaven.com/a/monastery_stone_floor",
+  "license": "CC0"
+ },
+ "beam": {
+  "source": "Poly Haven",
+  "id": "rough_wood",
+  "title": "Rough Wood",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/rough_wood",
+  "license": "CC0"
+ },
+ "moss": {
+  "source": "ambientCG",
+  "id": "Moss003",
+  "title": "Moss003",
+  "authors": [
+   "Lennart Demes (ambientCG)"
+  ],
+  "url": "https://ambientcg.com/view?id=Moss003",
+  "license": "CC0"
+ },
+ "rope": {
+  "source": "ambientCG",
+  "id": "Rope001",
+  "title": "Rope001",
+  "authors": [
+   "Lennart Demes (ambientCG)"
+  ],
+  "url": "https://ambientcg.com/view?id=Rope001",
+  "license": "CC0"
+ },
+ "net": {
+  "source": "ambientCG",
+  "id": "Net002B",
+  "title": "Net002B",
+  "authors": [
+   "Lennart Demes (ambientCG)"
+  ],
+  "url": "https://ambientcg.com/view?id=Net002B",
+  "license": "CC0"
+ },
+ "verdigris": {
+  "source": "ambientCG",
+  "id": "Metal058B",
+  "title": "Metal058B",
+  "authors": [
+   "Lennart Demes (ambientCG)"
+  ],
+  "url": "https://ambientcg.com/view?id=Metal058B",
+  "license": "CC0"
+ },
+ "brass": {
+  "source": "ambientCG",
+  "id": "Metal048C",
+  "title": "Metal048C",
+  "authors": [
+   "Lennart Demes (ambientCG)"
+  ],
+  "url": "https://ambientcg.com/view?id=Metal048C",
+  "license": "CC0"
+ },
+ "iron": {
+  "source": "ambientCG",
+  "id": "Metal053C",
+  "title": "Metal053C",
+  "authors": [
+   "Lennart Demes (ambientCG)"
+  ],
+  "url": "https://ambientcg.com/view?id=Metal053C",
+  "license": "CC0"
+ }
+}

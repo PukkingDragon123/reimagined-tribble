@@ -191,8 +191,10 @@ const handsBehind = (P: Pose, e: number, inp: AnimInput, out: Reach[], left = tr
   if (right) { S(P, 'uarmR', 0.5 * e, 1.4 * e, 0); S(P, 'farmR', -1.45 * e); S(P, 'handR', 0.1 * e, 0, -0.3 * e); out.push({ side: 'R', w: e, x: -0.02, y: 0.06, z: -(b.back + 0.09), space: 2, px: -0.8, py: -0.25, pz: -0.6 }); }
 };
 const weaponRest = (P: Pose, inp: AnimInput) => {
-  // whatever the hand holds rests ready: a blade low and forward, a long gun / heavy thing up against the shoulder
-  if (inp.twoHanded) { S(P, 'uarmR', -0.35, 0.3, -0.35); S(P, 'farmR', -1.95, 0.2, 0); S(P, 'handR', -0.4, 0, 0); }
+  // whatever the hand holds rests ready: a blade low and forward, a harpoon upright like a staff, a long gun / heavy
+  // thing over the shoulder
+  if (inp.weapon === 'spear') { S(P, 'uarmR', -0.1, 0.1, -0.14); S(P, 'farmR', -1.4, 0, 0); S(P, 'handR', 0.05, 0, 0.12); }
+  else if (inp.twoHanded) { S(P, 'uarmR', -0.35, 0.3, -0.35); S(P, 'farmR', -1.95, 0.2, 0); S(P, 'handR', -0.4, 0, 0); }
   else { S(P, 'uarmR', -0.22, 0.08, -0.12); S(P, 'farmR', -0.75, 0, 0); S(P, 'handR', 0.35, 0, 0); }
   if (inp.heldL) { S(P, 'uarmL', -0.22, -0.08, 0.12); S(P, 'farmL', -0.75, 0, 0); S(P, 'handL', 0.35, 0, 0); P.gripL = 1; }
   P.gripR = 1;
@@ -422,6 +424,15 @@ registerPose('sc_idle_robot', (t, _d, inp, time) => {
   S(P, 'head', 0, yaw * e, roll * e); S(P, 'chest', -0.04 * e, 0, 0);
   P.gripL = P.gripL ?? 0.5; P.gripR = P.gripR ?? 0.5;
   return { pose: P, mask: ARMS_HEAD };
+}, { dur: 4 });
+
+// ---- carrying a harpoon / anchor when nothing else plays (idle or on the move): upright like a staff, or shouldered
+registerPose('sc_carry', (t, _d, inp) => {
+  const P: Pose = {};
+  weaponRest(P, inp);
+  const e = ease(t / 0.4);
+  for (const j of ['uarmR', 'farmR', 'handR'] as JointName[]) { const v = P[j]; if (v) { v[0] *= e; v[1] *= e; v[2] *= e; } }
+  return { pose: P, mask: ['uarmR', 'farmR', 'handR'] };
 }, { dur: 4 });
 
 /** masks used by Character for weapon-hand overrides */

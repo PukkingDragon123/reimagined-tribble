@@ -98,11 +98,11 @@
     "#76452b"
    ],
    "smoke": [
-    "#2e2d2b",
-    "#4a4845",
-    "#66635f",
-    "#86827c",
-    "#a7a39b"
+    "#1f1e1d",
+    "#2f2e2c",
+    "#43413e",
+    "#5a5753",
+    "#74706a"
    ]
   }
  },
@@ -121,16 +121,22 @@
     {
      "id": "photo",
      "op": "photo",
-     "src": "polyhaven:metal_plate",
-     "scale": 2.0,
-     "amount": 0.9
+     "src": "polyhaven:rusty_metal_03",
+     "scale": 3.0,
+     "amount": 0.45
+    },
+    {
+     "id": "hammered",
+     "op": "noise",
+     "scale": 0.25,
+     "amount": 0.35
     },
     {
      "id": "tarnish",
      "op": "patches",
-     "scale": 0.7,
-     "threshold": 0.56,
-     "shift": -1.4
+     "scale": 0.32,
+     "threshold": 0.6,
+     "shift": -0.8
     },
     {
      "id": "patina",
@@ -184,16 +190,22 @@
     {
      "id": "photo",
      "op": "photo",
-     "src": "polyhaven:metal_plate",
-     "scale": 2.0,
-     "amount": 0.9
+     "src": "polyhaven:rusty_metal_03",
+     "scale": 3.0,
+     "amount": 0.45
+    },
+    {
+     "id": "hammered",
+     "op": "noise",
+     "scale": 0.25,
+     "amount": 0.35
     },
     {
      "id": "tarnish",
      "op": "patches",
-     "scale": 0.7,
-     "threshold": 0.56,
-     "shift": -1.4
+     "scale": 0.32,
+     "threshold": 0.6,
+     "shift": -0.8
     },
     {
      "id": "patina",
@@ -247,16 +259,15 @@
     {
      "id": "photo",
      "op": "photo",
-     "src": "polyhaven:metal_plate",
-     "scale": 2.0,
-     "amount": 0.9
+     "src": "polyhaven:rusty_metal_03",
+     "scale": 3.0,
+     "amount": 0.45
     },
     {
-     "id": "tarnish",
-     "op": "patches",
-     "scale": 0.7,
-     "threshold": 0.56,
-     "shift": -1.4
+     "id": "hammered",
+     "op": "noise",
+     "scale": 0.25,
+     "amount": 0.35
     },
     {
      "id": "wear",
@@ -301,9 +312,9 @@
     {
      "id": "photo",
      "op": "photo",
-     "src": "polyhaven:metal_plate",
-     "scale": 2.0,
-     "amount": 0.9
+     "src": "polyhaven:rusty_metal_03",
+     "scale": 3.0,
+     "amount": 0.45
     },
     {
      "id": "patina",
@@ -494,9 +505,9 @@
     {
      "id": "photo",
      "op": "photo",
-     "src": "polyhaven:metal_plate",
-     "scale": 2.0,
-     "amount": 0.8
+     "src": "polyhaven:rusty_metal_03",
+     "scale": 3.0,
+     "amount": 0.4
     }
    ]
   },

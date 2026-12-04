@@ -2,7 +2,7 @@
 // SALTCROWN garments the gg pipeline paints: sc_* kinds in limbo/gg/spec.ts), the reshape Proportions that make the
 // races and the crew's silhouettes (giants, the tiny round cook, long-legged skyborn), and the root scale.
 import type { CharLook, RaceId } from '../data/types';
-import type { Appearance, Outfit, HairStyle, LookPart, HatKind } from './limbo/humanRig';
+import type { Appearance, Outfit, HairStyle, LookPart, HatKind, RaceDress } from './limbo/humanRig';
 import type { Proportions } from './limbo/reshape';
 
 export interface BodySpec {
@@ -64,6 +64,30 @@ export function femOf(look: CharLook): number {
 export function scaleOf(look: CharLook) {
   const h = look.height || 1;
   return h <= 1.25 ? h : 1.25 + (h - 1.25) * 0.68;
+}
+
+const SNOUTS = ['dog', 'cat', 'boar', 'raccoon'] as const;
+/** the race features a look shows in the body itself (RaceDress), or null for humans, giants and gillfolk */
+export function raceDress(look: CharLook, skin: number, rnd: (k: number) => number): RaceDress | null {
+  const x = look.extra || {};
+  if (look.race === 'beastkin') {
+    const sn = (typeof x.snout === 'string' ? x.snout : SNOUTS[Math.floor(rnd(20) * SNOUTS.length)]) as RaceDress['snout'];
+    const ears = (typeof x.ears === 'string' ? x.ears : sn === 'boar' ? 'boar' : sn === 'crow' ? 'tuft' : sn === 'raccoon' ? 'round' : 'pointed') as RaceDress['ears'];
+    const tail = (typeof x.tail === 'string' ? x.tail : sn === 'boar' ? 'curl' : sn === 'crow' ? 'fan' : sn === 'raccoon' ? 'ringed' : 'bushy') as RaceDress['tail'];
+    const fur = hex(x.feather ?? x.fur, skin);
+    const fur2 = hex(x.featherTip ?? x.fur2, mixHex(fur, sn === 'raccoon' ? 0x141214 : 0x1a1614, sn === 'raccoon' ? 0.75 : 0.45));
+    return { snout: sn, ears, tail, tusks: !!x.tusks, fur, fur2, gilded: !!(x.gildedBeak ?? x.gilded) };
+  }
+  const wg = x.wings as unknown;
+  if (look.race === 'skyborn' && wg !== false && wg !== 'none') {
+    const col = hex(x.feather, mixHex(hex(look.hairColor, 0xe8e4ee), 0xf4f0ea, 0.3));
+    const tip = hex(x.featherTip, mixHex(hex(look.colors?.[1], 0x3f4f7a), 0x202030, 0.2));
+    return { wings: { col, tip } };
+  }
+  if (look.race === 'cogborn') {
+    return { cog: { screen: !!x.screenFace, antenna: x.antenna !== false, glow: hex(x.glowColor, x.screenFace ? 0x7fe8ff : 0xffb050), brass: skin, boiler: true } };
+  }
+  return null;
 }
 
 /** Everything the builder needs from a look (pure, deterministic per look). */
@@ -200,6 +224,10 @@ export function bodySpec(look: CharLook): BodySpec {
   const eyepatch: BodySpec['eyepatch'] = patchX ? (patchX === 'L' ? 'L' : 'R') : '';
   if (peg) o.peg = peg;
   if (eyepatch) o.eyepatch = eyepatch;
+  // ---------------- race features (interim: Limbo-kit muzzles, ears, tails, wings, brass head furniture until HEROKIT's
+  // GLB parts load; Character drops a feature once its part is on)
+  const rd = raceDress(look, skin, rnd);
+  if (rd) o.race = rd;
   // ---------------- proportions (races by proportion)
   const g = clamp(b, 0.6, 1.9);
   const extraGirth = g > 1.5 ? 1 + (g - 1.5) * 0.5 : g < 0.75 ? 0.94 : 1;
