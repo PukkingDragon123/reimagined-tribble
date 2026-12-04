@@ -1,5 +1,5 @@
 // Shared runtime for lowpix GLBs (the owner's modeller, repo symmetrical-goggles): low-poly meshes, a nearest-filtered
-// pixel-art atlas, one node per part (rigid-part rig, chain lofts for spines/tails) and baked clips.
+// atlas (pixel-hd or realistic PBR), one node per part (rigid-part rig, chain lofts for spines/tails) and baked clips.
 // lowpix exports KHR_materials_unlit; SALTCROWN lights everything with a real sun + HDRI, so materials are rebuilt
 // here as lit PBR (pixel albedo, high roughness). Owner: lead. Users: chars/bestiary (animals), chars/herokit (race parts,
 // Ledger King, hero props).
@@ -17,6 +17,8 @@ export interface LitOpts {
   metalness?: number;
   /** cast + receive shadows, default true */
   shadows?: boolean;
+  /** 'auto' (default): keep the GLB sampler (lowpix pixel styles = crisp, realistic = smooth). 'pixel' | 'smooth' force it. */
+  filter?: 'auto' | 'pixel' | 'smooth';
   /** Runs once per source material after the lit material is built: emissive lures, metal plates, wet skin... */
   tweak?: (mat: THREE.MeshStandardMaterial, mesh: THREE.Mesh) => void;
 }
@@ -46,21 +48,37 @@ const cache = new Map<string, Promise<LowpixTemplate>>();
 const BASE = (import.meta.env?.BASE_URL ?? '/');
 const resolve = (url: string) => (/^(https?:|\/|\.\/|blob:|data:)/.test(url) ? url : BASE + url);
 
+function prepMap(t: THREE.Texture | null | undefined, srgb: boolean, pixel: boolean) {
+  if (!t) return;
+  // pixel-hd atlases stay crisp up close; realistic maps filter smoothly. Both get mips + anisotropy (no shimmer).
+  if (pixel) t.magFilter = THREE.NearestFilter;
+  else t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 8;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
+}
+
 function litFrom(src: THREE.Material, o: LitOpts): THREE.MeshStandardMaterial {
-  const s = src as THREE.MeshBasicMaterial;
-  const map = s.map ?? null;
-  if (map) {
-    map.magFilter = THREE.NearestFilter; // crisp pixels up close
-    map.minFilter = THREE.LinearMipmapLinearFilter; // no shimmer at distance
-    map.generateMipmaps = true;
-    map.anisotropy = 4;
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.needsUpdate = true;
+  const std = src as THREE.MeshStandardMaterial;
+  // lowpix `realistic` (and Poly Haven GLBs) arrive as lit PBR: keep every map (normal, roughness, AO, emissive).
+  if (std.isMeshStandardMaterial) {
+    const pixel = o.filter === 'pixel';
+    prepMap(std.map, true, pixel); prepMap(std.emissiveMap, true, pixel);
+    for (const t of [std.normalMap, std.roughnessMap, std.metalnessMap, std.aoMap]) prepMap(t, false, pixel);
+    if (o.roughness != null) std.roughness = o.roughness;
+    if (o.metalness != null) std.metalness = o.metalness;
+    return std;
   }
-  const m = new THREE.MeshStandardMaterial({
+  // lowpix pixel styles arrive unlit (KHR_materials_unlit -> MeshBasicMaterial): rebuild as lit PBR.
+  const s = src as THREE.MeshBasicMaterial;
+  const pixel = o.filter !== 'smooth' && (s.map ? s.map.magFilter === THREE.NearestFilter : true);
+  prepMap(s.map, true, pixel);
+  return new THREE.MeshStandardMaterial({
     name: s.name,
     color: s.color ? s.color.clone() : new THREE.Color(0xffffff),
-    map,
+    map: s.map ?? null,
     roughness: o.roughness ?? 0.85,
     metalness: o.metalness ?? 0,
     transparent: s.transparent,
@@ -69,7 +87,6 @@ function litFrom(src: THREE.Material, o: LitOpts): THREE.MeshStandardMaterial {
     side: s.side,
     vertexColors: s.vertexColors,
   });
-  return m;
 }
 
 /** Load once (cached by url) and convert to lit PBR. Do not add template.root to a scene: use instanceLowpix(). */

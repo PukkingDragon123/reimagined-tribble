@@ -1,5 +1,6 @@
-// Props: prop(name, opts) -> Object3D (procedural low-poly on the shared pixel-atlas cel material; ink outline on hero
-// props), with gameplay data in userData: { prop, collider, colliders, breakable, throwable, explosive, hp, walk,
+// Props: prop(name, opts) -> Object3D: converted pixel-art GLB models (gfx/models.ts, props/glb.ts) where a real asset
+// exists, else procedural low-poly on the shared pixel-art PBR atlas (lit MeshStandardMaterial, no outlines), with
+// gameplay data in userData: { prop, collider, colliders, breakable, throwable, explosive, hp, walk,
 // lights, fx, points, size, h }. scatter() instances small props (grass, flowers, ferns, rocks...) in one draw call
 // per material layer. Islands batch static props through the same builders (gfx/island.ts).
 //   const keg = prop('powder_keg');  keg.position.set(3, 0, 2); scene.add(keg);
@@ -11,6 +12,8 @@ import { ITEMS } from './props/items';
 import { NATURE } from './props/nature';
 import { TOWN } from './props/town';
 import { RUINS } from './props/ruins';
+import { GLB_PROPS } from './props/glb';
+import { model, instanceModel } from './models';
 import { addInk } from './props/worldmat';
 import { INK } from './props/core';
 
@@ -19,7 +22,8 @@ export type { PropInfo, PropOpts, PropBuilder, PropCollider, WalkSurface, PropLi
 export { WORLD, worldMat } from './props/worldmat';
 export { Kit, kitMesh, batchStatic } from './props/kit';
 
-export const BUILDERS: Record<string, PropBuilder> = { ...ITEMS, ...NATURE, ...TOWN, ...RUINS };
+export const BUILDERS: Record<string, PropBuilder> = { ...ITEMS, ...NATURE, ...TOWN, ...RUINS, ...GLB_PROPS };
+export { GLB_PROPS };
 export type PropName =
   | 'barrel' | 'powder_keg' | 'crate' | 'chest' | 'lantern' | 'torch' | 'cannon' | 'anchor' | 'rope_coil' | 'net' | 'sack' | 'bucket'
   | 'table' | 'stool' | 'bench' | 'training_dummy' | 'target' | 'bounty_board' | 'signpost' | 'well' | 'fence' | 'banner' | 'flag'
@@ -46,6 +50,7 @@ export function prop(name: PropName | string, o: PropOpts = {}): THREE.Group {
   else if (o.ink === true && !ks.solid.empty) { ks.ink.merge(ks.solid); ks.solid = new KitSet(1).solid; }
   const g = ks.build({ name: 'prop:' + name });
   for (const e of info.extras) g.add(e);
+  for (const mm of info.models) { const mg = model(mm.name, { tint: mm.tint }); mg.applyMatrix4(mm.m); g.add(mg); }
   applyInfo(g, info);
   if (o.lights) for (const l of info.lights) { const pl = new THREE.PointLight(l.color, l.intensity, l.dist, 2); pl.position.set(l.x, l.y, l.z); pl.userData.night = !!l.night; g.add(pl); }
   return g;
@@ -61,6 +66,7 @@ export function applyInfo(g: THREE.Object3D, info: PropInfo) {
 
 // ---------------------------------------------------------------- instanced scatter
 export interface ScatterPoint { x: number; y: number; z: number; ry?: number; s?: number; tint?: THREE.ColorRepresentation }
+const glbScatter = new Map<string, { name: import('./models').ModelName; m: THREE.Matrix4; tint?: string }[]>();
 const scatterGeo = new Map<string, { layer: string; geo: THREE.BufferGeometry; mat: THREE.Material; depth?: THREE.Material; ink: boolean }[]>();
 /** Instance one prop look over many points: one InstancedMesh per material layer (grass, flowers, ferns, rocks,
  *  shells, bushes...). Per-instance yaw, scale and tint. Shadows off by default for tiny things. */
@@ -81,6 +87,11 @@ export function scatter(name: PropName | string, pts: ScatterPoint[], o: PropOpt
       parts = [];
       for (const c of built.children) { const mesh = c as THREE.Mesh; if (!mesh.isMesh) continue; parts.push({ layer: mesh.name, geo: mesh.geometry, mat: mesh.material as THREE.Material, depth: mesh.customDepthMaterial, ink: mesh.name === 'ink' }); }
       scatterGeo.set(key, parts);
+    }
+    const glb = glbScatter.get(key) ?? glbScatter.set(key, buildProp(name, { ...o, seed: (o.seed ?? 1) + vi * 101 }).info.models).get(key)!;
+    for (const mm of glb) { // GLB-backed: one instanced model per placement
+      const mats = list.map((p) => { q.setFromAxisAngle(up, p.ry ?? 0); const s = p.s ?? 1; return new THREE.Matrix4().compose(v.set(p.x, p.y, p.z), q, sc.set(s, s, s)).multiply(mm.m); });
+      g.add(instanceModel(mm.name, mats, { shadows: o.shadows ?? false, tints: list.map((p) => (p.tint as string) ?? mm.tint) }));
     }
     for (const part of parts) {
       const im = new THREE.InstancedMesh(part.geo, part.mat, list.length);

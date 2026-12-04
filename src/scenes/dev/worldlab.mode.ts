@@ -8,16 +8,21 @@ import type { Mode } from '../../core/modes';
 import { engine } from '../../core/engine';
 import { input } from '../../core/input';
 import { el, damp } from '../../core/util';
-import { TOON, WIND } from '../../gfx/toon';
+import { WIND } from '../../gfx/toon';
 import { WORLD } from '../../gfx/props/worldmat';
+import { createSky, type Sky } from '../../gfx/sky';
+import { createOcean, type Ocean } from '../../gfx/ocean';
+import { buildShip, SHIP_PRESETS, type ShipModel } from '../../gfx/ship';
+import { islandSea } from '../../gfx/island';
+import { ISLAND } from '../../data/islands';
 import { atlas, TEX_KEYS, texInfo } from '../../gfx/tex';
 import { Kit } from '../../gfx/props/kit';
 import { MODEL_NAMES, preloadModels, model } from '../../gfx/models';
 import { prop, PROP_NAMES, scatter, type ScatterPoint } from '../../gfx/props';
 import { buildIsland, type IslandModel } from '../../gfx/island';
+import { MODELS } from '../../gfx/models';
 
 export const MODE_ID = 'worldlab';
-const oceanMods = import.meta.glob('../../gfx/ocean.ts');
 
 class WorldLab implements Mode {
   scene = new THREE.Scene();
@@ -25,9 +30,8 @@ class WorldLab implements Mode {
   root!: HTMLElement;
   label!: HTMLElement;
   subject = new THREE.Group();
-  sun = new THREE.DirectionalLight(0xfff0d6, 1.9);
-  hemi = new THREE.HemisphereLight(0xa8d4ff, 0xd8b484, 0.85);
-  water!: THREE.Mesh;
+  sky!: Sky; ocean: Ocean | null = null; ship: ShipModel | null = null;
+  hours = 14.5; radius = 40;
   yaw = 0.7; pitch = 0.42; dist = 30; target = new THREE.Vector3(0, 2, 0);
   yawT = 0.7; pitchT = 0.42; distT = 30; targetT = new THREE.Vector3(0, 2, 0);
   spin = true; night = 0; nightT = 0;
@@ -47,8 +51,9 @@ class WorldLab implements Mode {
     this.root.style.cssText = 'position:absolute;inset:0;pointer-events:none;font-family:var(--font-pixel, monospace);';
     this.label = el('div', '', this.root); this.label.style.cssText = 'position:absolute;left:16px;top:12px;font-size:16px;color:#f2e6cf;text-shadow:0 2px 0 #000,0 0 6px #000;white-space:pre;';
     addEventListener('mousedown', this.onDown); addEventListener('mouseup', this.onUp); addEventListener('mousemove', this.onMove);
-    this.setupStage();
     if (p.night === '1') { this.night = this.nightT = 1; }
+    if (p.time) this.hours = +p.time;
+    this.setupStage(p);
     if (p.wind) WIND.strength.value = +p.wind;
     if (p.spin === '0') this.spin = false;
     const what = p.what || 'props';
@@ -59,25 +64,12 @@ class WorldLab implements Mode {
     (window as any).__worldlab = this;
   }
 
-  setupStage() {
-    const s = this.scene;
-    s.background = new THREE.Color(0x8ec4ec);
-    s.fog = new THREE.Fog(0x9cc8e8, 300, 1600);
-    s.add(this.hemi);
-    const sun = this.sun; sun.position.set(60, 90, 40); sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
-    s.add(sun); s.add(sun.target);
-    const amb = new THREE.AmbientLight(0x6a7aa8, 0.25); s.add(amb);
-    // water stand-in (GFX-SEA owns the real ocean)
-    const wg = new THREE.PlaneGeometry(6000, 6000, 1, 1); wg.rotateX(-Math.PI / 2);
-    this.water = new THREE.Mesh(wg, new THREE.MeshToonMaterial({ color: 0x1e8ca0, transparent: true, opacity: 0.82 }));
-    this.water.receiveShadow = true; s.add(this.water);
-    oceanMods; // the real ocean is wired by the sail/island modes; the lab keeps a flat stand-in so it never breaks
+  setupStage(p: Record<string, string>) {
+    // the real sky (GFX-SEA): HDRI dome, sun/moon key light with shadows, IBL environment, fog, grade
+    this.sky = createSky(this.scene, { shadows: true, fog: true, time: this.night > 0.5 ? 22 : this.hours, environment: true });
+    if (p.sea !== '0' && /^(island|ship)/.test(p.what ?? '')) this.ocean = createOcean(this.scene);
   }
-  fitShadow(radius: number, center = new THREE.Vector3()) {
-    const c = this.sun.shadow.camera as THREE.OrthographicCamera; c.left = -radius; c.right = radius; c.top = radius; c.bottom = -radius; c.near = 1; c.far = radius * 4 + 200; c.updateProjectionMatrix();
-    const d = new THREE.Vector3(0.55, 0.75, 0.38).normalize(); this.sun.position.copy(center).addScaledVector(d, radius * 1.6 + 60); this.sun.target.position.copy(center);
-  }
+  fitShadow(radius: number, center = new THREE.Vector3()) { this.radius = radius; this.sky.setFocus(center, radius); }
 
   async build(what: string, p: Record<string, string>): Promise<string> {
     if (what === 'tex') return this.buildTexSheet();
@@ -86,6 +78,7 @@ class WorldLab implements Mode {
     if (what === 'props' || what === 'big') return this.buildPropSheet(what === 'big', p);
     if (what.startsWith('prop:')) return this.buildOneProp(what.slice(5), p);
     if (what.startsWith('island:')) return this.buildIslandView(what.slice(7), p);
+    if (what.startsWith('ship:')) return this.buildShipView(what.slice(5), p);
     return 'unknown subject';
   }
 
@@ -93,6 +86,7 @@ class WorldLab implements Mode {
   buildIslandView(id: string, p: Record<string, string>) {
     const t0 = performance.now();
     const isl = buildIsland(id, { detail: p.detail === 'far' ? 'far' : 'near' }); this.island = isl;
+    if (this.ocean && ISLAND[id]) this.ocean.setIslands([{ ...islandSea({ ...ISLAND[id], x: 0, z: 0 }) }]);
     const ms = performance.now() - t0;
     this.subject.add(isl.group);
     const R = isl.def.radius;
@@ -117,18 +111,32 @@ class WorldLab implements Mode {
     const anchors = Object.keys(isl.anchors).filter((k) => k !== 'shops').join(' ');
     return `${isl.def.name}  build ${ms.toFixed(0)}ms  draws~${isl.drawEstimate}  verts ${(verts / 1000).toFixed(0)}k  colliders ${isl.colliders.length}  walks ${isl.walks.length}  lights ${isl.lights.length}  nav ${nOpen}\nanchors: ${anchors}\nshops: ${Object.keys(isl.anchors.shops).join(' ')}`;
   }
+  buildShipView(id: string, p: Record<string, string>) {
+    const t0 = performance.now();
+    const ship = buildShip(SHIP_PRESETS[id as keyof typeof SHIP_PRESETS] ? id as keyof typeof SHIP_PRESETS : 'starter'); this.ship = ship;
+    const ms = performance.now() - t0; this.subject.add(ship.group);
+    if (p.dmg) ship.setDamage(+p.dmg);
+    if (p.rails) for (const i of p.rails.split('.').map(Number)) ship.rails[i]?.break();
+    const b = ship.bounds; const L = b.max.z - b.min.z;
+    this.target.set(0, ship.deckY + 1.5, (b.min.z + b.max.z) / 2); this.targetT.copy(this.target); this.dist = this.distT = L * 1.5 + 6; this.pitch = this.pitchT = 0.42;
+    this.fitShadow(L * 0.8 + 4, this.target.clone());
+    this.updaters.push((dt) => { ship.setWind(new THREE.Vector2(1, 0.3), +(p.wind ?? 0.7)); ship.update(dt, this.night); });
+    let tris = 0; ship.group.traverse((m) => { const g = (m as THREE.Mesh).geometry; if (g && (m as THREE.Mesh).isMesh) tris += (g.index ? g.index.count : g.attributes.position.count) / 3; });
+    if (p.grid === '1') this.subject.add(ship.debugGrid());
+    return `${ship.design.name} (${ship.design.hull} ${ship.design.grid.w}x${ship.design.grid.l})  build ${ms.toFixed(0)}ms  tris ${tris}  draws ${ship.drawCount}  rails ${ship.rails.length}  parts ${ship.partObjects.size}  deckY ${ship.deckY.toFixed(2)}`;
+  }
   buildTexSheet() {
     const A = atlas(); const per = 10; const k = new Kit(1);
     TEX_KEYS.forEach((key, i) => { const x = (i % per) * 2.4 - per * 1.2, z = Math.floor(i / per) * 2.4 - 8; const inf = texInfo(key); const asp = inf.h / inf.w; k.plane(2, 2 * asp, { t: key, su: inf.wrap ? 2 * 32 / inf.w : 1, sv: inf.wrap ? 2 * asp * 32 / inf.h : 1 }, x, 0.05, z, -Math.PI / 2); });
     const m = k.build('cutout', { shadows: false }); this.subject.add(m);
-    this.water.visible = false; this.scene.background = new THREE.Color(0x30343c);
+    this.scene.background = new THREE.Color(0x30343c);
     this.yaw = this.yawT = 0; this.pitch = this.pitchT = 1.45; this.dist = this.distT = 34; this.target.set(0, 0, 2); this.targetT.copy(this.target); this.spin = false;
     this.fitShadow(40);
     return `${TEX_KEYS.length} textures, atlas ${A.size}px`;
   }
   labels: { el: HTMLElement; pos: THREE.Vector3 }[] = [];
   addLabel(text: string, pos: THREE.Vector3) { const e = el('div', '', this.root); e.textContent = text; e.style.cssText = 'position:absolute;font-size:16px;color:#fff;text-shadow:0 2px 0 #000,0 0 4px #000;transform:translate(-50%,0);white-space:nowrap;'; this.labels.push({ el: e, pos }); }
-  ground(size: number, color = 0xd8c08a, y = 0.0) { const g = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), new THREE.MeshToonMaterial({ color })); g.position.y = y; g.receiveShadow = true; this.subject.add(g); this.water.visible = false; return g; }
+  ground(size: number, color = 0xcdb894, y = 0.0) { const g = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color, roughness: 0.95 })); g.position.y = y; g.receiveShadow = true; this.subject.add(g); return g; }
   static BIG = new Set(['lighthouse', 'giant_rib', 'vertebra', 'giant_skull', 'crab_shell_arena', 'crab_leg', 'crab_claw', 'stone_head', 'temple_steps', 'fort_wall', 'fort_tower', 'fort_gate', 'warehouse', 'slipway', 'dock', 'cliff', 'tree']);
   buildPropSheet(big: boolean, p: Record<string, string>) {
     const names = PROP_NAMES.filter((n) => WorldLab.BIG.has(n) === big);
@@ -155,13 +163,13 @@ class WorldLab implements Mode {
     await preloadModels();
     const scale = p.real === '1' ? 1 : 0; let x = 0, z = 0, rowD = 0; const rowW = 4.2;
     for (const n of MODEL_NAMES) {
-      const m = model(n, { ink: p.ink !== '0' }); const sz = (m.children[0]?.userData.size as THREE.Vector3) ?? new THREE.Vector3(0.5, 0.5, 0.5);
+      const m = model(n); const sz = new THREE.Vector3(...MODELS[n].size);
       const k = scale ? 1 : Math.min(2.2, 0.55 / Math.max(sz.x, sz.y, sz.z)); m.scale.setScalar(k);
       if (x + sz.x * k > rowW) { x = 0; z += rowD + 0.25; rowD = 0; }
       m.position.set(x + sz.x * k / 2 - rowW / 2, 0, z); x += sz.x * k + 0.25; rowD = Math.max(rowD, sz.z * k);
-      this.subject.add(m);
+      this.subject.add(m); if (p.names !== '0') this.addLabel(n, m.position.clone().add(new THREE.Vector3(0, 0, sz.z * k / 2 + 0.05)));
     }
-    const g = new THREE.Mesh(new THREE.PlaneGeometry(8, 8).rotateX(-Math.PI / 2), new THREE.MeshToonMaterial({ color: 0xd8b878 })); g.position.set(0, 0.002, 1.5); g.receiveShadow = true; this.subject.add(g);
+    this.ground(10).position.set(0, 0.002, 1.5);
     this.dist = this.distT = 5.5; this.target.set(0, 0.2, 1.4); this.targetT.copy(this.target); this.pitch = this.pitchT = 0.62; this.yaw = this.yawT = 0; this.spin = false;
     this.fitShadow(6, new THREE.Vector3(0, 0, 1.5));
     return MODEL_NAMES.join(' ');
@@ -177,14 +185,15 @@ class WorldLab implements Mode {
     k.cyl(0.45, 0.45, 1.1, 10, { t: 'wood', rot: true }, 3.4, 0.55, 1.2);
     k.rock(1.2, 0.8, 1, { t: 'rock' }, 4, -3.2, 0.3, 1.5);
     const m = k.build('solid', { ink: true }); this.subject.add(m);
-    const g = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new THREE.MeshToonMaterial({ color: 0xd8b878 })); g.position.y = 0.01; g.receiveShadow = true; this.subject.add(g);
+    this.ground(30).position.y = 0.01;
     this.dist = this.distT = 14; this.target.set(0, 1.5, 0); this.targetT.copy(this.target);
     this.fitShadow(20);
     return `verts ${k.vertexCount}`;
   }
 
   exit() {
-    engine.renderer.info.autoReset = true; this.island?.dispose(); this.island = null;
+    engine.renderer.info.autoReset = true; this.island?.dispose(); this.island = null; this.ship?.dispose(); this.ship = null;
+    this.ocean?.dispose(); this.ocean = null; this.sky?.dispose();
     removeEventListener('mousedown', this.onDown); removeEventListener('mouseup', this.onUp); removeEventListener('mousemove', this.onMove);
     this.root?.remove();
   }
@@ -205,15 +214,11 @@ class WorldLab implements Mode {
     this.camera.position.set(this.target.x + Math.sin(this.yaw) * cp * this.dist, this.target.y + Math.sin(this.pitch) * this.dist, this.target.z + Math.cos(this.yaw) * cp * this.dist);
     this.camera.lookAt(this.target);
     this.camera.far = Math.max(1000, this.dist * 8); this.camera.updateProjectionMatrix();
-    // day / night
+    // day / night: the sky drives sun, sky light, fog and grade; lamps follow the dark
     this.night = damp(this.night, this.nightT, 3, realDt);
-    const n = this.night; WORLD.lamps.value = n;
-    this.sun.intensity = 1.9 * (1 - n) + 0.35 * n; this.sun.color.setRGB(1 - n * 0.45, 0.94 - n * 0.3, 0.84 + n * 0.1);
-    this.hemi.intensity = 0.85 * (1 - n) + 0.35 * n; this.hemi.color.setRGB(0.66 - n * 0.45, 0.83 - n * 0.55, 1 - n * 0.45);
-    (this.scene.background as THREE.Color).setRGB(0.56 * (1 - n) + 0.04 * n, 0.77 * (1 - n) + 0.06 * n, 0.93 * (1 - n) + 0.16 * n);
-    if (this.scene.fog) (this.scene.fog as THREE.Fog).color.copy(this.scene.background as THREE.Color);
-    TOON.rimStrength.value = 0.35 * (1 - n) + 0.2 * n;
-    engine.grading({ exposure: 1 - n * 0.15 });
+    this.sky.setTime(this.hours + (22 + 24 - this.hours) % 24 * this.night * 0 + (this.night > 0.5 ? 22 - this.hours : 0));
+    this.sky.update(dt, this.camera); this.ocean?.update(dt, this.camera);
+    WORLD.lamps.value = 1 - this.sky.look.day;
     for (const f of this.updaters) f(dt);
     if (this.labels.length) { const v = new THREE.Vector3(); for (const l of this.labels) { v.copy(l.pos).project(this.camera); l.el.style.display = v.z > 1 ? 'none' : ''; l.el.style.left = ((v.x + 1) / 2) * innerWidth + 'px'; l.el.style.top = ((1 - v.y) / 2) * innerHeight + 'px'; } }
     this.subject.traverse((o) => { if (o.userData.tick) o.userData.tick(dt, this.night); });

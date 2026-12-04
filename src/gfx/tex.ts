@@ -798,24 +798,58 @@ export interface Atlas {
   /** resolves when every photo material is in the atlas */
   ready: Promise<void>;
 }
-const PITCH = 144, GRID = 28, GUT = 8, ASIZE = 4096, NSIZE = 2048;
+const PITCH = 144, GRID = 14, GUT = 8, ASIZE = 2048, CONTENT = PITCH - GUT * 2; // one 128-px tile per block
+/** photo texel density (texels per metre): props and architecture / terrain layers (terrain reads chunkier) */
+const PHOTO_TPM = 22, GROUND_TPM = 12;
+const GROUND = new Set<string>(['sand', 'sandWet', 'grass', 'meadow', 'jungle', 'dirt', 'path', 'mud', 'rock', 'rockMoss', 'moss', 'tilled', 'coral']);
 let _atlas: Atlas | null = null;
 const photoBase = () => import.meta.env.BASE_URL + 'models/tex/';
-/** All materials packed into the shared PBR atlas (see above). Photos stream in; atlas().ready resolves when done. */
+/** A Poly Haven photo turned pixel art: box-filtered down to the texel density, then (albedo only) k-means quantised
+ *  to a small palette with hue-shifted ramps (cool darks, warm lights, a touch more contrast). */
+function pixelPhoto(im: HTMLImageElement, P: number, tint?: string, K = 0): ImageData {
+  const mid = document.createElement('canvas'); const M = Math.max(P, Math.min(im.width, P * 4)); mid.width = mid.height = M;
+  const gm = mid.getContext('2d')!; gm.imageSmoothingEnabled = true; gm.imageSmoothingQuality = 'high'; gm.drawImage(im, 0, 0, M, M);
+  const c = document.createElement('canvas'); c.width = c.height = P; const g = c.getContext('2d', { willReadFrequently: true })!;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(mid, 0, 0, P, P);
+  if (tint) { g.globalCompositeOperation = 'multiply'; g.fillStyle = tint; g.fillRect(0, 0, P, P); g.globalCompositeOperation = 'source-over'; }
+  const img = g.getImageData(0, 0, P, P); if (!K) return img;
+  const D = img.data, n = P * P; const L = (i: number) => D[i * 4] * 0.3 + D[i * 4 + 1] * 0.59 + D[i * 4 + 2] * 0.11;
+  const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => L(a) - L(b));
+  const C = new Float32Array(K * 3); for (let k = 0; k < K; k++) { const i = order[Math.floor(((k + 0.5) / K) * n)]; C[k * 3] = D[i * 4]; C[k * 3 + 1] = D[i * 4 + 1]; C[k * 3 + 2] = D[i * 4 + 2]; }
+  const lab = new Uint8Array(n); const S = new Float32Array(K * 4);
+  for (let it = 0; it < 6; it++) {
+    S.fill(0);
+    for (let i = 0; i < n; i++) {
+      const r = D[i * 4], gg = D[i * 4 + 1], b = D[i * 4 + 2]; let best = 0, bd = 1e12;
+      for (let k = 0; k < K; k++) { const dr = r - C[k * 3], dg = gg - C[k * 3 + 1], db = b - C[k * 3 + 2]; const d = dr * dr * 0.3 + dg * dg * 0.59 + db * db * 0.11; if (d < bd) { bd = d; best = k; } }
+      lab[i] = best; S[best * 4] += r; S[best * 4 + 1] += gg; S[best * 4 + 2] += b; S[best * 4 + 3]++;
+    }
+    for (let k = 0; k < K; k++) if (S[k * 4 + 3]) { C[k * 3] = S[k * 4] / S[k * 4 + 3]; C[k * 3 + 1] = S[k * 4 + 1] / S[k * 4 + 3]; C[k * 3 + 2] = S[k * 4 + 2] / S[k * 4 + 3]; }
+  }
+  let mean = 0; for (let i = 0; i < n; i++) mean += L(i); mean /= n * 255;
+  for (let k = 0; k < K; k++) {
+    const l = (C[k * 3] * 0.3 + C[k * 3 + 1] * 0.59 + C[k * 3 + 2] * 0.11) / 255; const t = l - mean; const ct = 1 + t * 0.25 / Math.max(0.05, l);
+    C[k * 3] *= ct * (1 + t * 0.14); C[k * 3 + 1] *= ct * (1 + t * 0.04); C[k * 3 + 2] *= ct * (1 - t * 0.2);
+  }
+  for (let i = 0; i < n; i++) { const k = lab[i]; D[i * 4] = C[k * 3]; D[i * 4 + 1] = C[k * 3 + 1]; D[i * 4 + 2] = C[k * 3 + 2]; D[i * 4 + 3] = 255; }
+  return img;
+}
+/** put a P x P tile with a wrapped gutter of g px */
+function putWrapped(ctx: CanvasRenderingContext2D, src: ImageData, x: number, y: number, g: number) {
+  const P = src.width, W = P + g * 2; const out = ctx.createImageData(W, W); const S = src.data, D = out.data;
+  for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const u = (((i - g) % P) + P) % P, v = (((j - g) % P) + P) % P; const si = (v * P + u) * 4, di = (j * W + i) * 4; D[di] = S[si]; D[di + 1] = S[si + 1]; D[di + 2] = S[si + 2]; D[di + 3] = 255; }
+  ctx.putImageData(out, x - g, y - g);
+}
+/** All materials packed into the shared pixel-art PBR atlas (albedo + normal + ARM, same layout, nearest-magnified).
+ *  Photo tiles stream in (painted placeholder first); atlas().ready resolves when done. */
 export function atlas(): Atlas {
   if (_atlas) return _atlas;
   const mk = (n: number) => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
-  const cv = mk(ASIZE), cn = mk(NSIZE), ca = mk(NSIZE);
+  const cv = mk(ASIZE), cn = mk(ASIZE), ca = mk(ASIZE);
   const ctx = cv.getContext('2d')!, ctn = cn.getContext('2d')!, cta = ca.getContext('2d')!;
-  ctn.fillStyle = 'rgb(128,128,255)'; ctn.fillRect(0, 0, NSIZE, NSIZE); cta.fillStyle = 'rgb(255,216,0)'; cta.fillRect(0, 0, NSIZE, NSIZE);
-  const used = new Uint8Array(GRID * GRID);
-  const alloc = (n: number): [number, number] => {
-    for (let j = 0; j + n <= GRID; j++) for (let i = 0; i + n <= GRID; i++) {
-      let ok = true; for (let b = 0; b < n && ok; b++) for (let a = 0; a < n && ok; a++) if (used[(j + b) * GRID + i + a]) ok = false;
-      if (ok) { for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) used[(j + b) * GRID + i + a] = 1; return [i * PITCH, j * PITCH]; }
-    }
-    throw new Error('atlas full');
-  };
+  ctn.fillStyle = 'rgb(128,128,255)'; ctn.fillRect(0, 0, ASIZE, ASIZE); cta.fillStyle = 'rgb(255,216,0)'; cta.fillRect(0, 0, ASIZE, ASIZE);
+  let next = 0;
+  const alloc = (): [number, number] => { if (next >= GRID * GRID) throw new Error('atlas full'); const i = next % GRID, j = Math.floor(next / GRID); next++; return [i * PITCH + GUT, j * PITCH + GUT]; };
   const tiles: Record<string, AtlasTile> = {};
   const photoKeys = TEX_KEYS.filter((k) => PHOTO[k]); const paintKeys = TEX_KEYS.filter((k) => !PHOTO[k]);
   const jobs: Promise<void>[] = [];
@@ -829,14 +863,13 @@ export function atlas(): Atlas {
     }
     ctx2.putImageData(img, bx - g, by - g);
   };
-  const paint = (key: TexKey, bx: number, by: number, room: number) => { // painted recipe into a block (content origin bx,by; room px)
+  const paint = (key: TexKey, bx: number, by: number, rw: number, rh: number) => { // painted recipe (native pixels; signs/flags scaled up whole)
     const r = ALL[key]; const p = texPix(key); const clamp = r.wrap === false;
-    const k = clamp ? Math.max(1, Math.floor(Math.min(room / r.w, room / r.h))) : 2;
-    const cw = clamp ? r.w * k : room, chh = clamp ? r.h * k : room;
+    const k = clamp ? Math.max(1, Math.floor(Math.min(CONTENT / r.w, CONTENT / r.h))) : 1;
+    const cw = clamp ? r.w * k : rw, chh = clamp ? r.h * k : rh;
     blit(p, k, clamp, clamp || !!r.alpha, bx, by, cw, chh, GUT, ctx, (si, D, di) => { D[di] = p.d[si]; D[di + 1] = p.d[si + 1]; D[di + 2] = p.d[si + 2]; D[di + 3] = p.d[si + 3]; });
-    // normal from painted luminance (wrapped tiles wrap), ARM from MATERIAL
     const lum = (x: number, y: number) => { if (clamp) { x = Math.max(0, Math.min(p.w - 1, x)); y = Math.max(0, Math.min(p.h - 1, y)); } else { x = ((x % p.w) + p.w) % p.w; y = ((y % p.h) + p.h) % p.h; } const i = (y * p.w + x) * 4; return (p.d[i] * 0.3 + p.d[i + 1] * 0.59 + p.d[i + 2] * 0.11) / 255; };
-    const kn = k / 2; const [ro, me] = MATERIAL[key] ?? [0.85, 0];
+    const [ro, me] = MATERIAL[key] ?? [0.85, 0];
     const nb = new Pix(p.w, p.h, 1, !clamp); const ab = new Pix(p.w, p.h, 1, !clamp);
     for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
       const dx = (lum(x + 1, y) - lum(x - 1, y)) * 1.6, dup = (lum(x, y - 1) - lum(x, y + 1)) * 1.6;
@@ -844,33 +877,28 @@ export function atlas(): Atlas {
       nb.d[i] = (-dx / l * 0.5 + 0.5) * 255; nb.d[i + 1] = (-dup / l * 0.5 + 0.5) * 255; nb.d[i + 2] = (1 / l * 0.5 + 0.5) * 255; nb.d[i + 3] = 255;
       const L = lum(x, y); ab.d[i] = 255 * (0.75 + 0.25 * Math.min(1, L * 2)); ab.d[i + 1] = 255 * Math.min(1, ro * (1.08 - L * 0.16)); ab.d[i + 2] = 255 * me; ab.d[i + 3] = 255;
     }
-    const ncw = Math.round(cw / 2), nch = Math.round(chh / 2);
-    blit(nb, kn, clamp, false, bx / 2, by / 2, ncw, nch, GUT / 2, ctn, (si, D, di) => { D[di] = nb.d[si]; D[di + 1] = nb.d[si + 1]; D[di + 2] = nb.d[si + 2]; });
-    blit(ab, kn, clamp, false, bx / 2, by / 2, ncw, nch, GUT / 2, cta, (si, D, di) => { D[di] = ab.d[si]; D[di + 1] = ab.d[si + 1]; D[di + 2] = ab.d[si + 2]; });
+    blit(nb, k, clamp, false, bx, by, cw, chh, GUT, ctn, (si, D, di) => { D[di] = nb.d[si]; D[di + 1] = nb.d[si + 1]; D[di + 2] = nb.d[si + 2]; });
+    blit(ab, k, clamp, false, bx, by, cw, chh, GUT, cta, (si, D, di) => { D[di] = ab.d[si]; D[di + 1] = ab.d[si + 1]; D[di + 2] = ab.d[si + 2]; });
     return { cw, chh, clamp, k };
   };
   for (const key of photoKeys) {
-    const ph = PHOTO[key]!; const [bx0, by0] = alloc(3); const bx = bx0 + GUT, by = by0 + GUT; const C = PITCH * 3 - GUT * 2; // 416
-    paint(key, bx, by, C); // placeholder until the photo arrives
-    tiles[key] = { x: bx, y: by, w: C, h: C, mw: ph.m, mh: ph.m, clamp: false, key, photo: ph.id };
+    const ph = PHOTO[key]!; const [bx, by] = alloc();
+    const P = Math.min(CONTENT, Math.max(16, Math.round(ph.m * (GROUND.has(key) ? GROUND_TPM : PHOTO_TPM))));
+    paint(key, bx, by, P, P); // placeholder until the photo arrives
+    tiles[key] = { x: bx, y: by, w: P, h: P, mw: ph.m, mh: ph.m, clamp: false, key, photo: ph.id };
     if (typeof Image === 'undefined') continue;
     const load = (suf: string) => new Promise<HTMLImageElement | null>((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = photoBase() + ph.id + '_' + suf + '.jpg'; });
     jobs.push(Promise.all([load('diff'), load('nor'), load('arm')]).then(([d, n, a]) => {
-      const tile = (c2: CanvasRenderingContext2D, im: HTMLImageElement | null, x: number, y: number, size: number, g: number, tint?: string) => {
-        if (!im) return; c2.save(); c2.beginPath(); c2.rect(x - g, y - g, size + g * 2, size + g * 2); c2.clip();
-        for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) c2.drawImage(im, x + i * size, y + j * size, size, size);
-        if (tint) { c2.globalCompositeOperation = 'multiply'; c2.fillStyle = tint; c2.fillRect(x - g, y - g, size + g * 2, size + g * 2); c2.globalCompositeOperation = 'source-over'; }
-        c2.restore();
-      };
-      tile(ctx, d, bx, by, C, GUT, ph.tint); tile(ctn, n, bx / 2, by / 2, C / 2, GUT / 2); tile(cta, a, bx / 2, by / 2, C / 2, GUT / 2);
+      if (d) putWrapped(ctx, pixelPhoto(d, P, ph.tint, GROUND.has(key) ? 9 : 8), bx, by, GUT);
+      if (n) putWrapped(ctn, pixelPhoto(n, P), bx, by, GUT);
+      if (a) putWrapped(cta, pixelPhoto(a, P), bx, by, GUT);
     }));
   }
   for (const key of paintKeys) {
-    const [bx0, by0] = alloc(2); const bx = bx0 + GUT, by = by0 + GUT; const room = PITCH * 2 - GUT * 2 - 16; // 256
-    const r = ALL[key]; const o = paint(key, bx, by, room);
-    tiles[key] = { x: bx, y: by, w: o.clamp ? o.cw : r.w * 2, h: o.clamp ? o.chh : r.h * 2, mw: r.w / TEXEL, mh: r.h / TEXEL, clamp: o.clamp, key };
+    const [bx, by] = alloc(); const r = ALL[key]; const o = paint(key, bx, by, Math.min(CONTENT, r.w), Math.min(CONTENT, r.h));
+    tiles[key] = { x: bx, y: by, w: o.clamp ? o.cw : r.w, h: o.clamp ? o.chh : r.h, mw: r.w / TEXEL, mh: r.h / TEXEL, clamp: o.clamp, key };
   }
-  const tex = (c: HTMLCanvasElement, srgb: boolean) => { const t = new THREE.CanvasTexture(c); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; t.flipY = false; t.generateMipmaps = true; return t; };
+  const tex = (c: HTMLCanvasElement, srgb: boolean) => { const t = new THREE.CanvasTexture(c); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.flipY = false; t.generateMipmaps = true; return t; };
   const t = tex(cv, true), tn = tex(cn, false), ta = tex(ca, false);
   const ready = Promise.all(jobs).then(() => { t.needsUpdate = true; tn.needsUpdate = true; ta.needsUpdate = true; });
   _atlas = { texture: t, normal: tn, arm: ta, size: ASIZE, tiles, canvas: cv, ready };

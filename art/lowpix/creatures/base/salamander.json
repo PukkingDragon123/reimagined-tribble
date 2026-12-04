@@ -1,0 +1,219 @@
+{
+  "name": "Ember Salamander",
+  "description": "Original low-poly, pixel-painted fire salamander. One continuous S-curved loft body, rounded chamfered head, domed bronze eyes under golden lids, parotoid glands, molten blotches, costal grooves and a crest of pixel-art flames along the spine.",
+  "author": "lowpix example",
+  "license": "CC0-1.0",
+  "density": 2,
+  "budget": {"tris": 1000, "colors": 48},
+  "light": {"dir": [-0.55, 1.0, 0.65], "strength": 1.15, "gradient": 0.5, "ao": 0.9, "ao_height": 3.0},
+  "render": {"background": "#1f2b26", "hero": [38, 24], "shadow": 0.5},
+
+  "palette": {"ramps": {
+    "skin":  ["#07060b", "#110f19", "#1c1828", "#2a253b", "#3c3553", "#564e72", "#7d7699", "#aba6c4"],
+    "gold":  ["#3d1006", "#7a240a", "#b9440d", "#e2701a", "#f59f2a", "#ffcb48", "#fff09a"],
+    "belly": ["#0e0b13", "#1a1520", "#28212e", "#3a2f3f", "#514253"],
+    "eye":   ["#020104", "#0b0810", "#1a1420", "#4f3420", "#9a6a34", "#e2b86c", "#ffffff"],
+    "mouth": ["#1a060c", "#3d0e19", "#6e1f2c"]
+  }},
+
+  "styles": {
+    "skin": {
+      "ramp": "skin", "tone": 2.1, "dither": 0.0,
+      "layers": [
+        {"id": "mottle", "op": "noise", "scale": 2.4, "amount": 0.35},
+        {"id": "belly", "op": "fill", "ramp": "belly", "tone": 2.2, "faces": ["bottom"]},
+        {"id": "pores", "op": "spots", "count": 10, "radius": [0.3, 0.5], "roughness": 0.0, "shift": -1.0, "faces": ["-bottom"]},
+        {"id": "sheen", "op": "patches", "scale": 1.1, "threshold": 0.66, "shift": 1.6, "min_light": 0.72, "post": true}
+      ]
+    },
+    "blotches": {
+      "layers": [
+        {"id": "blotch", "op": "spots", "ramp": "gold", "tone": 3.8, "count": 0, "roughness": 0.45, "rough_scale": 1.1,
+         "bevel": {"shadow": 1, "highlight": 1, "shadow_shift": -2.0, "highlight_shift": 1.2}, "faces": ["-bottom"]},
+        {"id": "grain", "op": "noise", "scale": 1.4, "amount": 0.3}
+      ]
+    },
+    "flame": {
+      "ramp": "gold", "tone": 4, "light": 0.0, "rim": {"light": 0, "dark": 0},
+      "art_key": {"w": "gold:6", "y": "gold:5", "o": "gold:4", "a": "gold:3", "r": "gold:2", "d": "gold:1"}
+    },
+    "toes": {"ramp": "skin", "tone": 3.6, "rim": {"light": 0, "dark": 0}, "art_key": {"t": "gold:4"}}
+  },
+
+  "animations": {
+    "idle": {"length": 3.2, "loop": true, "tracks": [
+      {"part": "body_0", "channel": "position", "osc": {"axis": "y", "amp": 0.1, "bias": 0.1, "cycles": 1}},
+      {"parts": ["body_3", "body_4", "body_5", "body_6", "body_7", "body_8"], "wave": {"axis": "y", "amp": 4.0, "cycles": 1, "lag": 0.09, "growth": 1.18}},
+      {"part": "head", "keys": [[0, [0, 0, 0]], [0.9, [-4, 14, 0]], [1.5, [-4, 14, 0]], [2.3, [2, -6, 0]], [2.8, [2, -6, 0]]], "ease": "ease"},
+      {"part": "jaw", "keys": [[0, 0], [1.9, 0], [2.1, 9], [2.5, 0]], "axis": "x", "ease": "smooth"},
+      {"parts": ["crest1", "crest2", "crest3", "crest4", "crest5", "crest6", "crest7", "crest8", "crest9", "crest10", "crest11"], "channel": "scale", "wave": {"amp": [0.0, 0.22, 0.06], "cycles": 4, "lag": 0.17}},
+      {"part": "front_leg", "osc": {"axis": "z", "amp": 1.5, "bias": 1.5, "cycles": 1, "phase": 0.5}}
+    ]},
+    "walk": {"length": 1.4, "loop": true, "tracks": [
+      {"parts": ["body_0", "body_1", "body_2", "body_3", "body_4", "body_5", "body_6", "body_7", "body_8"], "wave": {"axis": "y", "amp": 4.5, "cycles": 1, "lag": 0.1, "growth": 1.08}},
+      {"part": "body_0", "channel": "position", "osc": {"axis": "y", "amp": 0.15, "bias": 0.12, "cycles": 2, "phase": 0.1}},
+      {"part": "head", "osc": {"axis": "y", "amp": -6, "cycles": 1, "phase": 0.08}},
+      {"part": "front_leg", "osc": {"axis": "y", "amp": 24, "cycles": 1}, "mirror_phase": 0.5},
+      {"part": "front_leg", "osc": {"axis": "z", "amp": 7, "bias": 7, "cycles": 1, "phase": 0.25}, "mirror_phase": 0.5},
+      {"part": "back_leg", "osc": {"axis": "y", "amp": 24, "cycles": 1, "phase": 0.5}, "mirror_phase": 0.5},
+      {"part": "back_leg", "osc": {"axis": "z", "amp": 7, "bias": 7, "cycles": 1, "phase": 0.75}, "mirror_phase": 0.5},
+      {"parts": ["crest1", "crest2", "crest3", "crest4", "crest5", "crest6", "crest7", "crest8", "crest9", "crest10", "crest11"], "channel": "scale", "wave": {"amp": [0.0, 0.2, 0.05], "cycles": 4, "lag": 0.17}}
+    ]}
+  },
+
+  "parts": [
+    {"id": "body", "shape": "loft", "chain": true, "profile": {"sides": 8, "round": 2.5}, "subdiv": 1, "caps": [false, false],
+     "rings": [
+       {"at": [0.0, 5.7, 13.0], "size": [10.4, 6.4]},
+       {"at": [0.4, 5.9, 6.0], "size": [12.6, 7.4]},
+       {"at": [-0.6, 5.9, -3.0], "size": [13.6, 7.8]},
+       {"at": [-2.2, 5.6, -11.5], "size": [12.2, 7.0]},
+       {"at": [-3.4, 5.0, -19.5], "size": [9.4, 6.0]},
+       {"at": [-2.2, 4.2, -28.0], "size": [7.0, 4.8]},
+       {"at": [1.6, 3.5, -36.0], "size": [5.0, 3.7]},
+       {"at": [6.6, 3.0, -42.5], "size": [3.3, 2.6]},
+       {"at": [12.4, 2.7, -46.6], "size": [1.7, 1.4]},
+       {"at": [17.4, 2.5, -48.6], "size": [0.2, 0.2]}
+     ],
+     "style": ["skin", "blotches"],
+     "paint": {"layers": [
+       {"id": "blotch", "count": 40, "radius": [1.3, 2.3], "where": {"around": [0.6, 0.4], "path": [0.0, 0.94]}, "taper": true, "min_gap": 0.8, "seed": 7},
+       {"id": "costal", "op": "stripes", "axis": "path", "period": 2.3, "width": 0.16, "shift": -1.1, "faces": ["flanks"], "range": [0.05, 0.45]}
+     ]}},
+
+    {"id": "head", "parent": "body", "shape": "loft", "pivot": [0, 6.1, 12.4], "rotation": [-6, 9, 0],
+     "profile": {"sides": 8, "round": 2.9}, "subdiv": 1, "caps": [false, true],
+     "rings": [
+       {"at": [0, 0.0, -1.6], "size": [10.4, 6.4]},
+       {"at": [0, 0.4, 3.0], "size": [13.6, 6.6]},
+       {"at": [0, 0.3, 7.4], "size": [13.4, 5.8]},
+       {"at": [0, -0.4, 11.4], "size": [11.0, 4.6]},
+       {"at": [0, -0.9, 13.6], "size": [7.6, 3.2]}
+     ],
+     "style": ["skin", "blotches"],
+     "paint": {
+       "layers": [
+         {"id": "blotch", "count": 4, "radius": [0.9, 1.4], "where": {"y": [0.2, 1.0], "z": [-1.0, 0.0]}, "seed": 5, "faces": ["top", "flanks"]},
+         {"id": "lip", "op": "band", "axis": "y", "from": -1.0, "to": -0.78, "ramp": "mouth", "tone": 0.6, "faces": ["-top"]}
+       ],
+       "stamps": [{"face": "end", "at": "center", "offset": [0, -1], "art": ["n....n", "nn..nn"], "key": {"n": "skin:0"}}]
+     }},
+
+    {"id": "jaw", "parent": "head", "shape": "loft", "pivot": [0, -3.0, 0], "rotation": [3, 0, 0],
+     "profile": {"sides": 6, "round": 2.6}, "subdiv": 1, "caps": [false, true],
+     "rings": [
+       {"at": [0, 0, -0.5], "size": [10.2, 2.4]},
+       {"at": [0, 0, 5.5], "size": [11.8, 2.6]},
+       {"at": [0, 0.1, 10.6], "size": [9.4, 2.2]},
+       {"at": [0, 0.3, 12.9], "size": [6.2, 1.6]}
+     ],
+     "style": "skin",
+     "paint": {"tone": 1.9, "layers": [
+       {"id": "lip", "op": "band", "axis": "y", "from": 0.45, "to": 1.0, "ramp": "mouth", "tone": 0.9},
+       {"id": "chin", "op": "spots", "count": 3, "radius": [0.6, 0.9], "ramp": "gold", "tone": 3.2, "faces": ["flanks"], "seed": 2, "bevel": true}
+     ]}},
+
+    {"id": "eye", "parent": "head", "shape": "loft", "pivot": [4.6, 2.4, 6.8], "rotation": [0, 58, 40], "mirror": true,
+     "profile": {"sides": 6, "round": 2.0}, "subdiv": 0, "caps": [false, true],
+     "rings": [
+       {"at": [0, 0, -0.8], "size": 4.6},
+       {"at": [0, 0, 0.8], "size": 4.4},
+       {"at": [0, 0, 1.8], "size": 3.4}
+     ],
+     "style": "skin",
+     "paint": {"tone": 3.0,
+       "layers": [{"id": "lid", "op": "band", "axis": "y", "from": 0.05, "to": 1.0, "ramp": "gold", "tone": 3.6,
+                   "bevel": {"shadow": 1, "highlight": 0, "shadow_shift": -2.0}}],
+       "stamps": [{"face": "end", "at": [0, 0], "art": [
+         "..rrr..",
+         ".rgoor.",
+         "rgwppor",
+         "roipppr",
+         ".raipr.",
+         "..rrr.."],
+        "key": {"r": "skin:2", "g": "eye:5", "o": "eye:4", "a": "eye:3", "i": "eye:2", "p": "eye:0", "w": "eye:6"}}]}},
+
+    {"id": "gland", "parent": "head", "shape": "loft", "attach": {"t": 0.28, "around": 0.15, "align": "surface", "offset": -0.3},
+     "mirror": true, "profile": {"sides": 6, "round": 2.2}, "subdiv": 1, "caps": [true, true],
+     "rings": [
+       {"at": [0, 0.0, -2.4], "size": [2.4, 1.0]},
+       {"at": [0, 0.5, -0.4], "size": [3.6, 1.8]},
+       {"at": [0, 0.3, 1.8], "size": [2.6, 1.2]}
+     ],
+     "style": "skin",
+     "paint": {"ramp": "gold", "tone": 3.7, "layers": [
+       {"id": "gland_pores", "op": "spots", "count": 5, "radius": [0.22, 0.34], "ramp": "gold", "tone": 1.4, "roughness": 0.0, "min_gap": 1.4}
+     ]}},
+
+    {"id": "front_leg", "parent": "body", "shape": "loft", "attach": {"t": 0.12, "around": 0.31, "align": "none"},
+     "mirror": true, "profile": {"sides": 6, "round": 2.2}, "subdiv": 0, "caps": [false, false],
+     "rings": [
+       {"at": [-2.0, 0.6, 0.0], "size": 3.6},
+       {"at": [2.4, 0.3, 1.0], "size": 3.4},
+       {"at": [5.0, -0.9, 2.0], "size": 3.0},
+       {"at": [5.9, -3.0, 2.6], "size": 2.5},
+       {"at": [6.1, -4.1, 2.8], "size": [2.9, 1.1]}
+     ],
+     "style": ["skin", "blotches"],
+     "paint": {"layers": [{"id": "blotch", "count": 2, "radius": [0.8, 1.1], "faces": ["top", "flanks"], "seed": 21}]}},
+
+    {"id": "hand", "parent": "front_leg", "shape": "card", "plane": "xz", "attach": {"t": 1.0, "around": 0.5, "align": "none"},
+     "orient": "world", "rotation": [0, 18, 0], "snap_ground": 0.04, "style": "toes",
+     "art": [
+       "....oooooo....",
+       "...oooooooo...",
+       "..oooooooooo..",
+       ".ooo.oooo.ooo.",
+       "oo..oo..oo..oo",
+       "o...oo..oo...o",
+       "o...oo..oo...o",
+       "t...tt..tt...t"]},
+
+    {"id": "back_leg", "parent": "body", "shape": "loft", "attach": {"t": 0.42, "around": 0.31, "align": "none"},
+     "mirror": true, "profile": {"sides": 6, "round": 2.2}, "subdiv": 0, "caps": [false, false],
+     "rings": [
+       {"at": [-2.0, 0.6, 0.0], "size": 4.0},
+       {"at": [2.6, 0.3, -0.8], "size": 3.8},
+       {"at": [5.6, -0.9, -2.0], "size": 3.2},
+       {"at": [6.4, -2.6, -1.6], "size": 2.6},
+       {"at": [6.6, -3.5, -1.4], "size": [3.0, 1.1]}
+     ],
+     "style": ["skin", "blotches"],
+     "paint": {"layers": [{"id": "blotch", "count": 2, "radius": [0.9, 1.2], "faces": ["top", "flanks"], "seed": 31}]}},
+
+    {"id": "foot", "parent": "back_leg", "shape": "card", "plane": "xz", "attach": {"t": 1.0, "around": 0.5, "align": "none"},
+     "orient": "world", "rotation": [0, 52, 0], "snap_ground": 0.04, "style": "toes",
+     "art": [
+       ".....oooooo.....",
+       "....oooooooo....",
+       "...oooooooooo...",
+       "..ooo.oooo.ooo..",
+       ".oo..o.oo.o..oo.",
+       "oo...o.oo.o...oo",
+       "o...o..oo..o...o",
+       "t...t..tt..t...t"]},
+
+    {"id": "crest1", "parent": "body", "shape": "card", "plane": "yz", "attach": {"t": 0.10, "around": 0.0}, "offset": [0, 2.0, 0], "style": "flame",
+     "art": ["..w....", "..y....", "..yy.w.", ".yoy...", ".yooy..", "yoooyo.", "yooooay", "ooaoooa", "oaraaao", ".rddrr."]},
+    {"id": "crest2", "parent": "body", "shape": "card", "plane": "yz", "attach": {"t": 0.17, "around": 0.0}, "offset": [0, 2.3, 0], "style": "flame",
+     "art": ["...w...", "...yw..", "..yy...", "..yoy..", ".yooy.w", ".yoooy.", "yooaoyo", "ooaaooa", "oarraao", ".rddrr."]},
+    {"id": "crest3", "parent": "body", "shape": "card", "plane": "yz", "attach": {"t": 0.24, "around": 0.0}, "offset": [0, 2.3, 0], "style": "flame",
+     "art": ["....w..", "...yy..", ".w.yo..", "..yoy..", "..yooy.", ".yoooy.", "yooaooy", "oaaoooa", "oarraao", ".rddrr."]},
+    {"id": "crest4", "parent": "body", "shape": "card", "plane": "yz", "attach": {"t": 0.31, "around": 0.0}, "offset": [0, 2.0, 0], "style": "flame",
+     "art": ["..w....", "..yy...", "..yoy..", ".yooy.w", ".yoooy.", "yooaoyo", "ooaaooa", "oarraao", ".rddrr."]},
+    {"id": "crest5", "parent": "body", "shape": "card", "plane": "yz", "attach": {"t": 0.38, "around": 0.0}, "offset": [0, 1.7, 0], "style": "flame",
+     "art": ["...w..", "..yy..", ".yoy.w", ".yooy.", "yoooyo", "ooaaoa", "oarrao", ".rddr."]},
+    {"id": "crest6", "parent": "body", "shape": "card", "plane": "yz", "attach": {"t": 0.45, "around": 0.0}, "offset": [0, 1.5, 0], "style": "flame",
+     "art": ["..w...", "..yy..", ".yoy..", ".yooyw", "yoooyo", "ooaaoa", "oarrao", ".rddr."]},
+    {"id": "crest7", "parent": "body", "shape": "card", "plane": "yz", "attach": {"t": 0.52, "around": 0.0}, "offset": [0, 1.2, 0], "style": "flame",
+     "art": ["..w..", ".yy..", ".yoyw", "yooy.", "yoooy", "oaaoa", ".rdr."]},
+    {"id": "crest8", "parent": "body", "shape": "card", "plane": "yz", "attach": {"t": 0.59, "around": 0.0}, "offset": [0, 1.0, 0], "style": "flame",
+     "art": ["..w..", ".yy..", ".yoy.", "yoooy", "oaaoa", ".rdr."]},
+    {"id": "crest9", "parent": "body", "shape": "card", "plane": "yz", "attach": {"t": 0.66, "around": 0.0}, "offset": [0, 0.8, 0], "style": "flame",
+     "art": [".w..", ".yy.", "yoy.", "yooy", "oaao", ".rr."]},
+    {"id": "crest10", "parent": "body", "shape": "card", "plane": "yz", "attach": {"t": 0.73, "around": 0.0}, "offset": [0, 0.6, 0], "style": "flame",
+     "art": [".w.", "yy.", "yoy", "oao", ".r."]},
+    {"id": "crest11", "parent": "body", "shape": "card", "plane": "yz", "attach": {"t": 0.80, "around": 0.0}, "offset": [0, 0.5, 0], "style": "flame",
+     "art": [".w.", "yo.", "yoy", ".r."]}
+  ]
+}

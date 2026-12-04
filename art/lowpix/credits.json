@@ -1,0 +1,860 @@
+{
+ "apple": {
+  "src": "food_apple_01",
+  "title": "Food Apple 01",
+  "authors": [
+   "Oliver Harries"
+  ],
+  "url": "https://polyhaven.com/a/food_apple_01",
+  "license": "CC0",
+  "h": 0.085,
+  "tris": null,
+  "atlas": [
+   32,
+   64
+  ],
+  "density": 96
+ },
+ "bananas": {
+  "src": "bananas",
+  "title": "Bananas",
+  "authors": [
+   "Alexander Shulha"
+  ],
+  "url": "https://polyhaven.com/a/bananas",
+  "license": "CC0",
+  "h": 0.179,
+  "tris": null,
+  "atlas": [
+   64,
+   128
+  ],
+  "density": 64
+ },
+ "barrel": {
+  "src": "wine_barrel_01",
+  "title": "Wine Barrel 01",
+  "authors": [
+   "James Ray Cock"
+  ],
+  "url": "https://polyhaven.com/a/wine_barrel_01",
+  "license": "CC0",
+  "h": 0.871,
+  "tris": null,
+  "atlas": [
+   128,
+   128
+  ],
+  "density": 32
+ },
+ "basket": {
+  "src": "wicker_basket_01",
+  "title": "Wicker Basket 01",
+  "authors": [
+   "Kuutti Siitonen"
+  ],
+  "url": "https://polyhaven.com/a/wicker_basket_01",
+  "license": "CC0",
+  "h": 0.117,
+  "tris": null,
+  "atlas": [
+   64,
+   64
+  ],
+  "density": 40
+ },
+ "bench": {
+  "src": "painted_wooden_bench",
+  "title": "Painted Wooden Bench",
+  "authors": [
+   "Kirill Sannikov"
+  ],
+  "url": "https://polyhaven.com/a/painted_wooden_bench",
+  "license": "CC0",
+  "h": 0.889,
+  "tris": null,
+  "atlas": [
+   128,
+   128
+  ],
+  "density": 28
+ },
+ "books": {
+  "src": "book_encyclopedia_set_01",
+  "title": "Book Encyclopedia Set 01",
+  "authors": [
+   "John Malcolm"
+  ],
+  "url": "https://polyhaven.com/a/book_encyclopedia_set_01",
+  "license": "CC0",
+  "h": 0.237,
+  "tris": null,
+  "atlas": [
+   128,
+   128
+  ],
+  "density": 64
+ },
+ "bottles": {
+  "src": "wine_bottles_01",
+  "title": "Wine Bottles 01",
+  "authors": [
+   "Rico Cilliers",
+   "Jurita Burger"
+  ],
+  "url": "https://polyhaven.com/a/wine_bottles_01",
+  "license": "CC0",
+  "h": 0.331,
+  "tris": null,
+  "atlas": [
+   64,
+   64
+  ],
+  "density": 40
+ },
+ "boulder": {
+  "src": "boulder_01",
+  "title": "Boulder 01",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/boulder_01",
+  "license": "CC0",
+  "h": 1.004,
+  "tris": null,
+  "atlas": [
+   128,
+   128
+  ],
+  "density": 20
+ },
+ "bowl": {
+  "src": "wooden_bowl_01",
+  "title": "Wooden Bowl 01",
+  "authors": [
+   "Oliver Harries"
+  ],
+  "url": "https://polyhaven.com/a/wooden_bowl_01",
+  "license": "CC0",
+  "h": 0.094,
+  "tris": null,
+  "atlas": [
+   64,
+   64
+  ],
+  "density": 64
+ },
+ "brass_pot": {
+  "src": "brass_pot_01",
+  "title": "Brass Pot 01",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/brass_pot_01",
+  "license": "CC0",
+  "h": 0.291,
+  "tris": null,
+  "atlas": [
+   64,
+   64
+  ],
+  "density": 40
+ },
+ "bucket": {
+  "src": "wooden_bucket_01",
+  "title": "Wooden Bucket 01",
+  "authors": [
+   "James Ray Cock"
+  ],
+  "url": "https://polyhaven.com/a/wooden_bucket_01",
+  "license": "CC0",
+  "h": 0.55,
+  "tris": null,
+  "atlas": [
+   64,
+   64
+  ],
+  "density": 32
+ },
+ "bust": {
+  "src": "marble_bust_01",
+  "title": "Marble Bust 01",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/marble_bust_01",
+  "license": "CC0",
+  "h": 0.515,
+  "tris": null,
+  "atlas": [
+   64,
+   64
+  ],
+  "density": 40
+ },
+ "candleholders": {
+  "src": "brass_candleholders",
+  "title": "Brass Candleholders",
+  "authors": [
+   "Tina"
+  ],
+  "url": "https://polyhaven.com/a/brass_candleholders",
+  "license": "CC0",
+  "h": 0.835,
+  "tris": null,
+  "atlas": [
+   64,
+   128
+  ],
+  "density": 64
+ },
+ "candlestick": {
+  "src": "wooden_candlestick",
+  "title": "Wooden Candlestick",
+  "authors": [
+   "Josh Dean"
+  ],
+  "url": "https://polyhaven.com/a/wooden_candlestick",
+  "license": "CC0",
+  "h": 0.22,
+  "tris": null,
+  "atlas": [
+   32,
+   64
+  ],
+  "density": 64
+ },
+ "cannon": {
+  "src": "cannon_01",
+  "title": "Cannon 01",
+  "authors": [
+   "Yann Kervran",
+   "James Ray Cock"
+  ],
+  "url": "https://polyhaven.com/a/cannon_01",
+  "license": "CC0",
+  "h": 0.787,
+  "tris": null,
+  "atlas": [
+   128,
+   256
+  ],
+  "density": 32
+ },
+ "chest": {
+  "src": "treasure_chest",
+  "title": "Treasure Chest",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/treasure_chest",
+  "license": "CC0",
+  "h": 0.619,
+  "tris": null,
+  "atlas": [
+   128,
+   128
+  ],
+  "density": 32
+ },
+ "cliff_a": {
+  "src": "coastal_cliff_01",
+  "title": "Coastal Cliff 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/coastal_cliff_01",
+  "license": "CC0",
+  "h": 10.33,
+  "tris": null,
+  "atlas": [
+   512,
+   512
+  ],
+  "density": 6
+ },
+ "cliff_b": {
+  "src": "coastal_cliff_02",
+  "title": "Coastal Cliff 02",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/coastal_cliff_02",
+  "license": "CC0",
+  "h": 10.056,
+  "tris": null,
+  "atlas": [
+   256,
+   512
+  ],
+  "density": 8
+ },
+ "coast_rocks": {
+  "src": "coast_rocks_05",
+  "title": "Coast Rocks 05",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/coast_rocks_05",
+  "license": "CC0",
+  "h": 1.001,
+  "tris": null,
+  "atlas": [
+   128,
+   128
+  ],
+  "density": 18
+ },
+ "compass": {
+  "src": "seadogs_compass",
+  "title": "Seadogs Compass",
+  "authors": [
+   "Benny Weimer"
+  ],
+  "url": "https://polyhaven.com/a/seadogs_compass",
+  "license": "CC0",
+  "h": 0.087,
+  "tris": null,
+  "atlas": [
+   32,
+   64
+  ],
+  "density": 96
+ },
+ "conch": {
+  "src": "lambis_shell",
+  "title": "Lambis Shell",
+  "authors": [
+   "Kuutti Siitonen"
+  ],
+  "url": "https://polyhaven.com/a/lambis_shell",
+  "license": "CC0",
+  "h": 0.047,
+  "tris": null,
+  "atlas": [
+   32,
+   32
+  ],
+  "density": 64
+ },
+ "crate": {
+  "src": "wooden_crate_02",
+  "title": "Wooden Crate 02",
+  "authors": [
+   "James Ray Cock",
+   "Jurita Burger"
+  ],
+  "url": "https://polyhaven.com/a/wooden_crate_02",
+  "license": "CC0",
+  "h": 0.464,
+  "tris": null,
+  "atlas": [
+   128,
+   128
+  ],
+  "density": 28
+ },
+ "crate_mil": {
+  "src": "old_military_crate",
+  "title": "Old Military Crate",
+  "authors": [
+   "Jack Mava"
+  ],
+  "url": "https://polyhaven.com/a/old_military_crate",
+  "license": "CC0",
+  "h": 0.301,
+  "tris": null,
+  "atlas": [
+   128,
+   128
+  ],
+  "density": 24
+ },
+ "crate_small": {
+  "src": "wooden_crate_01",
+  "title": "Wooden Crate 01",
+  "authors": [
+   "James Ray Cock"
+  ],
+  "url": "https://polyhaven.com/a/wooden_crate_01",
+  "license": "CC0",
+  "h": 0.35,
+  "tris": null,
+  "atlas": [
+   64,
+   128
+  ],
+  "density": 28
+ },
+ "driftwood": {
+  "src": "dead_tree_trunk",
+  "title": "Dead Tree Trunk",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/dead_tree_trunk",
+  "license": "CC0",
+  "h": 0.29,
+  "tris": null,
+  "atlas": [
+   128,
+   64
+  ],
+  "density": 24
+ },
+ "driftwood_b": {
+  "src": "dead_tree_trunk_02",
+  "title": "Dead Tree Trunk 02",
+  "authors": [
+   "Jenelle van Heerden",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/dead_tree_trunk_02",
+  "license": "CC0",
+  "h": 1.055,
+  "tris": null,
+  "atlas": [
+   128,
+   128
+  ],
+  "density": 20
+ },
+ "fire_pit": {
+  "src": "stone_fire_pit",
+  "title": "Stone Fire Pit",
+  "authors": [
+   "Sebastian Platen"
+  ],
+  "url": "https://polyhaven.com/a/stone_fire_pit",
+  "license": "CC0",
+  "h": 0.388,
+  "tris": null,
+  "atlas": [
+   128,
+   128
+  ],
+  "density": 28
+ },
+ "goblets": {
+  "src": "brass_goblets",
+  "title": "Brass Goblets",
+  "authors": [
+   "Tina"
+  ],
+  "url": "https://polyhaven.com/a/brass_goblets",
+  "license": "CC0",
+  "h": 0.273,
+  "tris": null,
+  "atlas": [
+   64,
+   128
+  ],
+  "density": 80
+ },
+ "ladder": {
+  "src": "wooden_ladder",
+  "title": "Wooden Ladder",
+  "authors": [
+   "Miroslav Turura"
+  ],
+  "url": "https://polyhaven.com/a/wooden_ladder",
+  "license": "CC0",
+  "h": 1.335,
+  "tris": null,
+  "atlas": [
+   128,
+   128
+  ],
+  "density": 28
+ },
+ "lantern": {
+  "src": "Lantern_01",
+  "title": "Lantern 01",
+  "authors": [
+   "Rajil Jose Macatangay"
+  ],
+  "url": "https://polyhaven.com/a/Lantern_01",
+  "license": "CC0",
+  "h": 0.294,
+  "tris": null,
+  "atlas": [
+   32,
+   64
+  ],
+  "density": 48
+ },
+ "lantern_wood": {
+  "src": "wooden_lantern_01",
+  "title": "Wooden Lantern 01",
+  "authors": [
+   "James Ray Cock"
+  ],
+  "url": "https://polyhaven.com/a/wooden_lantern_01",
+  "license": "CC0",
+  "h": 0.53,
+  "tris": null,
+  "atlas": [
+   64,
+   64
+  ],
+  "density": 40
+ },
+ "lifebuoy": {
+  "src": "lifebuoy",
+  "title": "Lifebuoy",
+  "authors": [
+   "Hank Kaamura"
+  ],
+  "url": "https://polyhaven.com/a/lifebuoy",
+  "license": "CC0",
+  "h": 0.841,
+  "tris": null,
+  "atlas": [
+   64,
+   128
+  ],
+  "density": 32
+ },
+ "magnifier": {
+  "src": "magnifying_glass_01",
+  "title": "Magnifying Glass 01",
+  "authors": [
+   "Nazar Borodavka"
+  ],
+  "url": "https://polyhaven.com/a/magnifying_glass_01",
+  "license": "CC0",
+  "h": 0.272,
+  "tris": null,
+  "atlas": [
+   32,
+   64
+  ],
+  "density": 80
+ },
+ "oil_lamp": {
+  "src": "vintage_oil_lamp",
+  "title": "Vintage Oil Lamp",
+  "authors": [
+   "Monsta3D"
+  ],
+  "url": "https://polyhaven.com/a/vintage_oil_lamp",
+  "license": "CC0",
+  "h": 0.802,
+  "tris": null,
+  "atlas": [
+   64,
+   128
+  ],
+  "density": 40
+ },
+ "planter": {
+  "src": "planter_box_01",
+  "title": "Planter Box 01",
+  "authors": [
+   "James Ray Cock"
+  ],
+  "url": "https://polyhaven.com/a/planter_box_01",
+  "license": "CC0",
+  "h": 0.425,
+  "tris": null,
+  "atlas": [
+   128,
+   64
+  ],
+  "density": 32
+ },
+ "pocket_watch": {
+  "src": "pocket_watch",
+  "title": "Pocket Watch",
+  "authors": [
+   "PierreB3D"
+  ],
+  "url": "https://polyhaven.com/a/pocket_watch",
+  "license": "CC0",
+  "h": 0.076,
+  "tris": null,
+  "atlas": [
+   32,
+   32
+  ],
+  "density": 128
+ },
+ "pot": {
+  "src": "ceramic_pot",
+  "title": "Ceramic Pot",
+  "authors": [
+   "Aron \u0141yczek"
+  ],
+  "url": "https://polyhaven.com/a/ceramic_pot",
+  "license": "CC0",
+  "h": 0.372,
+  "tris": null,
+  "atlas": [
+   64,
+   64
+  ],
+  "density": 32
+ },
+ "pot_enamel": {
+  "src": "pot_enamel_01",
+  "title": "Pot Enamel 01",
+  "authors": [
+   "Kuutti Siitonen"
+  ],
+  "url": "https://polyhaven.com/a/pot_enamel_01",
+  "license": "CC0",
+  "h": 0.178,
+  "tris": null,
+  "atlas": [
+   64,
+   64
+  ],
+  "density": 64
+ },
+ "rock_moss": {
+  "src": "rock_moss_set_01",
+  "title": "Rock Moss Set 01",
+  "authors": [
+   "Kless Gyzen"
+  ],
+  "url": "https://polyhaven.com/a/rock_moss_set_01",
+  "license": "CC0",
+  "h": 1.768,
+  "tris": null,
+  "atlas": [
+   256,
+   256
+  ],
+  "density": 16
+ },
+ "rock_red": {
+  "src": "namaqualand_boulder_02",
+  "title": "Namaqualand Boulder 02",
+  "authors": [
+   "Greg Zaal",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/namaqualand_boulder_02",
+  "license": "CC0",
+  "h": 0.883,
+  "tris": null,
+  "atlas": [
+   128,
+   128
+  ],
+  "density": 20
+ },
+ "roots": {
+  "src": "root_cluster_01",
+  "title": "Root Cluster 01",
+  "authors": [
+   "Jenelle van Heerden",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/root_cluster_01",
+  "license": "CC0",
+  "h": 1.509,
+  "tris": null,
+  "atlas": [
+   128,
+   128
+  ],
+  "density": 20
+ },
+ "sand_rocks": {
+  "src": "sand_rocks_small_01",
+  "title": "Sand Rocks Small 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/sand_rocks_small_01",
+  "license": "CC0",
+  "h": 0.536,
+  "tris": null,
+  "atlas": [
+   128,
+   256
+  ],
+  "density": 20
+ },
+ "spade": {
+  "src": "rusted_spade_01",
+  "title": "Rusted Spade 01",
+  "authors": [
+   "Blemonade"
+  ],
+  "url": "https://polyhaven.com/a/rusted_spade_01",
+  "license": "CC0",
+  "h": 1.101,
+  "tris": null,
+  "atlas": [
+   32,
+   32
+  ],
+  "density": 32
+ },
+ "statue": {
+  "src": "gothic_statue",
+  "title": "Gothic Statue",
+  "authors": [
+   "Benny Weimer"
+  ],
+  "url": "https://polyhaven.com/a/gothic_statue",
+  "license": "CC0",
+  "h": 1.74,
+  "tris": null,
+  "atlas": [
+   128,
+   256
+  ],
+  "density": 24
+ },
+ "statue_shark": {
+  "src": "bronze_shark_statue",
+  "title": "Bronze Shark Statue",
+  "authors": [
+   "Tina"
+  ],
+  "url": "https://polyhaven.com/a/bronze_shark_statue",
+  "license": "CC0",
+  "h": 0.432,
+  "tris": null,
+  "atlas": [
+   64,
+   64
+  ],
+  "density": 40
+ },
+ "statue_whale": {
+  "src": "bronze_whale_statue",
+  "title": "Bronze Whale Statue",
+  "authors": [
+   "Tina"
+  ],
+  "url": "https://polyhaven.com/a/bronze_whale_statue",
+  "license": "CC0",
+  "h": 1.073,
+  "tris": null,
+  "atlas": [
+   128,
+   128
+  ],
+  "density": 32
+ },
+ "stool": {
+  "src": "wooden_stool_01",
+  "title": "Wooden Stool 01",
+  "authors": [
+   "Kuutti Siitonen"
+  ],
+  "url": "https://polyhaven.com/a/wooden_stool_01",
+  "license": "CC0",
+  "h": 0.437,
+  "tris": null,
+  "atlas": [
+   32,
+   64
+  ],
+  "density": 28
+ },
+ "stool_b": {
+  "src": "wooden_stool_02",
+  "title": "Wooden Stool 02",
+  "authors": [
+   "Kuutti Siitonen"
+  ],
+  "url": "https://polyhaven.com/a/wooden_stool_02",
+  "license": "CC0",
+  "h": 0.182,
+  "tris": null,
+  "atlas": [
+   32,
+   64
+  ],
+  "density": 32
+ },
+ "stump": {
+  "src": "tree_stump_01",
+  "title": "Tree Stump 01",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "url": "https://polyhaven.com/a/tree_stump_01",
+  "license": "CC0",
+  "h": 0.573,
+  "tris": null,
+  "atlas": [
+   64,
+   128
+  ],
+  "density": 24
+ },
+ "table": {
+  "src": "WoodenTable_01",
+  "title": "Wooden Table 01",
+  "authors": [
+   "Ethan Place"
+  ],
+  "url": "https://polyhaven.com/a/WoodenTable_01",
+  "license": "CC0",
+  "h": 0.549,
+  "tris": null,
+  "atlas": [
+   128,
+   128
+  ],
+  "density": 28
+ },
+ "table_round": {
+  "src": "round_wooden_table_01",
+  "title": "Round Wooden Table 01",
+  "authors": [
+   "Ulan Cabanilla"
+  ],
+  "url": "https://polyhaven.com/a/round_wooden_table_01",
+  "license": "CC0",
+  "h": 1.005,
+  "tris": null,
+  "atlas": [
+   128,
+   128
+  ],
+  "density": 28
+ },
+ "tea_set": {
+  "src": "tea_set_01",
+  "title": "Tea Set 01",
+  "authors": [
+   "James Ray Cock",
+   "Rico Cilliers",
+   "Jurita Burger"
+  ],
+  "url": "https://polyhaven.com/a/tea_set_01",
+  "license": "CC0",
+  "h": 0.165,
+  "tris": null,
+  "atlas": [
+   64,
+   128
+  ],
+  "density": 64
+ },
+ "vase": {
+  "src": "antique_ceramic_vase_01",
+  "title": "Antique Ceramic Vase 01",
+  "authors": [
+   "James Ray Cock"
+  ],
+  "url": "https://polyhaven.com/a/antique_ceramic_vase_01",
+  "license": "CC0",
+  "h": 0.44,
+  "tris": null,
+  "atlas": [
+   64,
+   64
+  ],
+  "density": 48
+ }
+}
