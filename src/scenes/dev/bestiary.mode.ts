@@ -1,4 +1,4 @@
-// Bestiary dev mode: every lowpix creature on a sand/grass patch under the real sun + sky, orbit camera, clip browser.
+// Bestiary dev mode: every lowpix creature on a uniform meadow under the real sun + sky, orbit camera, clip browser.
 //   #dev=bestiary[&c=<creatureId>][&clip=<clip>][&cam=combat|close|lineup][&t=<hour>][&yaw=&pitch=&dist=][&at=<s>]
 //   (`at` freezes the selected creature's clip at that time: pose checks / screenshots)
 // KBM: Q/E creature · W/S clip · Enter/Space replay · C camera (close / combat 12 m / lineup) · LMB-drag orbit · wheel zoom
@@ -34,21 +34,6 @@ function groundMat(name: string, rep: number) {
   return new THREE.MeshStandardMaterial({ map: t('diff', true), normalMap: t('nor', false), aoMap: arm, roughnessMap: arm, metalnessMap: arm, metalness: 1 });
 }
 
-function radialAlpha(): THREE.CanvasTexture {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const g = c.getContext('2d')!;
-  const rg = g.createRadialGradient(128, 128, 30, 128, 128, 128);
-  rg.addColorStop(0, '#fff'); rg.addColorStop(0.62, '#fff'); rg.addColorStop(1, '#000');
-  g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
-  // break the rim up so the grass edge reads as a real patch, not a circle
-  for (let i = 0; i < 900; i++) {
-    const a = Math.random() * Math.PI * 2, r = 70 + Math.random() * 58;
-    g.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.3)';
-    g.beginPath(); g.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 2 + Math.random() * 7, 0, Math.PI * 2); g.fill();
-  }
-  return new THREE.CanvasTexture(c);
-}
-
 interface Slot { id: string; c: Creature; home: THREE.Vector3; clip: number; t: number; loopT: number }
 
 class BestiaryMode implements Mode {
@@ -70,14 +55,10 @@ class BestiaryMode implements Mode {
     this.sky.setTime(Number(params.t ?? 10.5));
     engine.view(this.scene, this.camera);
     addEventListener('resize', this.onResize);
-    // ground: beach sand + a grass patch
-    const sand = groundMat('coast_sand_01', 10), grass = groundMat('sparse_grass', 7);
-    grass.alphaMap = radialAlpha(); grass.transparent = false; grass.alphaTest = 0.5;
-    grass.polygonOffset = true; grass.polygonOffsetFactor = -1;
-    const g0 = new THREE.Mesh(new THREE.CircleGeometry(40, 96), sand);
-    const g1 = new THREE.Mesh(new THREE.CircleGeometry(17, 96), grass);
-    for (const g of [g0, g1]) { g.rotation.x = -Math.PI / 2; g.receiveShadow = true; this.scene.add(g); this.disposables.push(g.geometry, g.material as THREE.Material); }
-    g1.position.y = 0.004;
+    // ground: one uniform Poly Haven meadow (leafy_grass), 2.5 m tiles, out to the fogged horizon
+    const R = 160, g0 = new THREE.Mesh(new THREE.CircleGeometry(R, 128), groundMat('leafy_grass', (2 * R) / 2.5));
+    g0.rotation.x = -Math.PI / 2; g0.receiveShadow = true; this.scene.add(g0);
+    this.disposables.push(g0.geometry, g0.material as THREE.Material);
     this.dom = document.createElement('div');
     this.dom.style.cssText = 'position:fixed;left:24px;top:20px;z-index:20;pointer-events:none;color:#f3e7cc;text-shadow:0 2px 3px #000a;max-width:420px';
     document.body.appendChild(this.dom);

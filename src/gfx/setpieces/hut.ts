@@ -135,9 +135,9 @@ export function hut(b: Build) {
         const T = v0 + (v1 - v0) * t; let d = T * (run + 0.1) / Math.cos(pitch);
         if (t > 0.97) d += (noise3(x * 5.5, c * 1.7, s, 7) - 0.5) * 0.16 + (noise3(x * 17, c, s, 8) - 0.5) * 0.06; // ragged eave
         const ex = (u < 0.001 || u > 0.999) ? (noise3(T * 7, c, s, 9) - 0.5) * 0.1 : 0;
-        out.set(x + (u < 0.5 ? -ex : ex), ridgeY - Math.sin(pitch) * d + Math.cos(pitch) * n, s * (Math.cos(pitch) * d + Math.sin(pitch) * n));
+        return out.set(x + (u < 0.5 ? -ex : ex), ridgeY - Math.sin(pitch) * d + Math.cos(pitch) * n, s * (Math.cos(pitch) * d + Math.sin(pitch) * n));
       };
-      const g = surface(nu, nv, (u, w, out) => pt(u, w, out), { wrapV: true, flip: s > 0 });
+      const g = surface(nu, nv, (u, w, out) => { pt(u, w, out); }, { wrapV: true, flip: s > 0 });
       const ends: THREE.BufferGeometry[] = [];
       for (const u of [0, 1]) { const ring: THREE.Vector3[] = []; for (let k = 0; k < nv; k++) ring.push(pt(u, k / nv, V())); ends.push(capFan(ring, 1, V(u ? 1 : -1, 0, 0))); }
       b.add(M.thatch, g, null, [1, 1, 0, 0]); for (const e of ends) b.add(M.thatch, e, null, [0.9, 0.5, 0, 0]);

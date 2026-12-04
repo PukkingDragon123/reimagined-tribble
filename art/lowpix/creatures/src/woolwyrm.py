@@ -78,7 +78,7 @@ def styles():
                       "gradient": 0.5, "edge": 0.25, "side": 0.25, "outline": -0.2, "strands": 0.6, "under": -0.5,
                       "shadow": -0.4, "jitter": 0.35, "flow": [0, -0.35, -1], "flow_cap": [0, -1, 0]},
                  ]},
-        "belly": {"ramp": "belly", "tone": 4.0, "light": 1.0, "dither": 0.3,
+        "belly": {"ramp": "belly", "tone": 4.5, "light": 1.0, "dither": 0.3,
                   "layers": [
                       {"op": "scales", "along": "z", "size": [0.95, 0.75], "shape": "round", "gradient": 1.3,
                        "rim": -1.2, "shadow": -1.8, "jitter": 0.5},
@@ -262,13 +262,13 @@ def make_spec(density=DENSITY):
         P.append(part(f"nostril_{s}", "prism", parent="nose", pivot=[x, 0.05, 1.0], sides=8, size=[0.75, 0.45, 0.3],
                       rotation=[0, 24 if x > 0 else -24, 0], style="ember", paint={"tone": 0.8}))
     # lower jaw juts past the upper lip (underbite), one tooth standing up in front of the lip
-    P.append(loft("jaw", [R([0, 0, -0.2], [4.6, 1.6]), R([0, -0.35, 2.6], [4.2, 1.9]), R([0, -0.3, 4.8], [3.7, 1.9]),
-                          R([0, 0.0, 6.4], [3.3, 1.7]), R([0, 0.45, 7.5], [2.9, 1.5]), R([0, 0.7, 7.95], [1.8, 0.9])],
+    P.append(loft("jaw", [R([0, 0, -0.2], [4.6, 1.6]), R([0, -0.35, 2.6], [4.2, 1.9]), R([0, -0.3, 4.8], [3.6, 1.9]),
+                          R([0, -0.05, 6.1], [3.1, 1.7]), R([0, 0.35, 6.95], [2.6, 1.45]), R([0, 0.6, 7.4], [1.6, 0.85])],
                   parent="head", pivot=[0, -2.35, 1.8], sides=10, subdiv=1, style="face",
                   paint={"layers": [{"op": "band", "id": "lip", "axis": "y", "from": 0.35, "to": 1.0, "wobble": 0.08,
                                      "ramp": "lip", "tone": 2.6}]}))
     # one blunt buck tooth jutting up over the lip (underbite)
-    P.append(part("tooth", "prism", parent="jaw", pivot=[0.55, 1.0, 7.3], sides=8, size=[1.05, 0.62, 1.15],
+    P.append(part("tooth", "prism", parent="jaw", pivot=[0.5, 0.95, 6.85], sides=8, size=[1.0, 0.6, 1.05],
                   front_scale=[0.86, 0.8], offset=[0, 0, 0.58], rotation=[-100, 0, -7], style="tooth"))
     P.append(loft("maw", [R([0, 0, -2.2], [2.6, 0.9]), R([0, 0.05, 1.4], [2.8, 1.2]), R([0, 0.1, 3.2], [2.0, 0.9])],
                   parent="head", pivot=[0, -2.05, 4.0], sides=8, subdiv=1, style="ember"))
@@ -347,7 +347,7 @@ def make_spec(density=DENSITY):
                                      "ramp": "membrane", "tone": 2.6, "wobble": 0.05},
                                     {"op": "band", "id": "dorsal2", "axis": "around", "from": 0.0, "to": 0.2,
                                      "ramp": "membrane", "tone": 2.6, "wobble": 0.05}]}))
-    P.append(part("tail_fin", "card", parent="tail", plane="yz", attach={"t": 0.6, "around": 0.0, "offset": 1.1, "align": "tangent"},
+    P.append(part("tail_fin", "card", parent="tail", plane="yz", attach={"t": 0.8, "around": 0.05, "offset": 1.25, "align": "surface"},
                   art=fin_art(round(5.6 * density), round(3.0 * density)), style="fin",
                   paint={"art_key": {"f": "fin:4", "s": "fin:1"}}, rotation=[0, 0, 0]))
     spec = {

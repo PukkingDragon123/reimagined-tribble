@@ -756,6 +756,16 @@ def build_raccoon():
             w = nrm(sk.normal(2.0, sx * 96) - 0.45 * Z3 - 0.12 * k * Y3)
             S.card(f"whisker_{nm}{k}", None, "xy", art, pivot=R3(root), style="whisker", offset=[0.65, 0, 0],
                    rot=card_rot_x(w, Z3 + 0.6 * Y3))
+    # nape: grizzled tufts hanging from the back of the skull over the neck (no bare stalk under the head)
+    for k in range(14):
+        a = math.radians(-180 + 360 * k / 14)
+        if math.cos(a) > 0.2:
+            continue
+        rdir = np.array([math.sin(a), 0, math.cos(a)])
+        root = np.array([1.12 * math.sin(a), 0.62, -0.25 + 1.12 * math.cos(a)])
+        L = 1.05 + random.Random(k).uniform(-0.12, 0.12)
+        art = tuft_art(int(0.8 * D), int(L * D), 280 + k, spread=0.4, root_dark=0.45, tip_light=0.35)
+        ruff.append(tuft(S, f"nape_{k}", "xy", art, root, nrm(-Y3 + 0.22 * rdir), rdir, L, "tuft"))
     preview_body(S)
     blink = [[0, [0, 0, 0]], [1.8, [0, 0, 0]], [1.86, [0, -0.85, 0]], [1.95, [0, 0, 0]], [4.0, [0, 0, 0]]]
     S.clip("idle", 4.0, [

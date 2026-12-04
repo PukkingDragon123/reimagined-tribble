@@ -151,15 +151,35 @@ export class IslandBuilder {
       placed.push([x, z]); this.place(name, x, z, this.r() * Math.PI * 2, { ...o, seed: Math.floor(this.r() * 1e5) }); n++;
     }
   }
-  /** Scanned sea-cliff walls (cliff_b) along a coast polyline (island inside on the left of a -> b), face out to sea,
-   *  base sunk below the waterline, top at ~top (m). Hides the terrain's clipped cliff with real rock. */
-  seaCliffs(pts: Pt[], top: number, o: { sink?: number; seed?: number } = {}) {
-    for (let i = 0; i < pts.length - 1; i++) {
-      const [ax, az] = pts[i], [bx, bz] = pts[i + 1]; const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz); const nx = dz / L, nz = -dx / L;
-      const H = top + (o.sink ?? 2); const d = (MODELS.cliff_b.size[2] * H) / MODELS.cliff_b.size[1];
-      const cx = (ax + bx) / 2 - nx * (d / 2 - 1.2), cz = (az + bz) / 2 - nz * (d / 2 - 1.2);
-      this.place('cliff', cx, cz, Math.atan2(nx, nz), { h: H, seed: 1 + 2 * ((o.seed ?? 0) + i), y: -(o.sink ?? 2), far: true, tint: '#d8d2c6' });
+  /** Scanned sea-cliff walls wherever the island meets the sea high: walks the (smoothed) coast every `step` m and,
+   *  where the ground a few metres inland stands >= minTop m, sets a cliff_b piece facing out to sea: squeezed along
+   *  the shore to follow its curve, base sunk below the waterline, crest just proud of the brink so the terrain's
+   *  clipped edge hides inside real rock. Colliders are a thin strip along the brink (the cliff top stays walkable).
+   *  Returns the number of pieces. */
+  seaCliffs(o: { minTop?: number; sink?: number; step?: number; tint?: string; area?: { x0: number; x1: number; z0: number; z1: number } } = {}) {
+    if (this.dry || !this.T) return 0;
+    const T = this.T, P = T.coast.pts, N = P.length; const step = o.step ?? 24, minTop = o.minTop ?? 4; const [W0, H0, D0] = MODELS.cliff_b.size;
+    const segL: number[] = []; let perim = 0;
+    for (let i = 0; i < N; i++) { const [ax, az] = P[i], [bx, bz] = P[(i + 1) % N]; const L = Math.hypot(bx - ax, bz - az); segL.push(L); perim += L; }
+    const at = (s: number): Pt => { s = ((s % perim) + perim) % perim; for (let i = 0; i < N; i++) { if (s <= segL[i]) { const [ax, az] = P[i], [bx, bz] = P[(i + 1) % N]; const t = s / (segL[i] || 1); return [ax + (bx - ax) * t, az + (bz - az) * t]; } s -= segL[i]; } return P[0]; };
+    const cnt = Math.max(3, Math.round(perim / (step * 0.5))); let n = 0;   // half-step samples: pieces overlap ~2x
+    for (let c = 0; c < cnt; c++) {
+      const s = (c / cnt) * perim; const [px, pz] = at(s); const [ax, az] = at(s - step * 0.5), [bx, bz] = at(s + step * 0.5);
+      if (o.area && (px < o.area.x0 || px > o.area.x1 || pz < o.area.z0 || pz > o.area.z1)) continue;
+      let tx = bx - ax, tz = bz - az; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+      let nx = tz, nz = -tx; if (T.coast.sd(px + nx * 2, pz + nz * 2) > T.coast.sd(px - nx * 2, pz - nz * 2)) { nx = -nx; nz = -nz; } // outward
+      let top = -1e9; for (const d of [2, 3.5, 5]) top = Math.max(top, T.heightAt(px - nx * d, pz - nz * d));
+      if (top < minTop) continue;
+      const roll = this.r(); const sink = (o.sink ?? 2.5) + roll * 1.5; const ky = (top + sink + 0.3) / H0; const kx = (step * (1.05 + roll * 0.2)) / W0; const kz = Math.min(ky * 0.7, 9 / D0);
+      const d = D0 * kz, w = W0 * kx; const off = d / 2 - 1.8;                   // face ~1.8 m out to sea, back d - 1.8 m inland
+      const b: PropBuilder = (ks, _o, info) => {
+        putModel(ks, info, 'cliff_b', 0, 0, 0, (roll - 0.5) * 0.12, [kx, ky, kz], o.tint ?? '#d8d2c6');
+        info.colliders.push({ type: 'box', w, d: 1.6, h: ky * H0, z: d / 2 - 2.2 }); info.size = [w, d]; info.h = ky * H0;
+      };
+      this.place(b, px - nx * off, pz - nz * off, Math.atan2(nx, nz), { name: 'sea_cliff', y: -sink, far: true });
+      n++;
     }
+    return n;
   }
   /** Rock GLBs on steep ground (cliff faces, banks, shelves), sunk into the slope and turned downhill, so cliffs are
    *  built from scanned rock instead of painted on. Returns the number placed. */

@@ -199,7 +199,7 @@ export const TOWN: Record<string, PropBuilder> = {
   dock(ks, o, info) { // pier from the origin out along +z: deck at y (default 1.1), pilings down into the sea
     const L = (o.len ?? 14) as number, w = (o.w ?? 3) as number, y = (o.y as number) ?? 1.1, k = ks.solid, seed = o.seed ?? 1;
     const n = Math.ceil(L / 0.3);
-    for (let i = 0; i < n; i++) { const z = (i + 0.5) * (L / n); const miss = h1(seed, i) < 0.02 && i > 2 && i < n - 2; if (miss) continue; k.box(w + (h1(seed, i + 99) - 0.5) * 0.12, 0.08, L / n - 0.025, { t: 'deck', c: h1(seed, i + 50) < 0.15 ? '#d8c8b0' : '#ffffff' }, (h1(seed, i + 7) - 0.5) * 0.06, y - 0.04, z, 0, (h1(seed, i + 3) - 0.5) * 0.02, 0); }
+    for (let i = 0; i < n; i++) { const z = (i + 0.5) * (L / n); const miss = h1(seed, i) < 0.02 && i > 2 && i < n - 2; if (miss) continue; k.box(w + (h1(seed, i + 99) - 0.5) * 0.12, 0.08, L / n - 0.025, { t: h1(seed, i + 50) < 0.18 ? 'wood' : 'drift', c: h1(seed, i + 50) < 0.18 ? '#c8b8a4' : h1(seed, i + 31) < 0.3 ? '#e4dcd0' : '#ffffff' }, (h1(seed, i + 7) - 0.5) * 0.06, y - 0.04, z, 0, (h1(seed, i + 3) - 0.5) * 0.02, 0); }
     for (const sx of [-1, 1]) k.box(0.16, 0.22, L, { t: 'beam' }, sx * (w / 2 - 0.1), y - 0.19, L / 2);
     for (let z = 0.3; z <= L; z += 2.4) {
       for (const sx of [-1, 1]) { k.cyl(0.14, 0.16, y + 5, 7, { t: 'drift', uv: 'cyl', rot: true }, sx * (w / 2 + 0.05), (y + 5) / 2 - 5 + 0.25, z); k.cyl(0.165, 0.165, 0.6, 7, { t: 'rockMoss', c: '#90a080' }, sx * (w / 2 + 0.05), -0.2, z); }

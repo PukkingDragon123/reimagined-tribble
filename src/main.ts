@@ -1,5 +1,6 @@
 // Boot: engine, input, audio, UI root, modes. Dev deep-link: #dev=<mode>&k=v
-import './ui/theme.css';
+import './ui'; // installs theme + kit CSS, textures, transitions, toasts
+import { installPortraits } from './game/portraits';
 import { engine } from './core/engine';
 import { input } from './core/input';
 import { audio } from './core/audio';
@@ -16,6 +17,7 @@ async function boot() {
   (window as any).__fps = () => engine.fps;
   (window as any).__modes = modes;
   registerModes();
+  installPortraits();
   await document.fonts.load('16px Alagard').catch(() => {});
   const params = new URLSearchParams(location.hash.slice(1));
   const dev = params.get('dev');

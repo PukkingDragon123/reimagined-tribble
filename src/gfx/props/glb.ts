@@ -9,9 +9,10 @@ import { V } from './core';
 
 const UP = new THREE.Vector3(0, 1, 0);
 /** record one model at local (x, y, z), yaw ry, uniform scale s (inside the current ks.at() stack) */
-export function putModel(ks: KitSet, info: PropInfo, name: ModelName, x = 0, y = 0, z = 0, ry = 0, s = 1, tint?: string, tilt?: THREE.Euler) {
+/** s: uniform scale or [x, y, z] (non-uniform: e.g. a cliff wall squeezed along the shore) */
+export function putModel(ks: KitSet, info: PropInfo, name: ModelName, x = 0, y = 0, z = 0, ry = 0, s: number | [number, number, number] = 1, tint?: string, tilt?: THREE.Euler) {
   const q = new THREE.Quaternion().setFromAxisAngle(UP, ry); if (tilt) q.multiply(new THREE.Quaternion().setFromEuler(tilt));
-  const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(s, s, s));
+  const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, typeof s === 'number' ? new THREE.Vector3(s, s, s) : new THREE.Vector3(s[0], s[1], s[2]));
   info.models.push({ name, m: ks.solid.top.clone().multiply(m), tint });
 }
 const sz = (n: ModelName) => MODELS[n].size;

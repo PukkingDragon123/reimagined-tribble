@@ -21,7 +21,7 @@ export function mercyRock(B: IslandBuilder) {
   T.path([[6, 14], [9, 4], [5, -6], [-1, -12], [-7, -19], [-6, -26], [-5, -30]], 2.2);
   T.path([[-11, 13], [-19, 9], [-23, 6]], 1.6);
   B.shape({ sand: 'sand', grass: 'meadow', dirt: 'jungle', path: 'dirt', rock: 'rock', sat: 0.86, dry: 0.3, tints: { rock: '#c4c0b8', path: '#d2c9bc' } });
-  B.seaCliffs([[-44, -33], [-18, -50.5], [8, -51.5], [33, -41]], 11.5);           // the north face: scanned sea cliffs
+  B.seaCliffs({ minTop: 4.5 });                                                     // the north face + shelves: scanned sea cliffs
   B.cliffRocks({ minSlope: 0.7, spacing: 3.0, s: [1.0, 2.4], tint: '#d0ccc4' });   // banks and shelves are scanned rock
 
   // ---- cove + pier
@@ -86,5 +86,5 @@ export function mercyRock(B: IslandBuilder) {
   B.scatter('flowers', 40, { layer: 'grass', min: 0.7, opts: { variants: 6 } });
   B.scatter('fern', 160, { layer: 'grass', min: 0.6, s: [0.7, 1.3], opts: { variants: 4 } });
   B.scatter('shell', 40, { layer: 'sand', min: 0.8, maxH: 1.4, minH: 0.2, s: [0.6, 1.2] });
-  B.scatter('rock', 70, { layer: 'grass', min: 0.3, s: [0.18, 0.36], opts: { variants: 6, tint: 'grey' } });
+  B.scatter('rock', 34, { layer: 'grass', min: 0.3, s: [0.18, 0.36], opts: { variants: 6, tint: 'grey' } });
 }
