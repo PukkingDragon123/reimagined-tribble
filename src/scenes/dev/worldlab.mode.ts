@@ -1,0 +1,194 @@
+// Dev stage for the world art (GFX-WORLD): orbit/turntable around islands, ships, props and the texture atlas.
+//   #dev=worldlab&what=island:mercy_rock&detail=near|far     #dev=worldlab&what=ship:starter|marine|magpie|dinghy|brig|galleon
+//   #dev=worldlab&what=props      #dev=worldlab&what=tex      #dev=worldlab&what=glb
+//   extra: &night=1  &cam=yaw,pitch,dist[,tx,ty,tz]  &spin=0  &wind=0.6  &dmg=0.5 (ship damage)  &fx=wake
+// Mouse: LMB drag orbit, RMB drag pan, wheel zoom. Pad: RS orbit, LS pan, LT/RT zoom. Space toggles day/night, T turntable.
+import * as THREE from 'three';
+import type { Mode } from '../../core/modes';
+import { engine } from '../../core/engine';
+import { input } from '../../core/input';
+import { el, damp } from '../../core/util';
+import { TOON, WIND } from '../../gfx/toon';
+import { WORLD } from '../../gfx/props/worldmat';
+import { atlas, TEX_KEYS, texInfo } from '../../gfx/tex';
+import { Kit } from '../../gfx/props/kit';
+import { MODEL_NAMES, preloadModels, model } from '../../gfx/models';
+import { prop, PROP_NAMES, scatter, type ScatterPoint } from '../../gfx/props';
+
+export const MODE_ID = 'worldlab';
+const oceanMods = import.meta.glob('../../gfx/ocean.ts');
+
+class WorldLab implements Mode {
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.3, 4000);
+  root!: HTMLElement;
+  label!: HTMLElement;
+  subject = new THREE.Group();
+  sun = new THREE.DirectionalLight(0xfff0d6, 1.9);
+  hemi = new THREE.HemisphereLight(0xa8d4ff, 0xd8b484, 0.85);
+  water!: THREE.Mesh;
+  yaw = 0.7; pitch = 0.42; dist = 30; target = new THREE.Vector3(0, 2, 0);
+  yawT = 0.7; pitchT = 0.42; distT = 30; targetT = new THREE.Vector3(0, 2, 0);
+  spin = true; night = 0; nightT = 0;
+  updaters: ((dt: number) => void)[] = [];
+  private drag: 0 | 1 | 2 = 0; private last = { x: 0, y: 0 };
+  private onDown = (e: MouseEvent) => { this.drag = e.button === 2 ? 2 : 1; this.last = { x: e.clientX, y: e.clientY }; this.spin = false; };
+  private onUp = () => { this.drag = 0; };
+  private onMove = (e: MouseEvent) => {
+    if (!this.drag) return; const dx = e.clientX - this.last.x, dy = e.clientY - this.last.y; this.last = { x: e.clientX, y: e.clientY };
+    if (this.drag === 1) { this.yawT -= dx * 0.006; this.pitchT = Math.max(-0.2, Math.min(1.45, this.pitchT + dy * 0.004)); }
+    else { const r = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); const f = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); this.targetT.addScaledVector(r, -dx * this.dist * 0.0015).addScaledVector(f, -dy * this.dist * 0.0015); }
+  };
+
+  async enter(p: Record<string, string> = {}) {
+    this.scene.clear(); this.updaters = []; this.labels = []; this.subject = new THREE.Group(); this.scene.add(this.subject);
+    this.root = el('div', 'worldlab', document.getElementById('ui')!);
+    this.root.style.cssText = 'position:absolute;inset:0;pointer-events:none;font-family:var(--font-pixel, monospace);';
+    this.label = el('div', '', this.root); this.label.style.cssText = 'position:absolute;left:16px;top:12px;font-size:16px;color:#f2e6cf;text-shadow:0 2px 0 #000,0 0 6px #000;white-space:pre;';
+    addEventListener('mousedown', this.onDown); addEventListener('mouseup', this.onUp); addEventListener('mousemove', this.onMove);
+    this.setupStage();
+    if (p.night === '1') { this.night = this.nightT = 1; }
+    if (p.wind) WIND.strength.value = +p.wind;
+    if (p.spin === '0') this.spin = false;
+    const what = p.what || 'props';
+    let info = '';
+    try { info = await this.build(what, p); } catch (e) { console.error(e); info = 'ERROR ' + e; }
+    if (p.cam) { const [y, pi, d, tx, ty, tz] = p.cam.split(',').map(Number); this.yaw = this.yawT = y; this.pitch = this.pitchT = pi; this.dist = this.distT = d; if (tx != null && !isNaN(tx)) this.target.set(tx, ty, tz), this.targetT.set(tx, ty, tz); }
+    this.label.textContent = `WORLDLAB  ${what}${p.detail ? '  ' + p.detail : ''}\n${info}`;
+    (window as any).__worldlab = this;
+  }
+
+  setupStage() {
+    const s = this.scene;
+    s.background = new THREE.Color(0x8ec4ec);
+    s.fog = new THREE.Fog(0x9cc8e8, 300, 1600);
+    s.add(this.hemi);
+    const sun = this.sun; sun.position.set(60, 90, 40); sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
+    s.add(sun); s.add(sun.target);
+    const amb = new THREE.AmbientLight(0x6a7aa8, 0.25); s.add(amb);
+    // water stand-in (GFX-SEA owns the real ocean)
+    const wg = new THREE.PlaneGeometry(6000, 6000, 1, 1); wg.rotateX(-Math.PI / 2);
+    this.water = new THREE.Mesh(wg, new THREE.MeshToonMaterial({ color: 0x1e8ca0, transparent: true, opacity: 0.82 }));
+    this.water.receiveShadow = true; s.add(this.water);
+    oceanMods; // the real ocean is wired by the sail/island modes; the lab keeps a flat stand-in so it never breaks
+  }
+  fitShadow(radius: number, center = new THREE.Vector3()) {
+    const c = this.sun.shadow.camera as THREE.OrthographicCamera; c.left = -radius; c.right = radius; c.top = radius; c.bottom = -radius; c.near = 1; c.far = radius * 4 + 200; c.updateProjectionMatrix();
+    const d = new THREE.Vector3(0.55, 0.75, 0.38).normalize(); this.sun.position.copy(center).addScaledVector(d, radius * 1.6 + 60); this.sun.target.position.copy(center);
+  }
+
+  async build(what: string, p: Record<string, string>): Promise<string> {
+    if (what === 'tex') return this.buildTexSheet();
+    if (what === 'kit') return this.buildKitTest();
+    if (what === 'glb') return this.buildGlbSheet(p);
+    if (what === 'props' || what === 'big') return this.buildPropSheet(what === 'big', p);
+    if (what.startsWith('prop:')) return this.buildOneProp(what.slice(5), p);
+    return 'unknown subject';
+  }
+
+  buildTexSheet() {
+    const A = atlas(); const per = 10; const k = new Kit(1);
+    TEX_KEYS.forEach((key, i) => { const x = (i % per) * 2.4 - per * 1.2, z = Math.floor(i / per) * 2.4 - 8; const inf = texInfo(key); const asp = inf.h / inf.w; k.plane(2, 2 * asp, { t: key, su: inf.wrap ? 2 * 32 / inf.w : 1, sv: inf.wrap ? 2 * asp * 32 / inf.h : 1 }, x, 0.05, z, -Math.PI / 2); });
+    const m = k.build('cutout', { shadows: false }); this.subject.add(m);
+    this.water.visible = false; this.scene.background = new THREE.Color(0x30343c);
+    this.yaw = this.yawT = 0; this.pitch = this.pitchT = 1.45; this.dist = this.distT = 34; this.target.set(0, 0, 2); this.targetT.copy(this.target); this.spin = false;
+    this.fitShadow(40);
+    return `${TEX_KEYS.length} textures, atlas ${A.size}px`;
+  }
+  labels: { el: HTMLElement; pos: THREE.Vector3 }[] = [];
+  addLabel(text: string, pos: THREE.Vector3) { const e = el('div', '', this.root); e.textContent = text; e.style.cssText = 'position:absolute;font-size:16px;color:#fff;text-shadow:0 2px 0 #000,0 0 4px #000;transform:translate(-50%,0);white-space:nowrap;'; this.labels.push({ el: e, pos }); }
+  ground(size: number, color = 0xd8c08a, y = 0.0) { const g = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), new THREE.MeshToonMaterial({ color })); g.position.y = y; g.receiveShadow = true; this.subject.add(g); this.water.visible = false; return g; }
+  static BIG = new Set(['lighthouse', 'giant_rib', 'vertebra', 'giant_skull', 'crab_shell_arena', 'crab_leg', 'crab_claw', 'stone_head', 'temple_steps', 'fort_wall', 'fort_tower', 'fort_gate', 'warehouse', 'slipway', 'dock', 'cliff', 'tree']);
+  buildPropSheet(big: boolean, p: Record<string, string>) {
+    const names = PROP_NAMES.filter((n) => WorldLab.BIG.has(n) === big);
+    const items = names.map((n) => { const g = prop(n, { seed: 3, lit: p.night === '1', len: n === 'dock' ? 10 : n === 'laundry' ? 4 : n === 'bunting' ? 5 : undefined }); return { n, g, w: Math.max(1.2, (g.userData.size?.[0] ?? 2)), d: Math.max(1.2, g.userData.size?.[1] ?? 2) }; });
+    const rowW = big ? 110 : 30; let x = 0, z = 0, rowD = 0; const gap = big ? 6 : 1.4;
+    for (const it of items) {
+      if (x + it.w > rowW) { x = 0; z += rowD + gap; rowD = 0; }
+      it.g.position.set(x + it.w / 2 - rowW / 2, 0, z + it.d / 2); this.subject.add(it.g); this.addLabel(it.n, new THREE.Vector3(x + it.w / 2 - rowW / 2, 0, z + it.d + 0.4));
+      x += it.w + gap; rowD = Math.max(rowD, it.d);
+    }
+    const depth = z + rowD; this.ground(Math.max(rowW, depth) + 30).position.set(0, 0, depth / 2);
+    this.target.set(0, 1, depth / 2); this.targetT.copy(this.target); this.dist = this.distT = big ? 120 : 34; this.pitch = this.pitchT = 0.75; this.yaw = this.yawT = 0; this.spin = false;
+    this.fitShadow(Math.max(rowW, depth) * 0.7, new THREE.Vector3(0, 0, depth / 2));
+    return `${items.length} props`;
+  }
+  buildOneProp(name: string, p: Record<string, string>) {
+    const o = p.o ? JSON.parse(decodeURIComponent(p.o)) : {}; const g = prop(name, { seed: +(p.seed || 3), lit: p.night === '1', ...o }); this.subject.add(g);
+    const box = new THREE.Box3(); g.updateMatrixWorld(true); g.traverse((m) => { if ((m as THREE.Mesh).isMesh && !m.parent?.userData.dynamic && !m.userData.isOutline) box.expandByObject(m, false); }); const sz = box.getSize(new THREE.Vector3()); const r = Math.max(sz.x, sz.y, sz.z);
+    this.ground(r * 6 + 10); this.target.set(0, sz.y * 0.4, 0); this.targetT.copy(this.target); this.dist = this.distT = r * 1.8 + 2; this.fitShadow(r + 4);
+    if (p.grass) { const pts: ScatterPoint[] = []; for (let i = 0; i < 400; i++) pts.push({ x: (Math.random() - 0.5) * r * 3, y: 0, z: (Math.random() - 0.5) * r * 3, ry: Math.random() * 6, s: 0.7 + Math.random() * 0.6 }); this.subject.add(scatter('grass', pts)); }
+    const ud = g.userData; return `${name}  collider ${JSON.stringify(ud.collider)}  ${ud.breakable ? 'breakable ' : ''}${ud.throwable ? 'throwable ' : ''}${ud.explosive ? 'explosive ' : ''}hp ${ud.hp}`;
+  }
+  async buildGlbSheet(p: Record<string, string>) {
+    await preloadModels();
+    const scale = p.real === '1' ? 1 : 0; let x = 0, z = 0, rowD = 0; const rowW = 4.2;
+    for (const n of MODEL_NAMES) {
+      const m = model(n, { ink: p.ink !== '0' }); const sz = (m.children[0]?.userData.size as THREE.Vector3) ?? new THREE.Vector3(0.5, 0.5, 0.5);
+      const k = scale ? 1 : Math.min(2.2, 0.55 / Math.max(sz.x, sz.y, sz.z)); m.scale.setScalar(k);
+      if (x + sz.x * k > rowW) { x = 0; z += rowD + 0.25; rowD = 0; }
+      m.position.set(x + sz.x * k / 2 - rowW / 2, 0, z); x += sz.x * k + 0.25; rowD = Math.max(rowD, sz.z * k);
+      this.subject.add(m);
+    }
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(8, 8).rotateX(-Math.PI / 2), new THREE.MeshToonMaterial({ color: 0xd8b878 })); g.position.set(0, 0.002, 1.5); g.receiveShadow = true; this.subject.add(g);
+    this.dist = this.distT = 5.5; this.target.set(0, 0.2, 1.4); this.targetT.copy(this.target); this.pitch = this.pitchT = 0.62; this.yaw = this.yawT = 0; this.spin = false;
+    this.fitShadow(6, new THREE.Vector3(0, 0, 1.5));
+    return MODEL_NAMES.join(' ');
+  }
+  buildKitTest() {
+    const k = new Kit(3);
+    k.boxB(4, 3, 3, { t: 'plaster', c: '#f2c6a0' }, 0, 0, 0);
+    k.boxB(4.6, 0.4, 3.6, { t: 'stone' }, 0, -0.2, 0);
+    k.box(1, 1.6, 0.1, { t: 'door', c: '#3a8fb0' }, -0.8, 0.8, 1.52);
+    k.plane(0.9, 0.9, { t: 'window', e: 1 }, 1.0, 1.8, 1.53);
+    k.box(5, 0.2, 2.2, { t: 'roof' }, 0, 3.6, 0.8, -0.5);
+    k.box(5, 0.2, 2.2, { t: 'roof' }, 0, 3.6, -0.8, 0.5);
+    k.cyl(0.45, 0.45, 1.1, 10, { t: 'wood', rot: true }, 3.4, 0.55, 1.2);
+    k.rock(1.2, 0.8, 1, { t: 'rock' }, 4, -3.2, 0.3, 1.5);
+    const m = k.build('solid', { ink: true }); this.subject.add(m);
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new THREE.MeshToonMaterial({ color: 0xd8b878 })); g.position.y = 0.01; g.receiveShadow = true; this.subject.add(g);
+    this.dist = this.distT = 14; this.target.set(0, 1.5, 0); this.targetT.copy(this.target);
+    this.fitShadow(20);
+    return `verts ${k.vertexCount}`;
+  }
+
+  exit() {
+    removeEventListener('mousedown', this.onDown); removeEventListener('mouseup', this.onUp); removeEventListener('mousemove', this.onMove);
+    this.root?.remove();
+  }
+
+  update(dt: number, realDt: number) {
+    // input: pad + keys
+    const look = input.axis2('look'); const mv = input.axis2('move');
+    if (Math.abs(look.x) + Math.abs(look.y) > 0) { this.yawT -= look.x * realDt * 1.8; this.pitchT = Math.max(-0.2, Math.min(1.45, this.pitchT + look.y * realDt * 1.2)); this.spin = false; }
+    if (input.device === 'pad' && Math.abs(mv.x) + Math.abs(mv.y) > 0) { const r = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); const f = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); this.targetT.addScaledVector(r, mv.x * this.dist * realDt).addScaledVector(f, mv.y * this.dist * realDt); }
+    const zoom = input.mouse.wheel + (input.trigger(7) - input.trigger(6)) * realDt * 8;
+    if (zoom) this.distT = Math.max(2, Math.min(1500, this.distT * Math.pow(1.12, zoom)));
+    if (input.key('Space') || input.pressed('companion')) this.nightT = this.nightT > 0.5 ? 0 : 1;
+    if (input.key('KeyT')) this.spin = !this.spin;
+    if (this.spin) this.yawT += realDt * 0.12;
+    this.yaw = damp(this.yaw, this.yawT, 8, realDt); this.pitch = damp(this.pitch, this.pitchT, 8, realDt); this.dist = damp(this.dist, this.distT, 8, realDt);
+    this.target.lerp(this.targetT, 1 - Math.exp(-8 * realDt));
+    const cp = Math.cos(this.pitch);
+    this.camera.position.set(this.target.x + Math.sin(this.yaw) * cp * this.dist, this.target.y + Math.sin(this.pitch) * this.dist, this.target.z + Math.cos(this.yaw) * cp * this.dist);
+    this.camera.lookAt(this.target);
+    this.camera.far = Math.max(1000, this.dist * 8); this.camera.updateProjectionMatrix();
+    // day / night
+    this.night = damp(this.night, this.nightT, 3, realDt);
+    const n = this.night; WORLD.lamps.value = n;
+    this.sun.intensity = 1.9 * (1 - n) + 0.35 * n; this.sun.color.setRGB(1 - n * 0.45, 0.94 - n * 0.3, 0.84 + n * 0.1);
+    this.hemi.intensity = 0.85 * (1 - n) + 0.35 * n; this.hemi.color.setRGB(0.66 - n * 0.45, 0.83 - n * 0.55, 1 - n * 0.45);
+    (this.scene.background as THREE.Color).setRGB(0.56 * (1 - n) + 0.04 * n, 0.77 * (1 - n) + 0.06 * n, 0.93 * (1 - n) + 0.16 * n);
+    if (this.scene.fog) (this.scene.fog as THREE.Fog).color.copy(this.scene.background as THREE.Color);
+    TOON.rimStrength.value = 0.35 * (1 - n) + 0.2 * n;
+    engine.grading({ exposure: 1 - n * 0.15 });
+    for (const f of this.updaters) f(dt);
+    if (this.labels.length) { const v = new THREE.Vector3(); for (const l of this.labels) { v.copy(l.pos).project(this.camera); l.el.style.display = v.z > 1 ? 'none' : ''; l.el.style.left = ((v.x + 1) / 2) * innerWidth + 'px'; l.el.style.top = ((1 - v.y) / 2) * innerHeight + 'px'; } }
+    this.subject.traverse((o) => { if (o.userData.tick) o.userData.tick(dt, this.night); });
+    const info = engine.renderer.info.render;
+    if (this.label) this.label.dataset.calls = String(info.calls);
+  }
+}
+
+export default () => new WorldLab();

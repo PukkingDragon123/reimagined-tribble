@@ -67,7 +67,7 @@ ${SWAY_GLSL}`)
       #endif`);
   }
 }
-const ATLAS_GLSL = /* glsl */ `
+export const ATLAS_GLSL = /* glsl */ `
 uniform sampler2D uAtlas; uniform float uAtlasSize; uniform float uLamps; uniform float uEmitBoost;
 varying vec4 vTile; varying vec2 vTUv; varying float vEmit;
 vec4 atlasSample(vec4 tile, vec2 tuv, bool cutout) {
@@ -185,7 +185,10 @@ export function inkMat(color: THREE.ColorRepresentation = 0x1a1210, w = 0.035, m
       #include <common>
       #include <fog_pars_fragment>
       uniform vec3 uColor;
-      void main() { gl_FragColor = vec4(uColor, 1.0); #include <fog_fragment> }`,
+      void main() {
+        gl_FragColor = vec4(uColor, 1.0);
+        #include <fog_fragment>
+      }`,
     side: THREE.BackSide, fog: true,
   });
   m.uniforms.uResY = INK_RES;

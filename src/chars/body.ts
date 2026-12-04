@@ -35,6 +35,8 @@ export interface Prop {
   /** derived flags */
   giant: boolean; cog: boolean; sky: boolean; gill: boolean; beast: boolean; old: boolean;
   forearm: number; muscle: number;
+  /** chubby: round (elliptic) torso rings */
+  round: boolean;
 }
 
 export function proportions(look: CharLook): Prop {
@@ -45,7 +47,7 @@ export function proportions(look: CharLook): Prop {
   const build = look.build || 1, sh = look.shoulders ?? 1, bellyK = look.belly ?? 0;
   const old = x.age === 'old';
   // heads grow slower than bodies: small folk read big-headed (chibi), giants small-headed
-  const hu = 0.29 * Math.pow(height, 0.5) * (look.head || 1) * (cog ? 1.04 : 1);
+  const hu = 0.29 * Math.pow(height, 0.5) * (look.head || 1) * (cog ? 1.04 : giant ? 1.22 : 1);
   const Hb = H - hu;
   const B = Hb / 1.43; // body scale (widths)
   const wN = giant ? 0.026 : cog ? 0.03 : sky ? 0.07 : gill ? 0.055 : 0.048;
@@ -70,16 +72,19 @@ export function proportions(look: CharLook): Prop {
   P.shX = 0.17 * B * (0.55 + 0.45 * w) * sh * (sky ? 0.92 : 1);
   P.hipX = 0.085 * B * Math.pow(w, 0.6);
   P.chestTopX = 0.13 * B * (0.6 + 0.4 * w) * (0.6 + 0.4 * sh);
-  P.bustX = 0.15 * B * w * (0.75 + 0.25 * sh);
-  P.waistX = 0.125 * B * w * (1 + bellyK * 0.35) * (sky ? 0.9 : 1);
-  P.hipsX = 0.14 * B * w * (1 + bellyK * 0.2);
-  P.hipsZ = 0.085 * B * w;
-  P.chestZ = 0.095 * B * w * (giant ? 1.15 : 1);
-  P.waistZ = 0.082 * B * w;
-  P.bellyZ = bellyK * 0.14 * B * w;
-  P.thighX = 0.072 * B * Math.pow(w, 0.85) * (giant ? 1.1 : 1);
+  // anime exaggeration: girth grows faster than linearly with build
+  const vt = giant && bellyK < 0.3 ? 1 : 0; // giants: heroic V torso
+  P.bustX = 0.15 * B * Math.pow(w, 1.15) * (0.75 + 0.25 * sh) * (1 + 0.12 * vt);
+  P.waistX = 0.125 * B * Math.pow(w, 1.35) * (1 + bellyK * 0.5) * (sky ? 0.88 : 1) * (1 - 0.16 * vt);
+  P.hipsX = 0.14 * B * Math.pow(w, 1.2) * (1 + bellyK * 0.25);
+  P.hipsZ = 0.085 * B * Math.pow(w, 1.15);
+  P.chestZ = 0.095 * B * Math.pow(w, 1.2) * (giant ? 1.15 : 1);
+  P.waistZ = 0.082 * B * Math.pow(w, 1.25);
+  P.bellyZ = bellyK * 0.2 * B * w;
+  P.thighX = 0.072 * B * Math.pow(w, 1.0) * (giant ? 1.1 : 1);
   P.calfX = P.thighX * 0.72;
-  P.armX = 0.042 * B * (0.45 + 0.55 * w) * muscle;
+  P.armX = 0.042 * B * (0.45 + 0.55 * Math.pow(w, 1.2)) * muscle;
+  P.round = w > 1.25 || bellyK > 0.4;
   P.foreX = P.armX * 0.9 * P.forearm;
   P.handW = 0.04 * B * (0.75 + 0.25 * w) * (giant ? 1.35 : 1) * Math.sqrt(P.forearm) * (cog ? 1.15 : 1);
   P.handT = P.handW * 0.55;
@@ -123,18 +128,19 @@ export function bodySegments(P: Prop): Seg[] {
   const add = (part: string, bone: string, mat: string, y0: number, y1: number, b: R4, t: R4 | null, o: Partial<Seg> = {}) => { const x = seg(part, bone, mat, y0, y1, b, t, o); S.push(x); return x; };
   const { B, hu, leg } = P;
   const cog = P.cog, peg = !!P.look.extra?.peg;
-  const ch = cog ? 0.22 : 0.38;
+  const ch = cog ? 0.22 : 0.5;
+  const tsides = P.round ? 10 : 8;
   // ---- pelvis, abdomen (belly bone), chest
   const bz = P.bellyZ;
-  add('hipsLo', 'hips', 'body', P.crotchY - 0.03 * leg, P.hipY + 0.03 * leg, [0, -0.004 * B, P.hipsX * 0.84, P.hipsZ * 0.9], [0, 0, P.hipsX, P.hipsZ], { ch, group: 'torso', caps: 'bot' });
-  add('hipsUp', 'hips', 'body', P.hipY + 0.03 * leg, P.pelvisY, [0, 0, P.hipsX, P.hipsZ], [0, bz * 0.35, (P.hipsX + P.waistX) / 2 * 1.02, P.waistZ + bz * 0.35], { ch, group: 'torso', caps: 'none' });
+  add('hipsLo', 'hips', 'body', P.crotchY - 0.03 * leg, P.hipY + 0.03 * leg, [0, -0.004 * B, P.hipsX * 0.84, P.hipsZ * 0.9], [0, 0, P.hipsX, P.hipsZ], { ch, group: 'torso', sides: tsides, caps: 'bot' });
+  add('hipsUp', 'hips', 'body', P.hipY + 0.03 * leg, P.pelvisY, [0, 0, P.hipsX, P.hipsZ], [0, bz * 0.35, (P.hipsX + P.waistX) / 2 * 1.02, P.waistZ + bz * 0.35], { ch, group: 'torso', sides: tsides, caps: 'none' });
   const mid = (P.pelvisY + P.waistY) / 2;
-  add('abdLo', 'belly', 'body', P.pelvisY, mid, [0, bz * 0.35, (P.hipsX + P.waistX) / 2 * 1.02, P.waistZ + bz * 0.35], [0, bz * 0.5, P.waistX * (1 + bz * 1.2), P.waistZ + bz * 0.5], { ch: ch + 0.04, group: 'torso', caps: 'none' });
-  add('abdHi', 'belly', 'body', mid, P.waistY, [0, bz * 0.5, P.waistX * (1 + bz * 1.2), P.waistZ + bz * 0.5], [0, bz * 0.28, P.waistX * 1.02, P.waistZ + bz * 0.28], { ch: ch + 0.04, group: 'torso', caps: 'none' });
-  add('chestLo', 'chest', 'body', P.waistY, P.bustY, [0, bz * 0.28, P.waistX * 1.02, P.waistZ + bz * 0.28], [0, 0.004 * B, P.bustX, P.chestZ], { ch, group: 'torso', caps: 'none' });
-  add('chestHi', 'chest', 'body', P.bustY, P.shoulderY + 0.01 * B, [0, 0.004 * B, P.bustX, P.chestZ], [0, -0.006 * B, P.chestTopX * 1.04, P.chestZ * 0.86], { ch, group: 'torso', caps: 'none' });
+  add('abdLo', 'belly', 'body', P.pelvisY, mid, [0, bz * 0.35, (P.hipsX + P.waistX) / 2 * 1.02, P.waistZ + bz * 0.35], [0, bz * 0.5, P.waistX * (1 + bz * 1.2), P.waistZ + bz * 0.5], { ch: ch + 0.04, group: 'torso', sides: tsides, caps: 'none' });
+  add('abdHi', 'belly', 'body', mid, P.waistY, [0, bz * 0.5, P.waistX * (1 + bz * 1.2), P.waistZ + bz * 0.5], [0, bz * 0.28, P.waistX * 1.02, P.waistZ + bz * 0.28], { ch: ch + 0.04, group: 'torso', sides: tsides, caps: 'none' });
+  add('chestLo', 'chest', 'body', P.waistY, P.bustY, [0, bz * 0.28, P.waistX * 1.02, P.waistZ + bz * 0.28], [0, 0.004 * B, P.bustX, P.chestZ], { ch, group: 'torso', sides: tsides, caps: 'none' });
+  add('chestHi', 'chest', 'body', P.bustY, P.shoulderY + 0.01 * B, [0, 0.004 * B, P.bustX, P.chestZ], [0, -0.006 * B, P.chestTopX * 1.04, P.chestZ * 0.86], { ch, group: 'torso', sides: tsides, caps: 'none' });
   const nw = P.hu * (P.giant ? 0.3 : cog ? 0.26 : P.sky ? 0.2 : 0.23) * (0.8 + 0.2 * (P.look.build || 1));
-  add('traps', 'chest', 'body', P.shoulderY + 0.01 * B, P.neckBase + 0.012 * B, [0, -0.006 * B, P.chestTopX * 1.04, P.chestZ * 0.86], [0, -0.012 * B, nw * (P.giant ? 1.6 : 1.25), P.chestZ * 0.6], { ch: ch + 0.06, group: 'torso', caps: 'top' });
+  add('traps', 'chest', 'body', P.shoulderY + 0.01 * B, P.neckBase + 0.012 * B, [0, -0.006 * B, P.chestTopX * 1.04, P.chestZ * 0.86], [0, -0.012 * B, nw * (P.giant ? 1.6 : 1.25), P.chestZ * 0.6], { ch: ch + 0.06, group: 'torso', sides: tsides, caps: 'top' });
   // ---- neck
   add('neck', 'neck', 'neck', P.neckBase - 0.02 * B, P.chin + 0.14 * hu, [0, -0.012 * B, nw, nw * 0.95], [0, -0.008 * B, nw * 0.92, nw * 0.9], { ch: 0.4, caps: 'none', sides: cog ? 8 : 10 });
   // ---- head (smoothed as one), face block on the front

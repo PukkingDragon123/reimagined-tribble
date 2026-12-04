@@ -20,6 +20,12 @@ const C = (h: string | number) => new THREE.Color(h as any);
 
 // ------------------------------------------------------------------------------------------------ the shared env
 /** What the ocean / weather / fx need from the sky (and from each other). Uniform objects are shared by reference. */
+/** what the rest of gfx needs from the live ocean (gfx/ocean.ts Ocean implements it) */
+export interface OceanLike {
+  heightAt(x: number, z: number): number;
+  splash?(p: THREE.Vector3, size?: number): void;
+  addWake?(pos: THREE.Vector3, dir: THREE.Vector3 | THREE.Vector2, width: number, strength: number, length?: number): void;
+}
 export const ENV = {
   uTime: { value: 0 },
   /** direction TO the sun (true, may be below the horizon) */
@@ -49,7 +55,7 @@ export const ENV = {
   /** metres the camera is below the sea surface (0 = above) */
   underwater: 0,
   /** the live ocean (fx floats debris on it) */
-  ocean: null as null | { heightAt(x: number, z: number): number; splash?(p: THREE.Vector3, size?: number): void },
+  ocean: null as null | OceanLike,
   /** gust 0..1 (weather) */
   gust: 0,
 };
@@ -231,6 +237,8 @@ void main() {
 // The atlas holds 8 cumulus, each painted as tone layers in R (0.25 shadow .. 1.0 rim) and coverage in A, blurred a
 // touch so the shader's thresholds draw clean cel edges at any distance.
 const CLOUD_N = 8, CW = 512, CH = 256;
+const Z_AXIS = new THREE.Vector3(0, 0, 1);
+const DIM_KEYS = ['zen', 'hi', 'mid', 'low', 'hor', 'fog'] as const;
 let CLOUD_TEX: THREE.Texture | null = null;
 function cloudAtlas() {
   if (CLOUD_TEX) return CLOUD_TEX;
@@ -287,12 +295,14 @@ varying vec2 vUv; varying float vElev; varying float vVar;
 void main() {
   float k = floor(vVar + 0.5);
   vec2 cell = vec2(mod(k, 2.0), floor(k / 2.0));
-  vec2 uv = (cell + clamp(vUv, 0.002, 0.998)) / vec2(2.0, 4.0); uv.y = 1.0 - uv.y;
-  uv.y = 1.0 - ((cell.y + (1.0 - clamp(vUv.y, 0.002, 0.998))) / 4.0);
+  vec2 q = clamp(vUv, 0.002, 0.998);
+  // canvas cell k sits at column k%2, row k/2 from the top (the texture is flipped: v=1 at the canvas top)
+  vec2 uv = vec2((cell.x + q.x) / 2.0, 1.0 - (cell.y + 1.0 - q.y) / 4.0);
   vec4 t = texture2D(uMap, uv);
   float a = smoothstep(0.42, 0.58, t.a);
   if (a < 0.01) discard;
-  float tone = t.r / max(t.a, 0.001);
+  // R holds the painted tone (straight alpha: the canvas is uploaded un-premultiplied)
+  float tone = t.r;
   vec3 c = tone > 0.86 ? uC3 : tone > 0.62 ? uC2 : tone > 0.37 ? uC1 : uC0;
   // aerial perspective: clouds near the horizon sink into the horizon colour
   c = mix(c, uHor, smoothstep(9.0, 0.5, vElev) * 0.45);
@@ -439,7 +449,7 @@ export class Sky {
       const S = STORM_C, dimK = 1 - day;
       this._storm = this._storm || toC(STORM);
       blend(this._storm, S, S, 0);
-      if (dimK > 0) { for (const k of ['zen', 'hi', 'mid', 'low', 'hor', 'fog'] as const) (this._storm as any)[k].multiplyScalar(lerp(1, 0.3, dimK)); this._storm.cloud.forEach((c) => c.multiplyScalar(lerp(1, 0.35, dimK))); this._storm.keyK = lerp(S.keyK, 0.5, dimK); this._storm.sea.multiplyScalar(lerp(1, 0.45, dimK)); }
+      if (dimK > 0) { for (const k of DIM_KEYS) this._storm[k].multiplyScalar(lerp(1, 0.3, dimK)); for (const c of this._storm.cloud) c.multiplyScalar(lerp(1, 0.35, dimK)); this._storm.keyK = lerp(S.keyK, 0.5, dimK); this._storm.sea.multiplyScalar(lerp(1, 0.45, dimK)); }
       mixInto(Lk, this._storm, stormK * 0.92);
     }
     const fogK = clamp(ENV.fogK);
@@ -488,9 +498,9 @@ export class Sky {
     // shadow frustum round the focus, snapped to whole shadow texels in light space (no crawling edges)
     const l = this.sun, R = this.radius, sc = l.shadow.camera as THREE.OrthographicCamera;
     const dist = R * 3 + 60;
-    this._q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), kd);
+    this._q.setFromUnitVectors(Z_AXIS, kd);
     this._m.makeRotationFromQuaternion(this._q);
-    const inv = this._m.clone().invert();
+    const inv = this._mInv.copy(this._m).invert();
     const f = this._v2.copy(this.focus).applyMatrix4(inv);
     const texel = (2 * R) / l.shadow.mapSize.x;
     f.x = Math.round(f.x / texel) * texel; f.y = Math.round(f.y / texel) * texel;
@@ -517,7 +527,7 @@ export class Sky {
   private _storm: CLook | null = null;
   private _fogC: { fog: THREE.Color; hor: THREE.Color; low: THREE.Color } | null = null;
   private _tmpC = new THREE.Color();
-  private _v2 = new THREE.Vector3(); private _v3 = new THREE.Vector3();
+  private _v2 = new THREE.Vector3(); private _v3 = new THREE.Vector3(); private _mInv = new THREE.Matrix4();
 
   dispose() {
     this.group.removeFromParent();

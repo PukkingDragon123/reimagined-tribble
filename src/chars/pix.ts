@@ -38,16 +38,17 @@ const LIGHT: RGB = [255, 236, 196]; // lights lean warm
  * between steps. Shadows shift hue toward violet, lights toward warm cream.
  */
 export function tone(o: Float32Array | number[], col: RGB, k: number, i: number, j: number, dither = 1) {
-  // ramp steps
-  const st = [0.58, 0.78, 1.0, 1.16];
+  // ramp steps; dither only in a narrow band round each midpoint so flats stay flat
+  const st = TONE_STEPS;
   let lo = 0;
   while (lo < 2 && k > st[lo + 1]) lo++;
   const a = st[lo], b = st[lo + 1];
   const f = clamp01((k - a) / (b - a));
-  const q = f > bayer(i, j) * dither + (1 - dither) * 0.5 ? b : a;
+  const q = f > 0.5 + (bayer(i, j) - 0.5) * 0.46 * dither ? b : a;
   rampInto(o, col, q);
   return o;
 }
+const TONE_STEPS = [0.6, 0.8, 1.0, 1.15];
 /** exact ramp colour (no dither) */
 export function rampInto(o: Float32Array | number[], col: RGB, q: number) {
   if (q < 1) {
@@ -77,15 +78,13 @@ export function hueShift(c: RGB, deg: number): RGB {
   return [col.r * 255, col.g * 255, col.b * 255];
 }
 
-/** An RGBA pixel buffer backed by a canvas, uploaded as a nearest-filtered texture. */
+/** An RGBA pixel buffer uploaded as a nearest-filtered DataTexture (row 0 = v 0; the mesher maps texels that way).
+ *  Alpha is not opacity: it carries the glow mask (255 none, 128..254 static glow, 0..127 dynamic glow). */
 export class Pix {
-  w: number; h: number; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; img: ImageData; d: Uint8ClampedArray;
-  tex: THREE.CanvasTexture | null = null;
+  w: number; h: number; d: Uint8ClampedArray;
+  tex: THREE.DataTexture | null = null;
   constructor(w: number, h = w) {
-    this.w = w; this.h = h;
-    this.canvas = document.createElement('canvas'); this.canvas.width = w; this.canvas.height = h;
-    this.ctx = this.canvas.getContext('2d', { willReadFrequently: true })!;
-    this.img = this.ctx.createImageData(w, h); this.d = this.img.data;
+    this.w = w; this.h = h; this.d = new Uint8ClampedArray(w * h * 4);
   }
   set(x: number, y: number, c: ArrayLike<number>, a = 255) {
     x |= 0; y |= 0; if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
@@ -93,17 +92,23 @@ export class Pix {
   }
   get(x: number, y: number): RGB { const p = (y * this.w + x) * 4; return [this.d[p], this.d[p + 1], this.d[p + 2]]; }
   copyFrom(o: Pix) { this.d.set(o.d); return this; }
-  flush(rect?: [number, number, number, number]) {
-    if (rect) this.ctx.putImageData(this.img, 0, 0, rect[0], rect[1], rect[2], rect[3]); else this.ctx.putImageData(this.img, 0, 0);
-    if (this.tex) this.tex.needsUpdate = true;
-  }
+  clone() { return new Pix(this.w, this.h).copyFrom(this); }
+  flush() { if (this.tex) this.tex.needsUpdate = true; }
   texture() {
     if (!this.tex) {
-      const t = new THREE.CanvasTexture(this.canvas);
+      const t = new THREE.DataTexture(new Uint8Array(this.d.buffer), this.w, this.h, THREE.RGBAFormat);
       t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
-      t.flipY = true; this.tex = t;
+      t.flipY = false; t.needsUpdate = true; this.tex = t;
     }
     return this.tex;
+  }
+  /** a canvas copy (opaque; for debugging / UI) */
+  toCanvas(scale = 1) {
+    const c = document.createElement('canvas'); c.width = this.w * scale; c.height = this.h * scale;
+    const g = c.getContext('2d')!; const img = g.createImageData(this.w, this.h); img.data.set(this.d);
+    for (let k = 3; k < img.data.length; k += 4) img.data[k] = 255;
+    const t = document.createElement('canvas'); t.width = this.w; t.height = this.h; t.getContext('2d')!.putImageData(img, 0, 0);
+    g.imageSmoothingEnabled = false; g.drawImage(t, 0, 0, c.width, c.height); return c;
   }
   dispose() { this.tex?.dispose(); this.tex = null; }
 }

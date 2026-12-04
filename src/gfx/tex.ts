@@ -315,10 +315,10 @@ function flowers(p: P, n: number, cols: number[][]) { for (let i = 0; i < n; i++
 function weave(p: P, ramp: number[], amt = 1) { for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if ((x + y) % 2 === 0 && y % 4 < 2) p.tone(x, y, ramp, -amt); }
 
 // ---------------------------------------------------------------- recipes
-interface Recipe { w: number; h: number; wrap?: boolean; draw: (p: Pix) => void }
+interface Recipe { w: number; h: number; wrap?: boolean; alpha?: boolean; draw: (p: Pix) => void }
 const rec = (w: number, h: number, draw: (p: Pix) => void, wrap = true): Recipe => ({ w, h, draw, wrap });
-
-const SERVICE_ICON: Record<string, (p: P, cx: number, cy: number) => void> = {};
+/** tileable with transparency (nets, lattices): wraps like a texture, cut out like a card */
+const recA = (w: number, h: number, draw: (p: Pix) => void): Recipe => ({ w, h, draw, wrap: true, alpha: true });
 
 const RECIPES = {
   // ---------- wood
@@ -571,14 +571,73 @@ const RECIPES = {
     }
     p.outline(RM.leaf[0]);
   }, false),
-  bushLeaves: rec(64, 64, (p) => { // cluster of glossy broad leaves
-    for (let i = 0; i < 46; i++) {
-      const a = p.r() * Math.PI * 2, rr = Math.sqrt(p.r()) * 24; const x = 32 + Math.cos(a) * rr, y = 34 + Math.sin(a) * rr * 0.85;
-      const la = p.r() * Math.PI * 2, L = 5 + p.r() * 4; const ex = x + Math.cos(la) * L, ey = y + Math.sin(la) * L;
-      const tn = 2 + Math.round((1 - (y / 64)) * 3 + p.r());
-      p.thick(x, y, ex, ey, 4, RM.leaf[Math.min(6, tn)]); p.line(x, y, ex, ey, RM.leaf[Math.max(1, tn - 1)]); p.px(ex, ey - 1, RM.leaf[Math.min(7, tn + 2)]);
+  bushLeaves: rec(64, 64, (p) => { // a rounded clump of glossy leaves: dark core, lit crown, leaf-tip silhouette
+    const leaf = (x: number, y: number, a: number, L: number, tn: number) => {
+      const cx = Math.cos(a), cy = Math.sin(a);
+      for (let t = 0; t <= L; t += 0.5) { const wdt = Math.sin((t / L) * Math.PI) * 2.2 + 0.4; for (let s2 = -wdt; s2 <= wdt; s2 += 0.6) p.px(x + cx * t - cy * s2, y + cy * t + cx * s2, RM.leaf[Math.max(0, Math.min(7, tn + (s2 < -wdt * 0.3 ? 1 : 0)))]); }
+      p.line(x, y, x + cx * L * 0.8, y + cy * L * 0.8, RM.leaf[Math.max(0, tn - 1)]); p.px(x + cx * L, y + cy * L, RM.leaf[Math.min(7, tn + 2)]);
+    };
+    for (let i = 0; i < 150; i++) {
+      const k = i / 150; const a = p.r() * Math.PI * 2, rr = Math.sqrt(p.r()) * (26 - k * 10);
+      const x = 32 + Math.cos(a) * rr, y = 36 + Math.sin(a) * rr * 0.78 - k * 4;
+      const up = 1 - (y - 8) / 56; const tn = Math.round(1 + up * 4 + k * 1.5 + (p.r() - 0.5));
+      leaf(x, y, a + (p.r() - 0.5) * 1.2 - 0.4, 5 + p.r() * 3, Math.min(6, tn));
     }
     p.outline(RM.leaf[0]);
+  }, false),
+  leafMass: rec(64, 64, (p) => { // wrapped foliage for bush bodies / canopies: overlapping leaves, dark gaps
+    p.cluster(RM.leaf, [1, 2, 2], 10, 591);
+    for (let i = 0; i < 170; i++) {
+      const x = p.ri(0, 63), y = p.ri(0, 63), a = p.r() * Math.PI * 2, L = 3 + p.r() * 3.5; const tn = 2 + p.ri(0, 3);
+      const cx = Math.cos(a), cy = Math.sin(a);
+      for (let t = 0; t <= L; t += 0.5) { const wdt = Math.sin((t / L) * Math.PI) * 1.8 + 0.3; for (let s2 = -wdt; s2 <= wdt; s2 += 0.6) p.px(x + cx * t - cy * s2, y + cy * t + cx * s2, RM.leaf[Math.min(7, tn + (s2 > wdt * 0.3 ? 1 : 0))]); }
+      p.px(x + cx * L, y + cy * L, RM.leaf[Math.min(7, tn + 2)]); p.px(x - cx, y - cy, RM.leaf[0]);
+    }
+  }),
+  net: recA(32, 32, (p) => { // knotted fishing net (diamond mesh, transparent holes)
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const a = ((x + y) % 16 + 16) % 16, b = ((x - y) % 16 + 16) % 16; if (a < 1 || b < 1) p.px(x, y, RM.rope[a < 1 && b < 1 ? 1 : ((x + y) & 2) ? 3 : 4]); else p.erase(x, y); }
+    for (const [x, y] of [[0, 0], [8, 8], [16, 0], [24, 8], [0, 16], [16, 16], [8, 24], [24, 24]]) { p.rect(x - 1, y - 1, 2, 2, RM.rope[2]); p.px(x - 1, y - 1, RM.rope[5]); }
+  }),
+  lattice: recA(32, 32, (p) => { // wooden trellis / balustrade gaps
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const a = ((x + y) % 16 + 16) % 16, b = ((x - y) % 16 + 16) % 16; if (a < 3 || b < 3) p.px(x, y, RM.wood[a < 1 || b < 1 ? 5 : a > 1 && b > 1 ? 3 : 4]); else p.erase(x, y); }
+  }),
+  flame: rec(32, 32, (p) => { // torch / brazier flame card (always emissive)
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const t = y / 31; const wdt = Math.sin(Math.pow(t, 0.7) * Math.PI) * (10 - t * 4) * (0.8 + 0.2 * Math.sin(y * 0.9));
+      const dx = Math.abs(x - 15.5 - Math.sin(t * 5) * 2 * (1 - t)); if (dx > wdt || y < 2) continue;
+      const k = dx / Math.max(1, wdt); p.px(x, y, k > 0.75 ? RM.ember[2] : k > 0.5 ? RM.ember[3] : t > 0.55 && k < 0.3 ? 0xfff4c0 : RM.ember[k > 0.25 ? 4 : 5]);
+    }
+  }, false),
+  shirt: rec(32, 32, (p) => { // laundry shirt (neutral, tinted per piece)
+    p.poly([[6, 3], [12, 2], [16, 5], [20, 2], [26, 3], [31, 11], [26, 14], [24, 11], [24, 30], [8, 30], [8, 11], [6, 14], [1, 11]], RM.paint[5]);
+    p.line(16, 5, 16, 29, RM.paint[3]); for (let y = 9; y < 29; y += 5) p.px(17, y, RM.paint[2]); p.hline(8, 23, 29, RM.paint[3]); p.line(8, 11, 8, 29, RM.paint[4]); p.outline(RM.paint[2]);
+  }, false),
+  trousers: rec(32, 32, (p) => {
+    p.poly([[7, 2], [25, 2], [27, 30], [19, 30], [16, 12], [13, 30], [5, 30]], RM.paint[4]); p.hline(7, 24, 4, RM.paint[2]); p.line(16, 5, 16, 12, RM.paint[3]); p.outline(RM.paint[2]);
+  }, false),
+  tilled: rec(64, 64, (p) => { // garden furrows: ridged rows of dark soil
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const r = y % 16; const g = pfbm(x, y, 64, 64, 6, 601, 2); p.px(x, y, RM.dirt[r < 3 ? 1 : r < 6 ? 2 : r < 10 ? 3 + (g > 0.6 ? 1 : 0) : r < 13 ? 4 : 2]); }
+    p.speckle(40, [RM.dirt[0], RM.dirt[5]]);
+  }),
+  fruit: rec(32, 32, (p) => { // crate of fruit seen from above
+    p.fill(RM.woodDark[1]);
+    const cols = [[RM.ember[3], RM.ember[4], RM.ember[5]], [RM.red[3], RM.red[4], RM.red[6]], [0x8ac040, 0xb0d860, 0xe0f090], [0xe8c03a, 0xf8dc60, 0xfff4b0]];
+    for (let i = 0; i < 26; i++) { const x = p.ri(2, 29), y = p.ri(2, 29); const c = cols[Math.floor(hash2(x >> 3, y >> 3, 5) * 4)]; p.ellipse(x, y, 3, 3, c[0]); p.ellipse(x - 0.5, y - 0.5, 2, 2, c[1]); p.px(x - 1, y - 1, c[2]); }
+  }),
+  featherStone: rec(64, 64, (p) => { // carved skyborn feathers in pale stone (statue wings)
+    p.cluster(RM.sky, [3, 4], 12, 611);
+    for (let row = 0; row < 8; row++) for (let i = 0; i < 9; i++) {
+      const x0 = i * 8 + (row % 2) * 4, y0 = row * 8;
+      for (let y = 0; y < 12; y++) for (let x = 0; x < 7; x++) { const dx = x - 3; if (Math.abs(dx) > 3.4 - y * 0.08 || y > 10 - Math.abs(dx) * 0.6) continue; p.px(x0 + x, y0 + y, RM.sky[dx < 0 ? 5 : dx === 0 ? 3 : 4]); }
+      p.line(x0 + 3, y0, x0 + 3, y0 + 9, RM.sky[2]); p.px(x0 + 3, y0 + 10, RM.sky[1]);
+    }
+  }),
+  banner_crab: rec(32, 64, (p) => { // Clawhold arena banner: red cloth, gold crab, fringe
+    p.cluster(RM.red, [3, 4], 8, 621); weave(p, RM.red, 1); p.frame(0, 0, 32, 60, RM.gold[3]);
+    p.ellipse(16, 26, 8, 6, RM.gold[4]); p.ellipse(16, 25, 6, 4, RM.gold[5]); for (const s of [-1, 1]) { p.thick(16 + s * 7, 22, 16 + s * 11, 14, 2, RM.gold[4]); p.ellipse(16 + s * 11, 12, 3, 2.5, RM.gold[5]); for (let k = 0; k < 3; k++) p.line(16 + s * 6, 28 + k * 2, 16 + s * 12, 31 + k * 3, RM.gold[3]); }
+    p.px(14, 21, RM.ink[0]); p.px(18, 21, RM.ink[0]);
+    for (let x = 1; x < 31; x += 2) p.vline(x, 60, 63, RM.gold[x % 4 === 1 ? 4 : 3]);
+    for (let y = 0; y < 60; y++) if (y % 4 === 0) { p.px(0, y, RM.gold[2]); p.px(31, y, RM.gold[2]); }
   }, false),
   jungleLeaf: rec(64, 64, (p) => { // big split monstera-ish leaf, for understory and canopy cards
     const cx = 32, cy = 34;
@@ -676,7 +735,6 @@ const ALL: Record<string, Recipe> = { ...RECIPES, ...FLAGS, ...SIGNS };
 export type TexKey = keyof typeof RECIPES | keyof typeof FLAGS | keyof typeof SIGNS;
 export const TEX_KEYS = Object.keys(ALL) as TexKey[];
 export const hasTex = (k: string): k is TexKey => k in ALL;
-void SERVICE_ICON;
 
 // ---------------------------------------------------------------- public API
 const canvases = new Map<string, HTMLCanvasElement>();
@@ -722,7 +780,7 @@ export function atlas(): Atlas {
       if (clamp) { u = Math.max(0, Math.min(r.w - 1, Math.floor(x / k))); v = Math.max(0, Math.min(r.h - 1, Math.floor(y / k))); }
       else { u = ((x % r.w) + r.w) % r.w; v = ((y % r.h) + r.h) % r.h; }
       const si = (v * r.w + u) * 4, di = ((sy + y) * ASIZE + (sx + x)) * 4;
-      D[di] = p.d[si]; D[di + 1] = p.d[si + 1]; D[di + 2] = p.d[si + 2]; D[di + 3] = clamp ? p.d[si + 3] : 255;
+      D[di] = p.d[si]; D[di + 1] = p.d[si + 1]; D[di + 2] = p.d[si + 2]; D[di + 3] = clamp || r.alpha ? p.d[si + 3] : 255;
     }
     tiles[key] = { x: sx, y: sy, w: clamp ? cw : r.w, h: clamp ? chh : r.h, clamp, key };
   });

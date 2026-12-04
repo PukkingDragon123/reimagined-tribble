@@ -1,0 +1,160 @@
+// IslandBuilder: the toolkit the handcrafted layouts use. Shape terrain (coast + ops), then place props: static ones
+// are written straight into per-chunk KitSets (merged: a few draw calls per chunk), dynamic ones (barrels, kegs,
+// crates...) stay separate objects. Collects colliders, walk surfaces, anchors, lights, fx points and scatter.
+import * as THREE from 'three';
+import type { IslandDef } from '../../data/islands';
+import { Rng } from '../../core/util';
+import { Coast, Terrain, type TerrainLayers, type Pt, type BaseProfile } from './terrain';
+import { KitSet, newInfo, type PropInfo, type PropOpts, type PropCollider, type WalkSurface, type PropLight, type PropBuilder } from '../props/core';
+import { BUILDERS, isDynamicProp, prop, scatter, type ScatterPoint } from '../props';
+import { NavGrid } from './nav';
+
+export interface WorldCollider extends PropCollider { x: number; z: number; rot?: number; prop?: string; ref?: THREE.Object3D }
+export interface WorldWalk extends WalkSurface { upper?: boolean }
+export interface PlaceOpts extends PropOpts { y?: number; dy?: number; far?: boolean; noCollide?: boolean; static?: boolean; sink?: boolean; anchor?: string }
+export interface IslandAnchors { dock: THREE.Vector3; shrine?: THREE.Vector3; spawn: THREE.Vector3; shops: Record<string, THREE.Vector3>; arena?: THREE.Vector3; [k: string]: THREE.Vector3 | Record<string, THREE.Vector3> | undefined }
+
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
+
+export class IslandBuilder {
+  readonly far: boolean; readonly rng: Rng;
+  T!: Terrain; layers!: TerrainLayers;
+  readonly group = new THREE.Group(); readonly dynamic = new THREE.Group(); readonly extras = new THREE.Group();
+  readonly colliders: WorldCollider[] = []; readonly walks: WorldWalk[] = []; readonly lights: PropLight[] = []; readonly fx: PropInfo['fx'] = [];
+  readonly anchors: IslandAnchors = { dock: new THREE.Vector3(), spawn: new THREE.Vector3(), shops: {} };
+  readonly scatterPts = new Map<string, { pts: ScatterPoint[]; o: PropOpts & { shadows?: boolean; variants?: number } }>();
+  private chunks = new Map<string, KitSet>(); private chunkSize: number;
+  sea = { x: 0, z: 0, r: 50, rz: 50, rot: 0, shelf: 20 };
+  constructor(readonly def: IslandDef, detail: 'near' | 'far') {
+    this.far = detail === 'far'; this.rng = new Rng(hashStr(def.id) + (this.far ? 7 : 0));
+    this.group.name = 'island:' + def.id + ':' + detail; this.dynamic.name = 'dynamic'; this.extras.name = 'extras';
+    this.chunkSize = this.far ? 1e5 : Math.max(48, def.radius * 0.95);
+  }
+  r() { return this.rng.next(); }
+  rr(a: number, b: number) { return a + (b - a) * this.rng.next(); }
+  // ------------------------------------------------------------ terrain
+  coast(pts: Pt[] | Coast, cell?: number) { const c = pts instanceof Coast ? pts : new Coast(pts, 4); this.T = new Terrain(c, cell ?? (this.far ? 4 : this.def.radius > 70 ? 1.25 : 1)); return this.T; }
+  profile(p: BaseProfile) { this.T.profile(p); return this.T; }
+  shape(layers: TerrainLayers) { this.layers = layers; this.T.build(); this.fitSea(); return this.T; }
+  private fitSea() { // best-fit ellipse of the coast for the ocean's shallows (ocean.setIslands)
+    const P = this.T.coast.pts; let cx = 0, cz = 0; for (const [x, z] of P) { cx += x; cz += z; } cx /= P.length; cz /= P.length;
+    let sxx = 0, szz = 0, sxz = 0; for (const [x, z] of P) { sxx += (x - cx) ** 2; szz += (z - cz) ** 2; sxz += (x - cx) * (z - cz); }
+    const rot = 0.5 * Math.atan2(2 * sxz, sxx - szz); const c = Math.cos(rot), s = Math.sin(rot); let ra = 0, rb = 0;
+    for (const [x, z] of P) { const lx = (x - cx) * c + (z - cz) * s, lz = -(x - cx) * s + (z - cz) * c; ra += Math.abs(lx); rb += Math.abs(lz); }
+    ra = (ra / P.length) * 1.45; rb = (rb / P.length) * 1.45;
+    this.sea = { x: cx, z: cz, r: ra, rz: rb, rot: -rot, shelf: Math.max(14, Math.max(ra, rb) * 0.45) };
+  }
+  ground(x: number, z: number) { return this.T.heightAt(x, z); }
+  /** ground or the top of a (non-upper) walk surface under (x, z) */
+  heightAt(x: number, z: number) { let h = this.T.heightAt(x, z); for (const w of this.walks) { if (w.upper) continue; const t = walkTop(w, x, z); if (t != null && t > h) h = t; } return h; }
+  // ------------------------------------------------------------ placement
+  private kit(x: number, z: number) { const k = `${Math.floor(x / this.chunkSize)},${Math.floor(z / this.chunkSize)}`; let ks = this.chunks.get(k); if (!ks) { ks = new KitSet(this.chunks.size * 31 + 7); this.chunks.set(k, ks); } return ks; }
+  /** Place a prop (or a custom builder) at island-local (x, z) facing yaw ry. Returns its info in island space. */
+  place(name: string | PropBuilder, x: number, z: number, ry = 0, o: PlaceOpts = {}): PropInfo | null {
+    if (this.far && !o.far) return null;
+    const pname = typeof name === 'string' ? name : (o.name as string) ?? 'custom';
+    let y = o.y ?? this.heightAt(x, z);
+    const po: PropOpts = { seed: o.seed ?? Math.floor(this.r() * 1e5), ...o, far: this.far };
+    let info: PropInfo;
+    if (typeof name === 'string' && !this.far && isDynamicProp(name, o) && !o.static) {
+      const obj = prop(name, po); info = newInfo(name);
+      Object.assign(info, { colliders: obj.userData.colliders, walk: obj.userData.walk, lights: obj.userData.lights, fx: obj.userData.fx, points: obj.userData.points, size: obj.userData.size, h: obj.userData.h });
+      y += o.dy ?? 0; obj.position.set(x, y, z); obj.rotation.y = ry; obj.userData.dynamic = true; this.dynamic.add(obj);
+      return this.record(info, x, y, z, ry, o, obj);
+    }
+    const builder = typeof name === 'string' ? BUILDERS[name] : name; if (!builder) throw new Error('unknown prop ' + name);
+    info = newInfo(pname);
+    if (o.sink) { const s = 1.6; let mn = y; for (const [dx, dz] of [[-s, -s], [s, -s], [-s, s], [s, s]]) mn = Math.min(mn, this.heightAt(x + dx, z + dz)); y = mn; }
+    y += o.dy ?? 0;
+    const ks = this.kit(x, z); ks.at(x, y, z, ry, () => builder(ks, po, info), o.scale && typeof name !== 'string' ? 1 : 1);
+    for (const e of info.extras) { e.position.applyAxisAngle(_up, ry).add(new THREE.Vector3(x, y, z)); e.rotation.y += ry; this.extras.add(e); }
+    return this.record(info, x, y, z, ry, o);
+  }
+  private record(info: PropInfo, x: number, y: number, z: number, ry: number, o: PlaceOpts, ref?: THREE.Object3D): PropInfo {
+    const c = Math.cos(ry), s = Math.sin(ry); const tx = (lx: number, lz: number) => [x + lx * c + lz * s, z - lx * s + lz * c];
+    const out = newInfo(info.name); out.size = info.size; out.h = info.h; out.breakable = info.breakable; out.throwable = info.throwable; out.explosive = info.explosive; out.hp = info.hp;
+    if (!o.noCollide) for (const col of info.colliders) { const [wx, wz] = tx(col.x ?? 0, col.z ?? 0); const wc: WorldCollider = { ...col, x: wx, z: wz, rot: (col.rot ?? 0) + ry, prop: info.name, ref }; this.colliders.push(wc); out.colliders.push(wc); }
+    for (const w of info.walk) { const [wx, wz] = tx(w.x, w.z); const ww: WorldWalk = { ...w, x: wx, z: wz, rot: (w.rot ?? 0) + ry, y0: w.y0 + y, y1: w.y1 != null ? w.y1 + y : undefined, upper: w.y0 > 2.2 && info.name !== 'dock' && info.name !== 'stairs' && info.name !== 'platform' && info.name !== 'temple_steps' && info.name !== 'fort_wall' && info.name !== 'fort_gate' }; this.walks.push(ww); out.walk.push(ww); }
+    for (const l of info.lights) { const [wx, wz] = tx(l.x, l.z); const wl = { ...l, x: wx, y: l.y + y, z: wz }; this.lights.push(wl); out.lights.push(wl); }
+    for (const f of info.fx) { const [wx, wz] = tx(f.x, f.z); const wf = { ...f, x: wx, y: f.y + y, z: wz }; this.fx.push(wf); out.fx.push(wf); }
+    for (const [k, p] of Object.entries(info.points)) { const [wx, wz] = tx(p.x, p.z); out.points[k] = new THREE.Vector3(wx, p.y + y, wz); }
+    if (o.anchor) (this.anchors as Record<string, unknown>)[o.anchor] = out.points.door ?? out.points.use ?? new THREE.Vector3(x, y, z);
+    return out;
+  }
+  anchor(name: string, x: number, z: number, y?: number) { const v = new THREE.Vector3(x, y ?? this.heightAt(x, z), z); (this.anchors as Record<string, unknown>)[name] = v; return v; }
+  shop(service: string, p: THREE.Vector3 | { x: number; z: number }) { this.anchors.shops[service] = p instanceof THREE.Vector3 ? p.clone() : new THREE.Vector3(p.x, this.heightAt(p.x, p.z), p.z); }
+  /** is (x, z) inside any collider (inflated by pad)? */
+  blocked(x: number, z: number, pad = 0) {
+    for (const c of this.colliders) {
+      const dx = x - c.x, dz = z - c.z;
+      if (c.type === 'circle') { const r = (c.r ?? 0.5) + pad; if (dx * dx + dz * dz < r * r) return true; }
+      else { const cs = Math.cos(c.rot ?? 0), sn = Math.sin(c.rot ?? 0); const lx = dx * cs - dz * sn, lz = dx * sn + dz * cs; if (Math.abs(lx) < (c.w ?? 1) / 2 + pad && Math.abs(lz) < (c.d ?? 1) / 2 + pad) return true; }
+    }
+    return false;
+  }
+  // ------------------------------------------------------------ scatter
+  /** Scatter instanced props over the island: candidates are rejected by the filter, by colliders, and by water. */
+  scatter(name: string, count: number, o: { area?: { x: number; z: number; r: number } | { x0: number; x1: number; z0: number; z1: number }; layer?: 'sand' | 'grass' | 'path' | 'rock'; min?: number; avoidPath?: boolean; minH?: number; maxH?: number; maxSlope?: number; pad?: number; s?: [number, number]; tints?: string[]; filter?: (x: number, z: number) => boolean; opts?: PropOpts & { shadows?: boolean; variants?: number } } = {}) {
+    if (this.far) return;
+    let entry = this.scatterPts.get(name + JSON.stringify(o.opts ?? {})); if (!entry) { entry = { pts: [], o: o.opts ?? {} }; this.scatterPts.set(name + JSON.stringify(o.opts ?? {}), entry); }
+    const b = this.T.coast.bounds(); const A = o.area ?? { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1 };
+    let tries = count * 6;
+    for (let n = 0; n < count && tries > 0; tries--) {
+      let x: number, z: number;
+      if ('r' in A) { const a = this.r() * Math.PI * 2, d = Math.sqrt(this.r()) * A.r; x = A.x + Math.cos(a) * d; z = A.z + Math.sin(a) * d; } else { x = this.rr(A.x0, A.x1); z = this.rr(A.z0, A.z1); }
+      const h = this.T.heightAt(x, z); if (h < (o.minH ?? 0.15) || h > (o.maxH ?? 1e9)) continue;
+      if (o.layer && this.T.weight(o.layer, x, z) < (o.min ?? 0.6)) continue;
+      if (o.avoidPath !== false && this.T.weight('path', x, z) > 0.35) continue;
+      if (o.layer !== 'rock' && this.T.weight('rock', x, z) > 0.4) continue;
+      if (o.maxSlope != null && this.T.slopeAt(x, z) > o.maxSlope) continue;
+      if (o.filter && !o.filter(x, z)) continue;
+      if (this.blocked(x, z, o.pad ?? 0.2)) continue;
+      if (this.onWalk(x, z)) continue;
+      const s = o.s ? this.rr(o.s[0], o.s[1]) : 0.8 + this.r() * 0.5;
+      entry.pts.push({ x, y: h - 0.02, z, ry: this.r() * Math.PI * 2, s, tint: o.tints ? o.tints[Math.floor(this.r() * o.tints.length)] : undefined });
+      n++;
+    }
+  }
+  /** place `count` static props randomly in an area (same filters as scatter), e.g. palms along a beach */
+  sprinkle(name: string, count: number, area: { x: number; z: number; r: number } | { x0: number; x1: number; z0: number; z1: number }, o: PlaceOpts & { layer?: 'sand' | 'grass' | 'path' | 'rock'; min?: number; minH?: number; maxH?: number; pad?: number; spacing?: number; filter?: (x: number, z: number) => boolean } = {}) {
+    const placed: [number, number][] = []; let tries = count * 12;
+    for (let n = 0; n < count && tries > 0; tries--) {
+      let x: number, z: number;
+      if ('r' in area) { const a = this.r() * Math.PI * 2, d = Math.sqrt(this.r()) * area.r; x = area.x + Math.cos(a) * d; z = area.z + Math.sin(a) * d; } else { x = this.rr(area.x0, area.x1); z = this.rr(area.z0, area.z1); }
+      const h = this.T.heightAt(x, z); if (h < (o.minH ?? 0.2) || h > (o.maxH ?? 1e9)) continue;
+      if (o.layer && this.T.weight(o.layer, x, z) < (o.min ?? 0.5)) continue;
+      if (this.T.weight('path', x, z) > 0.3) continue;
+      if (o.filter && !o.filter(x, z)) continue;
+      if (this.blocked(x, z, o.pad ?? 0.6) || this.onWalk(x, z)) continue;
+      const sp = o.spacing ?? 0; if (sp && placed.some(([px, pz]) => (px - x) ** 2 + (pz - z) ** 2 < sp * sp)) continue;
+      placed.push([x, z]); this.place(name, x, z, this.r() * Math.PI * 2, { ...o, seed: Math.floor(this.r() * 1e5) }); n++;
+    }
+  }
+  onWalk(x: number, z: number) { for (const w of this.walks) if (walkTop(w, x, z) != null) return true; return false; }
+  // ------------------------------------------------------------ finish
+  finish(): { group: THREE.Group; nav: NavGrid | null; ticks: THREE.Object3D[]; drawEstimate: number } {
+    const terrain = this.T.mesh(this.layers, { chunk: this.far ? 1e4 : 64, cutoff: this.far ? -2 : -4.5, shadows: !this.far });
+    this.group.add(terrain);
+    let draws = terrain.children.length;
+    const statics = new THREE.Group(); statics.name = 'static';
+    for (const ks of this.chunks.values()) { const g = ks.build({ shadows: !this.far }); for (const m of g.children.slice()) { statics.add(m); draws += 1 + m.children.length; } }
+    this.group.add(statics);
+    for (const { pts, o } of this.scatterPts.values()) { if (!pts.length) continue; }
+    const sc = new THREE.Group(); sc.name = 'scatter';
+    for (const [key, { pts, o }] of this.scatterPts) { if (!pts.length) continue; const name = key.slice(0, key.indexOf('{')); const g = scatter(name, pts, o); sc.add(g); draws += g.children.length; }
+    this.group.add(sc);
+    this.group.add(this.dynamic); this.dynamic.traverse((m) => { if ((m as THREE.Mesh).isMesh) draws++; });
+    this.group.add(this.extras);
+    const ticks: THREE.Object3D[] = []; this.group.traverse((o) => { if (typeof o.userData.tick === 'function') ticks.push(o); });
+    const nav = this.far ? null : NavGrid.build(this);
+    return { group: this.group, nav, ticks, drawEstimate: draws };
+  }
+}
+
+export function walkTop(w: WalkSurface, x: number, z: number): number | null {
+  const cs = Math.cos(w.rot ?? 0), sn = Math.sin(w.rot ?? 0); const dx = x - w.x, dz = z - w.z; const lx = dx * cs - dz * sn, lz = dx * sn + dz * cs;
+  if (Math.abs(lx) > w.w / 2 || Math.abs(lz) > w.d / 2) return null;
+  if (w.y1 == null) return w.y0; const t = lz / w.d + 0.5; return w.y0 + (w.y1 - w.y0) * t;
+}
+export function hashStr(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) % 1e6; }
+void _m; void _q;

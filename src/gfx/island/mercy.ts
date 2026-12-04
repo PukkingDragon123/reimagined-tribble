@@ -1,0 +1,77 @@
+// Mercy Rock: the tutorial island. A green thumb of rock: sheltered cove + pier (south), Grandpa Wake's shack and
+// turnip garden on the lower terrace, a tutorial clearing (dummies, target, a powder keg) to the east, a switchback
+// up the cliff meadow to the lighthouse and the Lighthouse Shrine on the northern knoll above the sea cliffs.
+import type { IslandBuilder } from './builder';
+
+export function mercyRock(B: IslandBuilder) {
+  const T = B.coast([[-52, 2], [-50, -18], [-40, -38], [-16, -51], [8, -51], [31, -42], [47, -23], [54, 0], [48, 20], [35, 33], [22, 39], [13, 33], [6, 28], [-5, 28], [-13, 34], [-26, 40], [-41, 30], [-50, 17]]);
+  B.profile({ beach: 6, beachH: 1.3, height: 4.3, rise: 13, noise: 1.0, seed: 11 });
+  T.plateau(-4, -30, 40, 21, 11, { edge: 16, clip: 2.5 });                 // the cliff meadow (sheer to the north sea)
+  T.plateau(-5, -39, 16, 9, 13, { edge: 7, clip: 2.5 });                   // lighthouse knoll
+  T.plateau(25, 0, 11, 9, 5.2, { edge: 7 });                               // the clearing's rise
+  T.raise(-36, -8, 14, 2.5); T.raise(36, -20, 12, 3);
+  T.flat(-14, 9, 10, 9, 4.0, { fall: 4 });                                  // shack terrace
+  T.flat(-25.5, 4, 7, 6, 4.1, { fall: 3 });                                 // garden
+  T.flat(25, 0, 13, 11, 5.2, { fall: 4, layer: 'path', amt: 0.6 });        // tutorial clearing (trodden)
+  T.flat(-5, -33, 8, 7, 13, { fall: 4 });                                    // shrine yard
+  T.path([[0, 27], [-1, 21], [-6, 15], [-11, 13]], 2.4);
+  T.path([[-1, 21], [6, 14], [13, 7], [19, 3]], 2.2);
+  T.path([[6, 14], [9, 4], [5, -6], [-1, -12], [-7, -19], [-6, -26], [-5, -30]], 2.2);
+  T.path([[-11, 13], [-19, 9], [-23, 6]], 1.6);
+  B.shape({ sand: 'sand', grass: 'meadow', path: 'path', rock: 'rock', tints: { rock: '#d0ccc0' } });
+
+  // ---- cove + pier
+  const dock = B.place('dock', 0, 22, 0, { len: 20, w: 2.6, y: 1.3, far: true })!;
+  if (dock) { B.anchors.dock = dock.points.end; B.anchor('moor', dock.points.moor.x, dock.points.moor.z, 0); }
+  B.anchor('spawn', 0, 26.5);
+  B.place('rope_coil', -0.6, 33, 0, { y: 1.3 });
+  B.place('barrel', 0.7, 37, 0, { y: 1.3 }); B.place('crate', -0.7, 38.4, 0.3, { y: 1.3, v: 1 });
+  B.place('lantern', 1.1, 41.2, 0, { post: true, y: 1.3, lit: true });
+  B.place('anchor', 3.2, 21, 0.5, { lean: 0.35, dy: -0.15 });
+  B.place('rowboat', 10, 28.5, 2.4, { color: '#4a8a6a', dy: -0.12 });
+  B.place('driftwood', -9, 30, 0.7); B.place('driftwood', 16, 31, -0.4);
+  // ---- Grandpa's shack + garden
+  const hut = B.place('hut', -14, 8.5, 0.12, { lit: true, far: true })!;
+  if (hut) { B.anchor('shack', hut.points.porch.x, hut.points.porch.z); B.anchor('grandpa', hut.points.porch.x + 0.6, hut.points.porch.z + 0.2); }
+  B.place('laundry', -21.5, 14.5, 0.35, { len: 5.5 });
+  B.place('net', -5.5, 5, -0.55);
+  B.place('barrel', -7.5, 10.5, 0, {}); B.place('bucket', -8.2, 12, 0);
+  B.place('turnip_patch', -25.5, 4, 0.08, { w: 5, d: 4 });
+  B.place('fence', -25.5, 1.3, 0.08, { len: 6.2, v: 2 }); B.place('fence', -28.8, 4.2, Math.PI / 2 + 0.08, { len: 5.6, v: 2 }); B.place('fence', -25.6, 6.9, 0.08, { len: 6.2, v: 2 });
+  B.place('training_dummy', -27.8, 5.2, 0.4, { static: true, scale: 0.85 });   // the scarecrow
+  B.anchor('garden', -22, 4.5);
+  B.place('well', -19.5, -1.5, 0.4);
+  B.place('stool', -10.5, 14.2, 0); B.place('stool', -11.3, 15, 0.6);
+  // ---- tutorial clearing
+  B.place('training_dummy', 22, -3, -0.4); B.place('training_dummy', 27.5, -1, 0.3); B.place('target', 30, -5.5, -0.7);
+  B.place('powder_keg', 19.5, 3.5, 0, { anchor: 'powderKeg' });
+  B.place('crate', 30.5, 3.8, 0.2); B.place('barrel', 31.6, 2.2, 0); B.place('crate', 29.6, 5.2, -0.4, { v: 0 });
+  B.place('campfire', 23.5, 5.5, 0); B.place('log', 21, 8, 0.35); B.place('log', 26.5, 8.6, -0.5);
+  B.place('weapon_rack', 18.5, -4.5, 0.9);
+  B.anchor('clearing', 24.5, 0);
+  B.place('signpost', 5.5, 15.5, 0.2, { dirs: [0.9, 2.6, -1.3] });
+  // ---- the light + the shrine
+  const lh = B.place('lighthouse', -5, -41.5, 0.3, { h: 15, lit: true, far: true });
+  if (lh) B.anchor('lighthouse', lh.points.door.x, lh.points.door.z);
+  const sh = B.place('shrine', -5, -32.5, 0, { v: 0, far: true });
+  if (sh) B.anchors.shrine = sh.points.use;
+  B.place('bench', -11.5, -31, 0.9); B.place('flag', 1.5, -36.5, 0, { flag: 'flag_biscuit', h: 5 });
+  B.anchor('meadow', 12, -24);
+  // ---- shoreline rocks / sea stacks
+  const stacks: [number, number, number, number][] = [[-30, -48, 2.2, 1], [14, -56, 1.6, 2], [41, -36, 1.8, 3], [-52, -14, 1.4, 4], [57, 8, 1.2, 5], [-44, 34, 1.1, 6], [30, 44, 0.9, 7]];
+  for (const [x, z, s, seed] of stacks) B.place('cliff', x, z, seed, { scale: s, h: 6 + s * 3, y: -2, far: true, seed });
+  for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2 + B.r() * 0.3; const r = 48 + B.r() * 6; const x = Math.cos(a) * r * 1.02, z = Math.sin(a) * r * 0.9; if (z > 24 && Math.abs(x) < 14) continue; B.place('rock', x, z, B.r() * 6, { v: Math.floor(B.r() * 4), scale: 0.8 + B.r() * 1.2, tint: 'grey', dy: -0.3 }); }
+  // ---- vegetation
+  B.sprinkle('palm', 6, { x: 0, z: 29, r: 17 }, { layer: 'sand', min: 0.5, spacing: 4.5, far: true, minH: 0.3 });
+  B.sprinkle('palm', 6, { x0: 25, x1: 50, z0: 5, z1: 35 }, { layer: 'sand', min: 0.4, spacing: 5, far: true, minH: 0.3 });
+  B.sprinkle('palm', 3, { x0: -50, x1: -30, z0: 10, z1: 36 }, { layer: 'sand', min: 0.4, spacing: 5, far: true, minH: 0.3 });
+  B.place('tree', -24, 15, 0.3, { h: 8, far: true }); B.place('tree', 14, -30, 1.2, { h: 9, far: true });
+  B.sprinkle('bush', 22, { x0: -48, x1: 48, z0: -45, z1: 24 }, { layer: 'grass', min: 0.7, spacing: 4 });
+  B.sprinkle('bush', 6, { x0: -40, x1: 40, z0: -45, z1: -20 }, { layer: 'grass', min: 0.7, spacing: 4, flowers: true });
+  B.scatter('grass', 4200, { layer: 'grass', min: 0.65, tints: ['#ffffff', '#e8f0c0', '#d0e0a0', '#f0f8d8'] });
+  B.scatter('flowers', 360, { layer: 'grass', min: 0.75, area: { x0: -40, x1: 40, z0: -46, z1: -10 }, tints: ['#ffffff', '#ffe0f0', '#fff0c0'] });
+  B.scatter('flowers', 90, { layer: 'grass', min: 0.75 });
+  B.scatter('fern', 90, { layer: 'grass', min: 0.7, s: [0.7, 1.2] });
+  B.scatter('shell', 40, { layer: 'sand', min: 0.8, maxH: 1.4, minH: 0.2, s: [0.6, 1.2] });
+  B.scatter('rock', 70, { layer: 'grass', min: 0.3, s: [0.22, 0.4], opts: { v: 0, tint: 'grey' } });
+}

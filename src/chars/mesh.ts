@@ -33,6 +33,10 @@ export interface Seg {
   cloth?: boolean;
   /** painter payload (colours, pattern ids...) */
   data?: any;
+  /** leave a gap in the ring: [centre angle, half angle] (radians, 0 = +z front, +PI/2 = +x); side faces inside are skipped */
+  open?: [number, number];
+  /** also emit inward-facing copies of the side faces (own texels; painted as lining) for open / thin shells */
+  inner?: boolean;
   /** shift the top ring forward/back (shear), in metres (used by lofts) */
   _id?: number;
 }
@@ -44,10 +48,10 @@ const PAD = 1;
 
 function ring(y: number, r: R4, ch: number, sides: number): V3[] {
   const [cx, cz, hx, hz] = r;
-  if (sides >= 10 || sides === 6) {
+  if (sides !== 4 && sides !== 8) {
     const out: V3[] = [];
     for (let i = 0; i < sides; i++) {
-      const a = (i / sides) * Math.PI * 2 + (sides === 6 ? Math.PI / 6 : Math.PI / sides);
+      const a = (i / sides) * Math.PI * 2 + Math.PI / sides;
       out.push([cx + Math.sin(a) * hx, y, cz + Math.cos(a) * hz]);
     }
     return out;
@@ -69,6 +73,8 @@ export interface Face {
   rect?: { w: number; h: number; x?: number; y?: number }; dens?: number; block?: boolean;
   /** this copy is the mirrored (right side) one */
   mir?: boolean;
+  /** inward-facing lining copy */
+  inner?: boolean;
   /** smoothed normals per point (filled by buildMesh) */
   sn?: V3[];
 }
@@ -101,6 +107,11 @@ function segFaces(s: Seg, mir: boolean): Face[] {
     if (Math.hypot(...sub(a, b)) < 1e-6 && Math.hypot(...sub(ta, tb)) < 1e-6) continue;
     let N = norm(cross(sub(b, a), sub(Math.hypot(...sub(ta, a)) > 1e-6 ? ta : tb, a)));
     const mid: V3 = [(a[0] + b[0] + ta[0] + tb[0]) / 4, (a[1] + b[1] + ta[1] + tb[1]) / 4, (a[2] + b[2] + ta[2] + tb[2]) / 4];
+    if (s.open) {
+      let ang = Math.atan2(mid[0] - c[0], mid[2] - c[2]) - (mir ? -s.open[0] : s.open[0]);
+      ang = Math.atan2(Math.sin(ang), Math.cos(ang));
+      if (Math.abs(ang) < s.open[1]) continue;
+    }
     let pts: V3[] = [a, b, tb, ta];
     const rel = sub(mid, c); const ax = dot(rel, up); const radial: V3 = [rel[0] - up[0] * ax, rel[1] - up[1] * ax, rel[2] - up[2] * ax];
     if (dot(N, radial) < 0) { N = [-N[0], -N[1], -N[2]]; pts = [b, a, ta, tb]; }
@@ -123,6 +134,15 @@ function segFaces(s: Seg, mir: boolean): Face[] {
   };
   if (s.caps === 'both' || s.caps === 'top') cap(T, true);
   if (s.caps === 'both' || s.caps === 'bot') cap(B, false);
+  if (s.inner) {
+    const n0 = out.length;
+    for (let k = 0; k < n0; k++) {
+      const f = out[k]; if (f.kind !== 'side') continue;
+      const pts = [...f.pts].reverse();
+      const t: number[] = []; for (let i = 1; i < pts.length - 1; i++) t.push(0, i, i + 1);
+      out.push({ seg: s, kind: 'side', pts, N: [-f.N[0], -f.N[1], -f.N[2]], tris: t, mir, inner: true });
+    }
+  }
   for (const f of out) {
     let V: V3;
     if (f.kind === 'side') { V = sub(f.pts[f.pts.length - 1], f.pts[0]); const k = dot(V, f.N); V = [V[0] - f.N[0] * k, V[1] - f.N[1] * k, V[2] - f.N[2] * k]; if (Math.hypot(...V) < 1e-6) V = [0, 1, 0]; V = norm(V); }
@@ -175,7 +195,7 @@ export function buildMesh(segs: Seg[], boneIndex: Record<string, number>, size: 
   segs.forEach((s, i) => { s._id = i; for (const f of segFaces(s, false)) faces.push(f); if (s.mirror) for (const f of segFaces(s, true)) faces.push(f); });
   // ---- smooth normals per group (position-keyed)
   const acc = new Map<string, V3>();
-  const key = (f: Face, p: V3) => `${f.seg.group ?? 's' + f.seg._id}|${f.mir ? 1 : 0}|${Math.round(p[0] * 2000)},${Math.round(p[1] * 2000)},${Math.round(p[2] * 2000)}`;
+  const key = (f: Face, p: V3) => `${f.seg.group ?? 's' + f.seg._id}|${f.mir ? 1 : 0}${f.inner ? 'i' : ''}|${Math.round(p[0] * 2000)},${Math.round(p[1] * 2000)},${Math.round(p[2] * 2000)}`;
   for (const f of faces) {
     if (f.seg.flat) continue;
     // area weight
@@ -228,7 +248,7 @@ export function buildMesh(segs: Seg[], boneIndex: Record<string, number>, size: 
       pos.push(p[0], p[1], p[2]);
       const n = f.sn[k];
       nrm.push(n[0], n[1], n[2]);
-      uv.push(U / size, 1 - Vv / size);
+      uv.push(U / size, Vv / size);
       si.push(bone, 0, 0, 0); sw.push(1, 0, 0, 0);
     });
     for (let i = 0; i < f.tris.length; i += 3) idx.push(base + f.tris[i], base + f.tris[i + 1], base + f.tris[i + 2]);

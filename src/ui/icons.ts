@@ -810,7 +810,7 @@ const DEFS: Record<string, Def> = {
     '..dyddddddddyd..',
     '..yyyyyyyyyyyy..',
     '..dyddddddddyd..',
-    '..dydddGGddd yd.',
+    '..dydddGGdddyd..',
     '..dydddGGdddyd..',
     '..dyddddddddyd..',
     '..dyddddddddyd..',
@@ -1601,8 +1601,8 @@ function xform(p: Pix, t: 'flipX' | 'rotCW' | 'rotCCW'): Pix {
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
     const v = p.d[y * p.w + x]; if (!(v >>> 24)) continue;
     if (t === 'flipX') q.d[y * p.w + (p.w - 1 - x)] = v;
-    else if (t === 'rotCW') q.d[(p.w - 1 - x) * p.w + y] = v; // left-pointing -> up-pointing
-    else q.d[x * p.w + (p.h - 1 - y)] = v; // left -> down
+    else if (t === 'rotCW') q.d[x * p.w + (p.h - 1 - y)] = v; // 90deg clockwise: the left edge becomes the top (left arrow -> up arrow)
+    else q.d[(p.w - 1 - x) * p.w + y] = v; // 90deg counter-clockwise: left edge -> bottom (left arrow -> down arrow)
   }
   return q;
 }
