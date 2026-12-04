@@ -130,9 +130,9 @@ function strips(r: () => number, ang: number, n: number, cuts: number, slant = 0
 function tear(r: () => number): V2[][] {
   const line: V2[] = []; const N = 16;
   for (let i = 0; i <= N; i++) { const y = RY - (2 * RY * i) / N; line.push(new THREE.Vector2(0.04 + (r() - 0.5) * 0.12 + Math.sin(i * 1.7) * 0.03, y)); }
-  const left = [new THREE.Vector2(-RX, RY), ...line.map((v) => v.clone()).reverse().reverse(), new THREE.Vector2(-RX, -RY)];
+  const left = [new THREE.Vector2(-RX, RY), ...line.map((v) => v.clone()), new THREE.Vector2(-RX, -RY)];
   const right = [new THREE.Vector2(RX, -RY), ...line.map((v) => v.clone()).reverse(), new THREE.Vector2(RX, RY)];
-  return [left.reverse(), right.reverse()].map((p) => (area(p) < 0 ? p.reverse() : p));
+  return [left, right];
 }
 
 // ------------------------------------------------------------------------------------------------ kinds
@@ -222,9 +222,14 @@ export function shatter(card: Card, kind: ShatterKind = STYLE[card.type].shatter
     const ax = new THREE.Vector3(r() - 0.5, r() - 0.5, (r() - 0.5) * 0.6).normalize().multiplyScalar(R.spin * (0.5 + r()));
     if (kind === 'tear') ax.set(0.3 * (r() - 0.5), 0.8 * Math.sign(cx || 1), -Math.sign(cx || 1) * 1.1).multiplyScalar(R.spin);
     const delay = R.burn ? 0 : Math.max(0, Math.hypot(cx - R.ox, cy - R.oy) * 0.06 - 0.01), life = rng(R.life);
-    for (const t of tris) for (const k of t) {
-      const p = poly[k]; P.push(p.x, p.y, z); UV.push(...uvOf(p.x, p.y));
-      AC.push(cx, cy, z); AV.push(fx, fy, fz); AW.push(ax.x, ax.y, ax.z); AD.push(delay, life);
+    for (const t of tris) {
+      // counter-clockwise = facing the viewer (the back of a turning shard shows the material's cut colour)
+      const [a, b, c] = t, A = poly[a], B = poly[b], C = poly[c];
+      const order = (B.x - A.x) * (C.y - A.y) - (C.x - A.x) * (B.y - A.y) >= 0 ? [a, b, c] : [a, c, b];
+      for (const k of order) {
+        const p = poly[k]; P.push(p.x, p.y, z); UV.push(...uvOf(p.x, p.y));
+        AC.push(cx, cy, z); AV.push(fx, fy, fz); AW.push(ax.x, ax.y, ax.z); AD.push(delay, life);
+      }
     }
   }
   const g = new THREE.BufferGeometry();
@@ -245,7 +250,7 @@ export function shatter(card: Card, kind: ShatterKind = STYLE[card.type].shatter
     for (let i = 0; i < S.n; i++) {
       let x: number, y: number;
       if (S.from === 'centre') { x = R.ox + (r() - 0.5) * 0.3; y = R.oy + (r() - 0.5) * 0.3; }
-      else if (S.from === 'edge') { const e = r() * 4.8, u = r(); x = e < 1.4 ? (u - 0.5) * 1 : e < 2.4 ? (e < 1.9 ? -0.5 : 0.5) : (u - 0.5) * 1; y = e < 1.4 ? (e < 0.7 ? 0.7 : -0.7) : (r() - 0.5) * 1.4; }
+      else if (S.from === 'edge') { const e = r() * 4.8; if (e < 2) { x = e < 1 ? e - 0.5 : e - 1.5; y = e < 1 ? 0.7 : -0.7; } else { x = e < 3.4 ? -0.5 : 0.5; y = ((e - 2) % 1.4) - 0.7; } }
       else { x = (r() - 0.5) * 1.0; y = (r() - 0.5) * 1.4; }
       let dx = x - R.ox, dy = y - R.oy; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
       const sp = rng(S.speed), a = (r() - 0.5) * (S.spread ?? 1.2);
