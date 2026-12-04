@@ -28,7 +28,7 @@ const C = (h: string | number) => new THREE.Color(h as THREE.ColorRepresentation
 export interface OceanLike {
   heightAt(x: number, z: number): number;
   splash?(p: THREE.Vector3, size?: number): void;
-  addWake?(pos: THREE.Vector3, dir: THREE.Vector3 | THREE.Vector2, width: number, strength: number, length?: number): void;
+  addWake?(pos: THREE.Vector3, dir: THREE.Vector3 | THREE.Vector2, width: number, strength: number, length?: number, mask?: boolean): void;
   foam?(p: THREE.Vector3, radius: number, amount: number): void;
 }
 /** What the ocean / weather / fx need from the sky (and from each other). Uniform objects are shared by reference. */
@@ -130,7 +130,8 @@ uniform sampler2D tA, tB, tW;
 // x: yaw (rad), y: radiance multiplier (1 / jpg scale * sky level), z: weight, w: texture ready
 uniform vec4 uA, uB, uW;
 uniform vec3 uSunDir, uSunRad, uMoonDir, uMoonRad, uBelow;
-uniform float uSunSize, uLod, uLightning, uDiscs;
+uniform float uSunSize, uLod, uLightning, uDiscs, uUnder;
+uniform vec3 uUnderCol;
 varying vec3 vDir;
 const float EL0 = 0.20944; // the panoramas start 12 degrees under the horizon
 vec3 pano(sampler2D t, vec4 P, vec3 d) {
@@ -142,6 +143,8 @@ vec3 pano(sampler2D t, vec4 P, vec3 d) {
 }
 void main() {
   vec3 d = normalize(vDir);
+  // under the sea, every ray that misses the surface (and everything else) ends in the blue: dark below, lighter up
+  if (uUnder > 0.5) { gl_FragColor = vec4(uUnderCol * (0.18 + 0.82 * smoothstep(-0.8, 0.6, d.y)), 1.0); return; }
   vec3 c = vec3(0.0); float w = 0.0;
   if (uA.z > 0.0 && uA.w > 0.5) { c += pano(tA, uA, d) * uA.z; w += uA.z; }
   if (uB.z > 0.0 && uB.w > 0.5) { c += pano(tB, uB, d) * uB.z; w += uB.z; }
@@ -234,6 +237,7 @@ export class Sky {
       uA: { value: this.slots[0].U }, uB: { value: this.slots[1].U }, uW: { value: this.slots[2].U },
       uSunDir: ENV.uSunDir, uSunRad: { value: new THREE.Color() }, uMoonDir: { value: new THREE.Vector3(0, 1, 0) }, uMoonRad: { value: new THREE.Color() },
       uBelow: { value: new THREE.Color(0.3, 0.4, 0.5) }, uSunSize: { value: 0.0075 }, uLod: { value: 0 }, uLightning: ENV.uLightning, uDiscs: { value: 1 },
+      uUnder: { value: 0 }, uUnderCol: { value: new THREE.Color() },
     };
     const dm = new THREE.ShaderMaterial({ uniforms: this.DU, vertexShader: DOME_VS, fragmentShader: DOME_FS, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), dm);
@@ -381,6 +385,8 @@ export class Sky {
     POSTU.uMistDen.value = lerp(0.0028, 0.03, Math.max(fogW, smooth(clamp(ENV.fogK)))) + rainW * 0.006 + stormW * 0.01;
     POSTU.uMistH.value = lerp(9, 26, Math.max(fogW, stormW));
     POSTU.uShafts.value = lerp(lerp(A.disc === 1 ? (A.day < 0.95 ? 0.9 : 0.45) : 0.25, B.disc === 1 ? (B.day < 0.95 ? 0.9 : 0.45) : 0.25, t), 0, ww);
+    // under the sea the ocean's own overlay and fog do the haze: no air mist or sky shafts
+    if (ENV.underwater > 0) { POSTU.uMistDen.value = 0; POSTU.uShafts.value = 0; }
     // ---- grade
     const look = this.look;
     look.keyK = keyK; look.skyE = amb; look.day = day; look.fog = fogDen;
@@ -405,6 +411,9 @@ export class Sky {
     l.position.copy(f).addScaledVector(kd, dist);
     if (sc.right !== R || sc.far !== dist * 2) { sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = dist * 2; sc.updateProjectionMatrix(); }
     l.target.updateMatrixWorld();
+    // ---- under the sea the dome is the deep water (lit by the sky above)
+    this.DU.uUnder.value = ENV.underwater > 0 ? 1 : 0;
+    if (ENV.underwater > 0) (this.DU.uUnderCol.value as THREE.Color).setRGB(0.014, 0.075, 0.1).multiply(this._c.copy(ENV.uAmbCol.value).multiplyScalar(0.35).add(this._c2.copy(ENV.uKeyCol.value).multiplyScalar(0.12 * Math.max(0, ENV.uLightDir.value.y)))).multiplyScalar(Math.exp(-ENV.underwater * 0.04));
     // ---- dome size from the camera's far plane
     if (camera && (camera as THREE.PerspectiveCamera).far) this.DU.uRadius.value = (camera as THREE.PerspectiveCamera).far * 0.9;
     // ---- re-capture the sky cube (and the PMREM environment) when the blend has moved
@@ -425,11 +434,11 @@ export class Sky {
 
   private capture(r: THREE.WebGLRenderer) {
     const U = this.DU;
-    const lod = U.uLod.value, discs = U.uDiscs.value, rad = U.uRadius.value;
-    U.uLod.value = 2.0; U.uDiscs.value = 0; U.uRadius.value = 5;
+    const lod = U.uLod.value, discs = U.uDiscs.value, rad = U.uRadius.value, under = U.uUnder.value;
+    U.uLod.value = 2.0; U.uDiscs.value = 0; U.uRadius.value = 5; U.uUnder.value = 0;
     this.cubeCam.position.set(0, 0, 0);
     this.cubeCam.update(r, this.envScene);
-    U.uLod.value = lod; U.uDiscs.value = discs; U.uRadius.value = rad;
+    U.uLod.value = lod; U.uDiscs.value = discs; U.uRadius.value = rad; U.uUnder.value = under;
   }
   private prefilter(r: THREE.WebGLRenderer) {
     if (!this.pmrem) { this.pmrem = new THREE.PMREMGenerator(r); }

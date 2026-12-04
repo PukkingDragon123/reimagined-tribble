@@ -1,0 +1,82 @@
+{
+ "cutlass": {
+  "id": "wooden_handle_saber",
+  "title": "Wooden Handle Saber",
+  "authors": [
+   "Ulan Cabanilla"
+  ],
+  "url": "https://polyhaven.com/a/wooden_handle_saber",
+  "license": "CC0",
+  "tris": 1399,
+  "srcTris": 4031,
+  "size": [
+   0.9355,
+   0.1217,
+   0.0257
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 1686
+ },
+ "knife": {
+  "id": "fish_knife",
+  "title": "Fish Knife",
+  "authors": [
+   "Mateusz Sadek"
+  ],
+  "url": "https://polyhaven.com/a/fish_knife",
+  "license": "CC0",
+  "tris": 699,
+  "srcTris": 2736,
+  "size": [
+   0.2157,
+   0.0289,
+   0.0161
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 207
+ },
+ "wrench": {
+  "id": "pipe_wrench",
+  "title": "Pipe Wrench",
+  "authors": [
+   "Will Evarts"
+  ],
+  "url": "https://polyhaven.com/a/pipe_wrench",
+  "license": "CC0",
+  "tris": 1600,
+  "srcTris": 10746,
+  "size": [
+   0.4032,
+   0.0839,
+   0.0339
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 2685
+ },
+ "pan": {
+  "id": "brass_pan_01",
+  "title": "Brass Pan 01",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/brass_pan_01",
+  "license": "CC0",
+  "tris": 1200,
+  "srcTris": 4340,
+  "size": [
+   0.4494,
+   0.0523,
+   0.1913
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 1484
+ }
+}

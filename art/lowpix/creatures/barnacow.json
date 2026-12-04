@@ -1,0 +1,11120 @@
+{
+ "name": "Barnacow",
+ "density": 17.0,
+ "budget": {
+  "tris": 6000,
+  "colors": 4096
+ },
+ "light": {
+  "dir": [
+   -0.45,
+   1.0,
+   0.6
+  ],
+  "strength": 0.26,
+  "gradient": 0.22,
+  "ao": 1.0,
+  "ao_height": 6.0
+ },
+ "render": {
+  "background": "#1e2b2f",
+  "hero": [
+   40,
+   20
+  ],
+  "shadow": 0.5
+ },
+ "palette": {
+  "ramps": {
+   "hide": [
+    "#0f1315",
+    "#171d20",
+    "#20282c",
+    "#2a3439",
+    "#354146",
+    "#414e54",
+    "#4f5d63",
+    "#606f75"
+   ],
+   "patch": [
+    "#4a4842",
+    "#68655c",
+    "#868277",
+    "#a39e91",
+    "#bdb7a8",
+    "#d4cebf",
+    "#e5e0d3"
+   ],
+   "algae": [
+    "#12160c",
+    "#1c2310",
+    "#283116",
+    "#36401d",
+    "#455026",
+    "#566230"
+   ],
+   "barnacle": [
+    "#2f2d2a",
+    "#4a4641",
+    "#68625a",
+    "#878075",
+    "#a59d90",
+    "#c0b8aa",
+    "#d8d1c4",
+    "#ebe6dc"
+   ],
+   "crater": [
+    "#0c0b0b",
+    "#191614",
+    "#28231f",
+    "#3a332c"
+   ],
+   "oyster": [
+    "#2c2a26",
+    "#48443d",
+    "#676157",
+    "#878072",
+    "#a69e8f",
+    "#c3bcae",
+    "#dcd6ca"
+   ],
+   "nose": [
+    "#2c2224",
+    "#463437",
+    "#62494b",
+    "#7f6062",
+    "#9b7a7a",
+    "#b59595"
+   ],
+   "horn": [
+    "#1d1a16",
+    "#352f27",
+    "#524838",
+    "#71644f",
+    "#918268",
+    "#b0a284",
+    "#cbc0a5"
+   ],
+   "hoof": [
+    "#0e0d0c",
+    "#1b1917",
+    "#2a2724",
+    "#3b3733",
+    "#4d4843"
+   ],
+   "udder": [
+    "#3a2c2c",
+    "#574241",
+    "#755a58",
+    "#937470",
+    "#ae8f89"
+   ],
+   "kelp": [
+    "#121108",
+    "#1c1a0b",
+    "#282510",
+    "#353115",
+    "#433d1a",
+    "#534a20",
+    "#645926"
+   ],
+   "fin": [
+    "#141a1d",
+    "#1f282d",
+    "#2c383e",
+    "#3a474e",
+    "#4b585f"
+   ]
+  }
+ },
+ "styles": {
+  "hide": {
+   "ramp": "hide",
+   "tone": 3.6,
+   "dither": 0.3,
+   "layers": [
+    {
+     "op": "patches",
+     "scale": 4.2,
+     "threshold": 0.6,
+     "ramp": "patch",
+     "tone": 4.2,
+     "seed": 11
+    },
+    {
+     "op": "band",
+     "axis": "y",
+     "from": -1.0,
+     "to": -0.7,
+     "wobble": 0.22,
+     "wobble_scale": 2.0,
+     "ramp": "algae",
+     "tone": 2.6
+    },
+    {
+     "op": "photo",
+     "src": "polyhaven:leather_white",
+     "scale": 6,
+     "amount": 1.3
+    },
+    {
+     "op": "photo",
+     "src": "polyhaven:coral_ground_02",
+     "scale": 11,
+     "amount": 0.6,
+     "ramps": [
+      "algae",
+      "hide"
+     ]
+    },
+    {
+     "op": "fur",
+     "size": [
+      0.28,
+      0.42
+     ],
+     "length": 0.9,
+     "curl": 0.05,
+     "point": 1.4,
+     "gradient": 0.5,
+     "edge": 0.2,
+     "side": 0.25,
+     "outline": -0.25,
+     "strands": 0.55,
+     "under": -0.6,
+     "shadow": -0.45,
+     "jitter": 0.4,
+     "flow": [
+      0,
+      -0.4,
+      -1
+     ],
+     "flow_cap": [
+      0,
+      -1,
+      0
+     ]
+    },
+    {
+     "op": "noise",
+     "scale": 1.8,
+     "amount": 0.5,
+     "seed": 9
+    }
+   ]
+  },
+  "leg": {
+   "ramp": "hide",
+   "tone": 3.2,
+   "dither": 0.3,
+   "layers": [
+    {
+     "op": "patches",
+     "scale": 3.0,
+     "threshold": 0.62,
+     "ramp": "patch",
+     "tone": 4.0,
+     "seed": 5
+    },
+    {
+     "op": "band",
+     "axis": "y",
+     "from": -1.0,
+     "to": -0.45,
+     "wobble": 0.3,
+     "wobble_scale": 1.5,
+     "ramp": "algae",
+     "tone": 2.4
+    },
+    {
+     "op": "photo",
+     "src": "polyhaven:leather_white",
+     "scale": 4,
+     "amount": 1.2
+    },
+    {
+     "op": "fur",
+     "size": [
+      0.28,
+      0.42
+     ],
+     "length": 0.9,
+     "curl": 0.05,
+     "point": 1.4,
+     "gradient": 0.5,
+     "edge": 0.2,
+     "side": 0.25,
+     "outline": -0.25,
+     "strands": 0.55,
+     "under": -0.6,
+     "shadow": -0.45,
+     "jitter": 0.4,
+     "flow": [
+      0,
+      -0.4,
+      -1
+     ],
+     "flow_cap": [
+      0,
+      -1,
+      0
+     ]
+    }
+   ]
+  },
+  "face": {
+   "ramp": "hide",
+   "tone": 3.4,
+   "dither": 0.3,
+   "layers": [
+    {
+     "op": "patches",
+     "scale": 3.4,
+     "threshold": 0.6,
+     "ramp": "patch",
+     "tone": 4.4,
+     "seed": 2
+    },
+    {
+     "op": "photo",
+     "src": "polyhaven:leather_white",
+     "scale": 4,
+     "amount": 1.2
+    },
+    {
+     "op": "fur",
+     "size": [
+      0.22,
+      0.34
+     ],
+     "length": 0.6,
+     "curl": 0.05,
+     "point": 1.4,
+     "gradient": 0.5,
+     "edge": 0.2,
+     "side": 0.25,
+     "outline": -0.25,
+     "strands": 0.55,
+     "under": -0.6,
+     "shadow": -0.45,
+     "jitter": 0.4,
+     "flow": [
+      0,
+      -0.4,
+      -1
+     ],
+     "flow_cap": [
+      0,
+      -1,
+      0
+     ]
+    }
+   ]
+  },
+  "barnacle": {
+   "ramp": "barnacle",
+   "tone": 4.6,
+   "dither": 0.25,
+   "layers": [
+    {
+     "op": "photo",
+     "src": "polyhaven:shell_floor_01",
+     "scale": 2.5,
+     "amount": 1.6
+    },
+    {
+     "op": "stripes",
+     "axis": "around",
+     "period": 0.166,
+     "width": 0.12,
+     "shift": -1.3
+    },
+    {
+     "op": "gradient",
+     "axis": "y",
+     "amount": 1.0
+    },
+    {
+     "op": "noise",
+     "scale": 0.4,
+     "amount": 0.8,
+     "seed": 3
+    }
+   ]
+  },
+  "oyster": {
+   "ramp": "oyster",
+   "tone": 4.0,
+   "dither": 0.25,
+   "layers": [
+    {
+     "op": "photo",
+     "src": "polyhaven:shell_floor_01",
+     "scale": 3,
+     "amount": 1.5
+    },
+    {
+     "op": "stripes",
+     "axis": "path",
+     "period": 0.42,
+     "width": 0.3,
+     "shift": -0.9,
+     "wobble": 0.25
+    },
+    {
+     "op": "band",
+     "axis": "path",
+     "from": 0.82,
+     "to": 1.0,
+     "shift": 1.2
+    },
+    {
+     "op": "patches",
+     "scale": 1.2,
+     "threshold": 0.64,
+     "ramp": "algae",
+     "tone": 3.0,
+     "seed": 7
+    }
+   ]
+  },
+  "nose": {
+   "ramp": "nose",
+   "tone": 3.2,
+   "dither": 0.3,
+   "layers": [
+    {
+     "op": "photo",
+     "src": "polyhaven:leather_white",
+     "scale": 1.6,
+     "amount": 1.6
+    },
+    {
+     "op": "patches",
+     "scale": 0.9,
+     "threshold": 0.6,
+     "shift": -1.2,
+     "seed": 4
+    }
+   ]
+  },
+  "nostril": {
+   "ramp": "crater",
+   "tone": 0.6
+  },
+  "horn": {
+   "ramp": "horn",
+   "tone": 4.4,
+   "layers": [
+    {
+     "op": "gradient",
+     "axis": "path",
+     "amount": -3.4
+    },
+    {
+     "op": "stripes",
+     "axis": "path",
+     "period": 0.3,
+     "width": 0.25,
+     "shift": -0.6
+    },
+    {
+     "op": "photo",
+     "src": "polyhaven:brown_leather",
+     "scale": 2,
+     "amount": 0.8
+    }
+   ]
+  },
+  "hoof": {
+   "ramp": "hoof",
+   "tone": 2.4,
+   "layers": [
+    {
+     "op": "stripes",
+     "axis": "y",
+     "period": 0.35,
+     "width": 0.3,
+     "shift": 0.6
+    },
+    {
+     "op": "photo",
+     "src": "polyhaven:brown_leather",
+     "scale": 2,
+     "amount": 0.8
+    }
+   ]
+  },
+  "udder": {
+   "ramp": "udder",
+   "tone": 2.8,
+   "dither": 0.3,
+   "layers": [
+    {
+     "op": "photo",
+     "src": "polyhaven:leather_white",
+     "scale": 2.5,
+     "amount": 1.3
+    },
+    {
+     "op": "gradient",
+     "axis": "y",
+     "amount": -1.0
+    }
+   ]
+  },
+  "fin": {
+   "ramp": "fin",
+   "tone": 3.0,
+   "dither": 0.25,
+   "layers": [
+    {
+     "op": "stripes",
+     "axis": "path",
+     "period": 0.24,
+     "width": 0.3,
+     "shift": 0.9
+    },
+    {
+     "op": "band",
+     "axis": "around",
+     "from": 0.35,
+     "to": 0.65,
+     "ramp": "nose",
+     "tone": 2.6
+    },
+    {
+     "op": "photo",
+     "src": "polyhaven:leather_white",
+     "scale": 3,
+     "amount": 1.0
+    }
+   ]
+  },
+  "kelp": {
+   "ramp": "kelp",
+   "tone": 3.4,
+   "dither": 0.2,
+   "layers": [
+    {
+     "op": "gradient",
+     "axis": "y",
+     "amount": 1.6
+    },
+    {
+     "op": "noise",
+     "scale": 0.5,
+     "amount": 1.2,
+     "seed": 2
+    },
+    {
+     "op": "stripes",
+     "axis": "x",
+     "period": 0.5,
+     "width": 0.18,
+     "shift": 0.8
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "id": "body",
+   "shape": "loft",
+   "pivot": [
+    0.0,
+    15.1286,
+    0.0
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      1.6,
+      -15.2
+     ],
+     "size": [
+      6.0,
+      6.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -13.4
+     ],
+     "size": [
+      12.0,
+      12.4
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.6,
+      -9.0
+     ],
+     "size": [
+      13.6,
+      14.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.4,
+      -3.0
+     ],
+     "size": [
+      14.8,
+      15.4
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.2,
+      2.6
+     ],
+     "size": [
+      14.6,
+      15.2
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.8,
+      7.4
+     ],
+     "size": [
+      13.0,
+      14.6
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.8,
+      10.6
+     ],
+     "size": [
+      9.6,
+      11.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      2.4,
+      12.0
+     ],
+     "size": [
+      5.0,
+      6.0
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 18,
+    "round": 2.0
+   },
+   "subdiv": 1,
+   "caps": [
+    true,
+    true
+   ],
+   "style": "hide"
+  },
+  {
+   "id": "neck",
+   "shape": "loft",
+   "pivot": [
+    0.0,
+    2.0,
+    10.2
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      8.4,
+      10.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.6,
+      3.0
+     ],
+     "size": [
+      7.0,
+      8.4
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      5.6
+     ],
+     "size": [
+      5.8,
+      6.8
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 14,
+    "round": 2.0
+   },
+   "subdiv": 1,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "body",
+   "rotation": [
+    -14,
+    0,
+    0
+   ],
+   "style": "hide"
+  },
+  {
+   "id": "dewlap",
+   "shape": "loft",
+   "pivot": [
+    0.0,
+    -3.6,
+    0.0
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      1.6,
+      2.6
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.8,
+      2.6
+     ],
+     "size": [
+      1.4,
+      4.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.4,
+      5.0
+     ],
+     "size": [
+      1.2,
+      3.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.4,
+      6.4
+     ],
+     "size": [
+      0.8,
+      1.2
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 8,
+    "round": 2.0
+   },
+   "subdiv": 1,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "neck",
+   "style": "hide"
+  },
+  {
+   "id": "head",
+   "shape": "loft",
+   "pivot": [
+    0.0,
+    1.6,
+    5.6
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      1.3,
+      -1.2
+     ],
+     "size": [
+      7.8,
+      6.2
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.8,
+      1.4
+     ],
+     "size": [
+      7.6,
+      7.6
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.2,
+      4.4
+     ],
+     "size": [
+      6.2,
+      6.6
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.9,
+      7.0
+     ],
+     "size": [
+      5.0,
+      5.2
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -1.1,
+      8.9
+     ],
+     "size": [
+      5.6,
+      4.9
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -1.3,
+      10.1
+     ],
+     "size": [
+      5.3,
+      4.1
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -1.5,
+      10.8
+     ],
+     "size": [
+      3.8,
+      2.6
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 14,
+    "round": 2.0
+   },
+   "subdiv": 1,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "neck",
+   "rotation": [
+    34,
+    0,
+    0
+   ],
+   "style": "face"
+  },
+  {
+   "id": "nose",
+   "shape": "loft",
+   "pivot": [
+    0.0,
+    -1.4,
+    10.4
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      4.8,
+      3.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.5
+     ],
+     "size": [
+      4.4,
+      2.6
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.1,
+      0.9
+     ],
+     "size": [
+      3.2,
+      1.7
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 10,
+    "round": 2.0
+   },
+   "subdiv": 1,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "head",
+   "style": "nose"
+  },
+  {
+   "id": "nostril_l",
+   "shape": "prism",
+   "pivot": [
+    0.95,
+    0.2,
+    0.86
+   ],
+   "parent": "nose",
+   "sides": 7,
+   "size": [
+    0.9,
+    0.55,
+    0.2
+   ],
+   "rotation": [
+    0,
+    14,
+    18
+   ],
+   "style": "nostril"
+  },
+  {
+   "id": "nostril_r",
+   "shape": "prism",
+   "pivot": [
+    -0.95,
+    0.2,
+    0.86
+   ],
+   "parent": "nose",
+   "sides": 7,
+   "size": [
+    0.9,
+    0.55,
+    0.2
+   ],
+   "rotation": [
+    0,
+    -14,
+    -18
+   ],
+   "style": "nostril"
+  },
+  {
+   "id": "jaw",
+   "shape": "loft",
+   "pivot": [
+    0.0,
+    -3.5,
+    4.9
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      4.8,
+      2.2
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.2,
+      3.4
+     ],
+     "size": [
+      4.2,
+      2.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.0,
+      5.4
+     ],
+     "size": [
+      3.8,
+      1.4
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 10,
+    "round": 2.0
+   },
+   "subdiv": 1,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "head",
+   "style": "face"
+  },
+  {
+   "id": "cud",
+   "shape": "card",
+   "pivot": [
+    1.9,
+    0.2,
+    4.6
+   ],
+   "parent": "jaw",
+   "rotation": [
+    0,
+    70,
+    0
+   ],
+   "art": [
+    "......kkkkkkkkk............",
+    ".....kkkkkkkkkkk...........",
+    "...kkkkkkkkkkkkkk..........",
+    "..kkkkkkkkkkkkkkk..........",
+    ".kkkkkkkkkkkkkkkkk.........",
+    "kkkkkkkkkkkkkkkkkk.........",
+    "kkkkkkkkkkkkkkkkkk.........",
+    "kkkkkkkkkkkkkkkkkk.........",
+    "kkkkkkkkkkkkkkkkkkk........",
+    "kkkkkkkkkkkkkkkkkkk........",
+    "kkkkkkkkkkkkkkkkkkkk.......",
+    "kkkkkkkkkkkkkkkkkkkk.......",
+    "kkkkkkkkkkkkkkkkkkkkk......",
+    "kkkkkkkkkkkkkkkkkkkkk......",
+    "kkkkkkkkkkkkkkkkkkkkkk.....",
+    "kkkkkkkkkkkkkkkkkkkkkkk....",
+    ".kkkkkkkkkkkkkkkkkkkkkkk...",
+    "..kkkkkkkkkkkkkkkkkkkkkkk..",
+    "...kkkkkkkkkkkkkkkkkkkkkkk.",
+    ".....kkkkkkkkkkkkkkkkkkkkk.",
+    "......kkkkkkkkkkkkkkkkkkkkk",
+    ".......kkkkkkkkkkkkkkkkkkkk",
+    "........kkkkkkkkkkkkkkkkkkk",
+    ".........kkkkkkkkkkkkkkkkkk",
+    "..........kkkkkkkkkkkkkkkkk",
+    "...........kkkkkkkkkkkkkkk.",
+    "...........kkkkkkkkkkkkk...",
+    "...........kkkkkkkkkkkk....",
+    "............kkkkkkkkk......",
+    "...........kkkkkkk.........",
+    "...........kkkk............",
+    "..........kkk..............",
+    "........kkk................",
+    "......kkk..................",
+    "....kkk....................",
+    "..kkk......................",
+    "kkk........................",
+    "k..........................",
+    "...........................",
+    "...........................",
+    "...........................",
+    "...........................",
+    "...........................",
+    "...........................",
+    "...........................",
+    "...........................",
+    "...........................",
+    "...........................",
+    "...........................",
+    "...........................",
+    "...........................",
+    "...........................",
+    "...........................",
+    "...........................",
+    "...........................",
+    "...........................",
+    "...........................",
+    "..........................."
+   ],
+   "style": "kelp",
+   "offset": [
+    0,
+    -1.5,
+    0
+   ]
+  },
+  {
+   "id": "horn",
+   "shape": "loft",
+   "pivot": [
+    2.6,
+    2.6,
+    -0.6
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      1.9,
+      1.9
+     ]
+    },
+    {
+     "at": [
+      1.5,
+      0.5,
+      0.1
+     ],
+     "size": [
+      1.5,
+      1.5
+     ]
+    },
+    {
+     "at": [
+      2.6,
+      1.5,
+      0.6
+     ],
+     "size": [
+      1.15,
+      1.15
+     ]
+    },
+    {
+     "at": [
+      3.0,
+      2.7,
+      1.4
+     ],
+     "size": [
+      0.7,
+      0.7
+     ]
+    },
+    {
+     "at": [
+      2.7,
+      3.5,
+      2.3
+     ],
+     "size": [
+      0.16,
+      0.16
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 8,
+    "round": 2.0
+   },
+   "subdiv": 1,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "head",
+   "mirror": true,
+   "style": "horn"
+  },
+  {
+   "id": "horn_b0",
+   "shape": "prism",
+   "parent": "horn",
+   "sides": 6,
+   "size": [
+    1.0,
+    1.0,
+    0.7
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.22,
+    "around": 0.05,
+    "offset": -0.1,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.35,
+        0.17
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "ear_l",
+   "shape": "loft",
+   "pivot": [
+    3.1,
+    0.8,
+    -0.6
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      1.8,
+      0.7
+     ]
+    },
+    {
+     "at": [
+      1.8,
+      -0.3,
+      -0.3
+     ],
+     "size": [
+      3.4,
+      0.55
+     ]
+    },
+    {
+     "at": [
+      3.5,
+      -0.7,
+      -0.1
+     ],
+     "size": [
+      2.8,
+      0.4
+     ]
+    },
+    {
+     "at": [
+      4.8,
+      -1.0,
+      0.3
+     ],
+     "size": [
+      0.6,
+      0.2
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 8,
+    "round": 2.0
+   },
+   "subdiv": 1,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "head",
+   "style": "fin"
+  },
+  {
+   "id": "ear_r",
+   "shape": "loft",
+   "pivot": [
+    -3.1,
+    0.8,
+    -0.6
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      1.8,
+      0.7
+     ]
+    },
+    {
+     "at": [
+      -1.8,
+      -0.3,
+      -0.3
+     ],
+     "size": [
+      3.4,
+      0.55
+     ]
+    },
+    {
+     "at": [
+      -3.5,
+      -0.7,
+      -0.1
+     ],
+     "size": [
+      2.8,
+      0.4
+     ]
+    },
+    {
+     "at": [
+      -4.8,
+      -1.0,
+      0.3
+     ],
+     "size": [
+      0.6,
+      0.2
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 8,
+    "round": 2.0
+   },
+   "subdiv": 1,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "head",
+   "style": "fin"
+  },
+  {
+   "id": "eye_l",
+   "shape": "card",
+   "pivot": [
+    3.35,
+    0.7,
+    2.4
+   ],
+   "parent": "head",
+   "plane": "xy",
+   "rotation": [
+    -6,
+    64,
+    0.0
+   ],
+   "art": [
+    "................................",
+    "................................",
+    "...............bb...............",
+    "...........blllkllllbb..........",
+    ".........blkikkkkllllllb........",
+    ".......blkkihcnccchikllklb......",
+    ".....blkkmnnnnnccchhhhhkkklb....",
+    "....bllicnnnnnnccchhhhhcciklk...",
+    "...llkcnnnnnnnnklllhmhhccchkk...",
+    "..nkkcnckbbfjjjjjjjjjjffblhcmn..",
+    "..ciibfjjjjjlljjjjjjjjjjfjjflh..",
+    "..kbjfffjjjjjjjjjjjjjjjjafggbkk.",
+    ".llcegaajjjjjjjjjjjjjjjjaaeegm..",
+    "..mceeaafjjjjjjjjjfljjjfaaenhn..",
+    "..ncigdddaaaaaaaaaeeaaddgnimn...",
+    "...nhkingggdddddddddggnhikhc....",
+    ".....cmkkhcnnnnnnnnchikkmc......",
+    ".......chikkkimiiikkkihc........",
+    "..........chhmiiimhcc...........",
+    "................................",
+    "................................",
+    "................................",
+    "................................"
+   ],
+   "paint": {
+    "art_key": {
+     "a": "#24150c",
+     "b": "#191c1e",
+     "c": "#282d31",
+     "d": "#3e271d",
+     "e": "#73685f",
+     "f": "#12100e",
+     "g": "#413734",
+     "h": "#262b2f",
+     "i": "#23292c",
+     "j": "#070606",
+     "k": "#21262a",
+     "l": "#1f2325",
+     "m": "#252a2e",
+     "n": "#2c3134"
+    },
+    "light": 0.0,
+    "brush": {
+     "off": true
+    }
+   }
+  },
+  {
+   "id": "eye_r",
+   "shape": "card",
+   "pivot": [
+    -3.35,
+    0.7,
+    2.4
+   ],
+   "parent": "head",
+   "plane": "xy",
+   "rotation": [
+    -6,
+    -64,
+    -0.0
+   ],
+   "art": [
+    "................................",
+    "................................",
+    "...............ll...............",
+    "..........lllmmmmmmll...........",
+    "........llmmmmmkkkkkkml.........",
+    "......llmmmknggghhggnknkl.......",
+    "....llmmkngggggghhhhhhgkkml.....",
+    "...mlmkngggggggghhhhhhihgnkl....",
+    "...mkngggggggmmmkhhhhhiiihnkk...",
+    "..hngnmlffjjjjjjjjjjfllkhiinni..",
+    "..nmfjjjjjjfeeljjjjjjjjjjfmggi..",
+    ".mklccfbjjjjjjjjjjjjjjjjfjfjlg..",
+    "..nceefbjjjjjjjjjjjjjjjjbfeecnk.",
+    "..hncebbjjjjjjjjjjjkjjjfbfeeih..",
+    "...hnkccddbfffffffeafbbbddcgii..",
+    "....gnmkgcccddddddddddccignhi...",
+    "......nkmmknghiiiccihggnngi.....",
+    "........nnkmmkkknnkkmkngh.......",
+    "...........nnnkkkknnng..........",
+    "................................",
+    "................................",
+    "................................",
+    "................................"
+   ],
+   "paint": {
+    "art_key": {
+     "a": "#a79d93",
+     "b": "#28180e",
+     "c": "#353131",
+     "d": "#3f291f",
+     "e": "#5b534c",
+     "f": "#17110c",
+     "g": "#252a2d",
+     "h": "#272d31",
+     "i": "#2a3033",
+     "j": "#070606",
+     "k": "#202428",
+     "l": "#181b1d",
+     "m": "#1d2124",
+     "n": "#22272a"
+    },
+    "light": 0.0,
+    "brush": {
+     "off": true
+    }
+   }
+  },
+  {
+   "id": "plate_0",
+   "shape": "loft",
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      4.48,
+      0.6
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.35,
+      1.3
+     ],
+     "size": [
+      6.4,
+      0.9
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.45,
+      3.38
+     ],
+     "size": [
+      5.504,
+      0.8
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.2,
+      5.2
+     ],
+     "size": [
+      2.304,
+      0.4
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 10,
+    "round": 1.6
+   },
+   "subdiv": 1,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "head",
+   "attach": {
+    "t": 0.2,
+    "around": 0.0,
+    "offset": -0.25,
+    "align": "surface"
+   },
+   "rotation": [
+    -8,
+    0,
+    0
+   ],
+   "style": "oyster"
+  },
+  {
+   "id": "plate_1",
+   "shape": "loft",
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      3.78,
+      0.6
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.35,
+      1.1
+     ],
+     "size": [
+      5.4,
+      0.9
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.45,
+      2.86
+     ],
+     "size": [
+      4.644,
+      0.8
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.2,
+      4.4
+     ],
+     "size": [
+      1.944,
+      0.4
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 10,
+    "round": 1.6
+   },
+   "subdiv": 1,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "head",
+   "attach": {
+    "t": 0.33,
+    "around": 0.0,
+    "offset": -0.25,
+    "align": "surface"
+   },
+   "rotation": [
+    -8,
+    14,
+    0
+   ],
+   "style": "oyster"
+  },
+  {
+   "id": "plate_2",
+   "shape": "loft",
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      2.94,
+      0.6
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.35,
+      0.85
+     ],
+     "size": [
+      4.2,
+      0.9
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.45,
+      2.21
+     ],
+     "size": [
+      3.612,
+      0.8
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.2,
+      3.4
+     ],
+     "size": [
+      1.512,
+      0.4
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 10,
+    "round": 1.6
+   },
+   "subdiv": 1,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "head",
+   "attach": {
+    "t": 0.46,
+    "around": 0.0,
+    "offset": -0.25,
+    "align": "surface"
+   },
+   "rotation": [
+    -8,
+    -16,
+    0
+   ],
+   "style": "oyster"
+  },
+  {
+   "id": "head_b0",
+   "shape": "prism",
+   "parent": "head",
+   "sides": 6,
+   "size": [
+    1.2750572799628002,
+    1.2750572799628002,
+    0.89254009597396
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.4671084163102642,
+    "around": 0.12,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.44627004798698,
+        0.21675973759367603
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "head_b1",
+   "shape": "prism",
+   "parent": "head",
+   "sides": 6,
+   "size": [
+    1.365411414147116,
+    1.365411414147116,
+    0.9557879899029812
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.2520663007969894,
+    "around": 0.88,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.4778939949514906,
+        0.23211994040500974
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "head_b2",
+   "shape": "prism",
+   "parent": "head",
+   "sides": 6,
+   "size": [
+    1.0800997709467353,
+    1.0800997709467353,
+    0.7560698396627147
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.4595371025268038,
+    "around": 0.2,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.37803491983135734,
+        0.183616961060945
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "head_b3",
+   "shape": "prism",
+   "parent": "head",
+   "sides": 6,
+   "size": [
+    0.9031591827393448,
+    0.9031591827393448,
+    0.6322114279175414
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.4427930938824852,
+    "around": 0.8,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.3161057139587707,
+        0.15353706106568862
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "head_b4",
+   "shape": "prism",
+   "parent": "head",
+   "sides": 6,
+   "size": [
+    1.3782416572512277,
+    1.3782416572512277,
+    0.9647691600758593
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.32973918490999066,
+    "around": 0.06,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.48238458003792967,
+        0.23430108173270872
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_0",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.2838626495305068,
+    2.2838626495305068,
+    1.6752655350772216
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.6707765251040744,
+    "around": 0.02927906221216158,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.8376327675386108,
+        0.3882566504201862
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_1",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.7937003968081493,
+    2.7937003968081493,
+    2.340558213557541
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.659356459905808,
+    "around": 0.03807788305591549,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        1.1702791067787706,
+        0.4749290674573854
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_2",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.7014321775298384,
+    1.7014321775298384,
+    1.1026362794078741
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.6181730997243815,
+    "around": 0.9864720187655907,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.5513181397039371,
+        0.28924347018007257
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_3",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.4499523902830345,
+    1.4499523902830345,
+    1.0939407168745663
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.6321161774082386,
+    "around": 0.02705287332936424,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.5469703584372831,
+        0.24649190634811588
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_4",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.2809167562874144,
+    2.2809167562874144,
+    1.7203479202220135
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.6046312863619487,
+    "around": 0.005993984707987449,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.8601739601110068,
+        0.3877558485688605
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_5",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.6693630015794347,
+    1.6693630015794347,
+    1.3481936464990676
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.6263370131588814,
+    "around": 0.007578414823117805,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.6740968232495338,
+        0.2837917102685039
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_6",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.4052279388729063,
+    1.4052279388729063,
+    1.1930586414783764
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.6833397697144937,
+    "around": 0.9990040984413707,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.5965293207391882,
+        0.2388887496083941
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_7",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.63246501557316,
+    2.63246501557316,
+    1.9820809510156958
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.6471607904796474,
+    "around": 0.01709574931081185,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.9910404755078479,
+        0.44751905264743724
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_8",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.4384793263065996,
+    2.4384793263065996,
+    1.5300206382022048
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.6330487718188108,
+    "around": 0.02197964598980221,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.7650103191011024,
+        0.41454148547212194
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_9",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    3.4058376655810427,
+    3.4058376655810427,
+    2.412624621171959
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.5789064191364752,
+    "around": 0.10310320466811111,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        1.2063123105859794,
+        0.5789924031487773
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_10",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.94268452155502,
+    1.94268452155502,
+    1.3538780258656637
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.5767697136658637,
+    "around": 0.0688184885452642,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.6769390129328319,
+        0.33025636866435343
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_11",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.9312246401704374,
+    1.9312246401704374,
+    1.725789393369154
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.5558467932422836,
+    "around": 0.11775566694707536,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.862894696684577,
+        0.3283081888289744
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_12",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.293195213103665,
+    2.293195213103665,
+    1.8412868661664867
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.5916474970164354,
+    "around": 0.08243278147385304,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.9206434330832434,
+        0.38984318622762304
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_13",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.7353895465613325,
+    1.7353895465613325,
+    1.2507811296483127
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.5627999050469683,
+    "around": 0.06913294227589636,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.6253905648241563,
+        0.29501622291542656
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_14",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.701005652298232,
+    1.701005652298232,
+    1.36340629296459
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.579772805186209,
+    "around": 0.12977577219380743,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.681703146482295,
+        0.28917096089069944
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_15",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.327100633673835,
+    2.327100633673835,
+    1.488145354715003
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.5742318752966153,
+    "around": 0.04819708561146315,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.7440726773575015,
+        0.395607107724552
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_16",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    3.465128554516587,
+    3.465128554516587,
+    2.671322158900564
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.54765432950031,
+    "around": 0.9179245014148396,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        1.335661079450282,
+        0.5890718542678198
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_17",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.699067958642334,
+    2.699067958642334,
+    2.066670792857052
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.5144957011886057,
+    "around": 0.9396117644118602,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        1.033335396428526,
+        0.45884155296919676
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_18",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.298200387311473,
+    2.298200387311473,
+    1.771701713060334
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.5277569594802759,
+    "around": 0.8968599684277522,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.885850856530167,
+        0.39069406584295047
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_19",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.7352848977545827,
+    1.7352848977545827,
+    1.0609830091061967
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.519746527703152,
+    "around": 0.8884668882026652,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.5304915045530983,
+        0.29499843261827907
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_20",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.1666892788992294,
+    2.1666892788992294,
+    1.5094219041461892
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.5194688405137815,
+    "around": 0.917377906604951,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.7547109520730946,
+        0.36833717741286903
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_21",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.9210593815912853,
+    1.9210593815912853,
+    1.1701270442829677
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.5198812096652242,
+    "around": 0.9151679412086908,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.5850635221414838,
+        0.32658009487051853
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_22",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    3.017124528670096,
+    3.017124528670096,
+    2.1978728599185144
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.38285950941793606,
+    "around": 0.12708144743156174,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        1.0989364299592572,
+        0.5129111698739164
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_23",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.8818949337944366,
+    1.8818949337944366,
+    1.4623966429873285
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.4236091615056689,
+    "around": 0.23836367228863728,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.7311983214936643,
+        0.31992213874505426
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_24",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.126737881094386,
+    2.126737881094386,
+    1.7642869081846684
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.42451888681342337,
+    "around": 0.19281834557672126,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.8821434540923342,
+        0.3615454397860457
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_25",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.7067871492304,
+    2.7067871492304,
+    1.6282777157692798
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.435454185012652,
+    "around": 0.19351759856288137,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.8141388578846399,
+        0.460153815369168
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_26",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.591469672159614,
+    1.591469672159614,
+    1.15488354009135
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.42077631067055243,
+    "around": 0.15258339982672312,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.577441770045675,
+        0.2705498442671344
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_27",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.9638007451166493,
+    2.9638007451166493,
+    2.483389679699815
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.35138546757417494,
+    "around": 0.02501139372773188,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        1.2416948398499075,
+        0.5038461266698304
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_28",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.7169928757760016,
+    1.7169928757760016,
+    1.1324535445038888
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.3273905838746907,
+    "around": 0.9680585963844166,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.5662267722519444,
+        0.29188878888192027
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_29",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.8844860147574698,
+    1.8844860147574698,
+    1.6667095690496019
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.28317152507991283,
+    "around": 0.04201182155851024,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.8333547845248009,
+        0.3203626225087699
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_30",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.7801344677322992,
+    1.7801344677322992,
+    1.576508174254609
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.3113990652766549,
+    "around": 0.040253768192903994,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.7882540871273045,
+        0.3026228595144909
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_31",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.1217317367487794,
+    2.1217317367487794,
+    1.6047714568713023
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.357481272490286,
+    "around": 0.057484386043587896,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.8023857284356511,
+        0.3606943952472925
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_32",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.2129140093939514,
+    2.2129140093939514,
+    1.6109900048784411
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.32648292674864604,
+    "around": 0.9946460396077526,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.8054950024392206,
+        0.37619538159697175
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_33",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.6918634066358544,
+    2.6918634066358544,
+    1.6706097465367935
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.3288738109207831,
+    "around": 0.9993742935167209,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.8353048732683968,
+        0.4576167791280953
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_34",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    3.5507075159589663,
+    3.5507075159589663,
+    2.3977919830651584
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.27765552490171663,
+    "around": 0.8559937230966437,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        1.1988959915325792,
+        0.6036202777130243
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_35",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.403920265993572,
+    2.403920265993572,
+    1.8964206171707458
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.23472312239053633,
+    "around": 0.8515061832399414,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.9482103085853729,
+        0.40866644521890727
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_36",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.9575857835511186,
+    1.9575857835511186,
+    1.293716618565259
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.28205778459210346,
+    "around": 0.8502430621683992,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.6468583092826296,
+        0.3327895832036902
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_37",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.6816501559734713,
+    2.6816501559734713,
+    2.2849017454571356
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.23224938959233535,
+    "around": 0.9030054962688112,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        1.1424508727285678,
+        0.45588052651549016
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_38",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.23255881868359,
+    2.23255881868359,
+    1.7810963601929777
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.2574211793166507,
+    "around": 0.8965890771884698,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.8905481800964888,
+        0.3795349991762103
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_39",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.6678288638112475,
+    2.6678288638112475,
+    2.103396995284684
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.13609484381343204,
+    "around": 0.004213493667487529,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        1.051698497642342,
+        0.4535309068479121
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_40",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.4866115854189237,
+    1.4866115854189237,
+    1.0754966544734192
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.15157172057443732,
+    "around": 0.030439901716414686,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.5377483272367096,
+        0.25272396952121706
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_41",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.4219849486028906,
+    2.4219849486028906,
+    1.5354451764987527
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.14685612941307125,
+    "around": 0.021185219403280664,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.7677225882493763,
+        0.41173744126249145
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_42",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.6287679133093467,
+    2.6287679133093467,
+    1.9899542978584095
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.13884369650015355,
+    "around": 0.05758368926525085,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.9949771489292047,
+        0.446890545262589
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_43",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.4424043675042426,
+    1.4424043675042426,
+    0.8741903298926981
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.13882485865258115,
+    "around": 0.06638214737758524,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.43709516494634904,
+        0.24520874247572128
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_44",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.662504668098353,
+    1.662504668098353,
+    1.2803226844004274
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.15048887425827853,
+    "around": 0.08058921632655204,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.6401613422002137,
+        0.28262579357672
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_45",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.122140298545935,
+    2.122140298545935,
+    1.7048471134102021
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.7076014293462286,
+    "around": 0.16406881327983192,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.8524235567051011,
+        0.360763850752809
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_46",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.7136778016104595,
+    2.7136778016104595,
+    2.066516972328369
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.7169044152192865,
+    "around": 0.21408897988169148,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        1.0332584861641845,
+        0.46132522627377814
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_47",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.2550510998589366,
+    2.2550510998589366,
+    1.4824160298882871
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.7402704364114223,
+    "around": 0.18815394108281056,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.7412080149441436,
+        0.38335868697601927
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_48",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.5223301671286222,
+    2.5223301671286222,
+    2.2398828512565627
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.7389579076938603,
+    "around": 0.21284223405479974,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        1.1199414256282814,
+        0.4287961284118658
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_49",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.4363613517519975,
+    2.4363613517519975,
+    1.6942480213527609
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.6526578004143303,
+    "around": 0.7702254004130776,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.8471240106763804,
+        0.4141814297978396
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_50",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.5164414455128665,
+    2.5164414455128665,
+    1.746703381655845
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.5976697268507297,
+    "around": 0.7996774598951647,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.8733516908279225,
+        0.42779504573718735
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_51",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.5807931180640546,
+    1.5807931180640546,
+    1.3121495740872569
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.5735804300051914,
+    "around": 0.8067417745287679,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.6560747870436284,
+        0.26873483007088933
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_52",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.203097651297932,
+    2.203097651297932,
+    1.744027155751738
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.6208477648029448,
+    "around": 0.7776265942084508,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.872013577875869,
+        0.3745266007206485
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_53",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.3256680454209286,
+    2.3256680454209286,
+    1.8363159000545384
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.5986224087969134,
+    "around": 0.7572694856173112,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.9181579500272692,
+        0.3953635677215579
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_54",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.4154461384374333,
+    2.4154461384374333,
+    1.9724876156884077
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.2089436278059219,
+    "around": 0.25427833152292567,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.9862438078442038,
+        0.4106258435343637
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_55",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.6261172577257987,
+    1.6261172577257987,
+    0.9886967003246223
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.18049387892472296,
+    "around": 0.2850806058614845,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.49434835016231116,
+        0.27643993381338583
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_56",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.189193613973897,
+    2.189193613973897,
+    1.9340241813163621
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.20747463035920077,
+    "around": 0.3326541856588827,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.9670120906581811,
+        0.37216291437556254
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_57",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.650848290930602,
+    2.650848290930602,
+    2.113185145823841
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.4480312648384548,
+    "around": 0.7396352270165941,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        1.0565925729119205,
+        0.4506442094582024
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_58",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.5872096643739317,
+    1.5872096643739317,
+    1.2677581121466008
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.466350339795767,
+    "around": 0.73785556232755,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.6338790560733004,
+        0.2698256429435684
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_59",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    1.9204135338841855,
+    1.9204135338841855,
+    1.4630795290304015
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.47540053443369834,
+    "around": 0.7394417132568691,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.7315397645152008,
+        0.3264703007603115
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "crust_60",
+   "shape": "prism",
+   "parent": "body",
+   "sides": 6,
+   "size": [
+    2.040395977393504,
+    2.040395977393504,
+    1.274144525525819
+   ],
+   "front_scale": [
+    0.5,
+    0.5
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "hide": [
+    "back"
+   ],
+   "attach": {
+    "t": 0.4066864746442347,
+    "around": 0.65546260119709,
+    "offset": -0.2,
+    "align": "surface"
+   },
+   "style": "barnacle",
+   "paint": {
+    "layers": [
+     {
+      "op": "spots",
+      "faces": "front",
+      "centers": [
+       [
+        0,
+        0,
+        0.6370722627629095,
+        0.3468673161568957
+       ]
+      ],
+      "stretch": [
+       1.0,
+       0.55,
+       1.0
+      ],
+      "roughness": 0.25,
+      "ramp": "crater",
+      "tone": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "kelp_0",
+   "shape": "card",
+   "parent": "body",
+   "plane": "xy",
+   "art": [
+    ".......kkkkk......kkkkkk........kkkkk....",
+    "......kkkkkk......kkkkkk........kkkkk....",
+    "......kkkkkkk.....kkkkkk.......kkkkkkk...",
+    "......kkkkkkk....kkkkkkkk......kkkkkkk...",
+    "......kkkkkkkk...kkkkkkkk......kkkkkkk...",
+    "......kkkkkkkk...kkkkkkkk......kkkkkkk...",
+    ".....kkkkkkkkk..kkkkkkkkk......kkkkkkkk..",
+    ".....kkkkkkkkkk.kkkkkkkkkk....kkkkkkkkk..",
+    ".....kkkkkkkkkk.kkkkkkkkkk....kkkkkkkkk..",
+    ".....kkkkkkkkkk.kkkkkkkkkkk...kkkkkkkkk..",
+    ".....kkkkkkkkkk.kkkkkkkkkkk...kkkkkkkkk..",
+    ".....kkkkkkkkkkkkkkkkkkkkkk...kkkkkkkkk..",
+    "....kkkkkkkkkkkkkkkkkkkkkkkk.kkkkkkkkkk..",
+    "....kkkkkkkkkkkkkkkkkkkkkkkk.kkkkkkkkkk..",
+    "....kkkkkkkkkkkkkkkkkkkkkkkk.kkkkkkkkkk..",
+    "....kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..",
+    "...kkkkkkkkkkkkk.kkkkkkkkkkkkkkkkkkkkkk..",
+    "...kkkkkkkkkkkk..kkkkkkkkkkkkkkkkkkkkkk..",
+    "...kkkkkkkkkkkk..kkkkkkkkkkkkkkkkkkkkkk..",
+    "...kkkkkkkkkkkk..kkkkkkkkkkkkkkkkkkkkkk..",
+    "..kkkkkkkkkkkkk..kkkkkkkkkkkkkkkkkkkkkk..",
+    "..kkkkkkkkkkkk...kkkkkkkkkkkkkkkkkkkkkk..",
+    "..kkkkkkkkkkkk...kkkkkkkkkkkkkkkkkkkkkk..",
+    ".kkkkkkkkkkkk....kkkkkkkkkkkkkkkkkkkkkk..",
+    ".kkkkkkkkkkkk....kkkkkkkkkkkkkkkkkkkkkk..",
+    ".kkkkkkkkkkkk....kkkkkkkkkkkkkkkkkkkkkk..",
+    ".kkkkkkkkkkk.....kkkkkkkkkkkkkkkkkkkkkk..",
+    "kkkkkkkkkkkk.....kkkkkkkkkkkkkkkkkkkkkk..",
+    "kkkkkkkkkkkk.....kkkkkkkkkkkkkkkkkkkkk...",
+    "kkkkkkkkkkk......kkkkkkkkkkkkkkkkkkkkk...",
+    "kkkkkkkkkkk.....kkkkkkkkkkkkkkkkkkkkkk...",
+    "kkkkkkkkkkk.....kkkkkkkkkkkkkkkkkkkkkk...",
+    ".kkkkkkkkkk.....kkkkkkkkk.kkkkkkkkkkkk...",
+    ".kkkkkkkkk......kkkkkkkk..kkkkkkkkkkkk...",
+    ".kkkkkkkkk.....kkkkkkkk...kkkkkkkkkkkk...",
+    "..kkkkkkkk.....kkkkkkkk...kkkkkkkkkkkk...",
+    "..kkkkkkkk.....kkkkkkk....kkkkkkkkkkkk...",
+    "...kkkkkkk.....kkkkkk.....kkkkkkkkkkkk...",
+    "....kkkkkk.....kkkkk......kkkkkkkkkkkk...",
+    ".....kkkkkk....kkkk.......kkkkkkkkkkkk...",
+    "......kkkkk....kkk........kkkkkkkkkkkk...",
+    ".......kkkk....kkk........kkkkkkkkkkkk...",
+    "........kkk....kkk.........kkkkkkkkkkk...",
+    ".........kk....kk..........kkkkkkkkkkk...",
+    ".........kkk...kk..........kkkkkkkkkkk...",
+    "..........kkk..kk...........kkkkkkkkkk...",
+    "...........kk..kkk..........kkkkkkkkkkk..",
+    "...........kkk..kk..........kkkkkkkkkkk..",
+    "............kk..kk...........kkkkkkkkkk..",
+    ".............kk.kkk..........kkkkkkkkkk..",
+    ".............kkk.kk...........kkkkkkkkk..",
+    "..............kk..............kkkkkkkkk..",
+    "..............kk...............kkkkkkkkk.",
+    "..............kkk..............kkkkkkkkk.",
+    "................................kkkkkkkk.",
+    "................................kkkkkkkk.",
+    ".................................kkkkkkk.",
+    ".................................kkkkkkkk",
+    "..................................kkkkkkk",
+    "...................................kkkkkk",
+    "...................................kkkkkk",
+    "....................................kkkkk",
+    "....................................kkkkk",
+    ".....................................kkkk",
+    ".....................................kkkk",
+    "......................................kkk",
+    "......................................kkk",
+    "......................................kkk",
+    "......................................kkk",
+    ".......................................kk",
+    ".......................................kk",
+    ".......................................kk",
+    "......................................kkk",
+    "......................................kkk",
+    "......................................kkk",
+    "......................................kk.",
+    "......................................kk.",
+    "......................................kk.",
+    ".....................................kkk.",
+    ".....................................kk..",
+    ".....................................kk..",
+    "....................................kkk..",
+    "....................................kk...",
+    ".........................................",
+    "........................................."
+   ],
+   "attach": {
+    "t": 0.62,
+    "around": 0.17,
+    "offset": -0.2,
+    "align": "none"
+   },
+   "rotation": [
+    0,
+    90,
+    0
+   ],
+   "offset": [
+    0,
+    -2.3,
+    0
+   ],
+   "style": "kelp"
+  },
+  {
+   "id": "kelp_1",
+   "shape": "card",
+   "parent": "body",
+   "plane": "xy",
+   "art": [
+    "...kkkkk.........kkkkk............kkkkk..",
+    "...kkkkkk........kkkkk............kkkkk..",
+    "...kkkkkk.......kkkkkkk..........kkkkkkk.",
+    "..kkkkkkk.......kkkkkkk..........kkkkkkk.",
+    "..kkkkkkkk......kkkkkkk..........kkkkkkk.",
+    "..kkkkkkkk......kkkkkkkk........kkkkkkkk.",
+    "..kkkkkkkk......kkkkkkkk........kkkkkkkk.",
+    "..kkkkkkkkk.....kkkkkkkk........kkkkkkkkk",
+    "..kkkkkkkkk.....kkkkkkkk........kkkkkkkkk",
+    "..kkkkkkkkk....kkkkkkkkk.......kkkkkkkkkk",
+    "..kkkkkkkkkk...kkkkkkkkkk......kkkkkkkkkk",
+    "..kkkkkkkkkk...kkkkkkkkkk......kkkkkkkkkk",
+    ".kkkkkkkkkkk...kkkkkkkkkk......kkkkkkkkkk",
+    ".kkkkkkkkkkk...kkkkkkkkkk.....kkkkkkkkkkk",
+    ".kkkkkkkkkkkk..kkkkkkkkkk.....kkkkkkkkkkk",
+    ".kkkkkkkkkkkk..kkkkkkkkkk.....kkkkkkkkkkk",
+    ".kkkkkkkkkkkk..kkkkkkkkkk.....kkkkkkkkkkk",
+    ".kkkkkkkkkkkk..kkkkkkkkkkk....kkkkkkkkkkk",
+    ".kkkkkkkkkkkk.kkkkkkkkkkkk....kkkkkkkkkkk",
+    ".kkkkkkkkkkkk.kkkkkkkkkkkk...kkkkkkkkkkkk",
+    ".kkkkkkkkkkkk.kkkkkkkkkkkk...kkkkkkkkkkkk",
+    ".kkkkkkkkkkkk.kkkkkkkkkkkk...kkkkkkkkkkkk",
+    ".kkkkkkkkkkkk.kkkkkkkkkkkk...kkkkkkkkkkkk",
+    ".kkkkkkkkkkkk.kkkkkkkkkkkk...kkkkkkkkkkkk",
+    "kkkkkkkkkkkkk.kkkkkkkkkkkk...kkkkkkkkkkkk",
+    "kkkkkkkkkkkkk.kkkkkkkkkkkk...kkkkkkkkkkkk",
+    "kkkkkkkkkkkk..kkkkkkkkkkkk....kkkkkkkkkkk",
+    "kkkkkkkkkkkk.kkkkkkkkkkkkk....kkkkkkkkkkk",
+    "kkkkkkkkkkkk.kkkkkkkkkkkkk....kkkkkkkkkkk",
+    "kkkkkkkkkkkk.kkkkkkkkkkkkk....kkkkkkkkkkk",
+    "kkkkkkkkkkk..kkkkkkkkkkkkk....kkkkkkkkkkk",
+    "kkkkkkkkkkk..kkkkkkkkkkkk.....kkkkkkkkkkk",
+    "kkkkkkkkkk...kkkkkkkkkkkk......kkkkkkkkkk",
+    "kkkkkkkkkk...kkkkkkkkkkkk......kkkkkkkkkk",
+    "kkkkkkkkkk...kkkkkkkkkkkk......kkkkkkkkkk",
+    "kkkkkkkkk....kkkkkkkkkkkk.......kkkkkkkkk",
+    "kkkkkkkkk....kkkkkkkkkkkk.......kkkkkkkkk",
+    "kkkkkkkk.....kkkkkkkkkkkk.......kkkkkkkkk",
+    "kkkkkkkk....kkkkkkkkkkkk.........kkkkkkkk",
+    "kkkkkkkk....kkkkkkkkkkkk.........kkkkkkkk",
+    "kkkkkkk.....kkkkkkkkkkkk.........kkkkkkkk",
+    "kkkkkkk.....kkkkkkkkkkkk..........kkkkkkk",
+    "kkkkkkk.....kkkkkkkkkkkk..........kkkkkkk",
+    "kkkkkk......kkkkkkkkkkkk..........kkkkkkk",
+    "kkkkkk......kkkkkkkkkkk............kkkkkk",
+    "kkkkkk.......kkkkkkkkkk............kkkkkk",
+    "kkkkkk.......kkkkkkkkkk............kkkkkk",
+    "kkkkk........kkkkkkkkkk.............kkkkk",
+    "kkkkk........kkkkkkkkkk.............kkkkk",
+    "kkkkk........kkkkkkkkkk.............kkkkk",
+    ".kkkk........kkkkkkkkk..............kkkkk",
+    "..kkk........kkkkkkkkk...............kkkk",
+    "..kkk.........kkkkkkkk...............kkkk",
+    "...kk.........kkkkkkkk...............kkkk",
+    "...kk.........kkkkkkkk...............kkkk",
+    "...kkk........kkkkkkkk...............kkk.",
+    "....kk.........kkkkkkk...............kkk.",
+    "....kkk........kkkkkkk...............kkk.",
+    ".....kk........kkkkkkk...............kk..",
+    ".....kkk........kkkkkk...............kk..",
+    "......kk........kkkkk...............kkk..",
+    "......kkk........kkkk...............kk...",
+    ".......kk........kkkk...............kk...",
+    "........kk.......kkkk..............kkk...",
+    "........kk........kkk..............kk....",
+    "...................kk.............kkk....",
+    "...................kk.............kk.....",
+    "...................kk.............kk.....",
+    "...................kkk...........kkk.....",
+    "...................kkk...........kk......",
+    "....................kk...................",
+    "....................kk...................",
+    "....................kk...................",
+    "....................kkk..................",
+    "....................kkk..................",
+    ".....................kk..................",
+    ".....................kk..................",
+    ".....................kk..................",
+    ".....................kk..................",
+    ".....................kkk.................",
+    ".....................kkk.................",
+    ".....................kkk.................",
+    ".........................................",
+    ".........................................",
+    "........................................."
+   ],
+   "attach": {
+    "t": 0.3,
+    "around": 0.83,
+    "offset": -0.2,
+    "align": "none"
+   },
+   "rotation": [
+    0,
+    -90,
+    0
+   ],
+   "offset": [
+    0,
+    -2.3,
+    0
+   ],
+   "style": "kelp"
+  },
+  {
+   "id": "kelp_2",
+   "shape": "card",
+   "parent": "body",
+   "plane": "xy",
+   "art": [
+    "....kkkkk.........kkkkk...........kkkkk..",
+    "...kkkkkk........kkkkkk..........kkkkkk..",
+    "...kkkkkkk.......kkkkkkk.........kkkkkk..",
+    "...kkkkkkk.......kkkkkkk.........kkkkkkk.",
+    "...kkkkkkk.......kkkkkkkk........kkkkkkk.",
+    "...kkkkkkk.......kkkkkkkk.......kkkkkkkk.",
+    "...kkkkkkkk......kkkkkkkk.......kkkkkkkk.",
+    "..kkkkkkkkk.....kkkkkkkkkk......kkkkkkkk.",
+    "..kkkkkkkkk.....kkkkkkkkkk......kkkkkkkk.",
+    "..kkkkkkkkk.....kkkkkkkkkk.....kkkkkkkkkk",
+    "..kkkkkkkkk.....kkkkkkkkkkk....kkkkkkkkkk",
+    "..kkkkkkkkkk....kkkkkkkkkkk....kkkkkkkkkk",
+    "..kkkkkkkkkk....kkkkkkkkkkk....kkkkkkkkkk",
+    "..kkkkkkkkkk....kkkkkkkkkkk....kkkkkkkkkk",
+    "..kkkkkkkkkk...kkkkkkkkkkkk....kkkkkkkkkk",
+    ".kkkkkkkkkkk...kkkkkkkkkkkk...kkkkkkkkkkk",
+    ".kkkkkkkkkkk...kkkkkkkkkkkk...kkkkkkkkkkk",
+    ".kkkkkkkkkkk...kkkkkkkkkkkk...kkkkkkkkkkk",
+    ".kkkkkkkkkkk...kkkkkkkkkkkk...kkkkkkkkkkk",
+    ".kkkkkkkkkkk..kkkkkkkkkkkkk...kkkkkkkkkkk",
+    ".kkkkkkkkkkk..kkkkkkkkkkkk....kkkkkkkkkkk",
+    ".kkkkkkkkkkk..kkkkkkkkkkkk....kkkkkkkkkkk",
+    ".kkkkkkkkkkk.kkkkkkkkkkkkk....kkkkkkkkkkk",
+    "kkkkkkkkkkkk.kkkkkkkkkkkk.....kkkkkkkkkkk",
+    "kkkkkkkkkkkk.kkkkkkkkkkkk.....kkkkkkkkkkk",
+    "kkkkkkkkkkkk.kkkkkkkkkkkk.....kkkkkkkkkkk",
+    "kkkkkkkkkkkkkkkkkkkkkkkk......kkkkkkkkkkk",
+    "kkkkkkkkkkkkkkkkkkkkkkkk......kkkkkkkkkkk",
+    "kkkkkkkkkkkkkkkkkkkkkkk.......kkkkkkkkkkk",
+    "kkkkkkkkkkkkkkkkkkkkkkk.......kkkkkkkkkkk",
+    "kkkkkkkkkkkkkkkkkkkkkkk.......kkkkkkkkkkk",
+    "kkkkkkkkkkkkkkkkkkkkkk........kkkkkkkkkkk",
+    "kkkkkkkkkkkkkkkkkkkkkk........kkkkkkkkkkk",
+    "kkkkkkkkkkk.kkkkkkkkkk........kkkkkkkkkkk",
+    "kkkkkkkkkkk.kkkkkkkkkk........kkkkkkkkkkk",
+    "kkkkkkkkkkk..kkkkkkkk.........kkkkkkkkkkk",
+    "kkkkkkkkkkk..kkkkkkkk..........kkkkkkkkkk",
+    "kkkkkkkkkkk...kkkkkkk..........kkkkkkkkkk",
+    "kkkkkkkkkkk...kkkkkkk..........kkkkkkkkkk",
+    "kkkkkkkkkkk....kkkkkk..........kkkkkkkkkk",
+    "kkkkkkkkkk.....kkkkkk..........kkkkkkkkkk",
+    "kkkkkkkkkk......kkkkk...........kkkkkkkkk",
+    "kkkkkkkkkk.......kkkk...........kkkkkkkkk",
+    "kkkkkkkkkk........kkk...........kkkkkkkkk",
+    "kkkkkkkkkk.........kkk..........kkkkkkkkk",
+    "kkkkkkkkkk..........kk...........kkkkkkkk",
+    "kkkkkkkkkk..........kkk..........kkkkkkkk",
+    "kkkkkkkkkk...........kk..........kkkkkkkk",
+    "kkkkkkkkk.............kk.........kkkkkkkk",
+    "kkkkkkkkk.............kkk........kkkkkkkk",
+    "kkkkkkkkk..............kk.........kkkkkkk",
+    "kkkkkkkkk..............kkk........kkkkkkk",
+    "kkkkkkkkk...............kk........kkkkkkk",
+    ".kkkkkkkk...............kkk.......kkkkkkk",
+    ".kkkkkkkk................kk.......kkkkkkk",
+    ".kkkkkkkk..........................kkkkkk",
+    "..kkkkkkk..........................kkkkkk",
+    "..kkkkkkk..........................kkkkkk",
+    "..kkkkkkk..........................kkkkkk",
+    "...kkkkkk..........................kkkkk.",
+    "...kkkkkk...........................kkkk.",
+    "....kkkkk...........................kkk..",
+    "....kkkkk...........................kkk..",
+    ".....kkkk...........................kkk..",
+    ".....kkkk...........................kk...",
+    "......kkk...........................kk...",
+    "......kkk...........................kk...",
+    "......kkk..........................kkk...",
+    ".......kk..........................kkk...",
+    ".......kk..........................kk....",
+    ".......kkk.........................kk....",
+    ".......kkk.........................kk....",
+    "........kk........................kkk....",
+    "........kk........................kkk....",
+    "........kk........................kk.....",
+    "........kkk.......................kk.....",
+    "........kkk......................kkk.....",
+    "........kkk......................kkk.....",
+    "........kkk......................kk......",
+    ".........kk..............................",
+    ".........kk..............................",
+    ".........kk..............................",
+    ".........................................",
+    ".........................................",
+    "........................................."
+   ],
+   "attach": {
+    "t": 0.48,
+    "around": 0.24,
+    "offset": -0.2,
+    "align": "none"
+   },
+   "rotation": [
+    0,
+    90,
+    0
+   ],
+   "offset": [
+    0,
+    -2.3,
+    0
+   ],
+   "style": "kelp"
+  },
+  {
+   "id": "kelp_3",
+   "shape": "card",
+   "parent": "body",
+   "plane": "xy",
+   "art": [
+    "......kkkkk......kkkkk............kkkkk..",
+    "......kkkkkk....kkkkkk...........kkkkkk..",
+    "......kkkkkk....kkkkkk...........kkkkkk..",
+    "......kkkkkk....kkkkkkk..........kkkkkkk.",
+    "......kkkkkkk...kkkkkkk..........kkkkkkk.",
+    ".....kkkkkkkk...kkkkkkk.........kkkkkkkk.",
+    ".....kkkkkkkk...kkkkkkk.........kkkkkkkk.",
+    ".....kkkkkkkk..kkkkkkkkk........kkkkkkkk.",
+    ".....kkkkkkkkk.kkkkkkkkk........kkkkkkkk.",
+    ".....kkkkkkkkk.kkkkkkkkk........kkkkkkkkk",
+    ".....kkkkkkkkk.kkkkkkkkk........kkkkkkkkk",
+    "....kkkkkkkkkk.kkkkkkkkkk......kkkkkkkkkk",
+    "....kkkkkkkkkk.kkkkkkkkkk......kkkkkkkkkk",
+    "....kkkkkkkkkk.kkkkkkkkkk......kkkkkkkkkk",
+    "....kkkkkkkkkk.kkkkkkkkkk......kkkkkkkkkk",
+    "....kkkkkkkkkk.kkkkkkkkkkk.....kkkkkkkkkk",
+    "...kkkkkkkkkkk.kkkkkkkkkkk.....kkkkkkkkkk",
+    "...kkkkkkkkkkk.kkkkkkkkkkk.....kkkkkkkkkk",
+    "...kkkkkkkkkkk.kkkkkkkkkkk.....kkkkkkkkkk",
+    "...kkkkkkkkkkk.kkkkkkkkkkk.....kkkkkkkkkk",
+    "...kkkkkkkkkkk.kkkkkkkkkkk.....kkkkkkkkkk",
+    "..kkkkkkkkkkkk.kkkkkkkkkkkk....kkkkkkkkkk",
+    "..kkkkkkkkkkkk.kkkkkkkkkkkk....kkkkkkkkkk",
+    "..kkkkkkkkkkkk.kkkkkkkkkkkk....kkkkkkkkkk",
+    "..kkkkkkkkkkkk.kkkkkkkkkkkk....kkkkkkkkkk",
+    ".kkkkkkkkkkkkk.kkkkkkkkkkkk....kkkkkkkkkk",
+    ".kkkkkkkkkkkk..kkkkkkkkkkkk....kkkkkkkkkk",
+    ".kkkkkkkkkkkk.kkkkkkkkkkkkk....kkkkkkkkkk",
+    ".kkkkkkkkkkkk.kkkkkkkkkkkkk....kkkkkkkkkk",
+    ".kkkkkkkkkkkk.kkkkkkkkkkkkk....kkkkkkkkkk",
+    "kkkkkkkkkkkkk.kkkkkkkkkkkkk.....kkkkkkkkk",
+    "kkkkkkkkkkkkk.kkkkkkkkkkkk......kkkkkkkkk",
+    "kkkkkkkkkkkk..kkkkkkkkkkkk......kkkkkkkkk",
+    "kkkkkkkkkkkk..kkkkkkkkkkkk......kkkkkkkkk",
+    "kkkkkkkkkkkk..kkkkkkkkkkkk......kkkkkkkkk",
+    "kkkkkkkkkkkk..kkkkkkkkkkkk......kkkkkkkkk",
+    "kkkkkkkkkkkk.kkkkkkkkkkkkk......kkkkkkkkk",
+    "kkkkkkkkkkkk.kkkkkkkkkkkk.......kkkkkkkkk",
+    "kkkkkkkkkkkk.kkkkkkkkkkkk.......kkkkkkkkk",
+    "kkkkkkkkkkkk.kkkkkkkkkkkk.......kkkkkkkkk",
+    "kkkkkkkkkkkk.kkkkkkkkkkk........kkkkkkkkk",
+    "kkkkkkkkkkkk.kkkkkkkkkkk........kkkkkkkkk",
+    ".kkkkkkkkkkkkkkkkkkkkkkk........kkkkkkkkk",
+    ".kkkkkkkkkkkkkkkkkkkkkk.........kkkkkkkkk",
+    ".kkkkkkkkkkkkkkkkkkkkkk.........kkkkkkkkk",
+    ".kkkkkkkkkkkkkkkkkkkkkk.........kkkkkkkkk",
+    "..kkkkkkkkkkkkkkkkkkkk..........kkkkkkkkk",
+    "..kkkkkkkkkkkkkkkkkkkk..........kkkkkkkkk",
+    "...kkkkkkkkkkkkkkkkkkk..........kkkkkkkkk",
+    "...kkkkkkkkkkkkkkkkkk...........kkkkkkkkk",
+    "...kkkkkkkkkkkkkkkkkk...........kkkkkkkkk",
+    "....kkkkkkkkkkkkkkkkk...........kkkkkkkkk",
+    ".....kkkkkkkkkkkkkkk............kkkkkkkkk",
+    ".....kkkkkkkkkkkkkkk............kkkkkkkkk",
+    "......kkkkkkkkkkkkkk............kkkkkkkk.",
+    "......kkkkkkkkkkkkk.............kkkkkkkk.",
+    ".......kkkkkkkkkkkk.............kkkkkkk..",
+    "........kkkkkkkkkkk.............kkkkkkk..",
+    "........kkkkkkkkkkk.............kkkkkkk..",
+    ".........kkkkkkkkkk.............kkkkkk...",
+    "..........kkkkkkkk..............kkkkkk...",
+    "..........kkkkkkkk..............kkkkk....",
+    "...........kkkkkkk..............kkkkk....",
+    "............kkkkkk..............kkkk.....",
+    "............kkkkkk..............kkkk.....",
+    "............kkkkkk..............kkk......",
+    ".............kkkkk..............kkk......",
+    ".............kkkkk..............kkk......",
+    ".............kk.kk..............kk.......",
+    ".............kkkkk..............kk.......",
+    ".............kkkkkk.............kk.......",
+    ".............kkk.kk.............kk.......",
+    ".............kkk.kkk............kk.......",
+    ".............kkk..kk............kk.......",
+    ".............kkk..kk............kk.......",
+    ".............kkk..kkk...........kk.......",
+    ".............kk....kk...........kk.......",
+    ".............kk....kkk..........kk.......",
+    ".............kk.....kk..........kk.......",
+    "....................kkk.........kkk......",
+    ".....................kk.........kkk......",
+    ".....................kk..........kk......",
+    ".................................kk......",
+    ".................................kk......",
+    "........................................."
+   ],
+   "attach": {
+    "t": 0.16,
+    "around": 0.8,
+    "offset": -0.2,
+    "align": "none"
+   },
+   "rotation": [
+    0,
+    -90,
+    0
+   ],
+   "offset": [
+    0,
+    -2.3,
+    0
+   ],
+   "style": "kelp"
+  },
+  {
+   "id": "udder",
+   "shape": "loft",
+   "pivot": [
+    0.0,
+    -6.6,
+    -7.2
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      5.0,
+      4.4
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -1.4,
+      0.1
+     ],
+     "size": [
+      4.6,
+      4.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -2.4,
+      0.2
+     ],
+     "size": [
+      3.2,
+      2.6
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 10,
+    "round": 2.0
+   },
+   "subdiv": 1,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "body",
+   "style": "udder",
+   "up": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "teat_0",
+   "shape": "loft",
+   "pivot": [
+    1.0,
+    -2.0,
+    0.9
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.7,
+      0.7
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -1.1,
+      0.0
+     ],
+     "size": [
+      0.5,
+      0.5
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -1.4,
+      0.0
+     ],
+     "size": [
+      0.3,
+      0.3
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 5,
+    "round": 2.0
+   },
+   "subdiv": 0,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "udder",
+   "style": "udder",
+   "up": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "teat_1",
+   "shape": "loft",
+   "pivot": [
+    -1.0,
+    -2.0,
+    0.9
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.7,
+      0.7
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -1.1,
+      0.0
+     ],
+     "size": [
+      0.5,
+      0.5
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -1.4,
+      0.0
+     ],
+     "size": [
+      0.3,
+      0.3
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 5,
+    "round": 2.0
+   },
+   "subdiv": 0,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "udder",
+   "style": "udder",
+   "up": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "teat_2",
+   "shape": "loft",
+   "pivot": [
+    1.0,
+    -2.0,
+    -0.7
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.7,
+      0.7
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -1.1,
+      0.0
+     ],
+     "size": [
+      0.5,
+      0.5
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -1.4,
+      0.0
+     ],
+     "size": [
+      0.3,
+      0.3
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 5,
+    "round": 2.0
+   },
+   "subdiv": 0,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "udder",
+   "style": "udder",
+   "up": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "teat_3",
+   "shape": "loft",
+   "pivot": [
+    -1.0,
+    -2.0,
+    -0.7
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.7,
+      0.7
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -1.1,
+      0.0
+     ],
+     "size": [
+      0.5,
+      0.5
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -1.4,
+      0.0
+     ],
+     "size": [
+      0.3,
+      0.3
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 5,
+    "round": 2.0
+   },
+   "subdiv": 0,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "udder",
+   "style": "udder",
+   "up": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "leg_f",
+   "shape": "loft",
+   "pivot": [
+    4.7,
+    -5.0,
+    7.2
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.0
+     ],
+     "size": [
+      5.2,
+      6.6
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -2.0,
+      0.3
+     ],
+     "size": [
+      3.7,
+      4.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -4.6,
+      0.3
+     ],
+     "size": [
+      2.5,
+      2.7
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 10,
+    "round": 2.0
+   },
+   "subdiv": 0,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "body",
+   "mirror": true,
+   "style": "hide",
+   "up": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "shin_f",
+   "shape": "bone",
+   "pivot": [
+    0.0,
+    -4.6,
+    0.3
+   ],
+   "parent": "leg_f"
+  },
+  {
+   "id": "shank_f",
+   "shape": "loft",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      2.5,
+      2.7
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -2.3,
+      0.1
+     ],
+     "size": [
+      1.8,
+      2.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -4.1,
+      0.2
+     ],
+     "size": [
+      2.1,
+      2.2
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 8,
+    "round": 2.0
+   },
+   "subdiv": 0,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "shin_f",
+   "style": "leg",
+   "up": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "hoof_fa",
+   "shape": "loft",
+   "pivot": [
+    0.55,
+    -4.7,
+    0.2
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      -0.7
+     ],
+     "size": [
+      1.05,
+      1.1
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.2,
+      0.3
+     ],
+     "size": [
+      1.15,
+      1.3
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.5,
+      1.2
+     ],
+     "size": [
+      0.7,
+      0.5
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 8,
+    "round": 2.0
+   },
+   "subdiv": 0,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "shin_f",
+   "style": "hoof"
+  },
+  {
+   "id": "hoof_fb",
+   "shape": "loft",
+   "pivot": [
+    -0.55,
+    -4.7,
+    0.2
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      -0.7
+     ],
+     "size": [
+      1.05,
+      1.1
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.2,
+      0.3
+     ],
+     "size": [
+      1.15,
+      1.3
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.5,
+      1.2
+     ],
+     "size": [
+      0.7,
+      0.5
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 8,
+    "round": 2.0
+   },
+   "subdiv": 0,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "shin_f",
+   "style": "hoof"
+  },
+  {
+   "id": "leg_b",
+   "shape": "loft",
+   "pivot": [
+    4.9,
+    -4.4,
+    -10.2
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      1.8,
+      0.6
+     ],
+     "size": [
+      6.0,
+      8.4
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -2.2,
+      -0.4
+     ],
+     "size": [
+      4.0,
+      4.8
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -4.6,
+      -1.5
+     ],
+     "size": [
+      2.3,
+      2.7
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 10,
+    "round": 2.0
+   },
+   "subdiv": 0,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "body",
+   "mirror": true,
+   "style": "hide",
+   "up": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "shin_b",
+   "shape": "bone",
+   "pivot": [
+    0.0,
+    -4.6,
+    -1.5
+   ],
+   "parent": "leg_b"
+  },
+  {
+   "id": "shank_b",
+   "shape": "loft",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      2.3,
+      2.5
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -2.0,
+      0.6
+     ],
+     "size": [
+      1.8,
+      1.9
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -4.1,
+      0.9
+     ],
+     "size": [
+      2.0,
+      2.1
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 8,
+    "round": 2.0
+   },
+   "subdiv": 0,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "shin_b",
+   "style": "leg",
+   "up": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "hoof_ba",
+   "shape": "loft",
+   "pivot": [
+    0.55,
+    -4.7,
+    0.9
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      -0.7
+     ],
+     "size": [
+      1.05,
+      1.1
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.2,
+      0.3
+     ],
+     "size": [
+      1.15,
+      1.3
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.5,
+      1.2
+     ],
+     "size": [
+      0.7,
+      0.5
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 8,
+    "round": 2.0
+   },
+   "subdiv": 0,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "shin_b",
+   "style": "hoof"
+  },
+  {
+   "id": "hoof_bb",
+   "shape": "loft",
+   "pivot": [
+    -0.55,
+    -4.7,
+    0.9
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      -0.7
+     ],
+     "size": [
+      1.05,
+      1.1
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.2,
+      0.3
+     ],
+     "size": [
+      1.15,
+      1.3
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.5,
+      1.2
+     ],
+     "size": [
+      0.7,
+      0.5
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 8,
+    "round": 2.0
+   },
+   "subdiv": 0,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "shin_b",
+   "style": "hoof"
+  },
+  {
+   "id": "tail",
+   "shape": "loft",
+   "pivot": [
+    0.0,
+    3.6,
+    -14.6
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      1.3,
+      1.3
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -1.6,
+      -1.0
+     ],
+     "size": [
+      0.9,
+      0.9
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -4.4,
+      -1.4
+     ],
+     "size": [
+      0.7,
+      0.7
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -7.4,
+      -1.3
+     ],
+     "size": [
+      0.6,
+      0.6
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -10.0,
+      -1.1
+     ],
+     "size": [
+      0.5,
+      0.5
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 6,
+    "round": 2.0
+   },
+   "subdiv": 1,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "body",
+   "chain": true,
+   "style": "hide"
+  },
+  {
+   "id": "tuft",
+   "shape": "card",
+   "parent": "tail",
+   "plane": "yz",
+   "art": [
+    ".......kkkkk.........kkkkkk....",
+    "......kkkkkkk........kkkkkkk...",
+    "......kkkkkkkk.......kkkkkkk...",
+    "......kkkkkkkk......kkkkkkkkk..",
+    ".....kkkkkkkkkk.....kkkkkkkkk..",
+    ".....kkkkkkkkkk.....kkkkkkkkkk.",
+    ".....kkkkkkkkkkk....kkkkkkkkkk.",
+    ".....kkkkkkkkkkk....kkkkkkkkkk.",
+    ".....kkkkkkkkkkkk...kkkkkkkkkkk",
+    ".....kkkkkkkkkkkk..kkkkkkkkkkkk",
+    "....kkkkkkkkkkkkk..kkkkkkkkkkkk",
+    "....kkkkkkkkkkkkk..kkkkkkkkkkkk",
+    "....kkkkkkkkkkkkk..kkkkkkkkkkkk",
+    "....kkkkkkkkkkkkk..kkkkkkkkkkkk",
+    "...kkkkkkkkkkkkkk..kkkkkkkkkkkk",
+    "...kkkkkkkkkkkkkk.kkkkkkkkkkkkk",
+    "...kkkkkkkkkkkkkk.kkkkkkkkkkkkk",
+    "..kkkkkkkkkkkkkk..kkkkkkkkkkkkk",
+    "..kkkkkkkkkkkkkk..kkkkkkkkkkkkk",
+    "..kkkkkkkkkkkkk..kkkkkkkkkkkkkk",
+    ".kkkkkkkkkkkkkk..kkkkkkkkkkkkkk",
+    ".kkkkkkkkkkkkk...kkkkkkkkkkkkkk",
+    ".kkkkkkkkkkkk....kkkkkkkkkkkkk.",
+    "kkkkkkkkkkkkk...kkkkkkkkkkkkkk.",
+    "kkkkkkkkkkkk....kkkkkkkkkkkkkk.",
+    "kkkkkkkkkkkk....kkkkkkkkkkkkk..",
+    "kkkkkkkkkkk.....kkkkkkkkkkkkk..",
+    "kkkkkkkkkkk.....kkkkkkkkkkkk...",
+    ".kkkkkkkkk......kkkkkkkkkkkk...",
+    ".kkkkkkkkk......kkkkkkkkkkkk...",
+    "..kkkkkkkk......kkkkkkkkkkk....",
+    "..kkkkkkkk......kkkkkkkkkkk....",
+    "...kkkkkkk......kkkkkkkkkkk....",
+    "....kkkkkk......kkkkkkkkkk.....",
+    "......kkkk.......kkkkkkkkk.....",
+    ".......kkk.......kkkkkkkkk.....",
+    "........kk.......kkkkkkkkk.....",
+    ".........kk.......kkkkkkkk.....",
+    "..........kk.......kkkkkkk.....",
+    "...........kk.......kkkkkk.....",
+    "............kk......kkkkkk.....",
+    ".............kk......kkkk......",
+    ".............kkk.......kk......",
+    "..............kk.......kkk.....",
+    "........................kk.....",
+    ".........................kk....",
+    ".........................kk....",
+    "..........................kk...",
+    "..........................kkk..",
+    "...........................kk..",
+    "...........................kkk.",
+    "............................kk.",
+    "............................kk.",
+    "..............................."
+   ],
+   "attach": {
+    "t": 1.0,
+    "around": 0.5,
+    "offset": 0.0,
+    "align": "none"
+   },
+   "offset": [
+    0,
+    -1.4,
+    0
+   ],
+   "style": "kelp"
+  }
+ ],
+ "animations": {
+  "idle": {
+   "length": 4.0,
+   "loop": true,
+   "tracks": [
+    {
+     "part": "body",
+     "osc": {
+      "amp": [
+       0.015,
+       0.02,
+       0.0
+      ],
+      "cycles": 2,
+      "phase": 0.0
+     },
+     "channel": "scale"
+    },
+    {
+     "part": "jaw",
+     "osc": {
+      "amp": 7,
+      "cycles": 6,
+      "phase": 0.0
+     },
+     "axis": "y"
+    },
+    {
+     "part": "jaw",
+     "osc": {
+      "amp": 3,
+      "cycles": 12,
+      "phase": 0.0,
+      "bias": 3
+     },
+     "axis": "x"
+    },
+    {
+     "part": "cud",
+     "osc": {
+      "amp": 10,
+      "cycles": 6,
+      "phase": 0.2
+     },
+     "axis": "z"
+    },
+    {
+     "part": "neck",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       1.2,
+       0
+      ],
+      [
+       1.9,
+       9
+      ],
+      [
+       3.0,
+       9
+      ],
+      [
+       3.6,
+       0
+      ],
+      [
+       4.0,
+       0
+      ]
+     ],
+     "axis": "y",
+     "ease": "smooth"
+    },
+    {
+     "part": "head",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       1.9,
+       0
+      ],
+      [
+       2.2,
+       4
+      ],
+      [
+       3.2,
+       4
+      ],
+      [
+       3.6,
+       0
+      ],
+      [
+       4.0,
+       0
+      ]
+     ],
+     "axis": "z",
+     "ease": "smooth"
+    },
+    {
+     "part": "ear_l",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.9,
+       0
+      ],
+      [
+       0.95,
+       -26
+      ],
+      [
+       1.05,
+       8
+      ],
+      [
+       1.2,
+       0
+      ],
+      [
+       4.0,
+       0
+      ]
+     ],
+     "axis": "z"
+    },
+    {
+     "part": "ear_r",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       2.6,
+       0
+      ],
+      [
+       2.65,
+       26
+      ],
+      [
+       2.75,
+       -8
+      ],
+      [
+       2.9,
+       0
+      ],
+      [
+       4.0,
+       0
+      ]
+     ],
+     "axis": "z"
+    },
+    {
+     "part": "tail_0",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.4,
+       26
+      ],
+      [
+       0.8,
+       -22
+      ],
+      [
+       1.2,
+       0
+      ],
+      [
+       2.6,
+       0
+      ],
+      [
+       3.0,
+       -24
+      ],
+      [
+       3.4,
+       18
+      ],
+      [
+       4.0,
+       0
+      ]
+     ],
+     "axis": "z",
+     "ease": "smooth"
+    },
+    {
+     "parts": [
+      "tail_1",
+      "tail_2",
+      "tail_3"
+     ],
+     "wave": {
+      "axis": "z",
+      "amp": 14,
+      "cycles": 2,
+      "lag": 0.12,
+      "growth": 1.2,
+      "phase": 0.0
+     }
+    },
+    {
+     "part": "body",
+     "channel": "position",
+     "keys": [
+      [
+       0.0,
+       [
+        0.0,
+        -0.0,
+        0.0
+       ]
+      ],
+      [
+       3.9833,
+       [
+        0.0,
+        -0.016,
+        0.0
+       ]
+      ]
+     ],
+     "ease": "linear"
+    }
+   ]
+  },
+  "walk": {
+   "length": 1.0,
+   "loop": true,
+   "tracks": [
+    {
+     "part": "leg_f",
+     "osc": {
+      "amp": 22,
+      "cycles": 1,
+      "phase": 0.0
+     },
+     "axis": "x",
+     "mirror_phase": 0.5
+    },
+    {
+     "part": "leg_b",
+     "osc": {
+      "amp": 22,
+      "cycles": 1,
+      "phase": 0.25
+     },
+     "axis": "x",
+     "mirror_phase": 0.5
+    },
+    {
+     "part": "shin_f",
+     "osc": {
+      "amp": -18,
+      "cycles": 1,
+      "phase": 0.15,
+      "bias": -8
+     },
+     "axis": "x",
+     "mirror_phase": 0.5
+    },
+    {
+     "part": "shin_b",
+     "osc": {
+      "amp": 18,
+      "cycles": 1,
+      "phase": 0.4,
+      "bias": 8
+     },
+     "axis": "x",
+     "mirror_phase": 0.5
+    },
+    {
+     "part": "body",
+     "osc": {
+      "amp": 2.5,
+      "cycles": 1,
+      "phase": 0.0
+     },
+     "axis": "z",
+     "raw": true
+    },
+    {
+     "part": "body",
+     "osc": {
+      "amp": [
+       0.01,
+       0.025,
+       0
+      ],
+      "cycles": 2,
+      "phase": 0.1
+     },
+     "channel": "scale"
+    },
+    {
+     "part": "neck",
+     "osc": {
+      "amp": 5,
+      "cycles": 2,
+      "phase": 0.05
+     },
+     "axis": "x"
+    },
+    {
+     "part": "head",
+     "osc": {
+      "amp": -3,
+      "cycles": 2,
+      "phase": 0.15
+     },
+     "axis": "x"
+    },
+    {
+     "part": "jaw",
+     "osc": {
+      "amp": 5,
+      "cycles": 3,
+      "phase": 0.0
+     },
+     "axis": "y"
+    },
+    {
+     "part": "ear_l",
+     "osc": {
+      "amp": 6,
+      "cycles": 2,
+      "phase": 0.0
+     },
+     "axis": "z"
+    },
+    {
+     "part": "ear_r",
+     "osc": {
+      "amp": -6,
+      "cycles": 2,
+      "phase": 0.0
+     },
+     "axis": "z"
+    },
+    {
+     "parts": [
+      "tail_0",
+      "tail_1",
+      "tail_2",
+      "tail_3"
+     ],
+     "wave": {
+      "axis": "z",
+      "amp": 12,
+      "cycles": 1,
+      "lag": 0.12,
+      "growth": 1.2,
+      "phase": 0.0
+     }
+    },
+    {
+     "part": "body",
+     "channel": "position",
+     "keys": [
+      [
+       0.0,
+       [
+        0.0,
+        0.247,
+        0.0
+       ]
+      ],
+      [
+       0.05,
+       [
+        0.0,
+        0.401,
+        0.0
+       ]
+      ],
+      [
+       0.0833,
+       [
+        0.0,
+        0.416,
+        0.0
+       ]
+      ],
+      [
+       0.1167,
+       [
+        0.0,
+        0.336,
+        0.0
+       ]
+      ],
+      [
+       0.1333,
+       [
+        0.0,
+        0.264,
+        0.0
+       ]
+      ],
+      [
+       0.2,
+       [
+        0.0,
+        0.243,
+        0.0
+       ]
+      ],
+      [
+       0.2333,
+       [
+        0.0,
+        0.101,
+        0.0
+       ]
+      ],
+      [
+       0.2667,
+       [
+        0.0,
+        -0.168,
+        0.0
+       ]
+      ],
+      [
+       0.2833,
+       [
+        0.0,
+        -0.333,
+        0.0
+       ]
+      ],
+      [
+       0.3,
+       [
+        0.0,
+        -0.425,
+        0.0
+       ]
+      ],
+      [
+       0.35,
+       [
+        0.0,
+        -0.385,
+        0.0
+       ]
+      ],
+      [
+       0.5333,
+       [
+        0.0,
+        0.361,
+        0.0
+       ]
+      ],
+      [
+       0.5667,
+       [
+        0.0,
+        0.42,
+        0.0
+       ]
+      ],
+      [
+       0.6,
+       [
+        0.0,
+        0.387,
+        0.0
+       ]
+      ],
+      [
+       0.6333,
+       [
+        0.0,
+        0.264,
+        0.0
+       ]
+      ],
+      [
+       0.7,
+       [
+        0.0,
+        0.243,
+        0.0
+       ]
+      ],
+      [
+       0.7333,
+       [
+        0.0,
+        0.101,
+        0.0
+       ]
+      ],
+      [
+       0.7667,
+       [
+        0.0,
+        -0.168,
+        0.0
+       ]
+      ],
+      [
+       0.7833,
+       [
+        0.0,
+        -0.333,
+        0.0
+       ]
+      ],
+      [
+       0.8,
+       [
+        0.0,
+        -0.425,
+        0.0
+       ]
+      ],
+      [
+       0.85,
+       [
+        0.0,
+        -0.385,
+        0.0
+       ]
+      ],
+      [
+       0.9833,
+       [
+        0.0,
+        0.184,
+        0.0
+       ]
+      ]
+     ],
+     "ease": "linear"
+    }
+   ]
+  },
+  "run": {
+   "length": 0.62,
+   "loop": true,
+   "tracks": [
+    {
+     "part": "leg_f",
+     "osc": {
+      "amp": 36,
+      "cycles": 1,
+      "phase": 0.0
+     },
+     "axis": "x",
+     "mirror_phase": 0.1
+    },
+    {
+     "part": "leg_b",
+     "osc": {
+      "amp": 36,
+      "cycles": 1,
+      "phase": 0.45
+     },
+     "axis": "x",
+     "mirror_phase": 0.1
+    },
+    {
+     "part": "shin_f",
+     "osc": {
+      "amp": -24,
+      "cycles": 1,
+      "phase": 0.2,
+      "bias": -10
+     },
+     "axis": "x"
+    },
+    {
+     "part": "shin_b",
+     "osc": {
+      "amp": 22,
+      "cycles": 1,
+      "phase": 0.65,
+      "bias": 8
+     },
+     "axis": "x"
+    },
+    {
+     "part": "body",
+     "osc": {
+      "amp": 5,
+      "cycles": 1,
+      "phase": 0.2
+     },
+     "axis": "x",
+     "raw": true
+    },
+    {
+     "part": "body",
+     "osc": {
+      "amp": [
+       0.03,
+       -0.04,
+       0
+      ],
+      "cycles": 1,
+      "phase": 0.45
+     },
+     "channel": "scale"
+    },
+    {
+     "part": "neck",
+     "osc": {
+      "amp": -7,
+      "cycles": 1,
+      "phase": 0.3,
+      "bias": -4
+     },
+     "axis": "x"
+    },
+    {
+     "part": "head",
+     "osc": {
+      "amp": 5,
+      "cycles": 1,
+      "phase": 0.4
+     },
+     "axis": "x"
+    },
+    {
+     "part": "udder",
+     "osc": {
+      "amp": 14,
+      "cycles": 1,
+      "phase": 0.5
+     },
+     "axis": "x"
+    },
+    {
+     "part": "ear_l",
+     "osc": {
+      "amp": 18,
+      "cycles": 1,
+      "phase": 0.0,
+      "bias": -10
+     },
+     "axis": "z"
+    },
+    {
+     "part": "ear_r",
+     "osc": {
+      "amp": -18,
+      "cycles": 1,
+      "phase": 0.0,
+      "bias": 10
+     },
+     "axis": "z"
+    },
+    {
+     "parts": [
+      "tail_0",
+      "tail_1",
+      "tail_2",
+      "tail_3"
+     ],
+     "wave": {
+      "axis": "x",
+      "amp": 24,
+      "cycles": 1,
+      "lag": 0.1,
+      "growth": 1.2,
+      "phase": 0.0,
+      "bias": 20
+     }
+    },
+    {
+     "part": "body",
+     "channel": "position",
+     "keys": [
+      [
+       0.0,
+       [
+        0.0,
+        -0.014,
+        0.0
+       ]
+      ],
+      [
+       0.0168,
+       [
+        0.0,
+        0.066,
+        0.0
+       ]
+      ],
+      [
+       0.0335,
+       [
+        0.0,
+        0.311,
+        0.0
+       ]
+      ],
+      [
+       0.0503,
+       [
+        0.0,
+        0.615,
+        0.0
+       ]
+      ],
+      [
+       0.067,
+       [
+        0.0,
+        0.871,
+        0.0
+       ]
+      ],
+      [
+       0.1173,
+       [
+        0.0,
+        1.434,
+        0.0
+       ]
+      ],
+      [
+       0.1508,
+       [
+        0.0,
+        1.951,
+        0.0
+       ]
+      ],
+      [
+       0.1676,
+       [
+        0.0,
+        2.153,
+        0.0
+       ]
+      ],
+      [
+       0.1843,
+       [
+        0.0,
+        2.255,
+        0.0
+       ]
+      ],
+      [
+       0.2011,
+       [
+        0.0,
+        2.236,
+        0.0
+       ]
+      ],
+      [
+       0.2178,
+       [
+        0.0,
+        2.083,
+        0.0
+       ]
+      ],
+      [
+       0.2346,
+       [
+        0.0,
+        1.992,
+        0.0
+       ]
+      ],
+      [
+       0.2514,
+       [
+        0.0,
+        2.054,
+        0.0
+       ]
+      ],
+      [
+       0.2681,
+       [
+        0.0,
+        1.992,
+        0.0
+       ]
+      ],
+      [
+       0.3016,
+       [
+        0.0,
+        1.536,
+        0.0
+       ]
+      ],
+      [
+       0.3184,
+       [
+        0.0,
+        1.426,
+        0.0
+       ]
+      ],
+      [
+       0.3351,
+       [
+        0.0,
+        1.168,
+        0.0
+       ]
+      ],
+      [
+       0.3519,
+       [
+        0.0,
+        0.785,
+        0.0
+       ]
+      ],
+      [
+       0.3686,
+       [
+        0.0,
+        0.312,
+        0.0
+       ]
+      ],
+      [
+       0.3854,
+       [
+        0.0,
+        -0.227,
+        0.0
+       ]
+      ],
+      [
+       0.4189,
+       [
+        0.0,
+        -1.435,
+        0.0
+       ]
+      ],
+      [
+       0.4357,
+       [
+        0.0,
+        -2.006,
+        0.0
+       ]
+      ],
+      [
+       0.4524,
+       [
+        0.0,
+        -2.296,
+        0.0
+       ]
+      ],
+      [
+       0.4692,
+       [
+        0.0,
+        -2.051,
+        0.0
+       ]
+      ],
+      [
+       0.5362,
+       [
+        0.0,
+        -0.798,
+        0.0
+       ]
+      ],
+      [
+       0.553,
+       [
+        0.0,
+        -0.545,
+        0.0
+       ]
+      ],
+      [
+       0.5865,
+       [
+        0.0,
+        -0.194,
+        0.0
+       ]
+      ],
+      [
+       0.6032,
+       [
+        0.0,
+        -0.075,
+        0.0
+       ]
+      ]
+     ],
+     "ease": "linear"
+    }
+   ]
+  },
+  "swim": {
+   "length": 1.2,
+   "loop": true,
+   "tracks": [
+    {
+     "part": "body",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        -4.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.6,
+       [
+        -3.98,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       1.2,
+       [
+        -4.0,
+        0.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "body",
+     "channel": "position",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        -9.0,
+        0.0
+       ]
+      ],
+      [
+       0.6,
+       [
+        0.002,
+        -9.0,
+        0.0
+       ]
+      ],
+      [
+       1.2,
+       [
+        0.0,
+        -9.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "head",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        -12.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.6,
+       [
+        -11.98,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       1.2,
+       [
+        -12.0,
+        0.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "neck",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        -14.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.6,
+       [
+        -13.98,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       1.2,
+       [
+        -14.0,
+        0.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "leg_f",
+     "osc": {
+      "amp": 40,
+      "cycles": 1,
+      "phase": 0.0
+     },
+     "axis": "x",
+     "mirror_phase": 0.5
+    },
+    {
+     "part": "leg_b",
+     "osc": {
+      "amp": 36,
+      "cycles": 1,
+      "phase": 0.5
+     },
+     "axis": "x",
+     "mirror_phase": 0.5
+    },
+    {
+     "part": "shin_f",
+     "osc": {
+      "amp": -30,
+      "cycles": 1,
+      "phase": 0.2,
+      "bias": -20
+     },
+     "axis": "x",
+     "mirror_phase": 0.5
+    },
+    {
+     "part": "shin_b",
+     "osc": {
+      "amp": 26,
+      "cycles": 1,
+      "phase": 0.7
+     },
+     "axis": "x",
+     "mirror_phase": 0.5
+    },
+    {
+     "part": "body",
+     "osc": {
+      "amp": 0.4,
+      "cycles": 1,
+      "phase": 0.0
+     },
+     "axis": "y",
+     "channel": "position"
+    },
+    {
+     "part": "body",
+     "osc": {
+      "amp": 4,
+      "cycles": 1,
+      "phase": 0.0
+     },
+     "axis": "z",
+     "raw": true
+    },
+    {
+     "part": "ear_l",
+     "osc": {
+      "amp": 10,
+      "cycles": 1,
+      "phase": 0.0
+     },
+     "axis": "z"
+    },
+    {
+     "part": "ear_r",
+     "osc": {
+      "amp": -10,
+      "cycles": 1,
+      "phase": 0.0
+     },
+     "axis": "z"
+    },
+    {
+     "parts": [
+      "tail_0",
+      "tail_1",
+      "tail_2",
+      "tail_3"
+     ],
+     "wave": {
+      "axis": "y",
+      "amp": 20,
+      "cycles": 1,
+      "lag": 0.12,
+      "growth": 1.2,
+      "phase": 0.0
+     }
+    }
+   ]
+  },
+  "attack": {
+   "length": 0.85,
+   "loop": false,
+   "tracks": [
+    {
+     "part": "body",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.22,
+       [
+        -4.0,
+        6.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.36,
+       [
+        4.0,
+        -8.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.55,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.85,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "head",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.22,
+       [
+        6.0,
+        -10.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.36,
+       [
+        18.0,
+        16.0,
+        6.0
+       ],
+       "out"
+      ],
+      [
+       0.55,
+       [
+        4.0,
+        4.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.85,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "leg_b",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.22,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.36,
+       [
+        -12.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.55,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.85,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "leg_f",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.22,
+       [
+        -10.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.36,
+       [
+        18.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.55,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.85,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "neck",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.22,
+       [
+        10.0,
+        -14.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.36,
+       [
+        24.0,
+        18.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.55,
+       [
+        8.0,
+        6.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.85,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "body",
+     "channel": "position",
+     "keys": [
+      [
+       0.0,
+       [
+        0.0,
+        -0.0,
+        0.0
+       ]
+      ],
+      [
+       0.0333,
+       [
+        0.0,
+        -0.038,
+        -0.067
+       ]
+      ],
+      [
+       0.0667,
+       [
+        0.0,
+        -0.152,
+        -0.252
+       ]
+      ],
+      [
+       0.1,
+       [
+        0.0,
+        -0.287,
+        -0.515
+       ]
+      ],
+      [
+       0.1667,
+       [
+        0.0,
+        0.015,
+        -1.034
+       ]
+      ],
+      [
+       0.2,
+       [
+        0.0,
+        0.095,
+        -1.176
+       ]
+      ],
+      [
+       0.2167,
+       [
+        0.0,
+        0.108,
+        -1.199
+       ]
+      ],
+      [
+       0.2333,
+       [
+        0.0,
+        -0.101,
+        -0.634
+       ]
+      ],
+      [
+       0.25,
+       [
+        0.0,
+        -0.202,
+        0.055
+       ]
+      ],
+      [
+       0.2667,
+       [
+        0.0,
+        0.02,
+        0.7
+       ]
+      ],
+      [
+       0.2833,
+       [
+        0.0,
+        0.19,
+        1.279
+       ]
+      ],
+      [
+       0.3,
+       [
+        0.0,
+        0.28,
+        1.771
+       ]
+      ],
+      [
+       0.3167,
+       [
+        0.0,
+        0.302,
+        2.16
+       ]
+      ],
+      [
+       0.3333,
+       [
+        0.0,
+        0.292,
+        2.431
+       ]
+      ],
+      [
+       0.35,
+       [
+        0.0,
+        0.278,
+        2.576
+       ]
+      ],
+      [
+       0.3667,
+       [
+        0.0,
+        0.276,
+        2.597
+       ]
+      ],
+      [
+       0.4,
+       [
+        0.0,
+        0.308,
+        2.495
+       ]
+      ],
+      [
+       0.4333,
+       [
+        0.0,
+        0.322,
+        2.275
+       ]
+      ],
+      [
+       0.4667,
+       [
+        0.0,
+        0.24,
+        2.004
+       ]
+      ],
+      [
+       0.5,
+       [
+        0.0,
+        0.101,
+        1.761
+       ]
+      ],
+      [
+       0.5333,
+       [
+        0.0,
+        0.014,
+        1.619
+       ]
+      ],
+      [
+       0.5833,
+       [
+        0.0,
+        -0.0,
+        1.552
+       ]
+      ],
+      [
+       0.6333,
+       [
+        0.0,
+        -0.0,
+        1.314
+       ]
+      ],
+      [
+       0.7667,
+       [
+        0.0,
+        -0.0,
+        0.286
+       ]
+      ],
+      [
+       0.8,
+       [
+        0.0,
+        -0.0,
+        0.107
+       ]
+      ],
+      [
+       0.8333,
+       [
+        0.0,
+        -0.0,
+        0.012
+       ]
+      ],
+      [
+       0.85,
+       [
+        0.0,
+        -0.0,
+        0.0
+       ]
+      ]
+     ],
+     "ease": "linear"
+    }
+   ]
+  },
+  "headbutt": {
+   "length": 2.1,
+   "loop": false,
+   "tracks": [
+    {
+     "part": "body",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.18,
+       [
+        6.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.34,
+       [
+        6.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.5,
+       [
+        6.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.66,
+       [
+        6.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.86,
+       [
+        8.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.08,
+       [
+        -2.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       1.14,
+       [
+        -6.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       1.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.75,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       2.1,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "body",
+     "channel": "scale",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.18,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.34,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.66,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.86,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.08,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       1.14,
+       [
+        0.04,
+        -0.05,
+        -0.06
+       ],
+       "out"
+      ],
+      [
+       1.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.75,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       2.1,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "ear_l",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.18,
+       [
+        0.0,
+        0.0,
+        24.0
+       ],
+       "ease"
+      ],
+      [
+       0.34,
+       [
+        0.0,
+        0.0,
+        24.0
+       ],
+       "in"
+      ],
+      [
+       0.5,
+       [
+        0.0,
+        0.0,
+        24.0
+       ],
+       "ease"
+      ],
+      [
+       0.66,
+       [
+        0.0,
+        0.0,
+        24.0
+       ],
+       "in"
+      ],
+      [
+       0.86,
+       [
+        0.0,
+        0.0,
+        24.0
+       ],
+       "ease"
+      ],
+      [
+       1.08,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       1.14,
+       [
+        0.0,
+        0.0,
+        -30.0
+       ],
+       "out"
+      ],
+      [
+       1.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.75,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       2.1,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "ear_r",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.18,
+       [
+        0.0,
+        0.0,
+        -24.0
+       ],
+       "ease"
+      ],
+      [
+       0.34,
+       [
+        0.0,
+        0.0,
+        -24.0
+       ],
+       "in"
+      ],
+      [
+       0.5,
+       [
+        0.0,
+        0.0,
+        -24.0
+       ],
+       "ease"
+      ],
+      [
+       0.66,
+       [
+        0.0,
+        0.0,
+        -24.0
+       ],
+       "in"
+      ],
+      [
+       0.86,
+       [
+        0.0,
+        0.0,
+        -24.0
+       ],
+       "ease"
+      ],
+      [
+       1.08,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       1.14,
+       [
+        0.0,
+        0.0,
+        30.0
+       ],
+       "out"
+      ],
+      [
+       1.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.75,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       2.1,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "head",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.18,
+       [
+        22.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.34,
+       [
+        22.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.5,
+       [
+        22.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.66,
+       [
+        22.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.86,
+       [
+        22.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.08,
+       [
+        26.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       1.14,
+       [
+        -8.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       1.5,
+       [
+        0.0,
+        0.0,
+        16.0
+       ],
+       "ease"
+      ],
+      [
+       1.75,
+       [
+        0.0,
+        0.0,
+        -16.0
+       ],
+       "ease"
+      ],
+      [
+       2.1,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "leg_b",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.18,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.34,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.66,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.86,
+       [
+        16.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.08,
+       [
+        -30.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       1.14,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       1.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.75,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       2.1,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "leg_f",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.18,
+       [
+        -34.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.34,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.5,
+       [
+        -34.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.66,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.86,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.08,
+       [
+        30.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       1.14,
+       [
+        -14.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       1.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.75,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       2.1,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "neck",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.18,
+       [
+        26.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.34,
+       [
+        26.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.5,
+       [
+        26.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.66,
+       [
+        26.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.86,
+       [
+        26.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.08,
+       [
+        30.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       1.14,
+       [
+        8.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       1.5,
+       [
+        0.0,
+        12.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.75,
+       [
+        0.0,
+        -12.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       2.1,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "shin_f",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.18,
+       [
+        -40.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.34,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.5,
+       [
+        -40.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.66,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.86,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.08,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       1.14,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       1.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.75,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       2.1,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "tail_0",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.18,
+       [
+        -40.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.34,
+       [
+        -40.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.5,
+       [
+        -40.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.66,
+       [
+        -40.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.86,
+       [
+        -40.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.08,
+       [
+        -60.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       1.14,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       1.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.75,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       2.1,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "body",
+     "channel": "position",
+     "keys": [
+      [
+       0.0,
+       [
+        0.0,
+        -0.0,
+        0.0
+       ]
+      ],
+      [
+       0.0167,
+       [
+        0.0,
+        0.002,
+        -0.038
+       ]
+      ],
+      [
+       0.0333,
+       [
+        0.0,
+        -0.013,
+        -0.148
+       ]
+      ],
+      [
+       0.05,
+       [
+        0.0,
+        -0.104,
+        -0.321
+       ]
+      ],
+      [
+       0.0667,
+       [
+        0.0,
+        -0.278,
+        -0.544
+       ]
+      ],
+      [
+       0.0833,
+       [
+        0.0,
+        -0.533,
+        -0.796
+       ]
+      ],
+      [
+       0.1,
+       [
+        0.0,
+        -0.959,
+        -1.056
+       ]
+      ],
+      [
+       0.1167,
+       [
+        0.0,
+        -1.45,
+        -1.304
+       ]
+      ],
+      [
+       0.1333,
+       [
+        0.0,
+        -1.597,
+        -1.518
+       ]
+      ],
+      [
+       0.15,
+       [
+        0.0,
+        -1.704,
+        -1.679
+       ]
+      ],
+      [
+       0.1667,
+       [
+        0.0,
+        -1.767,
+        -1.776
+       ]
+      ],
+      [
+       0.2333,
+       [
+        0.0,
+        -1.782,
+        -1.8
+       ]
+      ],
+      [
+       0.25,
+       [
+        0.0,
+        -1.436,
+        -1.8
+       ]
+      ],
+      [
+       0.2833,
+       [
+        0.0,
+        -0.243,
+        -1.8
+       ]
+      ],
+      [
+       0.3,
+       [
+        0.0,
+        0.203,
+        -1.8
+       ]
+      ],
+      [
+       0.3167,
+       [
+        0.0,
+        0.553,
+        -1.8
+       ]
+      ],
+      [
+       0.3333,
+       [
+        0.0,
+        0.741,
+        -1.8
+       ]
+      ],
+      [
+       0.3667,
+       [
+        0.0,
+        0.74,
+        -1.8
+       ]
+      ],
+      [
+       0.3833,
+       [
+        0.0,
+        0.651,
+        -1.8
+       ]
+      ],
+      [
+       0.4,
+       [
+        0.0,
+        0.354,
+        -1.8
+       ]
+      ],
+      [
+       0.4167,
+       [
+        0.0,
+        -0.032,
+        -1.8
+       ]
+      ],
+      [
+       0.4333,
+       [
+        0.0,
+        -0.673,
+        -1.8
+       ]
+      ],
+      [
+       0.45,
+       [
+        0.0,
+        -1.464,
+        -1.8
+       ]
+      ],
+      [
+       0.4667,
+       [
+        0.0,
+        -1.782,
+        -1.8
+       ]
+      ],
+      [
+       0.55,
+       [
+        0.0,
+        -1.782,
+        -1.8
+       ]
+      ],
+      [
+       0.5667,
+       [
+        0.0,
+        -1.558,
+        -1.8
+       ]
+      ],
+      [
+       0.6,
+       [
+        0.0,
+        -0.351,
+        -1.8
+       ]
+      ],
+      [
+       0.6167,
+       [
+        0.0,
+        0.128,
+        -1.8
+       ]
+      ],
+      [
+       0.6333,
+       [
+        0.0,
+        0.484,
+        -1.8
+       ]
+      ],
+      [
+       0.65,
+       [
+        0.0,
+        0.726,
+        -1.8
+       ]
+      ],
+      [
+       0.6833,
+       [
+        0.0,
+        0.757,
+        -1.84
+       ]
+      ],
+      [
+       0.7167,
+       [
+        0.0,
+        0.794,
+        -2.022
+       ]
+      ],
+      [
+       0.8,
+       [
+        0.0,
+        0.942,
+        -2.753
+       ]
+      ],
+      [
+       0.8333,
+       [
+        0.0,
+        0.98,
+        -2.948
+       ]
+      ],
+      [
+       0.85,
+       [
+        0.0,
+        0.988,
+        -2.993
+       ]
+      ],
+      [
+       0.8667,
+       [
+        0.0,
+        0.989,
+        -2.989
+       ]
+      ],
+      [
+       0.8833,
+       [
+        0.0,
+        0.975,
+        -2.87
+       ]
+      ],
+      [
+       0.9,
+       [
+        0.0,
+        0.946,
+        -2.619
+       ]
+      ],
+      [
+       0.9167,
+       [
+        0.0,
+        0.9,
+        -2.241
+       ]
+      ],
+      [
+       0.9333,
+       [
+        0.0,
+        0.836,
+        -1.741
+       ]
+      ],
+      [
+       0.95,
+       [
+        0.0,
+        0.752,
+        -1.125
+       ]
+      ],
+      [
+       0.9667,
+       [
+        0.0,
+        0.646,
+        -0.403
+       ]
+      ],
+      [
+       0.9833,
+       [
+        0.0,
+        0.515,
+        0.415
+       ]
+      ],
+      [
+       1.0,
+       [
+        0.0,
+        0.358,
+        1.318
+       ]
+      ],
+      [
+       1.0167,
+       [
+        0.0,
+        0.175,
+        2.293
+       ]
+      ],
+      [
+       1.05,
+       [
+        0.0,
+        -0.273,
+        4.402
+       ]
+      ],
+      [
+       1.0667,
+       [
+        0.0,
+        -0.534,
+        5.506
+       ]
+      ],
+      [
+       1.0833,
+       [
+        0.0,
+        -0.654,
+        6.295
+       ]
+      ],
+      [
+       1.1,
+       [
+        0.0,
+        -0.641,
+        5.8
+       ]
+      ],
+      [
+       1.1167,
+       [
+        0.0,
+        -0.407,
+        5.417
+       ]
+      ],
+      [
+       1.1333,
+       [
+        0.0,
+        -0.356,
+        5.218
+       ]
+      ],
+      [
+       1.2667,
+       [
+        0.0,
+        -0.393,
+        4.98
+       ]
+      ],
+      [
+       1.3667,
+       [
+        0.0,
+        -0.495,
+        4.642
+       ]
+      ],
+      [
+       1.3833,
+       [
+        0.0,
+        -0.444,
+        4.59
+       ]
+      ],
+      [
+       1.4333,
+       [
+        0.0,
+        -0.146,
+        4.466
+       ]
+      ],
+      [
+       1.4833,
+       [
+        0.0,
+        -0.009,
+        4.404
+       ]
+      ],
+      [
+       1.7333,
+       [
+        0.0,
+        -0.0,
+        4.004
+       ]
+      ],
+      [
+       1.7667,
+       [
+        0.0,
+        -0.0,
+        3.978
+       ]
+      ],
+      [
+       1.7833,
+       [
+        0.0,
+        -0.0,
+        3.911
+       ]
+      ],
+      [
+       1.8,
+       [
+        0.0,
+        -0.0,
+        3.802
+       ]
+      ],
+      [
+       1.8333,
+       [
+        0.0,
+        -0.0,
+        3.466
+       ]
+      ],
+      [
+       1.8667,
+       [
+        0.0,
+        -0.0,
+        3.0
+       ]
+      ],
+      [
+       1.9833,
+       [
+        0.0,
+        -0.0,
+        1.0
+       ]
+      ],
+      [
+       2.0167,
+       [
+        0.0,
+        -0.0,
+        0.534
+       ]
+      ],
+      [
+       2.05,
+       [
+        0.0,
+        -0.0,
+        0.198
+       ]
+      ],
+      [
+       2.0667,
+       [
+        0.0,
+        -0.0,
+        0.089
+       ]
+      ],
+      [
+       2.0833,
+       [
+        0.0,
+        -0.0,
+        0.022
+       ]
+      ],
+      [
+       2.1,
+       [
+        0.0,
+        -0.0,
+        0.0
+       ]
+      ]
+     ],
+     "ease": "linear"
+    }
+   ]
+  },
+  "hit": {
+   "length": 0.5,
+   "loop": false,
+   "tracks": [
+    {
+     "part": "body",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.07,
+       [
+        -5.0,
+        0.0,
+        4.0
+       ],
+       "out"
+      ],
+      [
+       0.24,
+       [
+        2.0,
+        0.0,
+        -2.0
+       ],
+       "ease"
+      ],
+      [
+       0.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "body",
+     "channel": "scale",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.07,
+       [
+        0.03,
+        -0.04,
+        0.02
+       ],
+       "out"
+      ],
+      [
+       0.24,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "ear_l",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.07,
+       [
+        0.0,
+        0.0,
+        30.0
+       ],
+       "out"
+      ],
+      [
+       0.24,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "ear_r",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.07,
+       [
+        0.0,
+        0.0,
+        -30.0
+       ],
+       "out"
+      ],
+      [
+       0.24,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "head",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.07,
+       [
+        -10.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.24,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "neck",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.07,
+       [
+        -14.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.24,
+       [
+        4.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "tail_0",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.07,
+       [
+        -30.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.24,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "body",
+     "channel": "position",
+     "keys": [
+      [
+       0.0,
+       [
+        0.0,
+        -0.0,
+        0.0
+       ]
+      ],
+      [
+       0.0167,
+       [
+        0.0,
+        -0.335,
+        -0.511
+       ]
+      ],
+      [
+       0.0333,
+       [
+        0.0,
+        -0.12,
+        -0.952
+       ]
+      ],
+      [
+       0.05,
+       [
+        0.0,
+        0.024,
+        -1.261
+       ]
+      ],
+      [
+       0.0667,
+       [
+        0.0,
+        0.085,
+        -1.396
+       ]
+      ],
+      [
+       0.0833,
+       [
+        0.0,
+        0.069,
+        -1.391
+       ]
+      ],
+      [
+       0.1,
+       [
+        0.0,
+        0.001,
+        -1.355
+       ]
+      ],
+      [
+       0.1167,
+       [
+        0.0,
+        -0.115,
+        -1.295
+       ]
+      ],
+      [
+       0.15,
+       [
+        0.0,
+        -0.456,
+        -1.128
+       ]
+      ],
+      [
+       0.1667,
+       [
+        0.0,
+        -0.308,
+        -1.036
+       ]
+      ],
+      [
+       0.2,
+       [
+        0.0,
+        0.181,
+        -0.878
+       ]
+      ],
+      [
+       0.2167,
+       [
+        0.0,
+        0.354,
+        -0.827
+       ]
+      ],
+      [
+       0.2333,
+       [
+        0.0,
+        0.439,
+        -0.802
+       ]
+      ],
+      [
+       0.2833,
+       [
+        0.0,
+        0.418,
+        -0.746
+       ]
+      ],
+      [
+       0.45,
+       [
+        0.0,
+        0.041,
+        -0.071
+       ]
+      ],
+      [
+       0.5,
+       [
+        0.0,
+        -0.0,
+        0.0
+       ]
+      ]
+     ],
+     "ease": "linear"
+    }
+   ]
+  },
+  "ko": {
+   "length": 1.5,
+   "loop": false,
+   "tracks": [
+    {
+     "part": "body",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.35,
+       [
+        0.0,
+        0.0,
+        -8.0
+       ],
+       "ease"
+      ],
+      [
+       0.8,
+       [
+        0.0,
+        0.0,
+        104.0
+       ],
+       "in"
+      ],
+      [
+       0.95,
+       [
+        0.0,
+        0.0,
+        96.0
+       ],
+       "out"
+      ],
+      [
+       1.5,
+       [
+        0.0,
+        0.0,
+        96.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "body",
+     "channel": "position",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.35,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.8,
+       [
+        0.0,
+        -7.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.95,
+       [
+        0.0,
+        -7.2,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       1.5,
+       [
+        0.0,
+        -7.2,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "head",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.35,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.8,
+       [
+        0.0,
+        0.0,
+        -20.0
+       ],
+       "in"
+      ],
+      [
+       0.95,
+       [
+        0.0,
+        0.0,
+        -20.0
+       ],
+       "out"
+      ],
+      [
+       1.5,
+       [
+        0.0,
+        0.0,
+        -20.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "jaw",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.35,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.8,
+       [
+        14.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.95,
+       [
+        14.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       1.5,
+       [
+        14.0,
+        0.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "leg_b",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.35,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.8,
+       [
+        12.0,
+        0.0,
+        6.0
+       ],
+       "in"
+      ],
+      [
+       0.95,
+       [
+        12.0,
+        0.0,
+        6.0
+       ],
+       "out"
+      ],
+      [
+       1.5,
+       [
+        12.0,
+        0.0,
+        6.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "leg_f",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.35,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.8,
+       [
+        -12.0,
+        0.0,
+        6.0
+       ],
+       "in"
+      ],
+      [
+       0.95,
+       [
+        -12.0,
+        0.0,
+        6.0
+       ],
+       "out"
+      ],
+      [
+       1.5,
+       [
+        -12.0,
+        0.0,
+        6.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "neck",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.35,
+       [
+        -10.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.8,
+       [
+        10.0,
+        0.0,
+        -24.0
+       ],
+       "in"
+      ],
+      [
+       0.95,
+       [
+        10.0,
+        0.0,
+        -24.0
+       ],
+       "out"
+      ],
+      [
+       1.5,
+       [
+        10.0,
+        0.0,
+        -24.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "tail_1",
+     "osc": {
+      "amp": 20,
+      "cycles": 3,
+      "phase": 0.0
+     },
+     "axis": "z"
+    }
+   ]
+  },
+  "happy": {
+   "length": 1.2,
+   "loop": true,
+   "tracks": [
+    {
+     "part": "body",
+     "osc": {
+      "amp": 8,
+      "cycles": 2,
+      "phase": 0.1
+     },
+     "axis": "x",
+     "raw": true
+    },
+    {
+     "part": "body",
+     "osc": {
+      "amp": 5,
+      "cycles": 2,
+      "phase": 0.0
+     },
+     "axis": "z",
+     "raw": true
+    },
+    {
+     "part": "neck",
+     "osc": {
+      "amp": -10,
+      "cycles": 2,
+      "phase": 0.2
+     },
+     "axis": "x"
+    },
+    {
+     "part": "tail_0",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.3,
+       180
+      ],
+      [
+       0.6,
+       360
+      ],
+      [
+       0.9,
+       540
+      ],
+      [
+       1.2,
+       720
+      ]
+     ],
+     "axis": "z"
+    },
+    {
+     "part": "ear_l",
+     "osc": {
+      "amp": -22,
+      "cycles": 4,
+      "phase": 0.0,
+      "bias": -10
+     },
+     "axis": "z"
+    },
+    {
+     "part": "ear_r",
+     "osc": {
+      "amp": 22,
+      "cycles": 4,
+      "phase": 0.0,
+      "bias": 10
+     },
+     "axis": "z"
+    },
+    {
+     "part": "leg_f",
+     "osc": {
+      "amp": 22,
+      "cycles": 2,
+      "phase": 0.0
+     },
+     "axis": "x",
+     "mirror_phase": 0.0
+    },
+    {
+     "part": "leg_b",
+     "osc": {
+      "amp": -22,
+      "cycles": 2,
+      "phase": 0.0
+     },
+     "axis": "x"
+    },
+    {
+     "part": "jaw",
+     "osc": {
+      "amp": 10,
+      "cycles": 4,
+      "phase": 0.0,
+      "bias": 8
+     },
+     "axis": "x"
+    },
+    {
+     "part": "body",
+     "channel": "position",
+     "keys": [
+      [
+       0.0,
+       [
+        0.0,
+        0.591,
+        0.0
+       ]
+      ],
+      [
+       0.1333,
+       [
+        0.0,
+        2.663,
+        0.0
+       ]
+      ],
+      [
+       0.15,
+       [
+        0.0,
+        2.878,
+        0.0
+       ]
+      ],
+      [
+       0.1667,
+       [
+        0.0,
+        3.044,
+        0.0
+       ]
+      ],
+      [
+       0.1833,
+       [
+        0.0,
+        3.139,
+        0.0
+       ]
+      ],
+      [
+       0.2,
+       [
+        0.0,
+        3.137,
+        0.0
+       ]
+      ],
+      [
+       0.2167,
+       [
+        0.0,
+        3.018,
+        0.0
+       ]
+      ],
+      [
+       0.2333,
+       [
+        0.0,
+        2.766,
+        0.0
+       ]
+      ],
+      [
+       0.25,
+       [
+        0.0,
+        2.372,
+        0.0
+       ]
+      ],
+      [
+       0.2667,
+       [
+        0.0,
+        1.842,
+        0.0
+       ]
+      ],
+      [
+       0.2833,
+       [
+        0.0,
+        1.713,
+        0.0
+       ]
+      ],
+      [
+       0.3,
+       [
+        0.0,
+        1.525,
+        0.0
+       ]
+      ],
+      [
+       0.3333,
+       [
+        0.0,
+        1.353,
+        0.0
+       ]
+      ],
+      [
+       0.3667,
+       [
+        0.0,
+        1.105,
+        0.0
+       ]
+      ],
+      [
+       0.4167,
+       [
+        0.0,
+        0.9,
+        0.0
+       ]
+      ],
+      [
+       0.45,
+       [
+        0.0,
+        0.633,
+        0.0
+       ]
+      ],
+      [
+       0.5,
+       [
+        0.0,
+        0.023,
+        0.0
+       ]
+      ],
+      [
+       0.5167,
+       [
+        0.0,
+        -0.212,
+        0.0
+       ]
+      ],
+      [
+       0.5333,
+       [
+        0.0,
+        -0.278,
+        0.0
+       ]
+      ],
+      [
+       0.55,
+       [
+        0.0,
+        0.059,
+        0.0
+       ]
+      ],
+      [
+       0.5667,
+       [
+        0.0,
+        0.328,
+        0.0
+       ]
+      ],
+      [
+       0.5833,
+       [
+        0.0,
+        0.509,
+        0.0
+       ]
+      ],
+      [
+       0.6,
+       [
+        0.0,
+        0.591,
+        0.0
+       ]
+      ],
+      [
+       0.7333,
+       [
+        0.0,
+        2.663,
+        0.0
+       ]
+      ],
+      [
+       0.75,
+       [
+        0.0,
+        2.878,
+        0.0
+       ]
+      ],
+      [
+       0.7667,
+       [
+        0.0,
+        3.044,
+        0.0
+       ]
+      ],
+      [
+       0.7833,
+       [
+        0.0,
+        3.139,
+        0.0
+       ]
+      ],
+      [
+       0.8,
+       [
+        0.0,
+        3.137,
+        0.0
+       ]
+      ],
+      [
+       0.8167,
+       [
+        0.0,
+        3.018,
+        0.0
+       ]
+      ],
+      [
+       0.8333,
+       [
+        0.0,
+        2.766,
+        0.0
+       ]
+      ],
+      [
+       0.85,
+       [
+        0.0,
+        2.372,
+        0.0
+       ]
+      ],
+      [
+       0.8667,
+       [
+        0.0,
+        1.842,
+        0.0
+       ]
+      ],
+      [
+       0.8833,
+       [
+        0.0,
+        1.713,
+        0.0
+       ]
+      ],
+      [
+       0.9,
+       [
+        0.0,
+        1.525,
+        0.0
+       ]
+      ],
+      [
+       0.9333,
+       [
+        0.0,
+        1.353,
+        0.0
+       ]
+      ],
+      [
+       0.9667,
+       [
+        0.0,
+        1.105,
+        0.0
+       ]
+      ],
+      [
+       1.0167,
+       [
+        0.0,
+        0.9,
+        0.0
+       ]
+      ],
+      [
+       1.05,
+       [
+        0.0,
+        0.633,
+        0.0
+       ]
+      ],
+      [
+       1.1,
+       [
+        0.0,
+        0.023,
+        0.0
+       ]
+      ],
+      [
+       1.1167,
+       [
+        0.0,
+        -0.212,
+        0.0
+       ]
+      ],
+      [
+       1.1333,
+       [
+        0.0,
+        -0.278,
+        0.0
+       ]
+      ],
+      [
+       1.15,
+       [
+        0.0,
+        0.059,
+        0.0
+       ]
+      ],
+      [
+       1.1667,
+       [
+        0.0,
+        0.328,
+        0.0
+       ]
+      ],
+      [
+       1.1833,
+       [
+        0.0,
+        0.509,
+        0.0
+       ]
+      ]
+     ],
+     "ease": "linear"
+    }
+   ]
+  }
+ }
+}

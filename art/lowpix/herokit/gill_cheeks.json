@@ -1,0 +1,701 @@
+{
+ "name": "Gillfolk Cheek Gills",
+ "description": "Three stacked opercula per cheek (wet mottled skin with a pale lip) that breathe open over combs of red gill rakers.",
+ "author": "SALTCROWN herokit (hand-authored lowpix spec, kitbashed from: lionfish, anglerfish)",
+ "license": "CC0-1.0",
+ "density": 64,
+ "grounded": false,
+ "budget": {
+  "tris": 1400,
+  "colors": 96
+ },
+ "light": {
+  "dir": [
+   -0.55,
+   1.0,
+   0.65
+  ],
+  "strength": 1.0,
+  "gradient": 0.35,
+  "ao": 0.8,
+  "ao_height": 3.0,
+  "ground": -3.0
+ },
+ "render": {
+  "background": "#26302c",
+  "hero": [
+   34,
+   20
+  ],
+  "shadow": 0.4
+ },
+ "palette": {
+  "ramps": {
+   "fin": [
+    "#0a1620",
+    "#0f2230",
+    "#15303d",
+    "#1c3f4a",
+    "#245057",
+    "#2e6264",
+    "#3b7571",
+    "#4c897e",
+    "#629d8c",
+    "#7db29d",
+    "#9fc8b2",
+    "#c6dfcb"
+   ],
+   "ray": [
+    "#2b2420",
+    "#4a3e36",
+    "#6d5f52",
+    "#918170",
+    "#b2a28c",
+    "#cdbfa8",
+    "#e2d8c5",
+    "#f2ecdd"
+   ],
+   "gill": [
+    "#24060b",
+    "#3e0a12",
+    "#5e121a",
+    "#821d22",
+    "#a52c2c",
+    "#c4463a",
+    "#dc6a52",
+    "#ee9474",
+    "#f8bfa0"
+   ],
+   "skin": [
+    "#0b1a20",
+    "#11262f",
+    "#18343f",
+    "#20444f",
+    "#2a5560",
+    "#356771",
+    "#437a82",
+    "#548e94",
+    "#69a2a6",
+    "#82b6b8",
+    "#a2cbca"
+   ]
+  }
+ },
+ "styles": {
+  "fin": {
+   "ramp": "fin",
+   "tone": 6,
+   "light": 0.0,
+   "brush": {
+    "off": true
+   },
+   "dither": 0,
+   "rim": {
+    "light": 0,
+    "dark": 0
+   },
+   "art_key": {
+    "A": "fin:0",
+    "B": "fin:1",
+    "C": "fin:2",
+    "D": "fin:3",
+    "E": "fin:4",
+    "F": "fin:5",
+    "G": "fin:6",
+    "H": "fin:7",
+    "I": "fin:8",
+    "J": "fin:9",
+    "K": "fin:10",
+    "L": "fin:11",
+    "0": "ray:0",
+    "1": "ray:1",
+    "2": "ray:2",
+    "3": "ray:3",
+    "4": "ray:4",
+    "5": "ray:5",
+    "6": "ray:6",
+    "7": "ray:7"
+   }
+  },
+  "flap": {
+   "ramp": "skin",
+   "tone": 5.6,
+   "light": 0.25,
+   "dither": 0.3,
+   "brush": {
+    "flow": "path",
+    "length": 0.25,
+    "width": 0.08,
+    "rough": 0.55
+   },
+   "rim": {
+    "light": 1,
+    "dark": 1,
+    "light_shift": 1.0,
+    "dark_shift": -1.2
+   },
+   "layers": [
+    {
+     "id": "mottle",
+     "op": "noise",
+     "scale": 0.35,
+     "amount": 0.9
+    },
+    {
+     "id": "fine",
+     "op": "noise",
+     "scale": 0.08,
+     "amount": 0.45
+    },
+    {
+     "id": "photo",
+     "op": "photo",
+     "src": "polyhaven:leather_white",
+     "scale": 1.6,
+     "amount": 1.4
+    },
+    {
+     "id": "freckle",
+     "op": "spots",
+     "count": 9,
+     "radius": [
+      0.04,
+      0.08
+     ],
+     "shift": -1.6,
+     "roughness": 0.3
+    },
+    {
+     "id": "lip",
+     "op": "band",
+     "axis": "path",
+     "from": 0.72,
+     "to": 1.0,
+     "shift": 1.3
+    },
+    {
+     "id": "gloss",
+     "op": "gloss",
+     "post": true,
+     "dash": true,
+     "length": 3,
+     "inset": 1,
+     "density": 0.5,
+     "shift": 1.8
+    }
+   ]
+  },
+  "rakers": {
+   "ramp": "gill",
+   "tone": 4,
+   "light": 0.0,
+   "brush": {
+    "off": true
+   },
+   "dither": 0,
+   "rim": {
+    "light": 0,
+    "dark": 0
+   },
+   "art_key": {
+    "A": "gill:0",
+    "B": "gill:1",
+    "C": "gill:2",
+    "D": "gill:3",
+    "E": "gill:4",
+    "F": "gill:5",
+    "G": "gill:6",
+    "H": "gill:7",
+    "I": "gill:8"
+   }
+  }
+ },
+ "defaults": {
+  "paint": {
+   "light": 0.25,
+   "dither": 0.0,
+   "rim": {
+    "light": 1,
+    "dark": 1,
+    "light_shift": 0.7,
+    "dark_shift": -0.8
+   }
+  }
+ },
+ "parts": [
+  {
+   "id": "gills",
+   "shape": "bone",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "gill_0",
+   "shape": "bone",
+   "mirror": true,
+   "parent": "gills",
+   "pivot": [
+    1.153,
+    0.795,
+    0.167
+   ]
+  },
+  {
+   "id": "gill_0_flap",
+   "shape": "loft",
+   "profile": {
+    "sides": 6,
+    "round": 2.4
+   },
+   "subdiv": 2,
+   "caps": [
+    true,
+    true
+   ],
+   "rings": [
+    {
+     "at": [
+      -0.01,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.15,
+      0.41
+     ]
+    },
+    {
+     "at": [
+      -0.022,
+      -0.015,
+      -0.239
+     ],
+     "size": [
+      0.132,
+      0.523
+     ]
+    },
+    {
+     "at": [
+      -0.042,
+      -0.031,
+      -0.492
+     ],
+     "size": [
+      0.114,
+      0.518
+     ]
+    },
+    {
+     "at": [
+      -0.12,
+      -0.046,
+      -0.752
+     ],
+     "size": [
+      0.096,
+      0.392
+     ]
+    },
+    {
+     "at": [
+      -0.213,
+      -0.061,
+      -0.997
+     ],
+     "size": [
+      0.078,
+      0.307
+     ]
+    }
+   ],
+   "parent": "gill_0",
+   "style": "flap"
+  },
+  {
+   "id": "gill_0_rakers",
+   "shape": "card",
+   "plane": "yz",
+   "art": [
+    "DEFFEDDEFFEDDEFFEDDEFFEDDEFFEDDEFFEDDEFFEDCEFFEDCEFFEDDF",
+    "DEFFEDDEFFEDDEFFEDDEFFEDDEFFEDDEFFEDDEFFECDEFFEDDEFFEDDE",
+    "CEFFEDDEFFEDCEFFEDCEFFEDDEFFEDCEFFEDCEFFEDCEFFEDDEFFEDDE",
+    "DEFFEDDEFFECDEFFECDEFFEDDEFFEDDEFFECDEFFECDEFFEDDEFFEDDE",
+    "CEFFEDCEFFDCCDFFDCCEFFEDCEFFDCCEFFDCCEFFECCEFFEDCEFFEDCE",
+    "DEFFECDDFFECCDFFECCDFFECCDFFECCDFFECCDFFECDEFFEDDEFFECCE",
+    "CEFFDCCDEFDCCDEFDCCDFFDCCDEFDCCDEFDCCEFFEDCEFFDCCEFFDCCD",
+    "DEFFECCDFEDCCDFFECCDFEDCCDFEDCCDEEDCCDFFECDDFFECDDFFDCCD",
+    "CEFFDCCDEEDCCDEFDCCDEEDCCDEEDCCDEEDCCDFFDCCEEFDCCDEFDCCD",
+    "CDFEDCCDEEDCCDFEDCCDEEDCCDEEDCCDEEDCCDFFECCDFEDCCDFEDCCD",
+    "CDEEDCCDEEDCCDEEDCCDEEDCCDEEDCCDEEDCCDEFDCCDEEDCCDEEDCCD",
+    "CDEEDCCDEEDCCDEEDCCDEEDCCDEEDCCDEEDCCDEEDCCDEEDCCDEEDCCD",
+    "CDEEDCBDEEDCCDEEDCCDEEDCBDEEDCCDEEDCBDEEDCCDEEDCCDEEDCBD",
+    "CDEEDBCDEEDCCDEEDCCDEEDBCDEEDCCDEEDCCDEEDCCDEEDCCDEEDBCD",
+    "BDEEDCBDEEDCBDEEDCBDEECBBDEEDCBDEEDCBDEEDCBDEEDCBDEEDCBD",
+    "CDEEDCCDEEDBCDEEDBCDEEDBCDEEDBCDEEDBCDEEDBCDEEDBCDEEDBCC",
+    "BDEEDCBDDECBBDEECBBDEECBBDEECBBDEEC..DEECBBDEECBBCEECBBC",
+    "BCEEDBBCEDD..CEED..CEDCBBCEEDBCDEED...EED..CEEDBBCEEDBBC",
+    ".CDECBBCDEC...DE...CDDCBBCDDCBBCDEC...DEC..CDECBBCDEC..C",
+    ".CEDC..CED..........DDC..CDDCBBCED.....D....EDCBBCEDC..C",
+    "..DD....DD..........DD...CDDC..CDD.....D....DDC..CDE....",
+    "..DD....D................CDDC..CDD................E.....",
+    "..DD......................DD....D.......................",
+    "..........................D.............................",
+    "........................................................",
+    "........................................................",
+    "........................................................",
+    "........................................................"
+   ],
+   "parent": "gill_0",
+   "pivot": [
+    -0.11,
+    -0.092,
+    -0.474
+   ],
+   "rotation": [
+    0.0,
+    21.0,
+    0.0
+   ],
+   "style": "rakers"
+  },
+  {
+   "id": "gill_1",
+   "shape": "bone",
+   "mirror": true,
+   "parent": "gills",
+   "pivot": [
+    1.089,
+    0.397,
+    0.2
+   ]
+  },
+  {
+   "id": "gill_1_flap",
+   "shape": "loft",
+   "profile": {
+    "sides": 6,
+    "round": 2.4
+   },
+   "subdiv": 2,
+   "caps": [
+    true,
+    true
+   ],
+   "rings": [
+    {
+     "at": [
+      -0.01,
+      0.0,
+      -0.0
+     ],
+     "size": [
+      0.15,
+      0.394
+     ]
+    },
+    {
+     "at": [
+      -0.021,
+      -0.015,
+      -0.221
+     ],
+     "size": [
+      0.132,
+      0.502
+     ]
+    },
+    {
+     "at": [
+      -0.057,
+      -0.031,
+      -0.445
+     ],
+     "size": [
+      0.114,
+      0.497
+     ]
+    },
+    {
+     "at": [
+      -0.134,
+      -0.046,
+      -0.662
+     ],
+     "size": [
+      0.096,
+      0.376
+     ]
+    },
+    {
+     "at": [
+      -0.224,
+      -0.061,
+      -0.859
+     ],
+     "size": [
+      0.078,
+      0.295
+     ]
+    }
+   ],
+   "parent": "gill_1",
+   "style": "flap"
+  },
+  {
+   "id": "gill_1_rakers",
+   "shape": "card",
+   "plane": "yz",
+   "art": [
+    "DEFFEDDEFGEDDEFFEDDEFFEDCEFFEDDEFFEDDEFGEDDEFFEDD",
+    "DEGFEDDEGFEDDEFFEDDEFFECDEFFEDDEFFEDDEGFEDDEFFEDD",
+    "DEFFEDDEFFEDDEFFEDDEFFEDDEFFEDDEFFEDDEFFEDDEFFEDD",
+    "DEFFEDDEFFEDDEFFEDDEFFEDDEFFEDDEFFEDDEFFEDDEFFEDD",
+    "CEFFECCEFFEDCEFFEDDEFFEDCEFFEDCEEFEDDEFFEDCEFFEDC",
+    "DEFFECCDFFECDEFFECDEFFEDDEFFECDDFFECDEFFECDEFFEDD",
+    "CEFFDCCDEFDCCEFFEDCEFFEDDEFFDCCDEFDCCEFFEDCEFFEDC",
+    "DEFFECCDFEDCCEFFECCDFFEDDEFFECCDEEDCDEFFEDDEFFECD",
+    "CEFFDCCDEEDCCDFFDCCDEFEDCEFFDCCDEEDCCEFFEDCEFFDCC",
+    "CDFEDCCDEEDCCDFFDCCDFEECDEFEDCCDEEDCCDFFECDDFFECC",
+    "CDEEDCCDEEDCCDEEDCCDEFDCCDEEDCCDEEDCCDEFDCCDEFDCC",
+    "CDFEDCCDEEDCCDEEDCCDFEDCCDEEDCCDEEDCCDEEDCCDFEDCC",
+    "CDEEDCBDEEDCCDEEDCCDEEDCCDEEDCBDEEDCBDEEDCBDEEDCB",
+    "CDFEDCCDEEDCCDEEDBCDEEDCCDEEDBCDEEDBCDEEDBCDEEDBC",
+    "CDEEDCBDEEDCBDEECBBDEEDCCDEEDCBDEECBBDEECBBDEECBB",
+    "CDEEDBBCEEDBCDEEDBBDEEDBCDEEDBCCEEDBBCEDDBBCEEDBB",
+    "BDEECBBCDECBBCDECBBDEECCBDEECBBCDECBBCDEC..CDECBB",
+    ".DEEC.BCEDC..CEDC.BCEED..CEEDBBCEDCBBCDDC..CEDCBB",
+    "..DE...CDD...CDD...CDEC..DDEC..CDDC..CDDC...DDC..",
+    "..ED....ED....DD...CEE....ED...CDDC..CDD....ED...",
+    "....................D.....D.....DD....DD.........",
+    "................................DD....DD.........",
+    ".................................................",
+    ".................................................",
+    ".................................................",
+    ".................................................",
+    "................................................."
+   ],
+   "parent": "gill_1",
+   "pivot": [
+    -0.124,
+    -0.092,
+    -0.423
+   ],
+   "rotation": [
+    0.0,
+    18.0,
+    0.0
+   ],
+   "style": "rakers"
+  },
+  {
+   "id": "gill_2",
+   "shape": "bone",
+   "mirror": true,
+   "parent": "gills",
+   "pivot": [
+    0.984,
+    0.0,
+    0.224
+   ]
+  },
+  {
+   "id": "gill_2_flap",
+   "shape": "loft",
+   "profile": {
+    "sides": 6,
+    "round": 2.4
+   },
+   "subdiv": 2,
+   "caps": [
+    true,
+    true
+   ],
+   "rings": [
+    {
+     "at": [
+      -0.01,
+      0.0,
+      -0.0
+     ],
+     "size": [
+      0.15,
+      0.344
+     ]
+    },
+    {
+     "at": [
+      -0.017,
+      -0.015,
+      -0.186
+     ],
+     "size": [
+      0.132,
+      0.439
+     ]
+    },
+    {
+     "at": [
+      -0.056,
+      -0.031,
+      -0.374
+     ],
+     "size": [
+      0.114,
+      0.435
+     ]
+    },
+    {
+     "at": [
+      -0.13,
+      -0.046,
+      -0.546
+     ],
+     "size": [
+      0.096,
+      0.329
+     ]
+    },
+    {
+     "at": [
+      -0.212,
+      -0.061,
+      -0.697
+     ],
+     "size": [
+      0.078,
+      0.258
+     ]
+    }
+   ],
+   "parent": "gill_2",
+   "style": "flap"
+  },
+  {
+   "id": "gill_2_rakers",
+   "shape": "card",
+   "plane": "yz",
+   "art": [
+    "DEFFEDDEFFEDDEFFEDDEFFEDDEFGEDDEFFEDDEGG",
+    "DEFFEDDEFFEDDEFFEDDEFFEDDEGFEDDEFFEDDEGG",
+    "CEFFEDCEFFEDCEFFEDCEFFEDDEFFEDDEFFEDDEFF",
+    "DEFFECDEFFECDEFFECDEFFECDEFFEDDEFFECDEFF",
+    "CDEFDCCEFFDCCEFFDCCEFFDCCEFFDCCEFFDCCEFF",
+    "CDFEDCCDFFECCDFFECCDFFECCDFFECCDFFECCDFF",
+    "CDEEDCCDFFDCCEEFDCCDEFDCCDEEDCCDFFDCCDEF",
+    "CDEEDCCDFFECCDFEECCDFEDCCDEEDCCDFFECCDFE",
+    "CDEEDCCDEFDCCDEFDCCDEEDCBDEEDCCDEFDCCDEE",
+    "CDEEDCCDFEDCCDFEDCCDEEDCCDEEDCCDEEDCCDEE",
+    "BDEEDCCDEEDCCDEEDCCDEEDCBDEEDCCDEEDCCDEE",
+    "CDEEDCCDEEDCCDEEDCCDEEDBCDEEDCCDEEDCCDEE",
+    "BDEECBBDEEDBBDEECBBDEEC..DEEDBBDEEDCBDEE",
+    ".CEED..DEEDBBCEEDBCDEED..DEEDBBCEEDBBCEE",
+    ".CDE....DEC..CDECBBDEE....EED.BCDECBBCDD",
+    "..ED.........CEDC..CEE....EE...CEDCBBCDD",
+    "..............DDC...E...........DDCBBCDD",
+    "..............DD.................DCBBCDD",
+    "....................................BCDD",
+    "......................................D.",
+    "........................................",
+    "........................................",
+    "........................................",
+    "........................................"
+   ],
+   "parent": "gill_2",
+   "pivot": [
+    -0.137,
+    -0.092,
+    -0.346
+   ],
+   "rotation": [
+    0.0,
+    14.0,
+    0.0
+   ],
+   "style": "rakers"
+  }
+ ],
+ "_herokit": {
+  "materials": {
+   "fin": {
+    "rough": 0.38,
+    "relief": 0.6,
+    "rough_var": 0.2
+   },
+   "ray": {
+    "rough": 0.5,
+    "relief": 1.2
+   },
+   "skin": {
+    "rough": 0.42,
+    "relief": 1.0,
+    "rough_var": 0.25
+   },
+   "gill": {
+    "rough": 0.3,
+    "relief": 1.4
+   }
+  },
+  "normal_strength": 2.2
+ },
+ "animations": {
+  "idle": {
+   "length": 3.0,
+   "loop": true,
+   "tracks": [
+    {
+     "parts": [
+      "gill_0",
+      "gill_1",
+      "gill_2"
+     ],
+     "wave": {
+      "axis": "y",
+      "amp": -6,
+      "cycles": 1,
+      "lag": 0.1,
+      "bias": -3
+     }
+    }
+   ],
+   "grounded": false
+  },
+  "gasp": {
+   "length": 0.9,
+   "loop": false,
+   "tracks": [
+    {
+     "parts": [
+      "gill_0",
+      "gill_1",
+      "gill_2"
+     ],
+     "axis": "y",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.15,
+       -24,
+       "out_back"
+      ],
+      [
+       0.45,
+       -18
+      ],
+      [
+       0.9,
+       0
+      ]
+     ]
+    }
+   ],
+   "grounded": false
+  }
+ }
+}

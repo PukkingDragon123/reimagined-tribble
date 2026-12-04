@@ -1,0 +1,68 @@
+# GFX-WORLD: models, props, islands, ships
+
+Realistic lit PBR everywhere (MeshStandardMaterial, full map set, linear + mips + aniso 8). No toon, no ink
+(`addInk`/`WORLD.ink` are no-ops). Units: metres, +Y up; ships face +Z (bow), island-local coords centred on the island.
+
+## Models (`gfx/models.ts`): decimated Poly Haven GLBs
+```ts
+model(name: ModelName, o?: { scale?: number; h?: number; shadows?: boolean; tint?: ColorRepresentation }): THREE.Group  // clone, pivot = bottom centre
+instanceModel(name, mats: THREE.Matrix4[], o?: { shadows?: boolean; tints?: (ColorRepresentation | null)[] }): THREE.Group // one InstancedMesh per material
+preloadModels(names?: ModelName[]): Promise<void>;  loadModel(name): Promise<ModelTemplate>;  whenModel(name, cb)
+modelSize(name, scale = 1): THREE.Vector3;  MODELS[name] = { h, size, tris, metal, rough, file?, node? };  MODEL_NAMES;  isModel(n)
+```
+`model()` is usable before the GLB arrives (fills in on load). 63 models: barrel, chest, cannon, crate, crate_small, lantern,
+lantern_wood, bucket(_b), basket(_b), stool(_b), table(_round), bench, ladder, lifebuoy, fire_pit, pot(_enamel), bottles, conch, oil_lamp,
+spade, brass_pot, compass, goblets, candlestick, books, vase, bowl, apple, tea_set, magnifier, pocket_watch, candleholders, planter,
+bananas, anchor, rock_red, sand_rocks, cliff_a/b, coast_rocks(_b/_c), land_rocks_b/c, rock_a..rock_f (one shared GLB, `node`), driftwood(_b),
+stump, roots, statue, statue_shark, statue_whale, bust. Budgets: small 800-3k tris (1k maps), large 4-8k (cliffs 2k maps).
+
+Add / rebuild a model:
+```sh
+cd tools/world && npm i                       # once
+node phlod.mjs barrel cannon                   # art/world/models.json entry -> public/models/world/<name>.glb + art/world/meta.json
+python3 tools/world/models-table.py           # regenerate the MODELS table in gfx/models.ts (from meta.json)
+```
+models.json fields: `id` (Poly Haven), `name`, `tris` budget, `atlas` (max map px), `nodes`/`skip`, `split` {name: nodeRegex} for multi-model
+sets, `weights`. Sources are cached in `$PH_CACHE`. Credit new sources in CREDITS.md.
+
+## Props (`gfx/props.ts`)
+```ts
+prop(name: PropName | string, o?: PropOpts): THREE.Group   // userData = PropInfo { colliders, walk, lights, fx, points, breakable, hp, explosive, size, h, models }
+scatter(name, pts: ScatterPoint[], o?: PropOpts & { shadows?: boolean; variants?: number }): THREE.Group  // instanced (grass, rocks, shells...)
+PROP_NAMES; DYNAMIC_PROPS; isDynamicProp(name, o); buildProp(name, o, ks?) -> { ks: KitSet, info }
+```
+PropOpts: `seed, v (variant), color, trim, scale, w/d/h/len, lit, text/sign/flag/service, far`, plus builder-specific keys.
+GLB-backed props (`props/glb.ts`): barrel, powder_keg, crate (v%2 small/large), chest, bucket, stool, table, bench, cannon, anchor, campfire,
+rock (6 mossy variants, `tint` grey|dark|sand|moss|red), outcrop, pebbles, reef (no collider), sea_stack (`h`), cliff (`h`), driftwood, log,
+stump, cannonball_pile; every other MODELS name is also a plain prop (`prop('compass')`). Kit-built props
+(docks, huts, lighthouse, ribs, fort walls, ruins) use the shared PBR atlas (`tex.ts atlas()`: Poly Haven photo tiles + painted tiles).
+
+## Islands (`gfx/island.ts`)
+```ts
+buildIsland(def: IslandDef | string, o?: { detail?: 'near' | 'far'; lights?: number }): IslandModel
+islandSea(def): IslandSea   // world-space shoreline ellipse { x, z, r, rz, rot, shelf } for ocean.setIslands (cached)
+```
+IslandModel: `group` (add to scene, place at def.x/def.z), `dynamic` (movable props), `heightAt/groundAt/surfaceAt(x,z,y)/walkable`,
+`colliders`, `walks`, `anchors` (spawn, dock, moor, shrine, shack, grandpa, clearing, ...), `navGrid`, `lights`, `fx`, `update(dt, night, focus)`, `dispose()`.
+Terrain: 4 height-blended Poly Haven 2k layers per island (sand / grass / path / rock, triplanar rock on slopes, wet band at the waterline).
+Layouts: `island/layouts.ts` (`LAYOUTS[id] = (B: IslandBuilder) => void`); builder verbs: `coast(pts)`, `profile({...})`, `T.plateau/flat/raise/path`,
+`shape(layers)`, `place(name, x, z, ry, opts)`, `sprinkle(name, n, area, opts)`, `scatter(name, n, opts)`, `anchor(name, x, z)`.
+Handcrafted: mercy_rock (`island/mercy.ts`), gull_spit + wreck_reef (`island/secrets.ts`; the reef wreck is a `buildShip('brig')`
+with `setDamage(1)`, heeled, in `extras`). port_brindle, clawhold, mossjaw, furrowback, bluecoat_watch still use `genericIsland` (palm islet + pier).
+
+## Ships (`gfx/ship.ts`, presets in `gfx/ship/presets.ts`)
+```ts
+buildShip(d: ShipDesign | ShipPresetId, o?: { detail?: 'near' | 'far' }): ShipModel
+SHIP_PRESETS: starter | marine | magpie | dinghy | sloop | cutter | brig | galleon
+```
+ShipModel: `group`, `deckY`, `length`, `beam`, `bounds`, `cellToLocal(x, y)`, `localToCell(p)`, `buoyancyPoints`, `rails: ShipRail[]`
+(`break()/repair()`, index = row*2 + (side>0)), `partObjects` (uid -> anchor), `lanterns`, `fx`, `masts`, `setDamage(0..1 | design.damage)`
+(scorch, sail holes, broken rails), `setWind(dir, strength)`, `update(dt, night)`, `debugGrid()`, `dispose()`.
+Lofted hull + bulwarks (planking runs on), 2k Poly Haven plank sets chosen from `hullColor` (natural / blue / black / painted), copper or tar
+boot-top, gilt trim for gold `trimColor`, linen sails with seams, billow, flutter and backlit translucency, Poly Haven cannon GLB on gun parts.
+Tris: starter ~6.5k, marine (brig) ~12.5k, magpie (galleon) ~16k.
+
+## Dev lab
+`#dev=worldlab&what=<view>` (or `/tools/world/lab.html#what=<view>`: boots only this mode, immune to other modules' breakage).
+Views: `model:barrel,chest` · `cluster` · `glb` · `props` · `big` · `prop:<name>` · `island:<id>` · `ship:<preset>` · `tex` · `kit`.
+Params: `cam=yaw,pitch,dist[,tx,ty,tz]`, `night=1`, `time=`, `detail=far`, `dmg=0.5`, `rails=1.2.3`, `grid=1`, `wind=`, `spin=1`, `names=1`.

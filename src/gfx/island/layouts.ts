@@ -2,9 +2,12 @@
 import type { IslandBuilder } from './builder';
 import { Coast } from './terrain';
 import { mercyRock } from './mercy';
+import { gullSpit, wreckReef } from './secrets';
 
 export const LAYOUTS: Record<string, (B: IslandBuilder) => void> = {
   mercy_rock: mercyRock,
+  gull_spit: gullSpit,
+  wreck_reef: wreckReef,
 };
 
 /** fallback for ids without a handcrafted layout: a wobbly palm islet with a pier */

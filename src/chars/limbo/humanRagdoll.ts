@@ -135,7 +135,9 @@ export class Ragdoll {
    * @param part    body part key that was struck ('' = none)
    * @param collapse 0..1 how limply it folds (1: dead weight, knees buckling)
    */
-  start(bones: Record<BoneName, THREE.Object3D>, d: Dims, vel: THREE.Vector3, imp: THREE.Vector3, part = '', collapse = 1, dead = true) {
+  start(bones: Record<BoneName, THREE.Object3D>, d: Dims, vel: THREE.Vector3, imp: THREE.Vector3, part = '', collapse = 1, dead = true, localS?: number) {
+    // SALTCROWN: d is in world units (scaled rigs); the particle offsets ride the bones' world matrices, which carry the scale already
+    const ls = localS ?? d.s;
     this.dims = d;
     this.active = true; this.asleep = false; this.frozen = false; this.t = 0; this.calm = 0; this.acc = 0;
     this.dead = dead ? 1 : 0;
@@ -153,7 +155,7 @@ export class Ragdoll {
     const rnd = (k: number) => (Math.random() - 0.5) * 2 * k;
     for (let i = 0; i < N; i++) {
       const [b, x, y, z, r] = P[i];
-      _a.set(x * d.s, y * d.s, z * d.s).applyMatrix4(bones[b].matrixWorld);
+      _a.set(x * ls, y * ls, z * ls).applyMatrix4(bones[b].matrixWorld);
       this.pos[i * 3] = _a.x; this.pos[i * 3 + 1] = _a.y; this.pos[i * 3 + 2] = _a.z;
       this.rad[i] = r * d.s;
       // initial velocity: the body's, plus the blow on the part it hit (and a share of it everywhere)

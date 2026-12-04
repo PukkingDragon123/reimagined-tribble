@@ -1,712 +1,717 @@
-// Pixel-art VFX flipbooks, painted once into one atlas the way an effects animator draws them: drawn polygons (lumpy
-// clumps with angular facets, irregular bursts, teardrop beads, broken arcs), planar shading (each facet one ramp step,
-// light from the upper left, one highlight pixel where the form turns), a selective outline, smear frames on the fast
-// beats and holds on the slow ones. The atlas stores RAMP STEPS (1..6 in red), not colours: the sprite shader turns a
-// step into a colour of the ramp picked per sprite, so one drawing serves sea-foam, smoke, sand or fire.
-// Grid painter + the dust/impact/spark/slash/splash/smoke/poof/shock/glint/ripple/drop/rainhit drawings ported from
-// automatic-disco src/game/vfx2d.ts; the rest (column, blast, flame, orb, muzzle, star, ring, foam, leaf, feather,
-// plus, bubble, ember, dot, chip) drawn for SALTCROWN.
+// Realistic VFX flipbooks, painted once into one atlas: soft volumetric puffs (billowing smoke, dust, steam, spray mist)
+// with self-shadowing, fireballs and flames carrying a temperature the shader turns into black-body light, water crowns
+// and columns built from sheets and droplets, sparks, glints, rings, leaves, feathers and splinters. No outlines, no
+// palette steps, no pixel snapping: linear-filtered, mipmapped, soft-edged.
+//
+// Atlas texel: A density (soft alpha) | RG the surface normal of the frontmost billow (x, y in the drawing plane, 0.5 =
+// facing the eye): every billow is a lit dome, so a cluster shades as cauliflower from whatever side the sun is on | B
+// temperature (0 cold .. 1 white-hot) for sprites that burn (emit > 0), else albedo variation (0 the ramp's dark colour ..
+// 1 its light one). The sprite shader lights that with the sky's sun and ambient (plus taps through the density toward the
+// sun for the big shadow) and the ramp's natural colours, so one drawing serves sea spray, smoke, sand or fire.
+// Timings (holds at 24 fps), sizes (m) and anchors are what fx.ts expects.
 import * as THREE from 'three';
 
-// ------------------------------------------------------------------------------------------------ the fx palette
-const hex = (s: string) => parseInt(s.slice(1), 16);
-const R = (...c: string[]) => c.map(hex);
-/** saturated anime ramps, dark -> light (shadows lean cool, lights lean warm) */
+// ------------------------------------------------------------------------------------------------ natural colour sets
+/** per ramp: albedo dark / light (sRGB) and emission cool / hot (sRGB, scaled by the sprite's emit in the shader) */
 export const FX_RAMPS = {
-  water: R('#08264a', '#0b4374', '#126aa6', '#1f96c8', '#4cc4e0', '#9ae6f0', '#e8fdff'),
-  foam: R('#1f5f8c', '#4596c0', '#84c8e0', '#bce8f2', '#e6f9fc', '#ffffff'),
-  fire: R('#4a0c06', '#8c1c0a', '#d63c10', '#f8741a', '#ffae2c', '#ffe274', '#fffbe0'),
-  flash: R('#8a4a10', '#d48c20', '#fac442', '#ffe892', '#fff8da', '#ffffff'),
-  smoke: R('#1f1b26', '#332e3c', '#4a4554', '#655e6e', '#847c8c', '#a89fac', '#cbc4ca'),
-  soot: R('#0d0b10', '#19161d', '#28242d', '#39343f', '#4d4753', '#655f6a'),
-  steam: R('#5a6c80', '#7d8ea2', '#a2b0c0', '#c6d0da', '#e4eaee', '#f8fafb'),
-  sand: R('#4a3520', '#6e5230', '#957446', '#b99760', '#d6b880', '#ecd6a6'),
-  wood: R('#2e170c', '#4c2a14', '#6e401f', '#93592c', '#b6773d', '#d49a5a', '#ecc488'),
-  gold: R('#3c2206', '#6c420a', '#a46c10', '#d89c1c', '#f6c83a', '#ffe680', '#fffbd0'),
-  spark: R('#5c2008', '#a84a0c', '#ec8a1c', '#ffbe3a', '#ffe68a', '#fffbe0'),
-  heal: R('#0c3a24', '#146436', '#20944a', '#40c060', '#86e47e', '#d0ffb8'),
-  holy: R('#5a3a0c', '#9a6c14', '#d8a42a', '#f8d050', '#fff0a0', '#fffce8'),
-  steel: R('#34405a', '#5e6c88', '#8a9ab4', '#b8c6da', '#e0e8f4', '#ffffff'),
-  leaf: R('#123a1c', '#1e5a24', '#33802c', '#56a636', '#86c846', '#c2e670'),
-  feather: R('#5e5450', '#8a7e76', '#b2a89c', '#d6cec2', '#f0eadf', '#ffffff'),
-  bubble: R('#1c5a80', '#3c8cb0', '#7cc4dc', '#c0eaf4', '#ffffff'),
-  arcane: R('#24104a', '#3e1c7a', '#6236b0', '#8c5ee0', '#b894f6', '#e2d2ff'),
-  ink: R('#0c0a10', '#1a1620', '#2a2432'),
+  water: { a: ['#6f9aaa', '#dfeef2'], e: ['#9fd6e8', '#ffffff'] },
+  foam: { a: ['#b4c4c8', '#f4f7f7'], e: ['#bfe6f0', '#ffffff'] },
+  fire: { a: ['#2b2521', '#5c5046'], e: ['#ff4a0a', '#ffd9a0'] },
+  flash: { a: ['#6a5a48', '#cfc2b0'], e: ['#ff9a3c', '#fff4e2'] },
+  smoke: { a: ['#8e8c88', '#dcdad5'], e: ['#ff5a14', '#ffc070'] },
+  soot: { a: ['#24211e', '#5e5852'], e: ['#ff4a0a', '#ffb060'] },
+  steam: { a: ['#b0b5ba', '#f0f2f4'], e: ['#ffffff', '#ffffff'] },
+  sand: { a: ['#8a7458', '#d6c09c'], e: ['#ff8a3c', '#ffd8a0'] },
+  wood: { a: ['#4a3220', '#9c7452'], e: ['#ff6a1a', '#ffc070'] },
+  gold: { a: ['#8a6420', '#f2ca62'], e: ['#d8962a', '#fff2b8'] },
+  spark: { a: ['#5a3a20', '#c09060'], e: ['#ff6a1a', '#ffe6b0'] },
+  heal: { a: ['#4a7a58', '#b8e8c4'], e: ['#3ad07a', '#dcffe6'] },
+  holy: { a: ['#8a7448', '#f0e0b8'], e: ['#ffb648', '#fff7e0'] },
+  steel: { a: ['#7a8494', '#e2e8f0'], e: ['#9fb4d0', '#ffffff'] },
+  leaf: { a: ['#2a481a', '#6e8e34'], e: ['#8ac850', '#d8f0a0'] },
+  feather: { a: ['#8a8278', '#ece6dc'], e: ['#ffffff', '#ffffff'] },
+  bubble: { a: ['#9cc8d4', '#f2fbfd'], e: ['#c8f0ff', '#ffffff'] },
+  arcane: { a: ['#4a3a6a', '#b8a8e0'], e: ['#7a4cff', '#f0e6ff'] },
+  ink: { a: ['#0a0a0c', '#1c1a1e'], e: ['#202024', '#404048'] },
 } as const;
 export type FxRamp = keyof typeof FX_RAMPS;
 export const RAMP_NAMES = Object.keys(FX_RAMPS) as FxRamp[];
 export const RAMP_ROW = new Map(RAMP_NAMES.map((n, i) => [n, i]));
 
-// ------------------------------------------------------------------------------------------------ pixel painting
-// cell values are ramp steps: outline (darkest), shadow, mid, light, highlight, glint
-const OUT = 1, SHD = 2, MID = 3, LIT = 4, HI = 5, GLINT = 6;
-type Pt = [number, number];
-/** light from the upper left (screen y runs down) */
-const LX = -0.62, LY = -0.78;
-/** sprites are drawn in design units and rasterised at K x */
-const K = 2;
-
-class Grid {
-  readonly d: Uint8Array;
-  constructor(readonly s: number, readonly k = K) { this.d = new Uint8Array(s * s); }
-  get(x: number, y: number) { x = Math.floor(x * this.k); y = Math.floor(y * this.k); return x < 0 || y < 0 || x >= this.s || y >= this.s ? 0 : this.d[y * this.s + x]; }
-  /** a design-unit pixel: a k x k block */
-  set(x: number, y: number, v: number) { const X = Math.floor(x) * this.k, Y = Math.floor(y) * this.k; for (let j = 0; j < this.k; j++) for (let i = 0; i < this.k; i++) this.px(X + i, Y + j, v); }
-  /** one full-resolution pixel (fine detail: glints, inner lines) */
-  dot(x: number, y: number, v: number) { this.px(Math.floor(x * this.k), Math.floor(y * this.k), v); }
-  private px(x: number, y: number, v: number) { if (x >= 0 && y >= 0 && x < this.s && y < this.s) this.d[y * this.s + x] = v; }
-  /** a filled polygon (pixel centres inside, even-odd); a value function gets design-unit coordinates */
-  poly(P: Pt[], v: number | ((x: number, y: number) => number)) {
-    const k = this.k;
-    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    for (const [x, y] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    for (let y = Math.max(0, Math.floor(y0 * k)); y <= Math.min(this.s - 1, Math.ceil(y1 * k)); y++) {
-      const py = (y + 0.5) / k;
-      for (let x = Math.max(0, Math.floor(x0 * k)); x <= Math.min(this.s - 1, Math.ceil(x1 * k)); x++) {
-        const px = (x + 0.5) / k;
-        let inside = false;
-        for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
-          const [xi, yi] = P[i], [xj, yj] = P[j];
-          if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
-        }
-        if (inside) this.d[y * this.s + x] = typeof v === 'number' ? v : v(px, py);
-      }
-    }
-  }
-  /** a drawn solid: facets round (cx, cy) each one ramp step by how it faces the light (soft volumes: planes split
-   *  across the light); a contour where it overlaps a form drawn before; a highlight where the form turns */
-  solid(P: Pt[], cx: number, cy: number, o: { base?: number; cloud?: boolean; gloss?: boolean } = {}) {
-    let span = 0; for (const [x, y] of P) span = Math.max(span, Math.abs(x - cx), Math.abs(y - cy));
-    if (span < 1.3) { this.set(cx, cy, o.base ?? MID); this.dot(cx + 0.5, cy, o.gloss ? GLINT : LIT); return; }
-    const before = this.d.slice();
-    if (o.cloud) {
-      const r = Math.max(1, span);
-      this.poly(P, (px, py) => { const d = ((px - cx) * LX + (py - cy) * LY) / r; return d > 0.32 ? LIT : d > -0.18 ? MID : SHD; });
-    } else {
-      for (let i = 0; i < P.length; i++) {
-        const a = P[i], b = P[(i + 1) % P.length];
-        let nx = b[1] - a[1], ny = -(b[0] - a[0]);
-        const mx = (a[0] + b[0]) / 2 - cx, my = (a[1] + b[1]) / 2 - cy;
-        if (nx * mx + ny * my < 0) { nx = -nx; ny = -ny; }
-        const l = Math.hypot(nx, ny) || 1, dd = (nx * LX + ny * LY) / l;
-        this.poly([[cx, cy], a, b], dd > 0.42 ? LIT : dd < -0.3 ? SHD : (o.base ?? MID));
-      }
-      if (span > 4.5) { const k = 0.42; this.poly(P.map(([x, y]) => [cx + (x - cx) * k - 0.4, cy + (y - cy) * k - 0.4] as Pt), o.base ?? MID); }
-    }
-    for (let i = 0; i < P.length; i++) {
-      const a = P[i], b = P[(i + 1) % P.length], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * this.k) + 1;
-      for (let j = 0; j <= n; j++) {
-        const x = a[0] + ((b[0] - a[0]) * j) / n, y = a[1] + ((b[1] - a[1]) * j) / n;
-        if ((x - cx) * LX + (y - cy) * LY > 0.2 * span) continue;
-        const X = Math.floor(x * this.k), Y = Math.floor(y * this.k);
-        if (X >= 0 && Y >= 0 && X < this.s && Y < this.s && before[Y * this.s + X] >= SHD) this.d[Y * this.s + X] = SHD;
-      }
-    }
-    let best = P[0], bd = -1e9;
-    for (const p of P) { const d = (p[0] - cx) * LX + (p[1] - cy) * LY; if (d > bd) { bd = d; best = p; } }
-    const hx = cx + (best[0] - cx) * 0.58, hy = cy + (best[1] - cy) * 0.58;
-    if (this.get(hx, hy) >= MID) { this.dot(hx, hy, o.gloss ? GLINT : HI); this.dot(hx + 0.5, hy, o.gloss ? GLINT : HI); if (o.gloss && span > 2.5) this.dot(hx, hy + 0.5, GLINT); }
-  }
-  line(x0: number, y0: number, x1: number, y1: number, v: number) {
-    const k = this.k, ax = x0 * k, ay = y0 * k, dx = (x1 - x0) * k, dy = (y1 - y0) * k, n = Math.max(Math.abs(dx), Math.abs(dy), 1);
-    for (let i = 0; i <= n; i++) this.px(Math.floor(ax + (dx * i) / n + 0.5), Math.floor(ay + (dy * i) / n + 0.5), v);
-  }
-  line2(x0: number, y0: number, x1: number, y1: number, v: number) { this.line(x0, y0, x1, y1, v); this.line(x0 + 0.5, y0, x1 + 0.5, y1, v); this.line(x0, y0 + 0.5, x1, y1 + 0.5, v); }
-  /** a tapered stroke (a thin quad): streaks, spikes, sparks */
-  stroke(x0: number, y0: number, x1: number, y1: number, w0: number, w1: number, v: number) {
-    const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
-    if (w0 < 0.45 && w1 < 0.45) { this.line(x0, y0, x1, y1, v); return; }
-    this.poly([[x0 + nx * w0, y0 + ny * w0], [x1 + nx * w1, y1 + ny * w1], [x1 - nx * w1, y1 - ny * w1], [x0 - nx * w0, y0 - ny * w0]], v);
-    this.line(x0, y0, x1, y1, v);
-  }
-  /** a broken hand-drawn arc: a polygon path of `sides` legs with per-vertex wobble; keep(i) drops legs */
-  arcs(cx: number, cy: number, rx: number, ry: number, sides: number, wob: number[], v: number, keep?: (i: number) => boolean, rot = 0, heavy = false) {
-    const P: Pt[] = [];
-    for (let i = 0; i < sides; i++) { const a = rot + (i / sides) * Math.PI * 2, k = 1 + (wob[i % wob.length] - 0.5) * 0.22; P.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]); }
-    for (let i = 0; i < sides; i++) { if (keep && !keep(i)) continue; const a = P[i], b = P[(i + 1) % sides]; if (heavy) this.line2(a[0], a[1], b[0], b[1], v); else this.line(a[0], a[1], b[0], b[1], v); }
-  }
-  clear(x0: number, y0: number, x1: number, y1: number) { const k = this.k; for (let y = Math.max(0, Math.floor(y0 * k)); y < Math.min(this.s, Math.floor(y1 * k)); y++) for (let x = Math.max(0, Math.floor(x0 * k)); x < Math.min(this.s, Math.floor(x1 * k)); x++) this.d[y * this.s + x] = 0; }
-  clearBelow(y0: number) { this.clear(0, Math.ceil(y0), this.s / this.k, this.s / this.k); }
-  /** remove orphan single pixels (highlights and glints are deliberate) */
-  tidy() {
-    const c = this.d.slice(), s = this.s;
-    for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
-      const v = c[y * s + x]; if (!v || v >= HI) continue;
-      let n = 0;
-      if (x + 1 < s && c[y * s + x + 1]) n++; if (x > 0 && c[y * s + x - 1]) n++; if (y + 1 < s && c[(y + 1) * s + x]) n++; if (y > 0 && c[(y - 1) * s + x]) n++;
-      if (!n) this.d[y * s + x] = 0;
-    }
-  }
-  /** a bright edge along the silhouette where it faces the light */
-  rim() {
-    const c = this.d.slice(), s = this.s;
-    const e = (X: number, Y: number) => X < 0 || Y < 0 || X >= s || Y >= s || c[Y * s + X] === 0;
-    for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
-      const v = c[y * s + x]; if (v !== LIT && v !== MID) continue;
-      if (e(x - 1, y) && e(x, y - 1)) this.d[y * s + x] = HI;
-      else if ((e(x, y - 1) || e(x - 1, y)) && v === LIT) this.d[y * s + x] = HI;
-    }
-  }
-  /** the outline: one full pixel of the darkest step round the silhouette (lit=false: a lighter line on the lit side) */
-  outline(lit = true) {
-    const c = this.d.slice(), s = this.s;
-    const f = (x: number, y: number) => x >= 0 && y >= 0 && x < s && y < s && c[y * s + x] >= SHD;
-    for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
-      if (c[y * s + x] !== 0) continue;
-      const dark = f(x - 1, y) || f(x, y - 1) || f(x - 1, y - 1) || f(x + 1, y - 1);
-      const light = f(x + 1, y) || f(x, y + 1) || f(x + 1, y + 1) || f(x - 1, y + 1);
-      if (dark || (light && lit)) this.d[y * s + x] = OUT;
-      else if (light) this.d[y * s + x] = SHD;
-    }
-  }
-}
-
+// ------------------------------------------------------------------------------------------------ noise
+const NS = 256;
 function rng(seed: number) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
+/** a tileable 4-octave value-noise table (one cell of the first octave = 32 texels = one noise unit) */
+const NT = (() => {
+  const r = rng(90210), out = new Float32Array(NS * NS);
+  let amp = 0.5, tot = 0;
+  for (const P of [32, 16, 8, 4]) {
+    const n = NS / P, g = new Float32Array(n * n);
+    for (let i = 0; i < g.length; i++) g[i] = r();
+    for (let y = 0; y < NS; y++) for (let x = 0; x < NS; x++) {
+      const gx = x / P, gy = y / P, ix = Math.floor(gx), iy = Math.floor(gy);
+      let fx = gx - ix, fy = gy - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+      const x0 = ix % n, x1 = (ix + 1) % n, y0 = iy % n, y1 = (iy + 1) % n;
+      out[y * NS + x] += ((g[y0 * n + x0] * (1 - fx) + g[y0 * n + x1] * fx) * (1 - fy) + (g[y1 * n + x0] * (1 - fx) + g[y1 * n + x1] * fx) * fy) * amp;
+    }
+    tot += amp; amp *= 0.5;
+  }
+  for (let i = 0; i < out.length; i++) out[i] = Math.min(1, Math.max(0, (out[i] / tot - 0.5) * 2.6 + 0.5));
+  return out;
+})();
+/** fbm noise 0..1 at (x, y) in noise units (wraps every 8) */
+function nz(x: number, y: number) {
+  x *= 32; y *= 32;
+  let ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  ix &= 255; iy &= 255; const ix1 = (ix + 1) & 255, iy1 = (iy + 1) & 255;
+  return (NT[iy * NS + ix] * (1 - fx) + NT[iy * NS + ix1] * fx) * (1 - fy) + (NT[iy1 * NS + ix] * (1 - fx) + NT[iy1 * NS + ix1] * fx) * fy;
+}
 const sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
 const TAU = Math.PI * 2;
 
-// hand-picked clump silhouettes: radius per vertex (lobes, notches, a flattened side), never a regular polygon
-const LUMPS: number[][] = [
-  [1, 0.78, 0.96, 1.08, 0.7, 0.92, 0.84],
-  [0.9, 1.06, 0.74, 0.98, 1.02, 0.66, 0.94, 0.86],
-  [1.08, 0.86, 0.7, 0.94, 0.88, 1.04],
-  [0.82, 1, 0.9, 0.62, 1.06, 0.96, 0.76, 1.02, 0.9],
-];
-function lump(cx: number, cy: number, r: number, k: number, rot: number, squash = 1): Pt[] {
-  const P = LUMPS[((k % LUMPS.length) + LUMPS.length) % LUMPS.length], n = P.length;
-  return P.map((m, i) => { const a = rot + (i / n) * TAU; return [cx + Math.cos(a) * r * m * squash, cy + Math.sin(a) * r * m] as Pt; });
-}
-/** a bead: pointed where it came from, blunt where it is going (dir in radians, screen space) */
-function bead(cx: number, cy: number, len: number, w: number, dir: number): Pt[] {
-  const ux = Math.cos(dir), uy = Math.sin(dir), vx = -uy, vy = ux;
-  const at = (a: number, b: number): Pt => [cx + ux * a + vx * b, cy + uy * a + vy * b];
-  return [at(-len, 0), at(-len * 0.15, w * 0.9), at(len * 0.35, w), at(len * 0.62, w * 0.45), at(len * 0.62, -w * 0.5), at(len * 0.3, -w), at(-len * 0.2, -w * 0.85)];
-}
-/** an irregular burst: n spikes with their own lengths and a jittered spacing */
-function burst(cx: number, cy: number, n: number, rIn: number, rOut: number[], rot: number, jit: number[]): Pt[] {
-  const P: Pt[] = [];
-  for (let k = 0; k < n; k++) {
-    const a = rot + ((k + (jit[k % jit.length] - 0.5) * 0.35) / n) * TAU, b = rot + ((k + 0.5) / n) * TAU;
-    P.push([cx + Math.cos(a) * rOut[k % rOut.length], cy + Math.sin(a) * rOut[k % rOut.length]]);
-    P.push([cx + Math.cos(b) * rIn * (0.85 + jit[(k + 3) % jit.length] * 0.3), cy + Math.sin(b) * rIn * (0.85 + jit[(k + 3) % jit.length] * 0.3)]);
+// ------------------------------------------------------------------------------------------------ a frame being painted
+/** u, v in [-0.5, 0.5], v up. D density (accumulates, saturated at the end), T heat, C albedo variation, H the height of
+ *  the frontmost billow's dome (its gradient becomes the normal NX, NY at finish). */
+class Frame {
+  readonly D: Float32Array; readonly T: Float32Array; readonly C: Float32Array; readonly H: Float32Array;
+  readonly NX: Float32Array; readonly NY: Float32Array;
+  /** how softly overlapping billows merge (0 hard creases: cauliflower smoke .. 1 soft: water spray, mist) */
+  soft = 0.25;
+  constructor(readonly S: number) {
+    const n = S * S;
+    this.D = new Float32Array(n); this.T = new Float32Array(n); this.C = new Float32Array(n).fill(0.5); this.H = new Float32Array(n);
+    this.NX = new Float32Array(n); this.NY = new Float32Array(n);
   }
-  return P;
-}
-function leaf(g: Grid, x: number, y: number, o: number) {
-  x = Math.round(x); y = Math.round(y);
-  if (o === 0) { for (let i = -2; i <= 2; i++) g.set(x + i, y, MID); g.set(x - 1, y - 1, LIT); g.set(x, y - 1, LIT); g.set(x + 1, y - 1, MID); g.set(x, y + 1, SHD); g.set(x - 1, y + 1, SHD); g.set(x + 3, y, OUT); g.set(x - 3, y, LIT); }
-  else if (o === 1) { for (let i = -2; i <= 2; i++) g.set(x + i, y - i, MID); g.set(x - 1, y, LIT); g.set(x, y - 1, LIT); g.set(x, y + 1, SHD); g.set(x + 1, y, SHD); }
-  else if (o === 2) { for (let i = -2; i <= 2; i++) g.set(x, y + i, MID); g.set(x + 1, y - 1, LIT); g.set(x + 1, y, MID); g.set(x - 1, y + 1, SHD); g.set(x, y + 3, OUT); g.set(x, y - 3, LIT); }
-  else { for (let i = -2; i <= 2; i++) g.set(x + i, y, i <= 0 ? LIT : SHD); g.set(x + 3, y, SHD); }
+  /** visit the pixels of a box (centre, half sizes in sprite units) */
+  box(cx: number, cy: number, hx: number, hy: number, fn: (i: number, u: number, v: number) => void) {
+    const S = this.S;
+    const x0 = Math.max(0, Math.floor((cx - hx + 0.5) * S)), x1 = Math.min(S - 1, Math.ceil((cx + hx + 0.5) * S));
+    const y0 = Math.max(0, Math.floor((0.5 - cy - hy) * S)), y1 = Math.min(S - 1, Math.ceil((0.5 - cy + hy) * S));
+    for (let py = y0; py <= y1; py++) {
+      const v = 0.5 - (py + 0.5) / S;
+      for (let px = x0; px <= x1; px++) fn(py * S + px, (px + 0.5) / S - 0.5, v);
+    }
+  }
+  /** a billowing ball: a bumpy (noise-eaten) edge and a denser core; heat adds temperature in proportion */
+  puff(cx: number, cy: number, r: number, amp: number, sx: number, sy: number, bump = 0.42, heat = 0) {
+    const k = 0.95 / r;
+    this.box(cx, cy, r * 1.3, r * 1.3, (i, u, v) => {
+      const dx = (u - cx) / r, dy = (v - cy) / r, d = Math.sqrt(dx * dx + dy * dy);
+      if (d > 1.3) return;
+      const n = nz(u * k + sx, v * k + sy);
+      const e = d + (0.5 - n) * bump;
+      if (e >= 1) return;
+      const a = amp * (1 - e * e) * (0.55 + 0.45 * n);
+      this.D[i] += a;
+      if (heat) this.T[i] += heat * a * (1 - e);
+      // the billow's dome (its noisy edge makes the knuckles): the frontmost one is the surface we see, merged with
+      // the ones behind through a smooth max so the creases between billows are as soft as the medium
+      const h = r * Math.sqrt(1 - e * e), H0 = this.H[i], ks = this.soft * r + 1e-6, q = Math.max(ks - Math.abs(h - H0), 0) / ks;
+      this.H[i] = Math.max(h, H0) + q * q * ks * 0.25;
+    });
+  }
+  /** a soft gaussian glow (all light: density and heat together) */
+  glow(cx: number, cy: number, r: number, amp: number, heat = 1) {
+    this.box(cx, cy, r * 2.4, r * 2.4, (i, u, v) => {
+      const q = ((u - cx) * (u - cx) + (v - cy) * (v - cy)) / (r * r);
+      if (q > 5.6) return;
+      const a = amp * Math.exp(-q);
+      this.D[i] += a; this.T[i] += a * heat;
+    });
+  }
+  /** a tapered soft stroke from (x0, y0) to (x1, y1), widths w0 -> w1 */
+  streak(x0: number, y0: number, x1: number, y1: number, w0: number, w1: number, amp: number, heat = 0) {
+    const dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy || 1e-6, w = Math.max(w0, w1);
+    this.box((x0 + x1) / 2, (y0 + y1) / 2, Math.abs(dx) / 2 + w * 2, Math.abs(dy) / 2 + w * 2, (i, u, v) => {
+      let t = ((u - x0) * dx + (v - y0) * dy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const px = x0 + dx * t - u, py = y0 + dy * t - v, ww = w0 + (w1 - w0) * t;
+      const q = (px * px + py * py) / (ww * ww);
+      if (q > 4) return;
+      const a = amp * Math.exp(-q * 1.6);
+      this.D[i] += a; if (heat) this.T[i] += a * heat;
+    });
+  }
+  /** a soft ring, broken up by noise (brk 0 whole .. 1 in pieces) */
+  ring(cx: number, cy: number, r: number, w: number, amp: number, brk: number, sx: number, heat = 0) {
+    this.box(cx, cy, r + w * 3, r + w * 3, (i, u, v) => {
+      const d = Math.hypot(u - cx, v - cy), x = (d - r) / w;
+      if (x * x > 9) return;
+      const ang = Math.atan2(v - cy, u - cx);
+      const n = nz(Math.cos(ang) * 1.6 + sx + d * 3, Math.sin(ang) * 1.6 + sx * 0.7);
+      const a = amp * Math.exp(-x * x) * (1 - brk + brk * sm(0.35, 0.7, n));
+      this.D[i] += a; if (heat) this.T[i] += a * heat;
+    });
+  }
+  /** dissolve: keep density where the noise is over a rising threshold (thin parts go first). warp > 0 drags the
+   *  noise through itself so the holes open as curling wisps and strands, the way smoke actually thins */
+  erode(thr: number, soft: number, sc: number, sx: number, sy: number, warp = 0) {
+    if (thr <= 0) return;
+    const S = this.S;
+    for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+      const i = py * S + px; if (this.D[i] <= 0) continue;
+      let x = ((px + 0.5) / S) * sc + sx, y = (1 - (py + 0.5) / S) * sc + sy;
+      if (warp) { const wx = nz(x * 0.7 + 5.2, y * 0.7 + 1.3) - 0.5, wy = nz(x * 0.7 + 9.1, y * 0.7 + 4.7) - 0.5; x += wx * warp; y += wy * warp; }
+      const n = nz(x, y);
+      const k = sm(thr, thr + soft, n * 0.75 + Math.min(1, this.D[i]) * 0.25);
+      this.D[i] *= k; this.T[i] *= k;
+    }
+  }
+  /** uneven cooling: heat survives only in noisy pockets (amount 0 even .. 1 pockets only) */
+  pockets(amount: number, sc: number, sx: number, sy: number) {
+    if (amount <= 0) return;
+    const S = this.S;
+    for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+      const i = py * S + px; if (this.T[i] <= 0) continue;
+      const n = nz(((px + 0.5) / S) * sc + sx, (1 - (py + 0.5) / S) * sc + sy);
+      this.T[i] *= 1 - amount + amount * sm(0.42, 0.78, n);
+    }
+  }
+  /** a cauliflower cluster: big billows in the body, smaller ones crowding the rim (J: >= 40 random numbers) */
+  cluster(cx: number, cy: number, R: number, amp: number, J: number[], heat = 0, rimHeat = heat, flat = 0.85) {
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * TAU + J[k] * 1.1, d = R * (0.12 + J[k + 6] * 0.3);
+      this.puff(cx + Math.cos(a) * d, cy + Math.sin(a) * d * flat, R * (0.46 + J[k + 12] * 0.16), amp, J[k] * 9, J[k + 6] * 9, 0.42, heat);
+    }
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * TAU + (J[k + 18] - 0.5) * 0.45, d = R * (0.62 + J[k + 28] * 0.14);
+      const up = Math.sin(a) > 0 ? 1 : 0.8;
+      this.puff(cx + Math.cos(a) * d, cy + Math.sin(a) * d * flat * up, R * (0.2 + J[k + 30] * 0.12) * (0.85 + 0.3 * up), amp * 0.95, J[k + 18] * 11, k * 1.7, 0.5, rimHeat);
+    }
+  }
+  /** albedo variation from noise (and darker where dense: soot gathers in the core) */
+  tone(sc: number, sx: number, dense = 0.3) {
+    const S = this.S;
+    for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+      const i = py * S + px; if (this.D[i] <= 0) continue;
+      this.C[i] = clamp01(0.2 + nz(((px + 0.5) / S) * sc + sx, (1 - (py + 0.5) / S) * sc + sx * 0.3) * 0.8 - Math.min(1, this.D[i]) * dense + 0.15);
+    }
+  }
+  /** saturate density 1 - e^(-kD), clamp heat, and turn the billow heights into surface normals */
+  finish(k = 1.6) {
+    for (let i = 0; i < this.D.length; i++) { this.D[i] = 1 - Math.exp(-this.D[i] * k); this.T[i] = clamp01(this.T[i]); }
+    const S = this.S, H = this.H, inv = S / 2;
+    for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+      const i = py * S + px; if (H[i] <= 0) continue;
+      const gx = ((px < S - 1 ? H[i + 1] : H[i]) - (px > 0 ? H[i - 1] : H[i])) * inv;
+      const gy = ((py > 0 ? H[i - S] : H[i]) - (py < S - 1 ? H[i + S] : H[i])) * inv;
+      const l = Math.sqrt(gx * gx + gy * gy + 1);
+      this.NX[i] = -gx / l; this.NY[i] = -gy / l;
+    }
+  }
 }
 
+// ------------------------------------------------------------------------------------------------ the drawings
 export type SpriteName = 'dust' | 'impact' | 'spark' | 'slash' | 'splash' | 'column' | 'smoke' | 'poof' | 'shock' | 'ring'
   | 'glint' | 'ripple' | 'drop' | 'rainhit' | 'foam' | 'blast' | 'flame' | 'orb' | 'muzzle' | 'star' | 'leaf' | 'feather'
   | 'plus' | 'bubble' | 'ember' | 'dot' | 'chip';
 
 interface Def {
+  /** design size (sets the texel budget: 3 texels per unit, 16..192) */
   size: number; holds: number[]; m: number; ramp: FxRamp; emit?: number; flat?: boolean;
+  /** texels per frame side, overriding the design-size budget (big soft volumes and flames get more) */
+  px?: number;
+  /** posed flipbooks (a turning leaf, a muzzle's fixed beats) snap between frames instead of cross-fading */
+  snap?: boolean;
   /** design-unit row (from the top) that sits on the spawn point (default: the centre) */
   anchor?: number;
-  litLine?: boolean; noOutline?: boolean; noRim?: boolean;
-  draw(g: Grid, f: number, n: number, R: () => number): void;
+  /** paint frame f of n (t = 0..1 over the flipbook), R: this sprite's random stream */
+  draw(F: Frame, t: number, f: number, n: number, R: () => number): void;
 }
+/** frame time 0..1 */
+const T = (f: number, n: number) => (n > 1 ? f / (n - 1) : 0);
 
-// ------------------------------------------------------------------------------------------------ the drawings
 const DEFS: Record<SpriteName, Def> = {
-  // a ground puff: lumpy clumps billow out and up from a flat base, eaten from the upper right, crumble
+  // a ground puff: soft clumps billow out low and wide from the spawn point, rise a little, thin and dissolve
   dust: {
-    size: 32, holds: [2, 2, 2, 3, 3, 3, 4], m: 0.9, ramp: 'sand', anchor: 25,
-    draw(g, f, n, R) {
-      const t = f / (n - 1), e = easeOut(Math.min(1, t * 1.3));
-      for (let i = 0; i < 5; i++) {
-        const bx = (i - 2) * 4.2 + (R() - 0.5) * 3, r0 = 3 + R() * 3, rise = 2 + R() * 8, k = Math.floor(R() * 4), rot = R() * TAU;
-        const x = 16 + bx * (0.45 + e * 0.8), y = 25 - rise * e - (i % 2);
-        const r = r0 * (0.55 + 0.65 * e) * (1 - sm(0.5, 1, t) * 0.75);
-        if (r < 1) { if (t < 0.95 && i % 2) { g.set(x, y, MID); g.set(x + 1, y, MID); } continue; }
-        g.solid(lump(x, y, r, k, rot, 1.15), x, y, { cloud: true });
-        if (t > 0.55 && r > 1.6) g.poly(lump(x + r * 0.55, y - r * 0.6, r * (0.55 + (t - 0.55)), (k + 1) % 4, rot + 1, 1.1), 0);
+    size: 32, px: 128, holds: [2, 2, 2, 3, 3, 3, 4], m: 0.9, ramp: 'sand', anchor: 25,
+    draw(F, t, _f, _n, R) {
+      const y0 = -0.28, J = Array.from({ length: 14 }, () => R());
+      F.soft = 0.5;
+      for (let k = 0; k < 7; k++) {
+        const s = k / 6 - 0.5, sp = 0.2 + 0.62 * easeOut(t);
+        F.puff(s * sp + (J[k] - 0.5) * 0.05, y0 + 0.08 + J[k + 7] * 0.08 * (0.4 + t) + t * 0.1 * (1 - Math.abs(s)), (0.085 + 0.11 * easeOut(t)) * (0.8 + J[k] * 0.4), 0.9 * (1 - t * 0.35), J[k] * 5, J[k + 7] * 5);
       }
-      if (t < 0.5) g.clearBelow(27.5);
+      F.erode(t * 0.72 - 0.05, 0.3, 3.4, 1.3, 2.1); F.tone(3, 0.7, 0.25); F.finish(1.5);
     },
   },
-  // the hit: an angular flash (smear), a jagged star, the star breaking open, shards flung off, flecks
+  // a hit: a short hot flash and an irregular burst of motion-blurred sparks (uneven angles, lengths, brightness)
   impact: {
-    size: 40, holds: [1, 2, 2, 2, 3, 3], m: 1.1, emit: 1.3, ramp: 'spark', litLine: false,
-    draw(g, f, _n, R) {
-      const c = 20, rot = R() * TAU, J = [R(), R(), R(), R(), R(), R(), R(), R(), R()], L = J.map((v, k) => (k % 2 ? 11 : 17) * (0.78 + v * 0.3));
-      if (f === 0) { g.poly(burst(c, c, 7, 6.5, J.map((v) => 9 + v * 3), rot, J), LIT); g.poly(burst(c, c, 7, 4, J.map((v) => 6 + v * 2), rot + 0.2, J), HI); return; }
-      if (f === 1) { g.solid(burst(c, c, 9, 5, L, rot, J), c, c); g.poly(burst(c, c, 9, 3, L.map((l) => l * 0.45), rot, J), HI); return; }
-      if (f === 2) { g.solid(burst(c, c, 9, 6.5, L.map((l) => l * 1.12), rot, J), c, c); g.poly(lump(c, c, 5.5, 2, rot), 0); return; }
-      for (let k = 0; k < 9; k++) {
-        const a = rot + ((k + (J[k] - 0.5) * 0.35) / 9) * TAU, ux = Math.cos(a), uy = Math.sin(a);
-        const r0 = [0, 0, 0, 10, 14, 17][f] * (0.9 + J[k] * 0.2), len = [0, 0, 0, 7, 3, 1][f] * (k % 2 ? 0.6 : 1);
-        if (f === 5 && k % 3) continue;
-        g.stroke(c + ux * r0, c + uy * r0, c + ux * (r0 + len), c + uy * (r0 + len), f === 3 ? 1.6 : 0.6, 0.3, f === 3 ? LIT : MID);
+    size: 40, holds: [1, 2, 2, 2, 3, 3], m: 1.1, emit: 1.3, ramp: 'spark',
+    draw(F, t, _f, _n, R) {
+      const k = easeOut(t), fade = (1 - t) * (1 - t);
+      F.glow(0, 0, 0.05 + 0.05 * k, 1.5 * fade + 0.04, 1);
+      F.glow(0, 0, 0.12 + 0.08 * k, 0.25 * fade, 0.6);
+      for (let i = 0; i < 14; i++) {
+        const a = R() * TAU, sp = 0.5 + R() * 0.7, r0 = (0.03 + 0.3 * k) * sp, l = (0.03 + R() * 0.12) * sp * (1 - t * 0.6), br = 0.5 + R() * 0.8;
+        F.streak(Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * (r0 + l), Math.sin(a) * (r0 + l), 0.009 * (1 - t * 0.5), 0.002, br * (1 - t), 1 - t * 0.4);
       }
+      F.finish(1.8);
     },
   },
-  // a glint cross, then hot streaks flung out on their own bearings, thinning to flecks
+  // a spray of sparks: thin hot motion-blurred streaks thrown out unevenly, shortening and cooling
   spark: {
-    size: 24, holds: [1, 1, 2, 2, 2], m: 0.6, emit: 1.6, ramp: 'spark', litLine: false,
-    draw(g, f, _n, R) {
-      const c = 12, A = [0, 1, 2, 3, 4, 5].map(() => R() * TAU), S = A.map(() => 0.7 + R() * 0.5);
-      if (f === 0) { g.stroke(c - 8, c, c + 8, c, 0.4, 0.4, LIT); g.stroke(c, c - 6, c, c + 7, 0.4, 0.4, LIT); g.poly([[c - 2, c], [c, c - 2], [c + 2, c], [c, c + 2]], HI); return; }
-      for (let k = 0; k < 6; k++) {
-        const a = A[k], s = S[k], r0 = [0, 2, 5, 8.5, 10.5][f] * s, r1 = [0, 8, 10, 10.5, 11.5][f] * s, sag = f * f * 0.2;
-        const x0 = c + Math.cos(a) * r0, y0 = c + Math.sin(a) * r0 + sag * 0.5, x1 = c + Math.cos(a) * r1, y1 = c + Math.sin(a) * r1 + sag;
-        if (f <= 2) { g.stroke(x0, y0, x1, y1, 0.3, f === 1 ? 1.1 : 0.5, f === 1 ? LIT : MID); g.set(x1, y1, HI); }
-        else if (k % 2 === 0 || f === 3) { g.set(x1, y1, f === 3 ? LIT : MID); g.set(x1 + Math.sign(Math.cos(a)), y1, f === 3 ? MID : SHD); }
+    size: 24, holds: [1, 1, 2, 2, 2], m: 0.6, emit: 1.6, ramp: 'spark',
+    draw(F, t, _f, _n, R) {
+      F.glow(0, 0, 0.04 * (1 - t) + 0.01, 1.2 * (1 - t), 1);
+      for (let i = 0; i < 11; i++) {
+        const a = R() * TAU, sp = 0.45 + R() * 0.8, r0 = (0.05 + 0.26 * t) * sp, l = (0.06 + R() * 0.2) * sp * (1 - t * 0.7), br = 0.5 + R() * 0.9;
+        F.streak(Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * (r0 + l), Math.sin(a) * (r0 + l), 0.011, 0.003, br * (1 - t * 0.8), 1 - t * 0.5);
       }
-      if (f === 1) g.poly([[c - 1.5, c], [c, c - 1.5], [c + 1.5, c], [c, c + 1.5]], HI);
+      F.finish(1.8);
     },
   },
-  // a crescent smear: drawn on, the full thick smear frame, the tail wiped away, broken slivers
+  // a sword's motion smear: a crescent swept round to the right (+x), bright leading edge, the tail wiped away
   slash: {
-    size: 48, holds: [1, 1, 2, 2, 3], m: 1.6, emit: 0.6, ramp: 'steel',
-    draw(g, f) {
-      const cx = 17, cy = 24, R0 = 20, a0 = -1.8, a1 = 1.8, N = 14;
-      const span = [[0, 0.5], [0, 1], [0.3, 1], [0.6, 1], [0.84, 1]][f], W = [4, 9, 6, 4, 2][f];
-      const outer: Pt[] = [], inner: Pt[] = [];
-      for (let i = 0; i <= N; i++) {
-        const u = span[0] + (span[1] - span[0]) * (i / N), a = a0 + (a1 - a0) * u;
-        const th = W * Math.pow(Math.sin(Math.PI * Math.min(1, (i / N) * 0.88 + 0.06)), 0.7);
-        outer.push([cx + Math.cos(a) * R0, cy + Math.sin(a) * R0]);
-        inner.unshift([cx + Math.cos(a) * (R0 - th), cy + Math.sin(a) * (R0 - th)]);
-      }
-      g.poly([...outer, ...inner], MID);
-      const band = outer.map(([x, y]) => [cx + (x - cx) * (1 - W * 0.022), cy + (y - cy) * (1 - W * 0.022)] as Pt);
-      g.poly([...outer, ...band.reverse()], LIT);
-      for (let i = 0; i < N; i++) g.line(outer[i][0], outer[i][1], outer[i + 1][0], outer[i + 1][1], HI);
-      if (f >= 3) for (let i = 0; i < N; i += 3) { const [x, y] = outer[i]; g.poly(lump(x, y, 2.2, i % 4, i), 0); }
-      if (f === 1 || f === 2) for (const [rr, s0, s1] of [[R0 - 12, 0.3, 0.72], [R0 - 15, 0.45, 0.64]]) {
-        let px = 0, py = 0;
-        for (let k = 0; k <= 6; k++) { const a = a0 + (a1 - a0) * (s0 + (s1 - s0) * (k / 6)), x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr; if (k) g.line(px, py, x, y, LIT); px = x; py = y; }
-      }
+    snap: true, size: 48, holds: [1, 1, 2, 2, 3], m: 1.6, emit: 0.6, ramp: 'steel',
+    draw(F, _t, f) {
+      const cx = 17 / 48 - 0.5, cy = 0, R0 = 20 / 48, a0 = -1.8, a1 = 1.8;
+      const span = [[0, 0.5], [0, 1], [0.3, 1], [0.6, 1], [0.84, 1]][f], W = [4, 9, 6, 4, 2][f] / 48, amp = [0.9, 1, 0.8, 0.55, 0.3][f];
+      F.box(cx + R0 * 0.5, cy, R0 * 0.7 + 0.05, R0 + 0.05, (i, u, v) => {
+        const d = Math.hypot(u - cx, v - cy), a = Math.atan2(v - cy, u - cx);
+        const s = (a - a0) / (a1 - a0); if (s < span[0] || s > span[1]) return;
+        const along = (s - span[0]) / Math.max(1e-3, span[1] - span[0]);
+        const th = W * Math.pow(Math.sin(Math.PI * Math.min(1, along * 0.88 + 0.06)), 0.7);
+        const x = (R0 - d) / Math.max(th, 1e-3);   // 0 at the leading (outer) edge .. 1 inside
+        if (x < -0.15 || x > 1.2) return;
+        const edge = Math.exp(-x * x * 18), body = sm(1.2, 0.0, x) * sm(-0.15, 0.05, x);
+        const tail = sm(0, 0.35, along) * sm(1, 0.85, along);
+        const a2 = amp * (body * 0.45 + edge * 0.9) * (0.3 + 0.7 * tail) * (0.8 + 0.2 * nz(a * 3, d * 9));
+        F.D[i] += a2; F.T[i] += a2 * (0.3 + edge * 0.7); F.C[i] = 0.5 + edge * 0.5;
+      });
+      F.finish(1.4);
     },
   },
-  // a water crown: a low dome, spikes thrown up with beads off their tips, collapse, broken arcs spreading
+  // a water crown: a cup-shaped sheet thrown up round the impact (see-through face on, dense where we look along it at
+  // its edges), its rim breaking into jets that shed beads; it tears open, falls and leaves churned water
   splash: {
-    size: 40, holds: [1, 2, 2, 2, 2, 3, 3, 4], m: 1.4, ramp: 'foam', anchor: 33,
-    draw(g, f, _n, R) {
-      const cx = 20, by = 33;
-      const X = [-9, -5, 0, 5, 9], J = X.map(() => (R() - 0.5) * 2), D = X.map(() => 0.8 + R() * 0.5), W = [R(), R(), R(), R(), R(), R(), R(), R(), R(), R()];
-      if (f === 0) { g.solid([[cx - 7, by], [cx - 5, by - 3], [cx - 1, by - 5], [cx + 3, by - 4.5], [cx + 6, by - 2], [cx + 7, by]], cx, by - 1); g.clearBelow(by + 0.5); return; }
-      const H = [[0], [8, 12, 14, 12, 8], [10, 15, 18, 15, 10], [8, 11, 13, 11, 8], [4, 6, 7, 6, 4], [1, 2, 2, 2, 1], [0], [0]][f];
-      const spread = [1, 1, 1.15, 1.3, 1.45, 1.6, 1.7, 1.8][f];
-      if (f <= 5) {
-        const rx = [0, 10, 12, 13, 14, 15][f];
-        g.solid([[cx - rx, by], [cx - rx * 0.7, by - 2.5], [cx - rx * 0.2, by - 3.2], [cx + rx * 0.35, by - 3], [cx + rx * 0.8, by - 1.8], [cx + rx, by]], cx, by - 0.5);
-        for (let k = 0; k < 5; k++) {
-          const h = (H[k] ?? 0) * D[k]; if (h < 1) continue;
-          const x = cx + X[k] * spread * 0.85 + J[k], lean = X[k] * (f >= 3 ? 0.35 : 0.12);
-          g.poly([[x - 2.2, by - 1], [x + lean - 0.2, by - h], [x + 0.2, by - 1]], LIT);
-          g.poly([[x + 0.2, by - 1], [x + lean + 0.1, by - h], [x + 2.2, by - 1]], MID);
-          g.set(x + lean, by - h, HI);
-        }
+    size: 40, px: 160, holds: [1, 2, 2, 2, 2, 3, 3, 4], m: 1.4, ramp: 'foam', anchor: 33,
+    draw(F, t, _f, _n, R) {
+      const y0 = -0.325, J = Array.from({ length: 64 }, () => R());
+      F.soft = 0.8;
+      const rise = Math.sin(Math.PI * Math.min(1, t * 1.4)), open = easeOut(Math.min(1, t * 1.3));
+      const Hc = (0.14 + 0.24 * rise) * (t < 0.6 ? 1 : Math.max(0, 1 - (t - 0.6) * 1.8));
+      const wb = 0.09 + 0.1 * open, wt = 0.15 + 0.25 * open;
+      if (Hc > 0.02) F.box(0, y0 + Hc / 2, wt + 0.05, Hc / 2 + 0.05, (i, u, v) => {
+        const h = (v - y0) / Hc; if (h < 0 || h > 1.05) return;
+        const w = wb + (wt - wb) * Math.pow(h, 1.3), x = Math.abs(u) / w; if (x > 1) return;
+        const top = 1 - 0.2 * nz(u * 9 + 3.7, 2.2) - Math.max(0, t - 0.45) * 0.7; if (h > top) return;
+        const tear = sm(0.3, 0.62, nz(u * 6 + 1.3, v * 6 + t * 3));
+        const a = (0.22 + 0.78 * Math.pow(x, 4)) * (1 - t * 0.55) * (0.45 + 0.55 * tear) * sm(top, top - 0.1, h) * sm(1, 0.88, x) * sm(0, 0.14, h);
+        F.D[i] += a * 1.3;
+        const hh = w * Math.sqrt(Math.max(0, 1 - x * x)) * 0.5 * sm(0, 0.2, h) * sm(top, top - 0.15, h); if (hh > F.H[i]) F.H[i] = hh;
+      });
+      // churned water at the foot
+      F.puff(0, y0 + 0.03, (0.12 + 0.08 * t) * (1 - t * 0.3), 0.9 * (1 - t * 0.6), 1.1, 2.3, 0.5);
+      // jets off the rim, beads breaking off them (falling after the peak)
+      const fall = Math.max(0, t - 0.35) * 0.55;
+      for (let k = 0; k < 11; k++) {
+        const s = (k / 10 - 0.5) * 2, x0 = s * wt * 0.92, yt = y0 + Hc * (0.82 + J[k] * 0.1), L = (0.04 + J[k + 11] * 0.08) * rise;
+        const x1 = x0 + s * L * 0.6, y1 = yt + L;
+        if (t < 0.6 && L > 0.01) F.streak(x0, yt, x1, y1, 0.011, 0.005, 0.75 * (1 - t));
+        for (let b = 0; b < 3; b++) F.puff(x1 + s * (0.015 + b * 0.022 + fall * 0.25) + (J[k + 22 + b] - 0.5) * 0.03, y1 + 0.015 - fall * (0.5 + b * 0.4 + J[k + 30] * 0.3), 0.008 + J[k + 40 + b] * 0.01, 1.1, J[k] * 9, b * 3, 0.15);
       }
-      if (f >= 5) { const rx = [0, 0, 0, 0, 0, 15, 17, 19][f]; g.arcs(cx, by, rx, rx * 0.24, 10, W, f === 7 ? MID : LIT, (i) => (i + f) % 3 !== 0); }
-      if (f >= 1 && f <= 6) for (let k = 0; k < 5; k++) {
-        const tt = (f - 1) / 5, x = cx + X[k] * (1 + tt * 1.1) + J[k], h0 = 18 * D[k];
-        const y = by - h0 * (0.6 + Math.sin(Math.min(1, tt * 1.15) * Math.PI) * 0.75) + (f >= 5 ? (f - 4) * 5 : 0);
-        const falling = f >= 4, sz = f <= 3 ? 2.2 : 1.6;
-        if (y < by - 1) g.solid(bead(x, Math.min(by - 2, y), sz * 1.3, sz * 0.8, falling ? Math.PI / 2 : -Math.PI / 2 + X[k] * 0.06), x, Math.min(by - 2, y), { gloss: true });
-      }
-      g.clearBelow(by + (f >= 5 ? 5 : 3));
+      F.erode(Math.max(0, t - 0.4) * 0.9, 0.25, 5, 0.4, 1.7, 1); F.tone(4, 1.9, 0.15); F.finish(1.8);
     },
   },
-  // a cannonball plume: a dome, a faceted column shooting up with a crown of whitewater that opens and falls back in
-  // sheets, a skirt, broken arcs spreading, beads raining down
+  // a cannonball's water column: a jet of white water climbing, its crown blowing out into spray and beads, then the
+  // whole thing collapsing into a spreading skirt of mist
   column: {
-    size: 64, holds: [1, 2, 2, 3, 3, 3, 3, 4, 4], m: 4.2, ramp: 'foam', anchor: 61,
-    draw(g, f, _n, R) {
-      const cx = 32, by = 62, W = Array.from({ length: 14 }, () => R());
-      if (f === 0) { g.solid([[cx - 11, by], [cx - 8, by - 4], [cx - 2, by - 7], [cx + 4, by - 6.5], [cx + 9, by - 3], [cx + 11, by]], cx, by - 2); g.clearBelow(by + 0.5); return; }
-      const H = [0, 30, 46, 54, 50, 38, 22, 8, 0][f], bw = [0, 7, 6.5, 7, 8, 9.5, 12, 16, 0][f], tw = [0, 4, 4.5, 5.5, 6.5, 7.5, 9, 0, 0][f];
-      if (H > 3) {
-        const P: Pt[] = [[cx - bw, by], [cx - bw * 0.78, by - H * 0.35], [cx - tw * 1.1, by - H * 0.72], [cx - tw, by - H], [cx + tw * 0.9, by - H - 1], [cx + tw * 1.1, by - H * 0.7], [cx + bw * 0.8, by - H * 0.3], [cx + bw, by]];
-        g.solid(P, cx, by - H * 0.5, { cloud: true });
-        for (let k = 0; k < 3; k++) { const x = cx - tw * 0.6 + k * tw * 0.6 + (W[k] - 0.5); g.line(x, by - H + 3, x + (x - cx) * 0.3, by - 3, k === 0 ? HI : k === 1 ? LIT : MID); }
+    size: 64, px: 256, holds: [1, 2, 2, 3, 3, 3, 3, 4, 4], m: 4.2, ramp: 'foam', anchor: 61,
+    draw(F, t, _f, _n, R) {
+      const y0 = -0.453, J = Array.from({ length: 80 }, () => R());
+      F.soft = 0.8;
+      const H = 0.82 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.2 + 0.08)), 0.6) * (t < 0.55 ? 1 : 1 - (t - 0.55) * 0.9);
+      const N = 18;
+      for (let k = 0; k < N; k++) {
+        const h = k / (N - 1), y = y0 + 0.03 + h * H, w = (0.05 + 0.12 * h) * (0.85 + J[k] * 0.3) * (1 + t * 0.6);
+        F.puff((J[k + 18] - 0.5) * 0.05 * h, y, w, (0.85 - h * 0.3) * (1 - Math.max(0, t - 0.5) * 1.2), J[k] * 7, J[k + 20] * 7, 0.6);
       }
-      // the crown on top: whitewater clumps that open outward and fall
-      if (f >= 1 && f <= 6) {
-        const open = [0, 0.2, 0.55, 1, 1.4, 1.8, 2.2][f], fall = [0, 0, 0, 0, 5, 12, 20][f], cr = [0, 6.5, 8, 9, 8, 6.5, 4.5][f];
-        for (let k = 0; k < 5; k++) {
-          const side = k - 2, d = Math.abs(side);
-          const x = cx + side * (3 + open * 6.5) + (W[k + 3] - 0.5) * 2;
-          const y = by - H - 1 - (2 - d) * (2 + open) + fall * (0.4 + d * 0.35) + d * d * open * 1.2;
-          const r = cr * (d === 0 ? 0.95 : d === 1 ? 0.78 : 0.6) * (0.85 + W[k + 6] * 0.3);
-          if (r < 1.2 || y > by - 2) continue;
-          g.solid(lump(x, y, r, k % 4, W[k] * TAU, 1.1), x, y, { cloud: true });
-        }
+      // the crown: spray flung out and up off the top, beads falling from it after the peak
+      const fall = Math.max(0, t - 0.4) * 0.45;
+      for (let k = 0; k < 22; k++) {
+        const a = (J[k + 40] - 0.5) * 2.8, r = 0.07 + J[k + 14] * 0.16 + t * 0.12;
+        F.puff(Math.sin(a) * r, y0 + H + Math.cos(a) * r * 0.45 - fall * (0.6 + J[k] * 0.8), 0.01 + J[k + 26] * 0.016, 1.2, k, 3, 0.2);
       }
-      // sheets falling beside the trunk
-      if (f >= 4 && f <= 7) for (let k = 0; k < 6; k++) {
-        const side = k % 2 ? 1 : -1, x = cx + side * (bw + 3 + (k >> 1) * 2.4 + (f - 4) * 2.2);
-        const y0 = by - H * 0.85 - 6 + (f - 4) * 7 + W[k] * 5, len = 6 + W[k + 5] * 7;
-        if (y0 + len > by - 1 || y0 < 2) continue;
-        g.stroke(x, y0, x + side * 1.4, y0 + len, 0.45, 1.2, k < 2 ? LIT : MID);
+      // the sheet's edge breaking into fine spray all down the sides
+      for (let k = 0; k < 26; k++) {
+        const h = J[k + 50], s = J[k + 30] < 0.5 ? -1 : 1, w = (0.05 + 0.12 * h) * (1 + t * 0.6);
+        F.puff(s * w * (0.9 + J[k + 2] * 0.5), y0 + 0.05 + h * H * 0.95, 0.008 + J[k + 6] * 0.012, 0.9, k * 1.3, 7.7, 0.25);
       }
-      if (f >= 5) { const rx = [0, 0, 0, 0, 0, 18, 22, 26, 29][f]; g.arcs(cx, by - 1, rx, rx * 0.2, 12, W, f >= 7 ? MID : LIT, (i) => (i + f) % 3 !== 0, 0, f <= 6); }
-      // beads flung from the crown
-      if (f >= 2 && f <= 7) for (let k = 0; k < 6; k++) {
-        const tt = (f - 2) / 5, side = (k - 2.5) / 2.5;
-        const x = cx + side * (6 + tt * 20) + (W[k + 7] - 0.5) * 3;
-        const y = by - H - 6 - Math.sin(Math.min(1, tt * 1.4) * Math.PI) * 8 + tt * tt * 46 * (0.6 + W[k] * 0.5);
-        if (y > by - 3 || y < 2) continue;
-        g.solid(bead(x, y, 2.6, 1.5, tt > 0.35 ? Math.PI / 2 : -Math.PI / 2 + side * 0.6), x, y, { gloss: true });
-      }
-      g.clearBelow(by + 1);
+      // mist spreading at the foot as it falls back
+      if (t > 0.3) for (let k = 0; k < 7; k++) F.puff((k / 6 - 0.5) * (0.3 + t * 0.55), y0 + 0.06 + J[k] * 0.07, 0.07 + t * 0.11, 0.45 * (t - 0.3) * 1.4, k * 2.3, 5.1, 0.5);
+      // the top feathers out into mist; the rest thins as it falls
+      F.erode(Math.max(0, t - 0.42) * 0.8, 0.3, 4.5, 2.2, 0.9, 1.2); F.tone(3.5, 0.3, 0.2); F.finish(1.5);
     },
   },
-  // a smoke curl: clumps rising on a spiral, eaten away, a hooked wisp at the top
+  // a rising puff of smoke (or steam): a cauliflower cluster that swells, rises and thins into curling wisps
   smoke: {
-    size: 32, holds: [2, 2, 2, 2, 3, 3, 3, 4, 4], m: 1.2, ramp: 'smoke', anchor: 24,
-    draw(g, f, n, R) {
-      const t = f / (n - 1);
-      let tx = 16, ty = 28;
-      for (let i = 0; i < 5; i++) {
-        const ph = R() * TAU, sz = 2 + R() * 2.2, jx = (R() - 0.5) * 4, k = Math.floor(R() * 4);
-        const tt = Math.min(1, Math.max(0, (t - i * 0.07) / 0.85));
-        if (tt <= 0) continue;
-        const x = 16 + jx + Math.sin(tt * 4.2 + ph) * 4 * tt, y = 28 - tt * 21 - i * 1.2;
-        const r = sz * (0.6 + tt * 1.3) * (1 - sm(0.7, 1, tt) * 0.7);
-        if (r < 1) continue;
-        g.solid(lump(x, y, r, k, ph), x, y, { cloud: true });
-        if (tt > 0.5 && r > 1.6) g.poly(lump(x + r * 0.5, y - r * 0.5, r * (0.55 + (tt - 0.5) * 0.9), k + 1, ph + 1), 0);
-        if (y < ty) { ty = y; tx = x; }
-      }
-      if (t > 0.3 && t < 0.95) { const rr = 2.5 + t * 2; let px = 0, py = 0; for (let k = 0; k <= 6; k++) { const a = Math.PI * 0.6 + (k / 6) * Math.PI * 1.3, x = tx + 2 + Math.cos(a) * rr, y = ty - 3 + Math.sin(a) * rr; if (k) g.line(px, py, x, y, MID); px = x; py = y; } }
+    size: 32, px: 160, holds: [2, 2, 2, 2, 3, 3, 3, 4, 4], m: 1.2, ramp: 'smoke', anchor: 24,
+    draw(F, t, _f, _n, R) {
+      const J = Array.from({ length: 48 }, () => R()), k = easeOut(t);
+      F.soft = 0.25 + t * 0.5;
+      F.cluster((J[40] - 0.5) * 0.04, -0.1 + t * 0.12, 0.19 + 0.13 * k, 0.95 - t * 0.5, J);
+      F.erode(Math.pow(t, 1.3) * 0.6 - 0.04, 0.4 + t * 0.15, 2.8, J[41] * 3, J[42] * 3, 1.3);
+      F.tone(2.6, J[43] * 3, 0.35); F.finish(1.35);
     },
   },
-  // a billow: an angular burst cloud, clumps blown outward, eaten away, flecks
+  // a burst puff: a ring of billows thrown out from the centre, hollowing and thinning into wisps
   poof: {
-    size: 48, holds: [1, 2, 2, 3, 3, 4, 4, 5], m: 2.2, ramp: 'smoke',
-    draw(g, f, _n, R) {
-      const c = 24, A = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => (k / 8) * TAU + (R() - 0.5) * 0.5), S = A.map(() => 0.85 + R() * 0.3), Kk = A.map(() => Math.floor(R() * 4));
-      if (f === 0) { g.solid(lump(c, c, 9.5, 3, A[0]), c, c, { cloud: true }); g.poly(lump(c - 1.5, c - 1.5, 5, 1, A[2]), HI); return; }
-      const rr = [0, 8, 13, 17, 19, 21, 22, 23][f], pr = [0, 5.5, 6, 6, 5, 3.6, 2.4, 1.2][f], cr = [0, 9.5, 8, 5, 0, 0, 0, 0][f];
-      if (cr > 0) g.solid(lump(c, c, cr, 0, A[1]), c, c, { cloud: true });
-      for (let k = 0; k < 8; k++) {
-        const x = c + Math.cos(A[k]) * rr * S[k], y = c + Math.sin(A[k]) * rr * S[k] - f * 0.8;
-        if (pr * S[k] < 1.2) { if (k % 2) { g.set(x, y, MID); g.set(x + 1, y, SHD); } continue; }
-        g.solid(lump(x, y, pr * S[k], Kk[k], A[k]), x, y, { cloud: true });
-        if (f >= 3) g.poly(lump(x + Math.cos(A[k]) * pr * 0.55, y + Math.sin(A[k]) * pr * 0.55 - pr * 0.3, pr * S[k] * (0.5 + (f - 3) * 0.15), Kk[k] + 1, A[k]), 0);
+    size: 48, px: 192, holds: [1, 2, 2, 3, 3, 4, 4, 5], m: 2.2, ramp: 'smoke',
+    draw(F, t, _f, _n, R) {
+      const J = Array.from({ length: 48 }, () => R()), k = easeOut(t);
+      F.soft = 0.25 + t * 0.5;
+      F.puff(0, 0, (0.13 + 0.05 * k) * (1 - t * 0.55), 1 - t * 0.85, 1.5, 2.5);
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * TAU + J[i] * 0.5, d = 0.06 + 0.24 * k;
+        const r = (0.075 + 0.085 * k) * (0.8 + J[i + 9] * 0.4);
+        F.puff(Math.cos(a) * d, Math.sin(a) * d * 0.85, r, 0.85 - t * 0.35, J[i] * 5, J[i + 9] * 5);
+        // knuckles on each billow's outer side
+        for (let b = 0; b < 2; b++) { const a2 = a + (b - 0.5) * 0.7, d2 = d + r * 0.62; F.puff(Math.cos(a2) * d2, Math.sin(a2) * d2 * 0.85, r * (0.38 + J[i + 20 + b] * 0.15), 0.8, J[i + 20] * 7, b * 3.3, 0.5); }
       }
+      F.erode(Math.pow(t, 1.3) * 0.66 - 0.03, 0.38 + t * 0.15, 2.8, J[1] * 4, J[2] * 4, 1.2); F.tone(2.8, J[3] * 3, 0.35); F.finish(1.45);
     },
   },
-  // ground shockwave (flat): an angular flash, a torn ring of broken legs and thrown chunks over drawn cracks
+  // a shockwave of dust lying on the ground: a broken ring racing out and thinning
   shock: {
     size: 64, holds: [1, 2, 2, 2, 3, 3, 4], m: 5, flat: true, ramp: 'sand',
-    draw(g, f, _n, R) {
-      const c = 32, A = [0, 1, 2, 3, 4, 5, 6].map((k) => (k / 7) * TAU + R() * 0.6), Lc = A.map(() => 12 + R() * 8), J = A.map(() => [R(), R(), R(), R()]), W = Array.from({ length: 13 }, () => R());
-      if (f === 0) { g.solid(burst(c, c, 8, 5, W.map((v) => 7 + v * 2), 0.3, W), c, c); return; }
-      const rr = [0, 12, 18, 23, 27, 29, 30][f];
-      const reach = Math.min(rr, f >= 4 ? Lc[0] * (1 - (f - 4) * 0.3) : 99);
-      for (let k = 0; k < 7; k++) {
-        let px = c, py = c; const L = Math.min(Lc[k], reach);
-        for (let s = 1; s <= 4; s++) { const d = (L * s) / 4, a = A[k] + (J[k][s - 1] - 0.5) * 0.5, nx = c + Math.cos(a) * d, ny = c + Math.sin(a) * d; g.line(px, py, nx, ny, OUT); px = nx; py = ny; }
-      }
-      const keep = f >= 3 ? (i: number) => (i * 7 + f) % (f >= 5 ? 3 : 4) !== 0 : undefined;
-      const th = [0, 3, 2, 2, 1, 1, 1][f];
-      for (let w = 0; w < th; w++) g.arcs(c, c, rr - w, rr - w, 13, W, w === 0 ? (f <= 2 ? HI : LIT) : MID, keep, 0.2);
-      if (f >= 2) for (let k = 0; k < 8; k++) { const a = W[k] * TAU, d = rr + 2 + W[(k + 5) % 13] * 3, x = c + Math.cos(a) * d, y = c + Math.sin(a) * d; if (f < 6 || k % 2) g.poly([[x - 1, y - 1], [x + 1.4, y - 0.8], [x + 1, y + 1], [x - 1.2, y + 0.8]], k % 2 ? MID : SHD); }
+    draw(F, t) {
+      const r = 0.06 + 0.36 * easeOut(t);
+      F.ring(0, 0, r, 0.02 + 0.05 * t, 1.1 * (1 - t * 0.7), 0.3 + t * 0.6, t * 2 + 1.3);
+      F.ring(0, 0, r * 0.82, 0.03 + 0.04 * t, 0.35 * (1 - t), 0.6, t * 3 + 4.1);
+      F.tone(3, 2.2, 0.2); F.finish(1.4);
     },
   },
-  // a clean ring of light (flat): a heavy line spreading and breaking up, a thin echo inside
+  // a ring of light on the ground (a rally call, a blessing; or a foam ring on the water)
   ring: {
-    size: 64, holds: [1, 2, 2, 2, 3, 3, 4], m: 5, flat: true, ramp: 'holy', emit: 1.5, noOutline: true,
-    draw(g, f, _n, R) {
-      const c = 32, W = Array.from({ length: 16 }, () => R()), r = [5, 11, 17, 22, 26, 29, 30.5][f];
-      if (f === 0) { g.poly(lump(c, c, 5, 2, 0.4), HI); g.poly(lump(c, c, 2.5, 1, 0.9), GLINT); }
-      const keep = (gap: number) => (i: number) => f < 3 || (i * 5 + f + gap) % (f >= 5 ? 3 : 4) !== 0;
-      g.arcs(c, c, r, r, 16, W, f <= 1 ? GLINT : f <= 3 ? HI : LIT, keep(0), 0.2, f <= 4);
-      if (f >= 1 && f <= 5) g.arcs(c, c, r - 1.5, r - 1.5, 16, W, f <= 2 ? LIT : MID, keep(1), 0.2);
-      if (f >= 2) g.arcs(c, c, r - 6, r - 6, 12, W, f <= 4 ? MID : SHD, keep(2), 0.6);
+    size: 64, holds: [1, 2, 2, 2, 3, 3, 4], m: 5, flat: true, ramp: 'holy', emit: 1.5,
+    draw(F, t) {
+      const r = 0.1 + 0.33 * easeOut(t);
+      F.ring(0, 0, r, 0.012 + 0.02 * t, 1.2 * (1 - t * 0.8), 0.15 + t * 0.5, 2.7, 1);
+      F.ring(0, 0, r * 0.94, 0.03 + 0.03 * t, 0.25 * (1 - t), 0.3, 5.3, 1);
+      F.finish(1.6);
     },
   },
-  // a four-point twinkle
+  // a glint: a four-pointed twinkle that blooms and shrinks
   glint: {
-    size: 16, holds: [2, 2, 3, 2, 2], m: 0.45, emit: 1.8, ramp: 'flash', noOutline: true,
-    draw(g, f) {
-      const c = 8, arm = [1, 3, 6, 4, 1][f];
-      g.stroke(c - arm, c, c + arm, c, 0.4, 0.4, MID); g.stroke(c, c - arm, c, c + arm, 0.4, 0.4, MID);
-      if (arm > 2) { g.line(c - arm + 2, c, c + arm - 2, c, LIT); g.line(c, c - arm + 2, c, c + arm - 2, LIT); }
-      g.set(c, c, HI); if (arm >= 3) { g.set(c - 1, c, HI); g.set(c, c - 1, HI); }
+    snap: true, size: 16, holds: [2, 2, 3, 2, 2], m: 0.45, emit: 1.8, ramp: 'flash',
+    draw(F, _t, f) {
+      const s = [0.45, 0.8, 1, 0.7, 0.3][f];
+      F.glow(0, 0, 0.05 * s, 1.5, 1);
+      F.streak(-0.42 * s, 0, 0.42 * s, 0, 0.018 * s, 0.018 * s, 0.9, 1);
+      F.streak(0, -0.42 * s, 0, 0.42 * s, 0.018 * s, 0.018 * s, 0.9, 1);
+      F.streak(-0.18 * s, -0.18 * s, 0.18 * s, 0.18 * s, 0.012 * s, 0.012 * s, 0.4, 1);
+      F.streak(-0.18 * s, 0.18 * s, 0.18 * s, -0.18 * s, 0.012 * s, 0.012 * s, 0.4, 1);
+      F.finish(1.6);
     },
   },
-  // rings on water (flat): broken arcs, a darker line outside the bright one, spreading and breaking up
+  // a ripple running out over the water: a bright thin ring and a fainter one behind it
   ripple: {
-    size: 48, holds: [3, 3, 3, 3, 3, 4, 4, 4], m: 2.2, flat: true, ramp: 'foam', noOutline: true,
-    draw(g, f, _n, R) {
-      const c = 24, r = 3 + f * 2.7, W = Array.from({ length: 11 }, () => R()), rot = R() * TAU;
-      const keep = (gap: number) => (i: number) => (i * 5 + f + gap) % (f >= 5 ? 3 : 5) !== 0;
-      g.arcs(c, c, r + 1.2, r + 1.2, 11, W, SHD, keep(0), rot);
-      g.arcs(c, c, r, r, 11, W, f <= 2 ? HI : LIT, keep(0), rot);
-      if (f >= 2) g.arcs(c, c, r - 5, r - 5, 9, W, f <= 4 ? LIT : MID, keep(2), rot + 0.4);
-      if (f >= 4 && f <= 6) g.arcs(c, c, r - 10, r - 10, 7, W, MID, (i) => i % 2 === 0, rot + 0.9);
+    size: 48, holds: [3, 3, 3, 3, 3, 4, 4, 4], m: 2.2, flat: true, ramp: 'foam',
+    draw(F, t) {
+      const r = 0.06 + 0.37 * t;
+      F.ring(0, 0, r, 0.012 + 0.012 * t, 0.55 * (1 - t), 0.25, 1.7);
+      F.ring(0, 0, r * 0.62, 0.012, 0.3 * (1 - t), 0.35, 3.9);
+      F.finish(1.4);
     },
   },
-  // one bead of water: pointed tail up, blunt faceted head; stretched along its fall when aligned
+  // a drop of water: an elongated bead with a bright cap (it is stretched along its flight)
   drop: {
     size: 8, holds: [4], m: 0.14, ramp: 'water',
-    draw(g) { g.poly([[4, 0.5], [5.4, 3.5], [5.6, 5.4], [4.6, 6.6], [3.2, 6.6], [2.4, 5.4], [2.6, 3.5]], MID); g.poly([[4, 0.5], [2.6, 3.5], [2.4, 5.4], [3.4, 5]], LIT); g.poly([[5.4, 4.6], [5.6, 5.4], [4.6, 6.6], [4, 6.2]], SHD); g.dot(3.1, 3.9, GLINT); g.dot(3.1, 4.4, GLINT); g.dot(3.6, 3.9, HI); },
+    draw(F) {
+      F.box(0, 0, 0.3, 0.45, (i, u, v) => {
+        const q = (u * u) / (0.16 * 0.16) + (v * v) / (0.32 * 0.32); if (q > 1.6) return;
+        F.D[i] += 1.4 * Math.exp(-q * 1.4); F.C[i] = clamp01(0.35 + (v + u * -0.5) * 1.6);
+      });
+      F.finish(1.6);
+    },
   },
-  // a raindrop hitting water: two beads hop up, a flat broken arc
+  // a raindrop / pebble hitting water: a tiny crown and its beads
   rainhit: {
-    size: 12, holds: [1, 2, 2, 2], m: 0.3, ramp: 'foam', noOutline: true, anchor: 9,
-    draw(g, f) {
-      const c = 6, by = 9;
-      if (f === 0) { g.line(c - 1, by, c + 1, by, HI); return; }
-      const h = [0, 3, 4, 2][f], dx = [0, 2, 3, 4][f];
-      if (f < 3) { g.set(c - dx, by - h, HI); g.set(c - dx, by - h + 1, LIT); g.set(c + dx, by - h + 1, HI); g.set(c + dx, by - h + 2, LIT); }
-      g.line(c - dx - 1, by, c - 1, by - (f === 3 ? 0 : 1), f === 3 ? MID : LIT); g.line(c + 1, by - (f === 3 ? 0 : 1), c + dx + 1, by, f === 3 ? MID : LIT);
+    size: 12, holds: [1, 2, 2, 2], m: 0.3, ramp: 'foam', anchor: 9,
+    draw(F, t, _f, _n, R) {
+      const y0 = -0.25, rise = Math.sin(Math.PI * Math.min(1, t * 1.3));
+      F.puff(0, y0 + 0.02, 0.1 * (1 - t * 0.5), 0.8 * (1 - t), 2.2, 1.1, 0.4);
+      for (let k = 0; k < 5; k++) {
+        const s = (k / 4 - 0.5) * 2, x1 = s * (0.08 + 0.18 * t), y1 = y0 + 0.05 + (0.12 + R() * 0.18) * rise;
+        F.streak(s * 0.05, y0 + 0.02, x1, y1, 0.03, 0.012, 0.8 * (1 - t));
+        F.puff(x1, y1 + 0.03, 0.035, 1.1 * (1 - t * 0.6), k * 3, 1, 0.2);
+      }
+      F.tone(3, 0.5, 0.1); F.finish(1.6);
     },
   },
-  // whitewater on the surface (flat): lumpy patches drifting apart, holes opening, crumbling to flecks
+  // a patch of foam lying on the water: a web of bubble walls over a faint milky film, holes opening as it ages and the
+  // edge breaking up
   foam: {
-    size: 32, holds: [3, 3, 3, 4, 4, 4, 5], m: 2, flat: true, ramp: 'foam', litLine: false,
-    draw(g, f, n, R) {
-      const c = 16, t = f / (n - 1);
-      for (let i = 0; i < 6; i++) {
-        const a = R() * TAU, d = 2 + R() * 7, r0 = 3 + R() * 3, k = Math.floor(R() * 4);
-        const x = c + Math.cos(a) * d * (1 + t * 0.6), y = c + Math.sin(a) * d * (1 + t * 0.6);
-        const r = r0 * (1 - t * 0.6);
-        if (r < 1) { if (i % 2 && t < 0.95) g.set(x, y, LIT); continue; }
-        g.solid(lump(x, y, r, k, a, 1.2), x, y, { cloud: true });
-        if (t > 0.25) g.poly(lump(x + r * 0.15, y + r * 0.1, r * (0.25 + t * 0.55), (k + 2) % 4, a + 2), 0);
-      }
+    size: 32, px: 128, holds: [3, 3, 3, 4, 4, 4, 5], m: 2, flat: true, ramp: 'foam',
+    draw(F, t) {
+      F.box(0, 0, 0.5, 0.5, (i, u, v) => {
+        const d = Math.hypot(u, v * 1.1);
+        const body = sm(0.47, 0.12 + t * 0.12, d + (nz(u * 2.2 + 3.1, v * 2.2 + 1.7) - 0.5) * 0.3);
+        if (body <= 0) return;
+        const r1 = 1 - Math.abs(nz(u * 5 + 0.7, v * 5 + 2.9) * 2 - 1), r2 = 1 - Math.abs(nz(u * 11 + 5.5, v * 11 + 0.3) * 2 - 1);
+        const k = sm(0.5 + t * 0.28, 0.8 + t * 0.15, r1 * 0.6 + r2 * 0.4 + (1 - d) * 0.22 * (1 - t));
+        F.D[i] += body * (k * 1.15 + 0.07 * (1 - t)); F.C[i] = 0.55 + r2 * 0.45;
+      });
+      F.finish(1.6);
     },
   },
-  // the fireball of an explosion: a white star, a lumpy ball, lumps blown apart and rising, eaten away, flecks
+  // an explosion: a white-hot ball boiling out into a cauliflower fireball; the outer billows cool first (dark smoke
+  // rolling over it) while fire keeps glowing in the folds and the core, then it chokes into rising smoke
   blast: {
-    size: 64, holds: [1, 1, 2, 2, 2, 3, 3, 4], m: 4.5, ramp: 'fire', emit: 1.8, litLine: false,
-    draw(g, f, _n, R) {
-      const c = 32, rot = R() * TAU, J = Array.from({ length: 14 }, () => R());
-      if (f === 0) { g.poly(burst(c, c, 9, 8, J.map((v) => 15 + v * 7), rot, J), LIT); g.poly(burst(c, c, 9, 5, J.map((v) => 10 + v * 3), rot + 0.2, J), HI); g.poly(lump(c, c, 5.5, 0, rot), GLINT); return; }
-      const R0 = [0, 9, 15, 19, 22, 23, 23, 22][f], lr = [0, 10, 10, 9, 8, 6.5, 4.5, 2.6][f], lift = [0, 0, 1, 3, 6, 10, 14, 18][f];
-      if (f <= 3) g.solid(lump(c, c - lift * 0.5, [0, 15, 14, 10][f], 2, rot, 1.05), c, c - lift * 0.5, { cloud: true });
-      for (let k = 0; k < 7; k++) {
-        const a = rot + (k / 7) * TAU + (J[k] - 0.5) * 0.5;
-        const d = R0 * (0.75 + J[k + 3] * 0.4);
-        const x = c + Math.cos(a) * d, y = c + Math.sin(a) * d * 0.85 - lift * (0.6 + J[k] * 0.6);
-        const r = lr * (0.8 + J[(k + 5) % 14] * 0.45);
-        if (r < 1.2) { if (k % 2) g.set(x, y, MID); continue; }
-        g.solid(lump(x, y, r, k % 4, a, 1.1), x, y, { cloud: true });
-        if (f >= 4) g.poly(lump(x + r * 0.5, y + r * 0.45, r * (0.35 + (f - 4) * 0.18), (k + 1) % 4, a + 1), 0);
-      }
-      if (f >= 1 && f <= 3) g.poly(lump(c - 2, c - 2 - lift * 0.5, [0, 8, 6.5, 3.5][f], 1, rot + 1), HI);
-      if (f === 1) g.poly(lump(c - 2, c - 3, 3.5, 2, rot), GLINT);
-      if (f >= 2 && f <= 4) for (let k = 0; k < 6; k++) {
-        const a = rot + k * 1.1 + J[k + 6], r0 = R0 + lr * 0.5, r1 = r0 + [0, 0, 9, 7, 4][f];
-        g.stroke(c + Math.cos(a) * r0, c + Math.sin(a) * r0 - lift * 0.5, c + Math.cos(a) * r1, c + Math.sin(a) * r1 - lift * 0.5, 1.5, 0.3, LIT);
-      }
+    size: 64, px: 256, holds: [1, 1, 2, 2, 2, 3, 3, 4], m: 4.5, ramp: 'fire', emit: 1.8,
+    draw(F, t, _f, _n, R) {
+      const J = Array.from({ length: 48 }, () => R()), k = easeOut(Math.min(1, t * 1.5));
+      const Rr = 0.16 + 0.2 * k, hot = Math.pow(1 - t, 1.1);
+      F.soft = 0.3;
+      F.cluster(0, t * 0.06, Rr, 1, J, hot * 1.6, hot * Math.max(0, 1 - t * 2.2) * 1.2, 0.9);
+      if (t < 0.25) F.glow(0, 0, Rr * 0.45, 1.3 * (1 - t / 0.25), 1);
+      F.pockets(Math.min(0.85, t * 1.8), 9, 1.7, 3.1);
+      F.erode(Math.max(0, t - 0.4) * 0.75, 0.32, 3, 1.1, 4.4, 1.5); F.tone(2.5, 0.9, 0.45); F.finish(1.5);
     },
   },
-  // a flickering tongue of flame (loops): three tongues of their own heights round a white-hot core
+  // flames: two or three ragged tongues off one root, licking and splitting, turbulence tearing wisps off the tips;
+  // white-yellow at the root, cooling to orange and red at the tips (loops)
   flame: {
-    size: 24, holds: [2, 2, 2, 2, 2, 2], m: 1.1, ramp: 'fire', emit: 1.7, anchor: 21, litLine: false,
-    draw(g, f, n) {
-      const cx = 12, by = 22, ph = (f / n) * TAU;
-      const T: [number, number, number][] = [[-4, 9, 0], [0, 17, 2.1], [4, 11, 4.2]];
-      for (const [ox, h0, p] of T) {
-        const h = h0 * (0.78 + 0.22 * Math.sin(ph + p) + 0.08 * Math.sin(ph * 2 + p * 1.7));
-        const sway = Math.sin(ph + p * 1.3) * 2.2, x = cx + ox;
-        g.solid([[x - 4, by], [x - 4.5, by - h * 0.3], [x - 2.5 + sway * 0.4, by - h * 0.62], [x + sway, by - h], [x + 2.4 + sway * 0.5, by - h * 0.6], [x + 4.2, by - h * 0.3], [x + 4, by]], x, by - h * 0.35, { cloud: true });
-      }
-      const ch = 9 * (0.8 + 0.2 * Math.sin(ph * 2));
-      g.poly([[cx - 3.5, by], [cx - 2.5, by - ch * 0.5], [cx + Math.sin(ph) * 1.2, by - ch], [cx + 2.5, by - ch * 0.45], [cx + 3.5, by]], HI);
-      g.poly([[cx - 1.5, by], [cx, by - ch * 0.55], [cx + 1.5, by]], GLINT);
-      g.clearBelow(by + 0.5);
+    size: 24, px: 128, holds: [2, 2, 2, 2, 2, 2], m: 1.1, ramp: 'fire', emit: 1.7, anchor: 21,
+    draw(F, _t, f, n) {
+      const base = -0.375, ph = (f / n) * 8;
+      const tongues = [[0, 1, 0.2, 0], [-0.07, 0.72, 0.13, 2.1], [0.08, 0.62, 0.12, 4.3]];
+      F.box(0, 0, 0.48, 0.5, (i, u, v) => {
+        const h0 = (v - base) / 0.82; if (h0 < -0.06 || h0 > 1) return;
+        // rising turbulence: the field is dragged upward through time so tongues lick and tear
+        const tx = nz(u * 3.2 + 1.1, v * 2.2 - ph * 0.55), ty = nz(u * 3.2 + 7.3, v * 2.2 - ph * 0.55 + 3.1);
+        const uu = u + (tx - 0.5) * 0.12 * Math.max(0, h0), vv = v + (ty - 0.5) * 0.06;
+        let best = 0, heat = 0;
+        for (const [ox, hs, ws, seed] of tongues) {
+          const h = (vv - base) / (0.82 * hs); if (h < -0.06 || h > 1.05) continue;
+          const sway = (nz(h * 1.3 + 3.3 + seed, ph * 0.25 + seed) - 0.5) * 0.26 * h;
+          const w = ws * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, h) * 0.88 + 0.12)), 0.7) * (1 - h * 0.3);
+          const x = (uu - ox - sway) / Math.max(w, 1e-3);
+          const turb = nz(uu * 6 + seed, vv * 4.5 - ph * 0.7);
+          const e = Math.abs(x) + (0.5 - turb) * 0.75 + Math.max(0, h - 0.55) * 0.9 * (0.6 + turb);
+          if (e > 1) continue;
+          const a = (1 - e) * (1 - h * 0.35) * sm(-0.06, 0.08, h);
+          if (a > best) { best = a; heat = (1.02 - h * 1.05) * (1 - Math.abs(x) * 0.5); }
+        }
+        if (best <= 0) return;
+        F.D[i] += best * 1.7; F.T[i] += best * 1.25 * clamp01(heat);
+      });
+      F.finish(1.5);
     },
   },
-  // a ball of fire (loops): a lumpy flickering ball with a white core
+  // a fireball in flight: a hot core under a churning corona (loops)
   orb: {
-    size: 20, holds: [2, 2, 2, 2], m: 0.9, ramp: 'fire', emit: 2.2, litLine: false,
-    draw(g, f, _n, R) {
-      const c = 10, rot = f * 1.7 + R();
-      g.poly(burst(c, c, 7, 6.5, [8.5, 7.2, 9, 7.6, 8.2, 7, 8.8].map((v, i) => v * (0.92 + 0.08 * Math.sin(f * 2 + i))), rot, [0.2, 0.7, 0.4, 0.9, 0.1, 0.6, 0.3]), MID);
-      g.solid(lump(c, c, 6.2, f % 4, rot), c, c, { cloud: true });
-      g.poly(lump(c - 1, c - 1, 3.6, (f + 1) % 4, rot + 1), HI);
-      g.poly(lump(c - 1.4, c - 1.4, 1.8, (f + 2) % 4, rot + 2), GLINT);
+    size: 20, px: 96, holds: [2, 2, 2, 2], m: 0.9, ramp: 'fire', emit: 2.2,
+    draw(F, _t, f, n) {
+      const ph = (f / n) * 6;
+      F.box(0, 0, 0.5, 0.5, (i, u, v) => {
+        const d = Math.hypot(u, v), a = Math.atan2(v, u);
+        const tn = nz(Math.cos(a) * 1.3 + ph, Math.sin(a) * 1.3 + d * 4 - ph * 0.6);
+        const e = d / 0.4 + (0.5 - tn) * 0.45; if (e > 1) return;
+        const k = 1 - e * e;
+        F.D[i] += k * 1.6; F.T[i] += k * (0.55 + 0.45 * sm(0.3, 0, d));
+      });
+      F.finish(1.6);
     },
   },
-  // a muzzle flash pointing +x: a cone with side petals, breaking into three tongues, flecks
+  // a cannon's muzzle flash pointing +x: a white-hot jet boiling out of the bore into a billowing fireball, then
+  // cooling into tongues and flecks
   muzzle: {
-    size: 48, holds: [1, 1, 2, 2], m: 2.6, ramp: 'flash', emit: 2.6, litLine: false,
-    draw(g, f, _n, R) {
-      const x0 = 3, cy = 24, J = Array.from({ length: 8 }, () => R());
-      if (f === 0) {
-        g.poly([[x0, cy - 5], [x0 + 14, cy - 8], [x0 + 20, cy - 16], [x0 + 26, cy - 7], [x0 + 40, cy - 3], [x0 + 44, cy], [x0 + 40, cy + 3.5], [x0 + 27, cy + 8], [x0 + 19, cy + 15], [x0 + 13, cy + 8], [x0, cy + 5]], LIT);
-        g.poly([[x0, cy - 3], [x0 + 14, cy - 5], [x0 + 31, cy - 1.8], [x0 + 35, cy], [x0 + 31, cy + 2], [x0 + 14, cy + 5], [x0, cy + 3]], HI);
-        g.poly([[x0, cy - 1.5], [x0 + 18, cy - 1.2], [x0 + 23, cy], [x0 + 18, cy + 1.2], [x0, cy + 1.5]], GLINT);
-        return;
+    snap: true, size: 48, px: 160, holds: [1, 1, 2, 2], m: 2.6, ramp: 'flash', emit: 2.6,
+    draw(F, _t, f, _n, R) {
+      const x0 = -0.44, J = Array.from({ length: 40 }, () => R());
+      F.soft = 0.4;
+      const reach = [0.5, 0.74, 0.82, 0.86][f], hot = [1.3, 1.05, 0.6, 0.3][f], amp = [1, 1, 0.75, 0.45][f];
+      // the jet: billows strung out along the bore line, swelling with distance
+      for (let k = 0; k < 9; k++) {
+        const q = k / 8, x = x0 + 0.04 + q * reach, r = (0.035 + 0.1 * q) * (0.8 + J[k] * 0.4) * (f >= 2 ? 1.2 : 1);
+        F.puff(x, (J[k + 9] - 0.5) * 0.05 * q, r, amp * (1 - q * 0.25), J[k] * 7, J[k + 9] * 7, 0.55, hot * (1.15 - q * 0.5));
       }
-      if (f === 1) {
-        g.poly([[x0 + 2, cy - 4], [x0 + 16, cy - 6], [x0 + 30, cy - 2.5], [x0 + 36, cy], [x0 + 30, cy + 3], [x0 + 16, cy + 6], [x0 + 2, cy + 4]], MID);
-        g.poly([[x0 + 4, cy - 2.2], [x0 + 22, cy - 2], [x0 + 28, cy], [x0 + 22, cy + 2], [x0 + 4, cy + 2.2]], HI);
-        g.stroke(x0 + 12, cy - 5, x0 + 20, cy - 15, 1.6, 0.4, LIT); g.stroke(x0 + 12, cy + 5, x0 + 19, cy + 14, 1.6, 0.4, LIT);
-        return;
-      }
-      for (let k = 0; k < 3; k++) {
-        const a = (k - 1) * 0.35 + (J[k] - 0.5) * 0.2, d0 = f === 2 ? 10 : 22, d1 = f === 2 ? 30 : 34;
-        const sx = x0 + Math.cos(a) * d0, sy = cy + Math.sin(a) * d0, ex = x0 + Math.cos(a) * d1, ey = cy + Math.sin(a) * d1;
-        if (f === 2) { g.stroke(sx, sy, ex, ey, 2.2, 0.6, MID); g.stroke(sx, sy, ex, ey, 1, 0.3, LIT); }
-        else { g.set(ex, ey, MID); g.set(ex - 2, ey, SHD); }
-      }
+      // side flare where the gas expands out of the bore
+      if (f < 2) for (const s of [-1, 1]) F.puff(x0 + 0.1, s * 0.07, 0.06, 0.8 * amp, s * 3, 1.7, 0.5, hot);
+      if (f === 0) F.glow(x0 + 0.06, 0, 0.07, 1.5, 1);
+      if (f >= 2) F.erode(f === 2 ? 0.25 : 0.5, 0.3, 5, 1.3, 2.7, 1);
+      F.finish(1.6);
     },
   },
-  // a flash starburst: eight points, then a long thin cross, then a spark
+  // a flash starburst: a blinding core with long rays, then a thin cross, then a point
   star: {
-    size: 32, holds: [1, 1, 2], m: 2, ramp: 'flash', emit: 3, noOutline: true,
-    draw(g, f) {
-      const c = 16;
-      if (f === 0) {
-        g.poly(burst(c, c, 8, 4.5, [15, 9, 15, 9, 15, 9, 15, 9], -Math.PI / 2, [0.5]), LIT);
-        g.poly(burst(c, c, 8, 3, [10, 6, 10, 6, 10, 6, 10, 6], -Math.PI / 2, [0.5]), HI);
-        g.poly(lump(c, c, 3.4, 1, 0.3), GLINT);
-      } else if (f === 1) {
-        g.stroke(c - 15, c, c + 15, c, 0.5, 0.5, LIT); g.stroke(c, c - 15, c, c + 15, 0.5, 0.5, LIT);
-        g.poly([[c - 4, c], [c, c - 4], [c + 4, c], [c, c + 4]], HI); g.poly([[c - 2, c], [c, c - 2], [c + 2, c], [c, c + 2]], GLINT);
-      } else {
-        g.line(c - 6, c, c + 6, c, MID); g.line(c, c - 6, c, c + 6, MID); g.set(c, c, HI);
+    snap: true, size: 32, holds: [1, 1, 2], m: 2, ramp: 'flash', emit: 3,
+    draw(F, _t, f) {
+      const s = [1, 0.75, 0.35][f], core = [0.12, 0.07, 0.04][f];
+      F.glow(0, 0, core, 1.8, 1);
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * TAU + 0.12, l = (k % 2 ? 0.22 : 0.46) * s * (f === 1 && k % 2 ? 0.4 : 1);
+        F.streak(0, 0, Math.cos(a) * l, Math.sin(a) * l, 0.03 * s, 0.004, f === 2 ? 0.5 : 0.9, 1);
       }
+      F.finish(1.6);
     },
   },
-  // one leaf tumbling: face-on, three-quarter, edge-on
+  // a leaf tumbling: a pointed blade with a midrib, turning (frames show it edge-on and face-on)
   leaf: {
-    size: 8, holds: [3, 3, 3, 3], m: 0.32, ramp: 'leaf',
-    draw(g, f) { leaf(g, 4, 4, f); },
+    snap: true, size: 8, holds: [3, 3, 3, 3], m: 0.32, ramp: 'leaf',
+    draw(F, _t, f) {
+      const rot = f * 0.8 + 0.3, sq = [1, 0.55, 0.2, 0.6][f], c = Math.cos(rot), s = Math.sin(rot);
+      F.box(0, 0, 0.5, 0.5, (i, u, v) => {
+        const a = u * c + v * s, b = (-u * s + v * c) / Math.max(sq, 0.15);
+        const L = 0.44; if (Math.abs(a) > L) return;
+        const w = 0.16 * Math.pow(Math.sin(Math.PI * (a / L * 0.5 + 0.5)), 0.85);
+        const e = Math.abs(b) / Math.max(w, 1e-3); if (e > 1.15) return;
+        F.D[i] += 2.5 * sm(1.15, 0.85, e);
+        F.C[i] = clamp01((0.45 + (b > 0 ? 0.2 : -0.05) * sq - (Math.abs(b) < 0.012 ? 0.25 : 0) + nz(u * 9, v * 9) * 0.2) * (0.6 + 0.4 * sq));
+      });
+      F.finish(2);
+    },
   },
-  // one feather tumbling: face-on, three-quarter, edge-on, three-quarter mirrored
+  // a feather drifting: a long vane either side of a pale shaft, tip curling
   feather: {
-    size: 12, holds: [3, 3, 3, 3], m: 0.4, ramp: 'feather',
-    draw(g, f) {
-      if (f === 0) { g.poly([[2, 10.5], [2.6, 6.5], [5.5, 2.6], [9.5, 1.2], [8.6, 4.4], [5.4, 8.2]], MID); g.poly([[2, 10.5], [2.6, 6.5], [5.5, 2.6], [9.5, 1.2]], LIT); g.line(2, 10.5, 9.5, 1.5, HI); g.line(1, 11.5, 2.2, 10, SHD); }
-      else if (f === 1) { g.poly([[3.5, 10.5], [4.2, 6.5], [6.2, 2.6], [8.4, 1.2], [7.6, 4.6], [5.4, 8.6]], MID); g.line(3.5, 10.5, 8.4, 1.4, HI); }
-      else if (f === 2) { g.line(5.5, 10.5, 6.5, 1.2, HI); g.line(6, 10.5, 7, 1.6, MID); }
-      else { g.poly([[8.5, 10.5], [7.8, 6.5], [5.8, 2.6], [3.6, 1.2], [4.4, 4.6], [6.6, 8.6]], MID); g.line(8.5, 10.5, 3.6, 1.4, HI); }
+    snap: true, size: 12, holds: [3, 3, 3, 3], m: 0.4, ramp: 'feather',
+    draw(F, _t, f) {
+      const rot = -0.6 + f * 0.45, sq = [1, 0.7, 0.4, 0.75][f], c = Math.cos(rot), s = Math.sin(rot);
+      F.box(0, 0, 0.5, 0.5, (i, u, v) => {
+        const a = u * c + v * s, b0 = -u * s + v * c, b = (b0 - a * a * 0.25) / Math.max(sq, 0.2);
+        const L = 0.45; if (Math.abs(a) > L) return;
+        const w = 0.11 * Math.pow(Math.sin(Math.PI * (a / L * 0.5 + 0.5)), 0.6) * (a < 0 ? 1 : 0.85);
+        const e = Math.abs(b) / Math.max(w, 1e-3) + (nz(a * 12, b * 3) - 0.5) * 0.25; if (e > 1.1) return;
+        const shaft = Math.abs(b) < 0.01;
+        F.D[i] += 2.2 * sm(1.1, 0.8, e); F.C[i] = (shaft ? 0.95 : clamp01(0.45 + nz(a * 20, b * 2) * 0.45)) * (0.65 + 0.35 * sq);
+      });
+      F.finish(2);
     },
   },
-  // a healing mote: a plus that blooms and shrinks
+  // a mote of healing light: a soft bead of light with a faint cross-shaped glint, pulsing
   plus: {
-    size: 10, holds: [2, 2, 3, 3, 2], m: 0.34, ramp: 'heal', emit: 1.3, litLine: false,
-    draw(g, f) {
-      const c = 5, s = [1, 2, 3, 2, 1][f];
-      if (s >= 3) { g.stroke(c - s, c, c + s, c, 0.75, 0.75, LIT); g.stroke(c, c - s, c, c + s, 0.75, 0.75, LIT); }
-      else { g.line(c - s, c, c + s, c, LIT); g.line(c, c - s, c, c + s, LIT); }
-      g.set(c, c, HI); if (s >= 2) g.dot(c - 0.5, c - 0.5, GLINT);
+    snap: true, size: 10, holds: [2, 2, 3, 3, 2], m: 0.34, ramp: 'heal', emit: 1.3,
+    draw(F, _t, f) {
+      const s = [0.5, 0.8, 1, 0.8, 0.45][f];
+      F.glow(0, 0, 0.1 * s, 1.3, 1);
+      F.streak(-0.36 * s, 0, 0.36 * s, 0, 0.025 * s, 0.025 * s, 0.6, 1);
+      F.streak(0, -0.36 * s, 0, 0.36 * s, 0.025 * s, 0.025 * s, 0.6, 1);
+      F.finish(1.5);
     },
   },
-  // a bubble: a ring with a highlight, wobbling, then a pop
+  // a bubble: a thin bright skin with a window highlight, wobbling, then a pop into droplets
   bubble: {
-    size: 8, holds: [4, 4, 2], m: 0.2, ramp: 'bubble', noOutline: true, noRim: true,
-    draw(g, f) {
-      const c = 4;
-      if (f === 2) { g.dot(c - 3, c, LIT); g.dot(c + 3, c, LIT); g.dot(c, c - 3, LIT); g.dot(c, c + 3, MID); return; }
-      const rx = f === 0 ? 2.6 : 3, ry = f === 0 ? 2.6 : 2.2;
-      g.arcs(c, c, rx, ry, 10, [0.5], MID);
-      g.arcs(c, c, rx, ry, 10, [0.5], LIT, (i) => i >= 5 && i <= 7);
-      g.dot(c - 1.2, c - 1.2, GLINT); g.dot(c - 0.7, c - 1.4, HI);
+    snap: true, size: 8, holds: [4, 4, 2], m: 0.2, ramp: 'bubble',
+    draw(F, _t, f) {
+      if (f === 2) { for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU; F.puff(Math.cos(a) * 0.32, Math.sin(a) * 0.32, 0.05, 1, k, 2, 0.1); } F.finish(1.6); return; }
+      const rx = f === 0 ? 0.3 : 0.33, ry = f === 0 ? 0.3 : 0.26;
+      F.box(0, 0, 0.45, 0.45, (i, u, v) => {
+        const d = Math.hypot(u / rx, v / ry), x = (d - 1) / 0.12;
+        let a = Math.exp(-x * x) * 0.85 + (d < 1 ? 0.06 : 0);
+        const hl = Math.exp(-(((u + 0.1) ** 2 + (v - 0.11) ** 2) / 0.004));
+        a += hl * 0.9; F.D[i] += a; F.C[i] = clamp01(0.5 + hl);
+      });
+      F.finish(1.6);
     },
   },
-  // an ember: a hot fleck that flickers
+  // an ember: a hot fleck (flickers between two frames)
   ember: {
-    size: 4, holds: [3, 3], m: 0.09, ramp: 'spark', emit: 2.6, noOutline: true, noRim: true,
-    draw(g, f) { if (f === 0) { g.poly([[1, 1], [3, 1], [3, 3], [1, 3]], LIT); g.dot(1, 1, HI); g.dot(1.5, 1, GLINT); } else { g.poly([[1.5, 1], [2.5, 1], [2.5, 3], [1.5, 3]], MID); g.dot(1.5, 1, HI); } },
+    snap: true, size: 4, holds: [3, 3], m: 0.09, ramp: 'spark', emit: 2.6,
+    draw(F, _t, f) { F.glow(0, 0, f === 0 ? 0.16 : 0.12, f === 0 ? 2 : 1.4, 1); F.finish(1.6); },
   },
-  // a fleck of water (or anything): a 2x2 cluster with a highlight
+  // a fleck of water (or sand, or anything): a soft round droplet
   dot: {
-    size: 4, holds: [4], m: 0.08, ramp: 'foam', noOutline: true, noRim: true,
-    draw(g) { g.poly([[1, 1], [3, 1], [3, 3], [1, 3]], LIT); g.dot(1, 1, GLINT); g.dot(2.5, 2.5, MID); },
+    size: 4, holds: [4], m: 0.08, ramp: 'foam',
+    draw(F) { F.box(0, 0, 0.5, 0.5, (i, u, v) => { const q = (u * u + v * v) / 0.05; if (q > 4) return; F.D[i] += 1.8 * Math.exp(-q); F.C[i] = clamp01(0.6 + v * 1.2); }); F.finish(1.6); },
   },
-  // a wood splinter tumbling
+  // a splinter of wood tumbling: a ragged sliver with grain
   chip: {
-    size: 8, holds: [2, 2, 2, 2], m: 0.24, ramp: 'wood',
-    draw(g, f) {
-      if (f === 0) { g.poly([[1.5, 3.2], [6.5, 3], [6.5, 4.8], [1.5, 5]], MID); g.line(1.5, 3.2, 6.5, 3, LIT); }
-      else if (f === 1) { g.stroke(2, 6, 6, 2, 0.9, 0.7, MID); g.line(2, 5.5, 5.6, 1.9, LIT); }
-      else if (f === 2) { g.poly([[3.2, 1.5], [4.8, 1.5], [4.8, 6.5], [3.2, 6.5]], MID); g.line(3.2, 1.5, 3.2, 6.5, LIT); }
-      else { g.stroke(2, 2, 6, 6, 0.9, 0.7, MID); g.line(2, 2.5, 5.6, 6, LIT); }
+    snap: true, size: 8, holds: [2, 2, 2, 2], m: 0.24, ramp: 'wood',
+    draw(F, _t, f) {
+      const rot = f * (Math.PI / 4) + 0.2, c = Math.cos(rot), s = Math.sin(rot), sq = [1, 0.5, 0.85, 0.35][f];
+      F.box(0, 0, 0.5, 0.5, (i, u, v) => {
+        const a = u * c + v * s, b = (-u * s + v * c) / sq;
+        const L = 0.38 + (nz(b * 6 + 2, 1.1) - 0.5) * 0.12, W = 0.085 * (1 - Math.abs(a) * 0.9);
+        if (Math.abs(a) > L || Math.abs(b) > W) return;
+        F.D[i] += 2.5; F.C[i] = clamp01(0.35 + nz(a * 3, b * 40) * 0.5) * (0.55 + 0.45 * sq);
+      });
+      F.finish(2);
     },
   },
 };
 
 // ------------------------------------------------------------------------------------------------ atlas + ramps
-export interface Frames { name: SpriteName; uv: Float32Array; cum: Float32Array; ticks: number; m: number; ramp: number; emit: number; flat: boolean; anchor: number; n: number }
-/** the six steps a sprite paints with, from a ramp of any length: outline, shadow, base, lit, highlight, glint */
-function steps(r: readonly number[]): number[] {
-  const L = r.length;
-  if (L >= 7) return [r[0], r[2], r[3], r[4], r[5], r[6]];
-  if (L === 6) return [r[0], r[1], r[2], r[3], r[4], r[5]];
-  if (L === 5) return [r[0], r[1], r[2], r[3], r[4], r[4]];
-  if (L === 4) return [r[0], r[1], r[2], r[2], r[3], r[3]];
-  return [r[0], r[0], r[1], r[1], r[L - 1], r[L - 1]];
-}
+export interface Frames { name: SpriteName; uv: Float32Array; cum: Float32Array; ticks: number; m: number; ramp: number; emit: number; flat: boolean; anchor: number; n: number; blend: boolean }
 export interface FxAtlas { tex: THREE.DataTexture; ramps: THREE.DataTexture; fx: Record<SpriteName, Frames>; w: number; h: number; rows: number; data: Uint8Array }
 let ATLAS: FxAtlas | null = null;
+const texelsOf = (d: Def) => d.px ?? Math.max(16, Math.min(192, d.size * 3));
 
 /** Paint every flipbook into one atlas (once, lazily). */
 export function fxAtlas(): FxAtlas {
   if (ATLAS) return ATLAS;
-  const W = 2048;
-  const names = (Object.keys(DEFS) as SpriteName[]).sort((a, b) => DEFS[b].size - DEFS[a].size);
+  const W = 2048, GUT = 3;
+  const names = (Object.keys(DEFS) as SpriteName[]).sort((a, b) => texelsOf(DEFS[b]) - texelsOf(DEFS[a]));
   type Slot = { n: SpriteName; f: number; x: number; y: number; s: number };
   const slots: Slot[] = [];
   let x = 0, y = 0, rowH = 0;
   for (const n of names) {
-    const d = DEFS[n];
+    const d = DEFS[n], sz = texelsOf(d);
     for (let f = 0; f < d.holds.length; f++) {
-      const sz = d.size * K;
-      if (x + sz > W) { x = 0; y += rowH + 1; rowH = 0; }
+      if (x + sz > W) { x = 0; y += rowH + GUT; rowH = 0; }
       slots.push({ n, f, x, y, s: sz });
-      x += sz + 1; rowH = Math.max(rowH, sz);
+      x += sz + GUT; rowH = Math.max(rowH, sz);
     }
   }
-  let H = 64; while (H < y + rowH + 1) H *= 2;
+  let H = 64; while (H < y + rowH + GUT) H *= 2;
   const data = new Uint8Array(W * H * 4);
   const fx = {} as Record<SpriteName, Frames>;
   for (const n of names) {
     const d = DEFS[n], nf = d.holds.length;
     const cum = new Float32Array(nf); let acc = 0;
     d.holds.forEach((h, i) => { acc += h; cum[i] = acc; });
-    fx[n] = { name: n, uv: new Float32Array(nf * 4), cum, ticks: acc, m: d.m, ramp: RAMP_ROW.get(d.ramp) ?? 0, emit: d.emit ?? 0, flat: !!d.flat, anchor: d.anchor === undefined ? 0 : d.anchor / d.size - 0.5, n: nf };
+    fx[n] = { name: n, uv: new Float32Array(nf * 4), cum, ticks: acc, m: d.m, ramp: RAMP_ROW.get(d.ramp) ?? 0, emit: d.emit ?? 0, flat: !!d.flat, anchor: d.anchor === undefined ? 0 : d.anchor / d.size - 0.5, n: nf, blend: !d.snap };
   }
   const seedOf = (n: string) => { let h = 2166136261; for (let i = 0; i < n.length; i++) h = Math.imul(h ^ n.charCodeAt(i), 16777619); return h >>> 0; };
   for (const sl of slots) {
-    const d = DEFS[sl.n], g = new Grid(sl.s, K);
-    d.draw(g, sl.f, d.holds.length, rng(seedOf(sl.n)));
-    g.tidy();
-    if (!d.noOutline) { if (!d.noRim) g.rim(); g.outline(d.litLine !== false); }
+    const d = DEFS[sl.n], F = new Frame(sl.s), nf = d.holds.length, hot = (d.emit ?? 0) > 0;
+    d.draw(F, T(sl.f, nf), sl.f, nf, rng(seedOf(sl.n)));
     for (let py = 0; py < sl.s; py++) for (let px = 0; px < sl.s; px++) {
-      const v = g.d[py * sl.s + px]; if (!v) continue;
+      const i = py * sl.s + px, a = F.D[i];
       const o = ((sl.y + sl.s - 1 - py) * W + sl.x + px) * 4;
-      data[o] = v; data[o + 3] = 255;
+      // empty texels carry neutral values (facing the eye, mid albedo, cold) so filtering and mips do not skew edges
+      data[o] = Math.round(127.5 + F.NX[i] * 127.5); data[o + 1] = Math.round(127.5 + F.NY[i] * 127.5);
+      if (a <= 0.002) { data[o + 2] = hot ? 0 : 128; continue; }
+      data[o + 2] = Math.round((hot ? F.T[i] : F.C[i]) * 255); data[o + 3] = Math.round(clamp01(a) * 255);
     }
     fx[sl.n].uv.set([sl.x / W, sl.y / H, (sl.x + sl.s) / W, (sl.y + sl.s) / H], sl.f * 4);
   }
   const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
-  tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
-  const RH = RAMP_NAMES.length, rd = new Uint8Array(8 * RH * 4);
-  RAMP_NAMES.forEach((n, row) => steps(FX_RAMPS[n]).forEach((c, i) => { const o = (row * 8 + i + 1) * 4; rd[o] = (c >> 16) & 255; rd[o + 1] = (c >> 8) & 255; rd[o + 2] = c & 255; rd[o + 3] = 255; }));
-  const ramps = new THREE.DataTexture(rd, 8, RH, THREE.RGBAFormat, THREE.UnsignedByteType);
-  ramps.colorSpace = THREE.SRGBColorSpace; ramps.magFilter = ramps.minFilter = THREE.NearestFilter; ramps.generateMipmaps = false; ramps.needsUpdate = true;
+  tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true;
+  // ramps: per row albedo dark, albedo light, emission cool, emission hot (linear)
+  const RH = RAMP_NAMES.length, rd = new Float32Array(4 * RH * 4), c = new THREE.Color();
+  RAMP_NAMES.forEach((n, row) => {
+    const R = FX_RAMPS[n], cols = [R.a[0], R.a[1], R.e[0], R.e[1]];
+    cols.forEach((h, i) => { c.set(h); const o = (row * 4 + i) * 4; rd[o] = c.r; rd[o + 1] = c.g; rd[o + 2] = c.b; rd[o + 3] = 1; });
+  });
+  const ramps = new THREE.DataTexture(rd, 4, RH, THREE.RGBAFormat, THREE.FloatType);
+  ramps.magFilter = ramps.minFilter = THREE.NearestFilter; ramps.generateMipmaps = false; ramps.needsUpdate = true;
   ATLAS = { tex, ramps, fx, w: W, h: H, rows: RH, data };
   return ATLAS;
 }
 
-/** Debug: the atlas painted in a ramp as a canvas (for previews). */
-export function fxAtlasCanvas(ramp: FxRamp = 'fire'): HTMLCanvasElement {
+/** Debug: the atlas as a canvas (density over a dark ground; billows lit from the upper left in the ramp's mid albedo;
+ *  B shown as heat in the ramp's emission when `hot`, else as albedo variation). */
+export function fxAtlasCanvas(ramp: FxRamp = 'fire', hot = ramp === 'fire'): HTMLCanvasElement {
   const A = fxAtlas(), cv = document.createElement('canvas'); cv.width = A.w; cv.height = A.h;
-  const ctx = cv.getContext('2d')!, img = ctx.createImageData(A.w, A.h), st = steps(FX_RAMPS[ramp]);
+  const ctx = cv.getContext('2d')!, img = ctx.createImageData(A.w, A.h), R = FX_RAMPS[ramp];
+  const ca = new THREE.Color(R.a[0]), cb = new THREE.Color(R.a[1]), ea = new THREE.Color(R.e[0]), eb = new THREE.Color(R.e[1]);
   for (let y = 0; y < A.h; y++) for (let x = 0; x < A.w; x++) {
-    const i = ((A.h - 1 - y) * A.w + x) * 4, v = A.data[i], o = (y * A.w + x) * 4;
-    if (!v) { img.data[o] = 30; img.data[o + 1] = 34; img.data[o + 2] = 44; img.data[o + 3] = 255; continue; }
-    const c = st[v - 1]; img.data[o] = (c >> 16) & 255; img.data[o + 1] = (c >> 8) & 255; img.data[o + 2] = c & 255; img.data[o + 3] = 255;
+    const i = ((A.h - 1 - y) * A.w + x) * 4, o = (y * A.w + x) * 4;
+    const a = A.data[i + 3] / 255, nx = A.data[i] / 127.5 - 1, ny = A.data[i + 1] / 127.5 - 1, bb = A.data[i + 2] / 255;
+    const nz2 = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)), lit = 0.3 + 0.7 * Math.max(0, -nx * 0.5 + ny * 0.6 + nz2 * 0.62);
+    const al = hot ? 0.5 : bb, h = hot ? bb : 0;
+    const r = (ca.r + (cb.r - ca.r) * al) * lit + (ea.r + (eb.r - ea.r) * h) * h * 2, gg = (ca.g + (cb.g - ca.g) * al) * lit + (ea.g + (eb.g - ea.g) * h) * h * 2, b = (ca.b + (cb.b - ca.b) * al) * lit + (ea.b + (eb.b - ea.b) * h) * h * 2;
+    img.data[o] = Math.min(255, (0.12 * (1 - a) + Math.pow(Math.min(1, r), 1 / 2.2) * a) * 255);
+    img.data[o + 1] = Math.min(255, (0.13 * (1 - a) + Math.pow(Math.min(1, gg), 1 / 2.2) * a) * 255);
+    img.data[o + 2] = Math.min(255, (0.16 * (1 - a) + Math.pow(Math.min(1, b), 1 / 2.2) * a) * 255);
+    img.data[o + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
   return cv;

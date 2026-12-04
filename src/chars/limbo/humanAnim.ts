@@ -75,7 +75,13 @@ export const hasAnim = (name: string) => ANIM_NAMES.includes(name) || name.start
  * returns the action pose (and joint mask, default upper body). `noIK` releases the planted feet,
  * `aim` uses the fighting-stance foot placement, `dur` is the natural length for playAnim().
  */
-export type PoseFn = (t: number, dur: number, inp: AnimInput, time: number) => { pose: Pose; mask?: JointName[] };
+export type PoseFn = (t: number, dur: number, inp: AnimInput, time: number) => { pose: Pose; mask?: JointName[]; reach?: PoseReach[] };
+/**
+ * SALTCROWN: a hand placed by arm IK while a registered pose plays (hands on the hips, behind the back, folded arms):
+ * the wrist goes to (x, y, z) in `space` (0 root, 1 chest, 2 hips; unit-body metres, scaled by the rig), the elbow
+ * points along the pole (root space), weighted by w and by the pose's blend weight. Ignored at lod > 0.
+ */
+export interface PoseReach { side: 'L' | 'R'; w: number; x: number; y: number; z: number; space: 0 | 1 | 2; px?: number; py?: number; pz?: number }
 const EXT_POSES = new Map<string, PoseFn>();
 export function registerPose(name: string, fn: PoseFn, o: { noIK?: boolean; aim?: boolean; dur?: number } = {}) {
   EXT_POSES.set(name, fn);
@@ -143,6 +149,8 @@ export interface AnimInput {
   lod?: number;
   /** a body part (item body-part key) to press a hand against: a bleeding wound */
   clutch?: string;
+  /** SALTCROWN: the body's surface around the waist (unit-body metres from the hips joint) for hand-contact poses */
+  body?: { waistX: number; back: number; front: number; chestFront: number };
   hunger?: number;        // 0..1
   sick?: number;          // 0..1 nausea
   /** extra forward lean (radians) from the body's own acceleration and sprinting (src/entities/motion.ts) */
@@ -892,6 +900,11 @@ export class HumanAnimator {
       if (P.gripR !== undefined) p.gripR = lerp(p.gripR ?? 0, P.gripR, this.actW);
       if (P.blink !== undefined && this.actW > 0.5) p.blink = P.blink;
       if (act) this.actionReach(act, inp, t);
+      if (a.reach) for (const r of a.reach) {
+        const R = r.side === 'L' ? this.reachL : this.reachR;
+        R.to(r.w * this.actW, r.x, r.y, r.z, r.space);
+        if (r.px !== undefined) R.pole(r.px, r.py ?? -0.6, r.pz ?? -0.5);
+      }
       if (act && NO_IK.has(act) && !(act === 'get_up' && inp.actionT / Math.max(0.1, inp.actionDur) > 0.82)) ikT = 0;
       // the whole-body moves (vault, slide, hop) take the legs off the floor at once and give them back quickly
       if (act && act.startsWith('mo_')) this.ikRate = 22;
@@ -1198,7 +1211,7 @@ function fidgetPose(p: Pose, k: Fidget, u: number, side: number, t: number, hold
 }
 
 // ------------------------------------------------------------------ actions
-function actionPose(a: ActionAnim, t: number, dur: number, inp: AnimInput, time: number, swingN: number): { pose: Pose; mask?: JointName[] } {
+function actionPose(a: ActionAnim, t: number, dur: number, inp: AnimInput, time: number, swingN: number): { pose: Pose; mask?: JointName[]; reach?: PoseReach[] } {
   const u = dur > 0 ? clamp(t / dur, 0, 1) : 0;
   const P: Pose = {};
   const ap = inp.aimPitch;

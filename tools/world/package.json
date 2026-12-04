@@ -1,0 +1,13 @@
+{
+  "name": "saltcrown-world-tools",
+  "private": true,
+  "type": "module",
+  "description": "GFX-WORLD asset pipeline (run: cd tools/world && npm i && node phlod.mjs [names])",
+  "dependencies": {
+    "@gltf-transform/core": "4.2.1",
+    "@gltf-transform/extensions": "4.2.1",
+    "@gltf-transform/functions": "4.2.1",
+    "meshoptimizer": "^0.25.0",
+    "sharp": "^0.34.0"
+  }
+}

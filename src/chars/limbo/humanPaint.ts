@@ -37,8 +37,6 @@ export class Surf {
   light: (x: number, y: number) => number = () => 0;
   /** scales the occlusion for the next fills (skin wants it softer than cloth) */
   lightMul = 1;
-  /** keep the painted alpha on the page (cut-outs: an apron's open back); other regions are opaque */
-  cut = false;
   constructor(key: RegKey, range: number[], side: number, seed: number) {
     const r = REG[key];
     this.key = key; this.w = r.w; this.h = r.h; this.range = range; this.side = side; this.seed = seed;
@@ -580,7 +578,7 @@ function applyCondition(S: Surf, regKind: string, side: string, cond: RigConditi
 // ------------------------------------------------------------------ page bake
 export interface BakeInput { app: Appearance; outfit: Outfit; shape: OutfitShape; cond: RigCondition; seed: number }
 /** per-rig cache of the painted page before condition overlays (blood, bandages, wet...) */
-export interface BakeCache { key: string; base: { key: RegKey; range: number[]; side: number; seed: number; data: Uint8ClampedArray; cut?: boolean }[] }
+export interface BakeCache { key: string; base: { key: RegKey; range: number[]; side: number; seed: number; data: Uint8ClampedArray }[] }
 
 /** Paint the whole page into `out` (RGBA, PAGE x PAGE). With a cache, condition-only changes skip the base paint. */
 export function bakePage(inp: BakeInput, out: Uint8Array, cache?: BakeCache) {
@@ -591,10 +589,10 @@ export function bakePage(inp: BakeInput, out: Uint8Array, cache?: BakeCache) {
   const baseKey = JSON.stringify([inp.app, looks, inp.shape, pale, wet > 1 ? 1 : 0, cond.expr || '', inp.seed]);
   let surfs: Surf[];
   if (cache && cache.key === baseKey) {
-    surfs = cache.base.map((b) => { const S = new Surf(b.key, b.range, b.side, b.seed); S.pc.data.set(b.data); S.cut = !!b.cut; return S; });
+    surfs = cache.base.map((b) => { const S = new Surf(b.key, b.range, b.side, b.seed); S.pc.data.set(b.data); return S; });
   } else {
     surfs = paintBase(inp);
-    if (cache) { cache.key = baseKey; cache.base = surfs.map((S) => ({ key: S.key, range: S.range, side: S.side, seed: S.seed, data: new Uint8ClampedArray(S.pc.data), cut: S.cut })); }
+    if (cache) { cache.key = baseKey; cache.base = surfs.map((S) => ({ key: S.key, range: S.range, side: S.side, seed: S.seed, data: new Uint8ClampedArray(S.pc.data) })); }
   }
   paintCondition(surfs, o, cond, inp.seed, dirt, wet);
   blitPage(surfs, out);
@@ -725,7 +723,7 @@ function blitPage(surfs: Surf[], out: Uint8Array) {
       for (let x = -PAD; x < r.w + PAD; x++) {
         const sx = ((x % r.w) + r.w) % r.w;
         const si = (sy * r.w + sx) * 4, di = ((r.y + y) * PAGE + r.x + x) * 4;
-        out[di] = S.pc.data[si]; out[di + 1] = S.pc.data[si + 1]; out[di + 2] = S.pc.data[si + 2]; out[di + 3] = S.cut ? S.pc.data[si + 3] : 255;
+        out[di] = S.pc.data[si]; out[di + 1] = S.pc.data[si + 1]; out[di + 2] = S.pc.data[si + 2]; out[di + 3] = 255;
       }
     }
   }

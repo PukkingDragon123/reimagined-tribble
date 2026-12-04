@@ -1,359 +1,428 @@
-// Keyframed action clips for humanoids. Bone eulers are radians, authored for the LEFT side convention; right-side
-// bones (…R) are mirrored by the runtime (y and z negated), so z+ always abducts / raises an arm or leg outward.
-//   spine/chest/neck/head: x+ bend forward, y+ turn to the character's left, z+ lean to the character's right
-//   arm*: x- raise forward, x+ swing back, z+ raise sideways;   fore*: x- bend elbow;   hand*: x- flex
-//   thigh*: x- leg forward, z+ leg outward;   shin*: x+ bend knee;   foot*: x+ toes down
-// Positions (hips / root / feet offsets) are in units of the character's hip height, so one clip fits every size.
-export type E3 = [number, number, number];
-export type F4 = [number, number, number, number];
-export interface PoseKey {
-  b?: Record<string, E3>;
-  /** hips offset, hips extra rotation */
-  hips?: E3; hr?: E3;
-  /** whole-rig offset and rotation (about the clip pivot) */
-  root?: E3; rr?: E3;
-  /** stance foot offsets for the leg IK: dx, dy, dz, pitch */
-  fL?: F4; fR?: F4;
-  /** wing spread 0 folded .. 1 spread */
-  wing?: number;
-}
-export type Ease = 'io' | 'in' | 'out' | 'lin' | 'snap' | 'hold';
-export interface Clip {
-  dur: number;
-  keys: [number, PoseKey, Ease?][];
-  loop?: boolean;
-  /** hold the last key until stop() / another play() */
-  hold?: boolean;
-  /** legs from the keys (thigh/shin/foot eulers) instead of the IK stance */
-  legs?: 'fk';
-  /** the gait keeps running underneath (upper-body overlay while moving) */
-  move?: boolean;
-  events?: [number, string][];
-  expr?: string;
-  fade?: number;
-  /** rotation pivot height for rr, in hip heights */
-  pivot?: number;
-  next?: string;
-  /** talking mouth while it plays */
-  talk?: boolean;
-}
+// SALTCROWN animation table on Limbo Phobia's HumanAnimator (src/chars/limbo/humanAnim.ts): every name a scene, a
+// skill (data/skills.ts `anim`) or the story (data/story.ts) asks a Character to play maps onto Limbo's own actions,
+// its combat / motion poses (limbo/combatAnims.ts, limbo/motionAnims.ts), its emotes and full-body states, plus the
+// SALTCROWN poses registered below (block, one-handed pistol, laugh, talk, rally, wave-off, the hero pose, the
+// personality idles). Limbo's animator crossfades every switch (inertialization), plants the feet, turns the head to
+// look-at targets and reacts to hits; this table only says what to play, for how long, and when the events fire.
+import type { Pose, JointName } from './limbo/humanRig';
+import { registerPose, type AnimInput, type FullBody, type Stance, type PoseReach } from './limbo/humanAnim';
 
-const K = (t: number, b: Record<string, E3>, x: Omit<PoseKey, 'b'> = {}, e?: Ease): [number, PoseKey, Ease?] => [t, { b, ...x }, e];
-const both = (arm: E3, fore: E3, o: Record<string, E3> = {}): Record<string, E3> => ({ armL: arm, armR: arm, foreL: fore, foreR: fore, ...o });
-
-const READY = { armR: [-0.55, 0, 0.3] as E3, foreR: [-0.95, 0, 0] as E3, armL: [-0.3, 0, 0.4] as E3, foreL: [-1.2, 0, 0] as E3, chest: [0.06, -0.15, 0] as E3 };
-const STANCE = { hips: [0, -0.05, 0] as E3, fL: [0.02, 0, 0.1, 0] as F4, fR: [-0.03, 0, -0.08, 0] as F4 };
-
-export const CLIPS: Record<string, Clip> = {
-  // ------------------------------------------------------------- personality idles (upper body; the gait keeps the feet)
-  idle_proud: { dur: 3, loop: true, move: true, keys: [K(0, { chest: [-0.1, 0, 0], head: [-0.1, 0, 0], armL: [0.3, 0.2, 0.62], foreL: [-1.9, 0, 0], armR: [0.3, 0.2, 0.62], foreR: [-1.9, 0, 0] }), K(1.5, { chest: [-0.13, 0, 0], head: [-0.12, 0.1, 0], armL: [0.3, 0.2, 0.64], foreL: [-1.9, 0, 0], armR: [0.3, 0.2, 0.64], foreR: [-1.9, 0, 0] }), K(3, { chest: [-0.1, 0, 0], head: [-0.1, 0, 0], armL: [0.3, 0.2, 0.62], foreL: [-1.9, 0, 0], armR: [0.3, 0.2, 0.62], foreR: [-1.9, 0, 0] })] },
-  idle_serious: { dur: 4, loop: true, move: true, expr: 'serious', keys: [K(0, { chest: [-0.04, 0, 0], neck: [0.08, 0, 0], head: [0.12, 0, 0], armL: [-0.62, -0.5, 0.2], foreL: [-1.95, -0.2, 0], armR: [-0.55, -0.5, 0.24], foreR: [-1.85, -0.2, 0] }), K(2, { chest: [-0.06, 0, 0], neck: [0.08, 0, 0], head: [0.14, 0.05, 0], armL: [-0.62, -0.5, 0.21], foreL: [-1.95, -0.2, 0], armR: [-0.55, -0.5, 0.25], foreR: [-1.85, -0.2, 0] }), K(4, { chest: [-0.04, 0, 0], neck: [0.08, 0, 0], head: [0.12, 0, 0], armL: [-0.62, -0.5, 0.2], foreL: [-1.95, -0.2, 0], armR: [-0.55, -0.5, 0.24], foreR: [-1.85, -0.2, 0] })] },
-  idle_nervous: { dur: 1.6, loop: true, move: true, expr: 'scared', keys: [K(0, { chest: [0.14, 0, 0], neck: [0.1, 0, 0], armL: [-0.35, 0.5, 0.0], foreL: [-1.4, 0, 0], armR: [-0.35, 0.5, 0.0], foreR: [-1.4, 0, 0] }), K(0.8, { chest: [0.16, 0.08, 0], neck: [0.1, 0, 0], armL: [-0.4, 0.5, 0.02], foreL: [-1.55, 0, 0], armR: [-0.3, 0.5, 0.0], foreR: [-1.3, 0, 0] }), K(1.6, { chest: [0.14, 0, 0], neck: [0.1, 0, 0], armL: [-0.35, 0.5, 0.0], foreL: [-1.4, 0, 0], armR: [-0.35, 0.5, 0.0], foreR: [-1.4, 0, 0] })] },
-  idle_lazy: { dur: 3.2, loop: true, move: true, expr: 'sleep', keys: [K(0, { spine: [0.1, 0, 0.04], chest: [0.12, 0, 0.03], neck: [0.12, 0, 0], head: [-0.05, 0, 0.12], armL: [0.05, 0, 0.12], armR: [0.05, 0, 0.12] }), K(1.6, { spine: [0.12, 0, -0.02], chest: [0.14, 0, -0.02], neck: [0.12, 0, 0], head: [0.05, 0, 0.18], armL: [0.05, 0, 0.12], armR: [0.05, 0, 0.12] }), K(3.2, { spine: [0.1, 0, 0.04], chest: [0.12, 0, 0.03], neck: [0.12, 0, 0], head: [-0.05, 0, 0.12], armL: [0.05, 0, 0.12], armR: [0.05, 0, 0.12] })] },
-  idle_hyper: { dur: 0.5, loop: true, move: true, expr: 'happy', keys: [K(0, { armL: [-0.2, 0, 0.5], foreL: [-1.2, 0, 0], armR: [-0.2, 0, 0.5], foreR: [-1.2, 0, 0] }, { hips: [0, -0.02, 0] }), K(0.25, { armL: [-0.35, 0, 0.6], foreL: [-1.4, 0, 0], armR: [-0.35, 0, 0.6], foreR: [-1.4, 0, 0], head: [-0.06, 0, 0] }, { hips: [0, 0.03, 0] }), K(0.5, { armL: [-0.2, 0, 0.5], foreL: [-1.2, 0, 0], armR: [-0.2, 0, 0.5], foreR: [-1.2, 0, 0] }, { hips: [0, -0.02, 0] })] },
-  idle_cocky: { dur: 3, loop: true, move: true, expr: 'smug', keys: [K(0, { chest: [-0.05, -0.12, 0], head: [-0.06, 0.15, -0.08], armR: [-0.7, 0.4, 0.95], foreR: [-2.1, 0, 0], handR: [0, 0, 0.3], armL: [0.3, 0.2, 0.62], foreL: [-1.9, 0, 0] }), K(1.5, { chest: [-0.06, -0.1, 0], head: [-0.05, 0.2, -0.1], armR: [-0.72, 0.4, 0.97], foreR: [-2.1, 0, 0], handR: [0, 0, 0.3], armL: [0.3, 0.2, 0.62], foreL: [-1.9, 0, 0] }), K(3, { chest: [-0.05, -0.12, 0], head: [-0.06, 0.15, -0.08], armR: [-0.7, 0.4, 0.95], foreR: [-2.1, 0, 0], handR: [0, 0, 0.3], armL: [0.3, 0.2, 0.62], foreL: [-1.9, 0, 0] })] },
-  idle_aloof: { dur: 3.5, loop: true, move: true, keys: [K(0, { chest: [-0.03, 0.1, 0], head: [-0.04, -0.25, 0.1], armL: [-0.62, -0.5, 0.18], foreL: [-1.95, -0.2, 0], armR: [-0.55, -0.5, 0.22], foreR: [-1.85, -0.2, 0] }), K(1.8, { chest: [-0.03, 0.12, 0], head: [-0.06, -0.3, 0.12], armL: [-0.62, -0.5, 0.18], foreL: [-1.95, -0.2, 0], armR: [-0.55, -0.5, 0.22], foreR: [-1.85, -0.2, 0] }), K(3.5, { chest: [-0.03, 0.1, 0], head: [-0.04, -0.25, 0.1], armL: [-0.62, -0.5, 0.18], foreL: [-1.95, -0.2, 0], armR: [-0.55, -0.5, 0.22], foreR: [-1.85, -0.2, 0] })] },
-  idle_sly: { dur: 2, loop: true, move: true, expr: 'smug', keys: [K(0, { chest: [-0.02, 0, 0], armL: [0.55, 0.6, 0.0], foreL: [-1.3, 0, 0], armR: [0.55, 0.6, 0.0], foreR: [-1.3, 0, 0] }, { hips: [0, 0, -0.01] }), K(1, { chest: [0.04, 0, 0], head: [0.05, 0.15, 0], armL: [0.55, 0.6, 0.0], foreL: [-1.3, 0, 0], armR: [0.55, 0.6, 0.0], foreR: [-1.3, 0, 0] }, { hips: [0, 0.015, 0.02], fL: [0, 0, 0, -0.25], fR: [0, 0, 0, -0.25] }), K(2, { chest: [-0.02, 0, 0], armL: [0.55, 0.6, 0.0], foreL: [-1.3, 0, 0], armR: [0.55, 0.6, 0.0], foreR: [-1.3, 0, 0] }, { hips: [0, 0, -0.01] })] },
-  idle_cute: { dur: 2.4, loop: true, move: true, expr: 'happy', keys: [K(0, { chest: [0, 0, 0.06], head: [0, 0, 0.14], armL: [-0.3, 0.55, 0.02], foreL: [-1.25, 0, 0], armR: [-0.3, 0.55, 0.02], foreR: [-1.25, 0, 0] }), K(1.2, { chest: [0, 0, -0.06], head: [0, 0, -0.14], armL: [-0.3, 0.55, 0.02], foreL: [-1.25, 0, 0], armR: [-0.3, 0.55, 0.02], foreR: [-1.25, 0, 0] }), K(2.4, { chest: [0, 0, 0.06], head: [0, 0, 0.14], armL: [-0.3, 0.55, 0.02], foreL: [-1.25, 0, 0], armR: [-0.3, 0.55, 0.02], foreR: [-1.25, 0, 0] })] },
-  idle_feral: { dur: 1.4, loop: true, move: true, expr: 'angry', keys: [K(0, { spine: [0.12, 0, 0], chest: [0.16, 0, 0], neck: [-0.05, 0, 0], head: [-0.2, 0, 0], armL: [-0.45, 0, 0.45], foreL: [-1.5, 0, 0], armR: [-0.45, 0, 0.45], foreR: [-1.5, 0, 0] }, { hips: [0, -0.06, 0] }), K(0.7, { spine: [0.14, 0, 0], chest: [0.2, 0, 0], neck: [-0.05, 0, 0], head: [-0.22, 0, 0], armL: [-0.5, 0, 0.5], foreL: [-1.6, 0, 0], armR: [-0.5, 0, 0.5], foreR: [-1.6, 0, 0] }, { hips: [0, -0.08, 0] }), K(1.4, { spine: [0.12, 0, 0], chest: [0.16, 0, 0], neck: [-0.05, 0, 0], head: [-0.2, 0, 0], armL: [-0.45, 0, 0.45], foreL: [-1.5, 0, 0], armR: [-0.45, 0, 0.45], foreR: [-1.5, 0, 0] }, { hips: [0, -0.06, 0] })] },
-  idle_robot: { dur: 4, loop: true, move: true, keys: [K(0, { head: [0, 0, 0], armL: [0, 0, 0.12], armR: [0, 0, 0.12] }), K(1, { head: [0, 0.3, 0] }, {}, 'snap'), K(2, { head: [0, 0.3, 0.2] }, {}, 'snap'), K(3, { head: [0, -0.2, 0] }, {}, 'snap'), K(4, { head: [0, 0, 0] }, {}, 'snap')] },
-  idle_guard: { dur: 4, loop: true, move: true, expr: 'serious', keys: [K(0, { chest: [-0.08, 0, 0], head: [-0.04, 0, 0], armL: [0, 0, 0.02], foreL: [-0.05, 0, 0] }), K(4, { chest: [-0.08, 0, 0], head: [-0.04, 0, 0], armL: [0, 0, 0.02], foreL: [-0.05, 0, 0] })] },
-
-  // ------------------------------------------------------------- attacks
-  attack_slash: {
-    dur: 0.72, expr: 'angry', events: [[0.27, 'hit']], keys: [
-      K(0, READY, STANCE),
-      K(0.17, { chest: [-0.1, -0.75, 0.1], spine: [0, -0.25, 0], armR: [-0.7, -0.2, 1.55], foreR: [-1.3, 0, 0], handR: [0, 0, 0.5], armL: [-0.6, 0, 0.5], foreL: [-1.0, 0, 0], head: [0, 0.4, 0] }, { hips: [0, -0.06, -0.02], fL: [0.02, 0, 0.12, 0], fR: [-0.03, 0, -0.1, 0] }, 'out'),
-      K(0.27, { chest: [0.18, 0.75, -0.1], spine: [0.05, 0.25, 0], armR: [-1.35, 0.3, -0.35], foreR: [-0.15, 0, 0], handR: [0.3, 0, -0.4], armL: [0.2, 0, 0.45], foreL: [-0.6, 0, 0], head: [0, -0.3, 0] }, { hips: [0, -0.1, 0.1], fL: [0.03, 0, 0.26, 0], fR: [-0.03, 0, -0.12, 0] }, 'snap'),
-      K(0.4, { chest: [0.2, 0.95, -0.1], spine: [0.05, 0.3, 0], armR: [-0.95, 0.3, -0.6], foreR: [-0.4, 0, 0], handR: [0.2, 0, -0.3], armL: [0.25, 0, 0.5], foreL: [-0.6, 0, 0], head: [0, -0.4, 0] }, { hips: [0, -0.1, 0.11], fL: [0.03, 0, 0.26, 0], fR: [-0.03, 0, -0.12, 0] }, 'out'),
-      K(0.72, READY, STANCE, 'io'),
-    ],
-  },
-  'attack_slash:blunt': {
-    dur: 0.75, expr: 'angry', events: [[0.33, 'hit']], keys: [
-      K(0, READY, STANCE),
-      K(0.2, { chest: [-0.3, -0.3, 0], armR: [-2.7, 0, 0.35], foreR: [-1.1, 0, 0], handR: [-0.4, 0, 0], armL: [-0.5, 0, 0.5], foreL: [-1.0, 0, 0], head: [-0.15, 0, 0] }, { hips: [0, -0.02, -0.04] }, 'out'),
-      K(0.33, { chest: [0.45, 0.2, 0], spine: [0.15, 0, 0], armR: [-1.0, 0, 0.1], foreR: [-0.1, 0, 0], handR: [0.5, 0, 0], armL: [0.3, 0, 0.4], foreL: [-0.6, 0, 0], head: [0.1, 0, 0] }, { hips: [0, -0.12, 0.08], fL: [0.03, 0, 0.24, 0], fR: [-0.03, 0, -0.1, 0] }, 'snap'),
-      K(0.48, { chest: [0.4, 0.2, 0], spine: [0.12, 0, 0], armR: [-0.85, 0, 0.1], foreR: [-0.2, 0, 0], handR: [0.5, 0, 0], armL: [0.3, 0, 0.4], foreL: [-0.6, 0, 0] }, { hips: [0, -0.12, 0.08], fL: [0.03, 0, 0.24, 0], fR: [-0.03, 0, -0.1, 0] }, 'out'),
-      K(0.75, READY, STANCE, 'io'),
-    ],
-  },
-  'attack_slash:fist': {
-    dur: 0.55, expr: 'angry', events: [[0.2, 'hit']], keys: [
-      K(0, { armL: [-0.7, 0, 0.35], foreL: [-1.9, 0, 0], armR: [-0.5, 0, 0.4], foreR: [-2.0, 0, 0], chest: [0.1, -0.2, 0] }, STANCE),
-      K(0.12, { armL: [-0.7, 0, 0.35], foreL: [-1.9, 0, 0], armR: [0.35, 0, 0.5], foreR: [-2.2, 0, 0], chest: [0.05, -0.55, 0], spine: [0, -0.2, 0] }, { hips: [0, -0.07, -0.03], fL: [0.02, 0, 0.12, 0], fR: [-0.03, 0, -0.1, 0] }, 'out'),
-      K(0.2, { armL: [-0.4, 0, 0.4], foreL: [-1.9, 0, 0], armR: [-1.55, 0, 0.05], foreR: [-0.05, 0, 0], chest: [0.2, 0.6, 0], spine: [0.05, 0.25, 0] }, { hips: [0, -0.1, 0.12], fL: [0.03, 0, 0.26, 0], fR: [-0.03, 0, -0.12, 0] }, 'snap'),
-      K(0.3, { armL: [-0.4, 0, 0.4], foreL: [-1.9, 0, 0], armR: [-1.5, 0, 0.05], foreR: [-0.1, 0, 0], chest: [0.2, 0.62, 0], spine: [0.05, 0.25, 0] }, { hips: [0, -0.1, 0.12], fL: [0.03, 0, 0.26, 0], fR: [-0.03, 0, -0.12, 0] }),
-      K(0.55, { armL: [-0.7, 0, 0.35], foreL: [-1.9, 0, 0], armR: [-0.5, 0, 0.4], foreR: [-2.0, 0, 0], chest: [0.1, -0.2, 0] }, STANCE, 'io'),
-    ],
-  },
-  'attack_slash:staff': {
-    dur: 0.7, expr: 'angry', events: [[0.3, 'hit']], keys: [
-      K(0, { armR: [-0.4, 0.2, 0.3], foreR: [-1.55, 0, 0], handR: [1.3, 0, 0], armL: [-0.7, -0.3, 0.1], foreL: [-1.0, 0, 0], chest: [0, -0.3, 0] }, STANCE),
-      K(0.18, { armR: [0.1, 0.2, 0.35], foreR: [-1.7, 0, 0], handR: [1.45, 0, 0], armL: [-0.5, -0.3, 0.1], foreL: [-1.3, 0, 0], chest: [-0.05, -0.55, 0] }, { hips: [0, -0.06, -0.06], fL: [0.02, 0, 0.12, 0], fR: [-0.03, 0, -0.12, 0] }, 'out'),
-      K(0.3, { armR: [-1.4, 0.1, 0.1], foreR: [-0.15, 0, 0], handR: [1.5, 0, 0], armL: [-1.3, -0.3, -0.1], foreL: [-0.2, 0, 0], chest: [0.25, 0.25, 0] }, { hips: [0, -0.12, 0.14], fL: [0.03, 0, 0.3, 0], fR: [-0.03, 0, -0.14, 0] }, 'snap'),
-      K(0.42, { armR: [-1.35, 0.1, 0.1], foreR: [-0.2, 0, 0], handR: [1.5, 0, 0], armL: [-1.25, -0.3, -0.1], foreL: [-0.25, 0, 0], chest: [0.22, 0.2, 0] }, { hips: [0, -0.12, 0.14], fL: [0.03, 0, 0.3, 0], fR: [-0.03, 0, -0.14, 0] }),
-      K(0.7, { armR: [-0.4, 0.2, 0.3], foreR: [-1.55, 0, 0], handR: [1.3, 0, 0], armL: [-0.7, -0.3, 0.1], foreL: [-1.0, 0, 0], chest: [0, -0.3, 0] }, STANCE, 'io'),
-    ],
-  },
-  attack_heavy: {
-    dur: 1.1, expr: 'angry', events: [[0.58, 'hit']], fade: 0.12, keys: [
-      K(0, READY, STANCE),
-      K(0.4, { chest: [-0.35, -0.1, 0], spine: [-0.12, 0, 0], neck: [0.1, 0, 0], head: [0.05, 0, 0], armR: [-2.85, 0, 0.3], foreR: [-0.9, 0, 0], handR: [-0.5, 0, 0], armL: [-2.75, 0, 0.25], foreL: [-0.9, 0, 0] }, { hips: [0, 0.01, -0.06], fL: [0.03, 0, 0.12, 0], fR: [-0.03, 0, -0.14, 0] }, 'out'),
-      K(0.5, { chest: [-0.38, -0.1, 0], spine: [-0.14, 0, 0], armR: [-2.95, 0, 0.3], foreR: [-1.0, 0, 0], handR: [-0.6, 0, 0], armL: [-2.85, 0, 0.25], foreL: [-1.0, 0, 0] }, { hips: [0, 0.02, -0.07], fL: [0.03, 0, 0.12, 0], fR: [-0.03, 0, -0.14, 0] }),
-      K(0.58, { chest: [0.6, 0, 0], spine: [0.3, 0, 0], neck: [-0.1, 0, 0], head: [-0.2, 0, 0], armR: [-0.85, 0, 0.12], foreR: [-0.1, 0, 0], handR: [1.15, 0, 0], armL: [-0.8, 0, 0.1], foreL: [-0.1, 0, 0] }, { hips: [0, -0.2, 0.14], fL: [0.05, 0, 0.32, 0], fR: [-0.05, 0, -0.16, 0] }, 'snap'),
-      K(0.8, { chest: [0.55, 0, 0], spine: [0.28, 0, 0], head: [-0.2, 0, 0], armR: [-0.8, 0, 0.12], foreR: [-0.15, 0, 0], handR: [1.2, 0, 0], armL: [-0.75, 0, 0.1], foreL: [-0.15, 0, 0] }, { hips: [0, -0.19, 0.14], fL: [0.05, 0, 0.32, 0], fR: [-0.05, 0, -0.16, 0] }),
-      K(1.1, READY, STANCE, 'io'),
-    ],
-  },
-  flurry: {
-    dur: 0.95, expr: 'angry', events: [[0.16, 'hit'], [0.38, 'hit'], [0.64, 'hit']], keys: [
-      K(0, READY, STANCE),
-      K(0.09, { chest: [0, -0.6, 0], armR: [-0.8, 0, 1.3], foreR: [-1.2, 0, 0], armL: [-0.5, 0, 0.5], foreL: [-1.1, 0, 0] }, { hips: [0, -0.07, 0] }, 'out'),
-      K(0.16, { chest: [0.15, 0.6, 0], armR: [-1.3, 0, -0.3], foreR: [-0.2, 0, 0], armL: [0.1, 0, 0.5], foreL: [-0.8, 0, 0] }, { hips: [0, -0.08, 0.06], fL: [0.02, 0, 0.18, 0] }, 'snap'),
-      K(0.3, { chest: [0.1, 0.5, 0], armR: [-1.9, 0, -0.2], foreR: [-1.0, 0, 0], handR: [0, 0, -0.5], armL: [0.1, 0, 0.5], foreL: [-0.8, 0, 0] }, { hips: [0, -0.07, 0.06], fL: [0.02, 0, 0.18, 0] }, 'out'),
-      K(0.38, { chest: [0.2, -0.5, 0], armR: [-1.1, 0, 1.0], foreR: [-0.2, 0, 0], handR: [0, 0, 0.4], armL: [-0.4, 0, 0.6], foreL: [-1.0, 0, 0] }, { hips: [0, -0.09, 0.1], fL: [0.02, 0, 0.22, 0] }, 'snap'),
-      K(0.52, { chest: [-0.2, 0, 0], armR: [-2.8, 0, 0.3], foreR: [-0.8, 0, 0], armL: [-0.5, 0, 0.6], foreL: [-1.0, 0, 0] }, { hips: [0, -0.04, 0.04], fL: [0.02, 0, 0.22, 0] }, 'out'),
-      K(0.64, { chest: [0.5, 0.1, 0], spine: [0.2, 0, 0], armR: [-1.0, 0, 0.1], foreR: [-0.1, 0, 0], handR: [0.4, 0, 0], armL: [0.2, 0, 0.5], foreL: [-0.6, 0, 0] }, { hips: [0, -0.15, 0.14], fL: [0.04, 0, 0.3, 0] }, 'snap'),
-      K(0.95, READY, STANCE, 'io'),
-    ],
-  },
-  windup: {
-    dur: 0.5, hold: true, expr: 'angry', keys: [
-      K(0, READY, STANCE),
-      K(0.5, { chest: [-0.2, -0.8, 0.1], spine: [0, -0.3, 0], armR: [-1.0, -0.2, 1.6], foreR: [-1.5, 0, 0], handR: [0, 0, 0.6], armL: [-1.1, 0, 0.3], foreL: [-0.4, 0, 0], head: [0.1, 0.5, 0] }, { hips: [0, -0.12, -0.05], fL: [0.04, 0, 0.18, 0], fR: [-0.04, 0, -0.14, 0] }, 'out'),
-    ],
-  },
-  shoot: {
-    dur: 0.8, expr: 'determined', events: [[0.3, 'release']], keys: [
-      K(0, { armR: [-0.2, 0, 0.1], foreR: [-0.3, 0, 0] }),
-      K(0.22, { chest: [0, -0.35, 0], head: [0, 0.3, 0], armR: [-1.5, 0.05, -0.05], foreR: [-0.05, 0, 0], handR: [0.05, 0, 0], armL: [0.1, 0, 0.3] }, { fL: [0.02, 0, 0.08, 0], fR: [-0.03, 0, -0.08, 0] }, 'out'),
-      K(0.3, { chest: [0, -0.35, 0], head: [0, 0.3, 0], armR: [-1.5, 0.05, -0.05], foreR: [-0.05, 0, 0], armL: [0.1, 0, 0.3] }, { fL: [0.02, 0, 0.08, 0], fR: [-0.03, 0, -0.08, 0] }),
-      K(0.36, { chest: [-0.12, -0.3, 0], head: [-0.1, 0.3, 0], armR: [-2.0, 0.05, -0.05], foreR: [-0.35, 0, 0], handR: [-0.4, 0, 0], armL: [0.1, 0, 0.3] }, { hips: [0, 0, -0.03], fL: [0.02, 0, 0.08, 0], fR: [-0.03, 0, -0.08, 0] }, 'snap'),
-      K(0.8, { armR: [-0.2, 0, 0.1], foreR: [-0.3, 0, 0] }, {}, 'io'),
-    ],
-  },
-  'shoot:long': {
-    dur: 1.0, expr: 'determined', events: [[0.45, 'release']], keys: [
-      K(0, { armR: [-0.4, 0.2, 0.3], foreR: [-1.55, 0, 0], handR: [1.3, 0, 0] }),
-      K(0.35, { chest: [0.05, 0.55, 0], spine: [0, 0.2, 0], head: [0.08, -0.6, 0], armR: [0.05, 0.1, 0.25], foreR: [-0.55, 0, 0], handR: [0.5, 0, 0], armL: [-1.25, -0.25, -0.3], foreL: [-0.5, 0, 0] }, { fL: [0.03, 0, 0.12, 0], fR: [-0.04, 0, -0.1, 0], hips: [0, -0.04, 0] }, 'out'),
-      K(0.45, { chest: [0.05, 0.55, 0], spine: [0, 0.2, 0], head: [0.08, -0.6, 0], armR: [0.05, 0.1, 0.25], foreR: [-0.55, 0, 0], handR: [0.5, 0, 0], armL: [-1.25, -0.25, -0.3], foreL: [-0.5, 0, 0] }, { fL: [0.03, 0, 0.12, 0], fR: [-0.04, 0, -0.1, 0], hips: [0, -0.04, 0] }),
-      K(0.52, { chest: [-0.15, 0.5, 0], spine: [-0.05, 0.2, 0], head: [-0.05, -0.6, 0], armR: [0.25, 0.1, 0.3], foreR: [-0.8, 0, 0], handR: [0.2, 0, 0], armL: [-1.45, -0.25, -0.3], foreL: [-0.7, 0, 0] }, { fL: [0.03, 0, 0.12, 0], fR: [-0.04, 0, -0.1, 0], hips: [0, -0.02, -0.04] }, 'snap'),
-      K(1.0, { armR: [-0.4, 0.2, 0.3], foreR: [-1.55, 0, 0], handR: [1.3, 0, 0] }, {}, 'io'),
-    ],
-  },
-  aim: { dur: 0.3, hold: true, expr: 'determined', keys: [K(0, {}), K(0.3, { chest: [0, -0.35, 0], head: [0, 0.3, 0], armR: [-1.5, 0.05, -0.05], foreR: [-0.05, 0, 0], armL: [0.1, 0, 0.3] }, { fL: [0.02, 0, 0.08, 0], fR: [-0.03, 0, -0.08, 0] }, 'out')] },
-  'aim:long': { dur: 0.35, hold: true, expr: 'determined', keys: [K(0, {}), K(0.35, { chest: [0.05, 0.55, 0], spine: [0, 0.2, 0], head: [0.08, -0.6, 0], armR: [0.05, 0.1, 0.25], foreR: [-0.55, 0, 0], handR: [0.5, 0, 0], armL: [-1.25, -0.25, -0.3], foreL: [-0.5, 0, 0] }, { fL: [0.03, 0, 0.12, 0], fR: [-0.04, 0, -0.1, 0], hips: [0, -0.04, 0] }, 'out')] },
-  throw: {
-    dur: 0.8, expr: 'determined', events: [[0.34, 'release']], keys: [
-      K(0, {}),
-      K(0.25, { chest: [-0.25, -0.6, 0.1], spine: [-0.05, -0.2, 0], armR: [-2.4, 0.3, 0.7], foreR: [-1.6, 0, 0], handR: [-0.6, 0, 0], armL: [-1.4, 0, 0.3], foreL: [-0.2, 0, 0], head: [-0.1, 0.4, 0] }, { hips: [0, -0.04, -0.06], fL: [0.03, 0, 0.18, 0], fR: [-0.03, 0, -0.12, 0] }, 'out'),
-      K(0.34, { chest: [0.35, 0.5, -0.1], spine: [0.1, 0.2, 0], armR: [-1.4, 0, 0.1], foreR: [-0.1, 0, 0], handR: [0.5, 0, 0], armL: [0.3, 0, 0.4], foreL: [-0.8, 0, 0], head: [0.05, -0.3, 0] }, { hips: [0, -0.08, 0.1], fL: [0.03, 0, 0.22, 0], fR: [-0.03, 0, -0.12, 0] }, 'snap'),
-      K(0.5, { chest: [0.4, 0.6, -0.1], spine: [0.12, 0.2, 0], armR: [-0.6, 0, -0.2], foreR: [-0.3, 0, 0], armL: [0.4, 0, 0.4], foreL: [-0.8, 0, 0] }, { hips: [0, -0.09, 0.1], fL: [0.03, 0, 0.22, 0], fR: [-0.03, 0, -0.12, 0] }, 'out'),
-      K(0.8, {}, {}, 'io'),
-    ],
-  },
-  block: { dur: 0.16, hold: true, expr: 'determined', keys: [K(0, {}), K(0.16, { chest: [0.15, -0.1, 0], head: [0.1, 0, 0], armR: [-1.25, 0.35, 0.45], foreR: [-1.45, 0, 0], handR: [0, 0, 0.4], armL: [-1.1, -0.35, 0.25], foreL: [-1.6, 0, 0] }, { hips: [0, -0.07, -0.02], fL: [0.03, 0, 0.12, 0], fR: [-0.03, 0, -0.12, 0] }, 'snap')] },
-  dodge: {
-    dur: 0.62, legs: 'fk', pivot: 0.55, expr: 'determined', events: [[0.6, 'end']], keys: [
-      K(0, {}, {}),
-      K(0.1, { spine: [0.4, 0, 0], chest: [0.5, 0, 0], neck: [0.4, 0, 0], thighL: [-1.4, 0, 0.1], shinL: [2.0, 0, 0], thighR: [-1.2, 0, 0.1], shinR: [1.9, 0, 0], armL: [-1.0, 0, 0.2], foreL: [-1.8, 0, 0], armR: [-1.0, 0, 0.2], foreR: [-1.8, 0, 0] }, { hips: [0, -0.3, 0.05] }, 'out'),
-      K(0.32, { spine: [0.55, 0, 0], chest: [0.6, 0, 0], neck: [0.5, 0, 0], thighL: [-2.1, 0, 0.1], shinL: [2.5, 0, 0], thighR: [-2.1, 0, 0.1], shinR: [2.5, 0, 0], armL: [-1.4, 0, 0.1], foreL: [-2.0, 0, 0], armR: [-1.4, 0, 0.1], foreR: [-2.0, 0, 0] }, { hips: [0, -0.35, 0.3], rr: [Math.PI, 0, 0], root: [0, 0.05, 0.6] }, 'lin'),
-      K(0.5, { spine: [0.3, 0, 0], chest: [0.3, 0, 0], thighL: [-1.4, 0, 0.1], shinL: [2.0, 0, 0], thighR: [-1.2, 0, 0.1], shinR: [1.8, 0, 0], armL: [-0.6, 0, 0.4], foreL: [-1.2, 0, 0], armR: [-0.6, 0, 0.4], foreR: [-1.2, 0, 0] }, { hips: [0, -0.3, 0.05], rr: [Math.PI * 2, 0, 0], root: [0, 0, 1.0] }, 'lin'),
-      K(0.62, {}, { root: [0, 0, 1.0], rr: [Math.PI * 2, 0, 0] }, 'io'),
-    ],
-  },
-  hit_front: { dur: 0.42, expr: 'hurt', fade: 0.04, keys: [K(0, {}), K(0.06, { chest: [-0.4, 0, 0], head: [-0.35, 0, 0], spine: [-0.12, 0, 0], armL: [-0.4, 0, 0.6], armR: [-0.4, 0, 0.6], foreL: [-0.6, 0, 0], foreR: [-0.6, 0, 0] }, { hips: [0, -0.02, -0.06] }, 'snap'), K(0.42, {}, {}, 'io')] },
-  hit_back: { dur: 0.42, expr: 'hurt', fade: 0.04, keys: [K(0, {}), K(0.06, { chest: [0.45, 0, 0], head: [0.25, 0, 0], spine: [0.15, 0, 0], armL: [0.4, 0, 0.5], armR: [0.4, 0, 0.5] }, { hips: [0, -0.03, 0.06] }, 'snap'), K(0.42, {}, {}, 'io')] },
-  hit_left: { dur: 0.42, expr: 'hurt', fade: 0.04, keys: [K(0, {}), K(0.06, { chest: [0, 0.3, 0.42], head: [0, 0.2, 0.3], spine: [0, 0, 0.15], armL: [0, 0, 0.9], armR: [0, 0, 0.3] }, { hips: [-0.06, -0.02, 0] }, 'snap'), K(0.42, {}, {}, 'io')] },
-  hit_right: { dur: 0.42, expr: 'hurt', fade: 0.04, keys: [K(0, {}), K(0.06, { chest: [0, -0.3, -0.42], head: [0, -0.2, -0.3], spine: [0, 0, -0.15], armL: [0, 0, 0.3], armR: [0, 0, 0.9] }, { hips: [0.06, -0.02, 0] }, 'snap'), K(0.42, {}, {}, 'io')] },
-  stagger: {
-    dur: 1.0, expr: 'hurt', keys: [
-      K(0, {}),
-      K(0.1, { chest: [-0.45, 0.1, 0], head: [-0.3, 0, 0], armL: [-1.2, 0, 1.2], armR: [-0.4, 0, 1.4], foreL: [-0.4, 0, 0], foreR: [-0.6, 0, 0] }, { hips: [0, -0.04, -0.12], fL: [0, 0.05, -0.1, 0], fR: [0, 0, -0.05, 0] }, 'snap'),
-      K(0.35, { chest: [-0.3, -0.1, 0.1], head: [-0.2, 0, 0.1], armL: [-0.4, 0, 1.0], armR: [-1.4, 0, 1.0], foreL: [-0.6, 0, 0], foreR: [-0.4, 0, 0] }, { hips: [0, -0.06, -0.2], fL: [0, 0, -0.22, 0], fR: [0, 0.06, -0.12, 0] }, 'io'),
-      K(0.6, { chest: [0.15, 0, -0.05], head: [0.1, 0, 0], armL: [-0.3, 0, 0.5], armR: [-0.3, 0, 0.5] }, { hips: [0, -0.08, -0.22], fL: [0, 0, -0.22, 0], fR: [0, 0, -0.26, 0] }, 'io'),
-      K(1.0, {}, { root: [0, 0, -0.24] }, 'io'),
-    ],
-  },
-  knockdown: {
-    dur: 1.6, legs: 'fk', pivot: 0, expr: 'hurt', events: [[0.5, 'land']], next: 'getup', keys: [
-      K(0, {}),
-      K(0.12, { chest: [-0.5, 0, 0], head: [-0.4, 0, 0], armL: [-1.0, 0, 1.0], armR: [-1.0, 0, 1.0], thighL: [-0.3, 0, 0], shinL: [0.3, 0, 0], thighR: [0.1, 0, 0] }, { rr: [-0.25, 0, 0] }, 'snap'),
-      K(0.5, { chest: [-0.2, 0, 0], head: [0.3, 0, 0], armL: [-0.3, 0, 1.4], armR: [-0.2, 0, 1.3], thighL: [-0.6, 0, 0.15], shinL: [0.4, 0, 0], thighR: [-0.25, 0, 0.1], shinR: [0.2, 0, 0], footL: [-0.4, 0, 0], footR: [-0.4, 0, 0] }, { rr: [-1.5, 0, 0], root: [0, 0.03, -0.12] }, 'in'),
-      K(0.62, { chest: [-0.05, 0, 0], head: [0.1, 0, 0], armL: [-0.2, 0, 1.5], armR: [-0.1, 0, 1.4], thighL: [-0.4, 0, 0.15], shinL: [0.3, 0, 0], thighR: [-0.15, 0, 0.1], shinR: [0.15, 0, 0], footL: [-0.3, 0, 0], footR: [-0.3, 0, 0] }, { rr: [-1.42, 0, 0], root: [0, 0.03, -0.16] }, 'out'),
-      K(1.6, { chest: [0, 0, 0], head: [0.05, 0.3, 0], armL: [-0.2, 0, 1.45], armR: [-0.1, 0, 1.35], thighL: [-0.35, 0, 0.15], shinL: [0.25, 0, 0], thighR: [-0.12, 0, 0.1], shinR: [0.12, 0, 0], footL: [-0.3, 0, 0], footR: [-0.3, 0, 0] }, { rr: [-1.5, 0, 0], root: [0, 0.03, -0.16] }, 'io'),
-    ],
-  },
-  getup: {
-    dur: 1.0, legs: 'fk', pivot: 0, expr: 'determined', keys: [
-      K(0, { head: [0.05, 0.3, 0], armL: [-0.2, 0, 1.45], armR: [-0.1, 0, 1.35], thighL: [-0.35, 0, 0.15], shinL: [0.25, 0, 0], thighR: [-0.12, 0, 0.1], shinR: [0.12, 0, 0], footL: [-0.3, 0, 0], footR: [-0.3, 0, 0] }, { rr: [-1.5, 0, 0], root: [0, 0.03, -0.16] }),
-      K(0.35, { spine: [0.6, 0, 0], chest: [0.4, 0, 0], head: [0.2, 0, 0], armL: [0.5, 0, 0.3], foreL: [-0.2, 0, 0], armR: [0.5, 0, 0.3], foreR: [-0.2, 0, 0], thighL: [-1.8, 0, 0.2], shinL: [2.3, 0, 0], thighR: [-1.6, 0, 0.15], shinR: [2.2, 0, 0], footL: [0.3, 0, 0], footR: [0.3, 0, 0] }, { rr: [-0.6, 0, 0], root: [0, 0, -0.3], hips: [0, -0.5, 0] }, 'io'),
-      K(0.65, { spine: [0.45, 0, 0], chest: [0.3, 0, 0], armL: [-0.4, 0, 0.3], armR: [-0.4, 0, 0.3], thighL: [-1.7, 0, 0.15], shinL: [2.2, 0, 0], thighR: [-1.5, 0, 0.1], shinR: [2.0, 0, 0], footL: [0.4, 0, 0], footR: [0.4, 0, 0] }, { rr: [0, 0, 0], root: [0, 0, -0.08], hips: [0, -0.42, 0] }, 'io'),
-      K(1.0, {}, {}, 'io'),
-    ],
-  },
-  ko: {
-    dur: 0.9, legs: 'fk', pivot: 0, expr: 'ko', hold: true, events: [[0.55, 'land']], keys: [
-      K(0, {}),
-      K(0.15, { chest: [-0.5, 0, 0.2], head: [-0.5, 0, 0], armL: [-1.4, 0, 1.2], armR: [-1.0, 0, 1.0] }, { rr: [-0.2, 0, 0.1] }, 'snap'),
-      K(0.55, { head: [0.2, 0.6, 0], armL: [-0.1, 0, 1.6], armR: [0.0, 0, 1.2], foreR: [-0.6, 0, 0], thighL: [-0.3, 0, 0.3], shinL: [0.6, 0, 0], thighR: [0, 0, 0.1], footL: [-0.4, 0, 0], footR: [-0.4, 0, 0] }, { rr: [-1.55, 0, 0.05], root: [0, 0.03, -0.12] }, 'in'),
-      K(0.65, { head: [0.1, 0.7, 0], armL: [-0.1, 0, 1.65], armR: [0.0, 0, 1.25], foreR: [-0.6, 0, 0], thighL: [-0.25, 0, 0.3], shinL: [0.5, 0, 0], footL: [-0.4, 0, 0], footR: [-0.4, 0, 0] }, { rr: [-1.48, 0, 0.05], root: [0, 0.03, -0.14] }, 'out'),
-      K(0.9, { head: [0.1, 0.75, 0], armL: [-0.1, 0, 1.6], armR: [0.0, 0, 1.2], foreR: [-0.6, 0, 0], thighL: [-0.3, 0, 0.3], shinL: [0.6, 0, 0], footL: [-0.4, 0, 0], footR: [-0.4, 0, 0] }, { rr: [-1.55, 0, 0.05], root: [0, 0.03, -0.14] }, 'io'),
-    ],
-  },
-  // ------------------------------------------------------------- social
-  cheer: {
-    dur: 0.9, loop: true, expr: 'laugh', keys: [
-      K(0, both([-2.7, 0, 0.45], [-0.4, 0, 0], { chest: [-0.15, 0, 0], head: [-0.25, 0, 0] }), { hips: [0, -0.1, 0] }),
-      K(0.3, both([-2.95, 0, 0.35], [-0.2, 0, 0], { chest: [-0.2, 0, 0], head: [-0.3, 0, 0] }), { root: [0, 0.22, 0], hips: [0, 0.02, 0], fL: [0, 0, 0, 0.5], fR: [0, 0, 0, 0.5] }, 'out'),
-      K(0.6, both([-2.7, 0, 0.45], [-0.4, 0, 0], { chest: [-0.15, 0, 0], head: [-0.25, 0, 0] }), { hips: [0, -0.1, 0] }, 'in'),
-      K(0.9, both([-2.7, 0, 0.45], [-0.4, 0, 0], { chest: [-0.15, 0, 0], head: [-0.25, 0, 0] }), { hips: [0, -0.06, 0] }),
-    ],
-  },
-  laugh: {
-    dur: 0.6, loop: true, move: true, expr: 'laugh', keys: [
-      K(0, { chest: [-0.25, 0, 0], head: [-0.35, 0, 0], armL: [-0.3, 0.45, 0.15], foreL: [-1.7, 0, 0], armR: [0.1, 0, 0.35], foreR: [-0.6, 0, 0] }, { hips: [0, -0.02, 0] }),
-      K(0.15, { chest: [-0.3, 0, 0.04], head: [-0.4, 0, 0.05], armL: [-0.3, 0.45, 0.15], foreL: [-1.75, 0, 0], armR: [0.1, 0, 0.4], foreR: [-0.7, 0, 0] }, { hips: [0, -0.01, 0] }, 'snap'),
-      K(0.3, { chest: [-0.22, 0, 0], head: [-0.3, 0, 0], armL: [-0.3, 0.45, 0.15], foreL: [-1.7, 0, 0], armR: [0.1, 0, 0.35], foreR: [-0.6, 0, 0] }, { hips: [0, -0.03, 0] }, 'snap'),
-      K(0.45, { chest: [-0.3, 0, -0.04], head: [-0.42, 0, -0.05], armL: [-0.3, 0.45, 0.15], foreL: [-1.75, 0, 0], armR: [0.1, 0, 0.4], foreR: [-0.7, 0, 0] }, { hips: [0, -0.01, 0] }, 'snap'),
-      K(0.6, { chest: [-0.25, 0, 0], head: [-0.35, 0, 0], armL: [-0.3, 0.45, 0.15], foreL: [-1.7, 0, 0], armR: [0.1, 0, 0.35], foreR: [-0.6, 0, 0] }, { hips: [0, -0.02, 0] }, 'snap'),
-    ],
-  },
-  point: { dur: 0.35, hold: true, move: true, expr: 'determined', keys: [K(0, {}), K(0.22, { chest: [-0.05, 0.25, 0], head: [-0.05, -0.2, 0], armR: [-1.65, -0.2, 0.08], foreR: [0, 0, 0], handR: [-0.2, 0, 0], armL: [0.2, 0.2, 0.55], foreL: [-1.8, 0, 0] }, {}, 'snap'), K(0.35, { chest: [-0.05, 0.25, 0], head: [-0.05, -0.2, 0], armR: [-1.6, -0.2, 0.08], foreR: [0, 0, 0], handR: [-0.2, 0, 0], armL: [0.2, 0.2, 0.55], foreL: [-1.8, 0, 0] }, {}, 'out')] },
-  rally: {
-    dur: 1.4, expr: 'shout', events: [[0.35, 'hit']], keys: [
-      K(0, {}),
-      K(0.3, { chest: [-0.25, 0, 0], head: [-0.3, 0, 0], armR: [-3.0, 0, 0.25], foreR: [-0.15, 0, 0], armL: [0.2, 0, 0.7], foreL: [-1.4, 0, 0] }, { hips: [0, -0.04, 0] }, 'snap'),
-      K(0.45, { chest: [-0.28, 0, 0], head: [-0.32, 0, 0], armR: [-3.05, 0, 0.2], foreR: [-0.1, 0, 0], armL: [0.25, 0, 0.75], foreL: [-1.5, 0, 0] }, { hips: [0, -0.02, 0], root: [0, 0.03, 0] }),
-      K(1.1, { chest: [-0.25, 0, 0], head: [-0.3, 0, 0], armR: [-3.0, 0, 0.25], foreR: [-0.15, 0, 0], armL: [0.2, 0, 0.7], foreL: [-1.4, 0, 0] }, { hips: [0, -0.04, 0] }),
-      K(1.4, {}, {}, 'io'),
-    ],
-  },
-  talk: {
-    dur: 2.4, loop: true, move: true, talk: true, keys: [
-      K(0, { armR: [-0.35, 0.2, 0.25], foreR: [-1.3, 0.4, 0], head: [0.02, 0, 0] }),
-      K(0.6, { armR: [-0.55, 0.3, 0.35], foreR: [-1.0, 0.7, 0], head: [-0.05, 0.1, 0.05], chest: [0, 0.08, 0] }),
-      K(1.2, { armL: [-0.5, 0.3, 0.3], foreL: [-1.1, 0.6, 0], armR: [-0.2, 0.2, 0.15], foreR: [-0.6, 0, 0], head: [0.05, -0.1, -0.04], chest: [0, -0.08, 0] }),
-      K(1.8, { armL: [-0.35, 0.3, 0.2], foreL: [-1.3, 0.4, 0], head: [0, 0.05, 0] }),
-      K(2.4, { armR: [-0.35, 0.2, 0.25], foreR: [-1.3, 0.4, 0], head: [0.02, 0, 0] }),
-    ],
-  },
-  // ------------------------------------------------------------- big moves
-  sweep: {
-    dur: 1.3, expr: 'angry', events: [[0.72, 'hit']], fade: 0.15, keys: [
-      K(0, READY, STANCE),
-      K(0.5, { chest: [0.05, -1.1, 0.1], spine: [0, -0.45, 0], head: [0, 0.7, 0], armR: [-1.1, 0.2, 1.0], foreR: [-0.5, 0, 0], armL: [-1.4, -0.4, 0.1], foreL: [-0.6, 0, 0] }, { hips: [0, -0.1, 0], fL: [0.08, 0, 0.05, 0], fR: [-0.08, 0, -0.05, 0] }, 'out'),
-      K(0.72, { chest: [0.15, 0.6, -0.1], spine: [0.05, 0.3, 0], head: [0, -0.2, 0], armR: [-1.45, 0, 0.3], foreR: [-0.1, 0, 0], armL: [-1.4, 0, -0.2], foreL: [-0.2, 0, 0] }, { hips: [0, -0.14, 0.04], fL: [0.08, 0, 0.1, 0], fR: [-0.08, 0, -0.05, 0] }, 'snap'),
-      K(0.95, { chest: [0.2, 1.3, -0.1], spine: [0.05, 0.5, 0], head: [0, -0.5, 0], armR: [-1.2, 0, -0.4], foreR: [-0.3, 0, 0], armL: [-0.8, 0, 0.5], foreL: [-0.4, 0, 0] }, { hips: [0, -0.13, 0.04], fL: [0.08, 0, 0.1, 0], fR: [-0.08, 0, -0.05, 0] }, 'out'),
-      K(1.3, READY, STANCE, 'io'),
-    ],
-  },
-  charge: { dur: 0.5, loop: true, move: true, expr: 'angry', keys: [K(0, { spine: [0.25, 0, 0], chest: [0.4, 0, 0], neck: [-0.2, 0, 0], head: [-0.35, 0, 0], armL: [0.5, 0, 0.35], foreL: [-0.8, 0, 0], armR: [0.5, 0, 0.35], foreR: [-0.8, 0, 0] }), K(0.5, { spine: [0.25, 0, 0], chest: [0.4, 0, 0], neck: [-0.2, 0, 0], head: [-0.35, 0, 0], armL: [0.5, 0, 0.35], foreL: [-0.8, 0, 0], armR: [0.5, 0, 0.35], foreR: [-0.8, 0, 0] })] },
-  leap: {
-    dur: 1.1, legs: 'fk', expr: 'determined', events: [[0.28, 'release'], [1.0, 'land']], keys: [
-      K(0, {}, { wing: 0.2 }),
-      K(0.22, both([0.5, 0, 0.3], [-0.4, 0, 0], { spine: [0.3, 0, 0], chest: [0.3, 0, 0], thighL: [-1.2, 0, 0.1], shinL: [1.9, 0, 0], footL: [0.5, 0, 0], thighR: [-1.2, 0, 0.1], shinR: [1.9, 0, 0], footR: [0.5, 0, 0] }), { hips: [0, -0.35, 0], wing: 1 }, 'out'),
-      K(0.45, both([-2.6, 0, 0.5], [-0.2, 0, 0], { chest: [-0.2, 0, 0], head: [-0.2, 0, 0], thighL: [0.1, 0, 0.05], shinL: [0.2, 0, 0], footL: [0.7, 0, 0], thighR: [0.2, 0, 0.05], shinR: [0.4, 0, 0], footR: [0.7, 0, 0] }), { root: [0, 1.6, 0.3], wing: 1 }, 'out'),
-      K(0.75, both([-1.0, 0, 1.0], [-0.3, 0, 0], { thighL: [-0.6, 0, 0.1], shinL: [0.9, 0, 0], thighR: [-0.4, 0, 0.1], shinR: [0.7, 0, 0] }), { root: [0, 1.3, 0.7], wing: 1 }, 'io'),
-      K(1.0, both([-0.4, 0, 0.6], [-0.6, 0, 0], { spine: [0.25, 0, 0], chest: [0.2, 0, 0], thighL: [-1.1, 0, 0.1], shinL: [1.7, 0, 0], footL: [0.5, 0, 0], thighR: [-1.0, 0, 0.1], shinR: [1.6, 0, 0], footR: [0.5, 0, 0] }), { root: [0, 0, 1.0], hips: [0, -0.3, 0], wing: 0.6 }, 'in'),
-      K(1.1, {}, { root: [0, 0, 1.0], wing: 0.2 }, 'io'),
-    ],
-  },
-  dive: {
-    dur: 0.9, legs: 'fk', pivot: 0.6, expr: 'angry', events: [[0.62, 'hit']], keys: [
-      K(0, {}, { root: [0, 1.4, 0], wing: 1 }),
-      K(0.3, both([0.9, 0, 0.3], [-0.2, 0, 0], { head: [-0.6, 0, 0], thighL: [0.1, 0, 0.05], thighR: [0.15, 0, 0.05], footL: [0.8, 0, 0], footR: [0.8, 0, 0] }), { root: [0, 1.0, 0.6], rr: [1.0, 0, 0], wing: 0.15 }, 'in'),
-      K(0.62, both([-1.3, 0, 0.6], [-0.2, 0, 0], { spine: [0.3, 0, 0], chest: [0.4, 0, 0], thighL: [-1.2, 0, 0.1], shinL: [1.7, 0, 0], thighR: [-0.7, 0, 0.1], shinR: [1.9, 0, 0] }), { root: [0, 0, 1.4], rr: [0, 0, 0], hips: [0, -0.32, 0], wing: 0.8 }, 'in'),
-      K(0.9, {}, { root: [0, 0, 1.4], wing: 0.2 }, 'io'),
-    ],
-  },
-  // ------------------------------------------------------------- work / life
-  repair: {
-    dur: 0.7, loop: true, legs: 'fk', expr: 'determined', events: [[0.32, 'hit']], keys: [
-      K(0, { spine: [0.35, 0, 0], chest: [0.3, 0, 0], head: [0.3, 0, 0], armR: [-1.8, 0, 0.2], foreR: [-1.6, 0, 0], armL: [-0.9, 0, 0.1], foreL: [-0.6, 0, 0], thighL: [-1.55, 0, 0.12], shinL: [1.55, 0, 0], footL: [0, 0, 0], thighR: [-0.1, 0, 0.08], shinR: [2.3, 0, 0], footR: [0.8, 0, 0] }, { hips: [0, -0.48, 0] }),
-      K(0.32, { spine: [0.4, 0, 0], chest: [0.38, 0, 0], head: [0.32, 0, 0], armR: [-0.8, 0, 0.15], foreR: [-0.5, 0, 0], armL: [-0.9, 0, 0.1], foreL: [-0.6, 0, 0], thighL: [-1.55, 0, 0.12], shinL: [1.55, 0, 0], thighR: [-0.1, 0, 0.08], shinR: [2.3, 0, 0], footR: [0.8, 0, 0] }, { hips: [0, -0.5, 0] }, 'snap'),
-      K(0.7, { spine: [0.35, 0, 0], chest: [0.3, 0, 0], head: [0.3, 0, 0], armR: [-1.8, 0, 0.2], foreR: [-1.6, 0, 0], armL: [-0.9, 0, 0.1], foreL: [-0.6, 0, 0], thighL: [-1.55, 0, 0.12], shinL: [1.55, 0, 0], footL: [0, 0, 0], thighR: [-0.1, 0, 0.08], shinR: [2.3, 0, 0], footR: [0.8, 0, 0] }, { hips: [0, -0.48, 0] }, 'io'),
-    ],
-  },
-  cook: {
-    dur: 1.2, loop: true, move: true, expr: 'happy', keys: [
-      K(0, { chest: [0.15, 0, 0], head: [0.25, 0, 0], armR: [-0.9, 0.2, 0.3], foreR: [-1.0, 0, 0], armL: [-0.7, -0.3, 0.2], foreL: [-1.2, 0, 0] }),
-      K(0.3, { chest: [0.15, 0.05, 0], head: [0.25, 0, 0], armR: [-1.0, 0.6, 0.15], foreR: [-1.2, 0, 0], armL: [-0.7, -0.3, 0.2], foreL: [-1.2, 0, 0] }),
-      K(0.6, { chest: [0.15, 0, 0], head: [0.28, 0, 0.05], armR: [-0.8, 0.3, 0.05], foreR: [-1.4, 0, 0], armL: [-0.7, -0.3, 0.2], foreL: [-1.2, 0, 0] }),
-      K(0.9, { chest: [0.15, -0.05, 0], head: [0.25, 0, 0], armR: [-0.7, -0.1, 0.25], foreR: [-1.1, 0, 0], armL: [-0.7, -0.3, 0.2], foreL: [-1.2, 0, 0] }),
-      K(1.2, { chest: [0.15, 0, 0], head: [0.25, 0, 0], armR: [-0.9, 0.2, 0.3], foreR: [-1.0, 0, 0], armL: [-0.7, -0.3, 0.2], foreL: [-1.2, 0, 0] }),
-    ],
-  },
-  sit: { dur: 0.5, hold: true, legs: 'fk', keys: [K(0, {}), K(0.5, { spine: [0.05, 0, 0], thighL: [-1.5, 0, 0.12], shinL: [1.5, 0, 0], thighR: [-1.5, 0, 0.12], shinR: [1.5, 0, 0], armL: [-0.3, 0, 0.15], foreL: [-0.5, 0, 0], armR: [-0.3, 0, 0.15], foreR: [-0.5, 0, 0] }, { hips: [0, -0.5, -0.02] }, 'io')] },
-  sit_idle: {
-    dur: 3, loop: true, legs: 'fk', keys: [
-      K(0, { spine: [0.1, 0, 0], chest: [0.08, 0, 0], head: [0.05, 0.2, 0], thighL: [-1.5, 0, 0.14], shinL: [1.3, 0, 0], thighR: [-1.5, 0, 0.12], shinR: [1.7, 0, 0], armL: [-0.4, 0, 0.12], foreL: [-0.8, 0, 0], armR: [-0.4, 0, 0.12], foreR: [-0.8, 0, 0] }, { hips: [0, -0.5, -0.02] }),
-      K(1.5, { spine: [0.08, 0, 0], chest: [0.06, 0, 0], head: [-0.05, -0.25, 0.05], thighL: [-1.5, 0, 0.14], shinL: [1.7, 0, 0], thighR: [-1.5, 0, 0.12], shinR: [1.3, 0, 0], armL: [-0.4, 0, 0.12], foreL: [-0.8, 0, 0], armR: [-0.4, 0, 0.12], foreR: [-0.8, 0, 0] }, { hips: [0, -0.5, -0.02] }),
-      K(3, { spine: [0.1, 0, 0], chest: [0.08, 0, 0], head: [0.05, 0.2, 0], thighL: [-1.5, 0, 0.14], shinL: [1.3, 0, 0], thighR: [-1.5, 0, 0.12], shinR: [1.7, 0, 0], armL: [-0.4, 0, 0.12], foreL: [-0.8, 0, 0], armR: [-0.4, 0, 0.12], foreR: [-0.8, 0, 0] }, { hips: [0, -0.5, -0.02] }),
-    ],
-  },
-  sleep: {
-    dur: 3.6, loop: true, legs: 'fk', pivot: 0, expr: 'sleep', keys: [
-      K(0, { head: [0.1, 0.4, 0], armL: [-0.5, 0.5, 0.1], foreL: [-1.3, 0, 0], armR: [-0.5, 0.5, 0.1], foreR: [-1.3, 0, 0], thighL: [-0.25, 0, 0.12], shinL: [0.4, 0, 0], thighR: [0, 0, 0.1], footL: [-0.4, 0, 0], footR: [-0.4, 0, 0] }, { rr: [-1.55, 0, 0], root: [0, 0.03, -0.12] }),
-      K(1.8, { chest: [-0.06, 0, 0], head: [0.12, 0.42, 0], armL: [-0.5, 0.5, 0.12], foreL: [-1.3, 0, 0], armR: [-0.5, 0.5, 0.12], foreR: [-1.3, 0, 0], thighL: [-0.25, 0, 0.12], shinL: [0.4, 0, 0], thighR: [0, 0, 0.1], footL: [-0.4, 0, 0], footR: [-0.4, 0, 0] }, { rr: [-1.55, 0, 0], root: [0, 0.03, -0.12] }),
-      K(3.6, { head: [0.1, 0.4, 0], armL: [-0.5, 0.5, 0.1], foreL: [-1.3, 0, 0], armR: [-0.5, 0.5, 0.1], foreR: [-1.3, 0, 0], thighL: [-0.25, 0, 0.12], shinL: [0.4, 0, 0], thighR: [0, 0, 0.1], footL: [-0.4, 0, 0], footR: [-0.4, 0, 0] }, { rr: [-1.55, 0, 0], root: [0, 0.03, -0.12] }),
-    ],
-  },
-  eat: {
-    dur: 1.0, loop: true, move: true, events: [[0.45, 'hit']], keys: [
-      K(0, { armR: [-0.7, 0.4, 0.25], foreR: [-1.3, 0, 0], head: [0.05, 0, 0] }),
-      K(0.4, { armR: [-1.1, 0.55, 0.3], foreR: [-2.3, 0, 0], handR: [-0.3, 0, 0], head: [-0.12, 0, 0] }, {}, 'out'),
-      K(0.55, { armR: [-1.1, 0.55, 0.3], foreR: [-2.3, 0, 0], handR: [-0.3, 0, 0], head: [-0.08, 0, 0] }),
-      K(1.0, { armR: [-0.7, 0.4, 0.25], foreR: [-1.3, 0, 0], head: [0.05, 0, 0] }, {}, 'io'),
-    ],
-  },
-  panic: {
-    dur: 0.5, loop: true, move: true, expr: 'scared', keys: [
-      K(0, { armL: [-2.6, 0, 0.9], foreL: [-0.6, 0, 0], armR: [-2.2, 0, 1.2], foreR: [-0.9, 0, 0], head: [-0.2, 0.3, 0], chest: [-0.1, 0.1, 0] }),
-      K(0.25, { armL: [-2.2, 0, 1.2], foreL: [-0.9, 0, 0], armR: [-2.6, 0, 0.9], foreR: [-0.6, 0, 0], head: [-0.2, -0.3, 0], chest: [-0.1, -0.1, 0] }),
-      K(0.5, { armL: [-2.6, 0, 0.9], foreL: [-0.6, 0, 0], armR: [-2.2, 0, 1.2], foreR: [-0.9, 0, 0], head: [-0.2, 0.3, 0], chest: [-0.1, 0.1, 0] }),
-    ],
-  },
-  swim: {
-    dur: 1.2, loop: true, legs: 'fk', pivot: 0.9, keys: [
-      K(0, { head: [-0.9, 0, 0], neck: [-0.3, 0, 0], armL: [-3.0, 0, 0.2], foreL: [-0.1, 0, 0], armR: [-0.4, 0, 0.2], foreR: [-0.3, 0, 0], thighL: [0.15, 0, 0.05], thighR: [-0.15, 0, 0.05], footL: [0.8, 0, 0], footR: [0.8, 0, 0] }, { rr: [1.35, 0, 0.1], root: [0, -0.62, 0] }),
-      K(0.3, { head: [-0.9, 0.25, 0], neck: [-0.3, 0, 0], armL: [-1.5, 0, 0.1], foreL: [-0.4, 0, 0], armR: [0.3, 0, 0.35], foreR: [-0.6, 0, 0], thighL: [-0.15, 0, 0.05], thighR: [0.15, 0, 0.05], footL: [0.8, 0, 0], footR: [0.8, 0, 0] }, { rr: [1.35, 0, 0], root: [0, -0.62, 0] }),
-      K(0.6, { head: [-0.9, 0, 0], neck: [-0.3, 0, 0], armL: [-0.4, 0, 0.2], foreL: [-0.3, 0, 0], armR: [-3.0, 0, 0.2], foreR: [-0.1, 0, 0], thighL: [0.15, 0, 0.05], thighR: [-0.15, 0, 0.05], footL: [0.8, 0, 0], footR: [0.8, 0, 0] }, { rr: [1.35, 0, -0.1], root: [0, -0.62, 0] }),
-      K(0.9, { head: [-0.9, -0.25, 0], neck: [-0.3, 0, 0], armL: [0.3, 0, 0.35], foreL: [-0.6, 0, 0], armR: [-1.5, 0, 0.1], foreR: [-0.4, 0, 0], thighL: [-0.15, 0, 0.05], thighR: [0.15, 0, 0.05], footL: [0.8, 0, 0], footR: [0.8, 0, 0] }, { rr: [1.35, 0, 0], root: [0, -0.62, 0] }),
-      K(1.2, { head: [-0.9, 0, 0], neck: [-0.3, 0, 0], armL: [-3.0, 0, 0.2], foreL: [-0.1, 0, 0], armR: [-0.4, 0, 0.2], foreR: [-0.3, 0, 0], thighL: [0.15, 0, 0.05], thighR: [-0.15, 0, 0.05], footL: [0.8, 0, 0], footR: [0.8, 0, 0] }, { rr: [1.35, 0, 0.1], root: [0, -0.62, 0] }),
-    ],
-  },
-  tread: {
-    dur: 1.4, loop: true, legs: 'fk', keys: [
-      K(0, { armL: [-0.4, 0, 0.9], foreL: [-0.5, 0, 0], armR: [-0.4, 0, 0.9], foreR: [-0.5, 0, 0], thighL: [-0.5, 0, 0.2], shinL: [0.9, 0, 0], thighR: [-0.1, 0, 0.2], shinR: [0.4, 0, 0] }, { root: [0, -0.95, 0] }),
-      K(0.7, { armL: [-0.6, 0, 0.7], foreL: [-0.6, 0, 0], armR: [-0.6, 0, 0.7], foreR: [-0.6, 0, 0], thighL: [-0.1, 0, 0.2], shinL: [0.4, 0, 0], thighR: [-0.5, 0, 0.2], shinR: [0.9, 0, 0] }, { root: [0, -0.92, 0] }),
-      K(1.4, { armL: [-0.4, 0, 0.9], foreL: [-0.5, 0, 0], armR: [-0.4, 0, 0.9], foreR: [-0.5, 0, 0], thighL: [-0.5, 0, 0.2], shinL: [0.9, 0, 0], thighR: [-0.1, 0, 0.2], shinR: [0.4, 0, 0] }, { root: [0, -0.95, 0] }),
-    ],
-  },
-  climb: {
-    dur: 1.0, loop: true, legs: 'fk', keys: [
-      K(0, { armL: [-2.9, 0, 0.3], foreL: [-0.5, 0, 0], armR: [-2.2, 0, 0.3], foreR: [-1.3, 0, 0], thighL: [-0.4, 0, 0.1], shinL: [0.6, 0, 0], thighR: [-1.2, 0, 0.1], shinR: [1.6, 0, 0], head: [-0.4, 0, 0] }),
-      K(0.5, { armL: [-2.2, 0, 0.3], foreL: [-1.3, 0, 0], armR: [-2.9, 0, 0.3], foreR: [-0.5, 0, 0], thighL: [-1.2, 0, 0.1], shinL: [1.6, 0, 0], thighR: [-0.4, 0, 0.1], shinR: [0.6, 0, 0], head: [-0.4, 0, 0] }, { root: [0, 0.08, 0] }),
-      K(1.0, { armL: [-2.9, 0, 0.3], foreL: [-0.5, 0, 0], armR: [-2.2, 0, 0.3], foreR: [-1.3, 0, 0], thighL: [-0.4, 0, 0.1], shinL: [0.6, 0, 0], thighR: [-1.2, 0, 0.1], shinR: [1.6, 0, 0], head: [-0.4, 0, 0] }),
-    ],
-  },
-  carry: { dur: 0.3, hold: true, move: true, keys: [K(0, {}), K(0.3, both([-2.75, 0, 0.32], [-0.75, 0, 0], { chest: [-0.06, 0, 0], head: [-0.1, 0, 0] }), {}, 'out')] },
-  pick_up: {
-    dur: 1.0, events: [[0.45, 'release']], keys: [
-      K(0, {}),
-      K(0.42, { spine: [0.55, 0, 0], chest: [0.45, 0, 0], head: [0.2, 0, 0], armR: [-0.8, 0, 0.12], foreR: [-0.1, 0, 0], armL: [-0.6, 0, 0.15], foreL: [-0.2, 0, 0] }, { hips: [0, -0.28, -0.06] }, 'io'),
-      K(0.55, { spine: [0.55, 0, 0], chest: [0.45, 0, 0], head: [0.2, 0, 0], armR: [-0.8, 0, 0.12], foreR: [-0.3, 0, 0], armL: [-0.6, 0, 0.15], foreL: [-0.3, 0, 0] }, { hips: [0, -0.28, -0.06] }),
-      K(1.0, { armR: [-0.6, 0.3, 0.2], foreR: [-1.4, 0, 0] }, {}, 'io'),
-    ],
-  },
-  wave: { dur: 0.9, loop: true, move: true, expr: 'happy', keys: [K(0, { armR: [-0.3, 0, 2.6], foreR: [-0.6, 0, 0] }), K(0.22, { armR: [-0.3, 0, 2.4], foreR: [-0.9, 0, 0], head: [0, 0, 0.1] }), K(0.45, { armR: [-0.3, 0, 2.6], foreR: [-0.4, 0, 0] }), K(0.68, { armR: [-0.3, 0, 2.4], foreR: [-0.9, 0, 0], head: [0, 0, 0.1] }), K(0.9, { armR: [-0.3, 0, 2.6], foreR: [-0.6, 0, 0] })] },
+/** how a weapon is held and swung (looks.ts WEAPONS maps every weapon id to one) */
+export type WeaponClass = 'blade' | 'knives' | 'pistol' | 'long' | 'spear' | 'blunt' | 'heavy' | 'fists';
+/** Limbo's weapon style + two-handedness for a class (AnimInput.weapon / twoHanded) */
+export const LIMBO_WEAPON: Record<WeaponClass, { weapon: string; two: boolean }> = {
+  blade: { weapon: 'blade', two: false }, knives: { weapon: 'blade', two: false }, pistol: { weapon: 'firearm', two: false },
+  long: { weapon: 'firearm', two: true }, spear: { weapon: 'spear', two: true }, blunt: { weapon: 'blunt', two: false },
+  heavy: { weapon: 'axe', two: true }, fists: { weapon: 'unarmed', two: false },
 };
 
-/** weapon-class variants: `${name}:${class}` overrides `name` */
-export function clipFor(name: string, wclass: string): Clip | undefined {
-  return CLIPS[name + ':' + wclass] ?? (wclass === 'heavy' && name === 'attack_slash' ? CLIPS.attack_heavy : undefined) ?? (wclass === 'long' && (name === 'shoot' || name === 'aim') ? CLIPS[name + ':long'] : undefined) ?? CLIPS[name];
+export type AnimEventName = 'hit' | 'release' | 'step' | 'land' | 'end';
+
+/** one resolved step of an animation (a chain such as a flurry has several) */
+export interface AnimStep {
+  /** Limbo action (AnimInput.action): an action, a registered pose ('cb_cut', 'sc_block'...) or 'emote:<name>' */
+  act: string;
+  /** seconds at speed 1 */
+  dur: number;
+  /** normalised times (0..1) of the events */
+  ev?: [number, AnimEventName][];
 }
-/** anims the Character treats as locomotion (gait, not clips) */
-export const LOCO = new Set(['idle', 'walk', 'run', 'sprint']);
-export const ANIM_LIST = ['idle', 'walk', 'run', 'sprint', 'attack_slash', 'attack_heavy', 'flurry', 'shoot', 'aim', 'throw', 'block', 'dodge', 'hit', 'stagger', 'knockdown', 'getup', 'ko', 'cheer', 'laugh', 'point', 'rally', 'sweep', 'charge', 'leap', 'dive', 'repair', 'cook', 'sit', 'sleep', 'eat', 'panic', 'swim', 'tread', 'climb', 'carry', 'pick_up', 'talk', 'sit_idle', 'windup', 'wave'];
+export interface AnimDef {
+  /** the steps (one for most anims), chosen by weapon class */
+  steps: (wc: WeaponClass) => AnimStep[];
+  loop?: boolean;
+  /** stays on its last frame until something else plays (block, aim, windup) */
+  hold?: boolean;
+  /** full-body state (sit, lie, kneel, dead...) */
+  full?: FullBody;
+  /** swim / crawl */
+  stance?: Stance;
+  /** locomotion speed (m/s) shown when the scene does not move the character (previews) */
+  speed?: number;
+  /** face while it plays */
+  expr?: string;
+  /** physics: a knockdown gets up again, a KO stays down */
+  ragdoll?: 'knock' | 'ko';
+  /** the mouth moves */
+  talk?: boolean;
+  /** AnimInput extras while it plays */
+  panic?: number; tired?: number;
+  /** procedural hit reaction (Character.play('hit')) */
+  react?: boolean;
+}
+
+const one = (act: string, dur: number, ev?: [number, AnimEventName][]) => (): AnimStep[] => [{ act, dur, ev }];
+const H = (u: number): [number, AnimEventName][] => [[u, 'hit']];
+const R = (u: number): [number, AnimEventName][] => [[u, 'release']];
+const loco = (speed: number): AnimDef => ({ steps: one('', 1), loop: true, speed });
+const emote = (name: string, dur: number, o: Partial<AnimDef> = {}): AnimDef => ({ steps: one('emote:' + name, dur), ...o });
+const pose = (name: string, dur: number, o: Partial<AnimDef> = {}): AnimDef => ({ steps: one(name, dur), ...o });
+
+/** the basic strike of each weapon class (hit at the end of the pose's sharp segment) */
+function strike(wc: WeaponClass): AnimStep {
+  switch (wc) {
+    case 'blade': return { act: 'cb_cut', dur: 0.42, ev: H(0.36) };
+    case 'knives': return { act: 'cb_jab', dur: 0.24, ev: H(0.42) };
+    case 'blunt': return { act: 'cb_club', dur: 0.56, ev: H(0.5) };
+    case 'heavy': return { act: 'swing2h', dur: 0.95, ev: H(0.52) };
+    case 'spear': return { act: 'stab', dur: 0.62, ev: H(0.52) };
+    case 'pistol': return { act: 'cb_club', dur: 0.5, ev: H(0.5) };
+    case 'long': return { act: 'cb_bash', dur: 0.7, ev: H(0.52) };
+    default: return { act: 'cb_jab', dur: 0.26, ev: H(0.42) };
+  }
+}
+function heavy(wc: WeaponClass): AnimStep {
+  switch (wc) {
+    case 'heavy': case 'long': return { act: 'cb_overhead', dur: 0.9, ev: H(0.56) };
+    case 'spear': return { act: 'cb_lunge', dur: 0.6, ev: H(0.4) };
+    case 'knives': return { act: 'cb_counter', dur: 0.5, ev: H(0.35) };
+    default: return { act: 'cb_heavy', dur: 0.62, ev: H(0.4) };
+  }
+}
+
+export const ANIMS: Record<string, AnimDef> = {
+  // ------------------------------------------------ locomotion (the gait; speed comes from the scene's velocity)
+  idle: loco(0), stand: loco(0), walk: loco(1.35), run: loco(3.4), sprint: loco(5.6),
+  // ------------------------------------------------ combat
+  attack_slash: { steps: (wc) => [strike(wc)] },
+  attack_heavy: { steps: (wc) => [heavy(wc)] },
+  heavy: { steps: (wc) => [heavy(wc)] },
+  flurry: {
+    steps: (wc) => wc === 'knives' || wc === 'fists'
+      ? [{ act: 'cb_jab', dur: 0.2, ev: H(0.42) }, { act: 'cb_jab2', dur: 0.2, ev: H(0.42) }, { act: 'cb_jab', dur: 0.2, ev: H(0.42) }, { act: 'cb_jab2', dur: 0.2, ev: H(0.42) }, heavy(wc)]
+      : [strike(wc), { ...strike(wc), dur: strike(wc).dur * 0.85 }, heavy(wc)],
+  },
+  windup: { steps: one('cb_charge', 1.0), hold: true },
+  tidefist_charge: { steps: one('cb_charge', 1.2), hold: true, expr: 'angry' },
+  shoot: {
+    steps: (wc) => wc === 'pistol' ? [{ act: 'sc_pistol_shot', dur: 0.75, ev: R(0.12) }]
+      : wc === 'long' ? [{ act: 'shoot', dur: 0.8, ev: R(0.08) }]
+        : wc === 'spear' ? [{ act: 'cb_lunge', dur: 0.6, ev: R(0.4) }]
+          : [{ act: 'throw', dur: 0.6, ev: R(0.5) }],
+  },
+  aim: { steps: (wc) => [{ act: wc === 'pistol' ? 'sc_pistol' : wc === 'long' ? 'aim_gun' : wc === 'spear' ? 'aim_throw' : 'aim_melee', dur: 1 }], hold: true },
+  throw: { steps: one('throw', 0.62, R(0.5)) },
+  block: { steps: one('sc_block', 0.3), hold: true },
+  dodge: { steps: one('cb_dodge_b', 0.42) },
+  hit: { steps: one('flinch', 0.38), react: true, expr: 'pain' },
+  stagger: { steps: one('mo_reel_b', 0.85), expr: 'pain' },
+  knockdown: { steps: one('', 1.6), ragdoll: 'knock', expr: 'pain' },
+  getup: { steps: one('mo_getup_back', 1.8) },
+  ko: { steps: one('', 1), ragdoll: 'ko', hold: true, expr: 'dead' },
+  charge: { steps: one('cb_tackle', 0.7, H(0.45)), expr: 'angry' },
+  dash: { steps: one('cb_lunge', 0.5, H(0.4)) },
+  leap: { steps: one('cb_leap', 0.9, [[0.3, 'release'], [0.78, 'land'], [0.8, 'hit']]) },
+  dive: { steps: one('mo_land_roll', 1.0, [[0.35, 'land']]) },
+  sweep: { steps: one('swing2h', 0.95, H(0.52)) },
+  // ------------------------------------------------ emotes and talk
+  cheer: emote('cheer', 2.0, { expr: 'happy' }),
+  laugh: pose('sc_laugh', 2.2, { expr: 'happy', talk: true }),
+  point: emote('point', 1.6),
+  rally: pose('sc_rally', 1.8, { expr: 'grin', talk: true }),
+  wave: emote('wave', 1.6, { loop: true, expr: 'smile' }),
+  wave_off: pose('sc_wave_off', 1.4, { expr: 'sleepy' }),
+  talk: pose('sc_talk', 2.4, { loop: true, talk: true }),
+  serious: pose('sc_serious', 3, { loop: true, expr: 'angry' }),
+  pose: pose('sc_pose', 3, { loop: true, expr: 'grin' }),
+  calm: pose('breathe', 16, { loop: true }),
+  glow: loco(0),
+  shrug: emote('shrug', 1.6), salute: emote('salute', 1.8), bow: emote('bow', 1.8), clap: emote('clap', 1.6, { loop: true, expr: 'happy' }),
+  facepalm: emote('facepalm', 1.8), flex: emote('flex', 2.2, { expr: 'grin' }), dance: emote('dance', 4, { loop: true, expr: 'happy' }),
+  // ------------------------------------------------ work and life
+  repair: pose('hammer', 0.625, { loop: true }),
+  cook: pose('cook', 2, { loop: true }),
+  eat: pose('eat', 1.6, { loop: true }),
+  carry: pose('carry', 1, { loop: true }),
+  pick_up: pose('pickup', 0.9, { steps: one('pickup', 0.9, R(0.5)) }),
+  climb: pose('mo_climb', 1.2, { loop: true }),
+  panic: pose('panic', 2, { loop: true, panic: 1, expr: 'fear' }),
+  sit: { steps: one('', 1), full: 'sit', loop: true },
+  sit_idle: { steps: one('', 1), full: 'sit', loop: true },
+  kneel: { steps: one('', 1), full: 'kneel', loop: true },
+  sleep: { steps: one('', 1), full: 'lie', loop: true, expr: 'sleepy' },
+  swim: { steps: one('', 1), stance: 'swim', loop: true, speed: 1.2 },
+  tread: { steps: one('', 1), stance: 'swim', loop: true, speed: 0 },
+};
+/** creature-only names a human ignores (plays idle): companions' skills */
+for (const n of ['roar', 'bite', 'belch', 'belch_charge']) ANIMS[n] = loco(0);
+/** every name Character.play() knows (charlab cycles through these) */
+export const ANIM_LIST = Object.keys(ANIMS);
+/** anims that are plain locomotion (no action) */
+export const LOCO = new Set(['idle', 'stand', 'walk', 'run', 'sprint', 'glow', 'roar', 'bite', 'belch', 'belch_charge']);
+
+// ================================================================== personality idles (upper-body overlays)
+/** proud, serious, nervous, lazy, hyper, cocky, aloof, sly, cute, feral, robot, guard: the pose each one idles in */
+export const PERSONALITY_IDLE: Record<string, { act: string; panic?: number; tired?: number }> = {
+  proud: { act: 'sc_idle_hips' }, cocky: { act: 'sc_idle_cocky' }, serious: { act: 'sc_idle_arms' }, guard: { act: 'sc_idle_behind' },
+  aloof: { act: 'sc_idle_behind' }, nervous: { act: 'sc_idle_wring', panic: 0.35 }, lazy: { act: '', tired: 0.85 }, hyper: { act: 'sc_idle_bounce' },
+  sly: { act: 'sc_idle_wring' }, cute: { act: 'sc_idle_clasp' }, feral: { act: 'sc_idle_feral' }, robot: { act: 'sc_idle_robot' },
+};
+
+// ================================================================== the SALTCROWN poses
+type V = [number, number, number];
+const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
+const ease = (t: number) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const S = (P: Pose, j: JointName, x: number, y = 0, z = 0) => { P[j] = [x, y, z] as V; };
+const UPPER: JointName[] = ['spine', 'chest', 'neck', 'head', 'uarmL', 'farmL', 'handL', 'uarmR', 'farmR', 'handR'];
+const ARMS_HEAD: JointName[] = ['chest', 'neck', 'head', 'uarmL', 'farmL', 'handL', 'uarmR', 'farmR', 'handR'];
+const ARM_L: JointName[] = ['uarmL', 'farmL', 'handL'];
+const LEGS: JointName[] = ['hips', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'];
+const WITH_LEGS: JointName[] = [...UPPER, ...LEGS];
+/** fade in over the first `a`, out over the last `b` of a one-shot */
+const env = (u: number, a = 0.18, b = 0.2) => (u < a ? ease(u / a) : u > 1 - b ? ease((1 - u) / b) : 1);
+const braced = (P: Pose, k = 1) => { S(P, 'thighL', -0.28 * k, 0, 0.12 * k); S(P, 'shinL', 0.34 * k); S(P, 'footL', -0.06 * k, 0.15 * k); S(P, 'thighR', 0.2 * k, 0, -0.12 * k); S(P, 'shinR', 0.3 * k); S(P, 'footR', -0.2 * k, -0.3 * k); P.rootY = -0.06 * k; };
+// ---- hand contact: the wrist placed by Limbo's arm IK on the dressed body (HumanRig.bodyExtents via AnimInput.body),
+// so the same pose fits the tiny round cook, a giant and a beanpole. The FK angles beside each reach are what far LODs
+// (no IK) show; they are close to the IK result.
+type Reach = PoseReach;
+const BODY = { waistX: 0.14, back: 0.1, front: 0.11, chestFront: 0.13 };
+const body = (inp: AnimInput) => inp.body ?? BODY;
+/** a fist / the heel of the hand on the hip, the elbow out to the side and a little back */
+const handOnHip = (P: Pose, side: 'L' | 'R', e: number, inp: AnimInput, out: Reach[]) => {
+  const k = side === 'L' ? 1 : -1, b = body(inp);
+  S(P, ('uarm' + side) as JointName, 1.45 * e, -0.97 * k * e, 1.45 * k * e); S(P, ('farm' + side) as JointName, -1.75 * e); S(P, ('hand' + side) as JointName, 0.2 * e, 0, 0.45 * k * e);
+  out.push({ side, w: e, x: k * (b.waistX + 0.045), y: 0.085, z: -0.01, space: 2, px: k * 0.95, py: -0.1, pz: -0.35 });
+};
+/** the hands held behind the back (one hand round the other wrist) */
+const handsBehind = (P: Pose, e: number, inp: AnimInput, out: Reach[], left = true, right = true) => {
+  const b = body(inp);
+  if (left) { S(P, 'uarmL', 0.5 * e, -1.4 * e, 0); S(P, 'farmL', -1.45 * e); S(P, 'handL', 0.1 * e, 0, 0.3 * e); out.push({ side: 'L', w: e, x: 0.035, y: 0.03, z: -(b.back + 0.07), space: 2, px: 0.8, py: -0.25, pz: -0.6 }); }
+  if (right) { S(P, 'uarmR', 0.5 * e, 1.4 * e, 0); S(P, 'farmR', -1.45 * e); S(P, 'handR', 0.1 * e, 0, -0.3 * e); out.push({ side: 'R', w: e, x: -0.02, y: 0.06, z: -(b.back + 0.09), space: 2, px: -0.8, py: -0.25, pz: -0.6 }); }
+};
+const weaponRest = (P: Pose, inp: AnimInput) => {
+  // whatever the hand holds rests ready: a blade low and forward, a long gun / heavy thing up against the shoulder
+  if (inp.twoHanded) { S(P, 'uarmR', -0.35, 0.3, -0.35); S(P, 'farmR', -1.95, 0.2, 0); S(P, 'handR', -0.4, 0, 0); }
+  else { S(P, 'uarmR', -0.22, 0.08, -0.12); S(P, 'farmR', -0.75, 0, 0); S(P, 'handR', 0.35, 0, 0); }
+  if (inp.heldL) { S(P, 'uarmL', -0.22, -0.08, 0.12); S(P, 'farmL', -0.75, 0, 0); S(P, 'handL', 0.35, 0, 0); P.gripL = 1; }
+  P.gripR = 1;
+};
+const armed = (inp: AnimInput) => inp.holding && inp.weapon !== 'unarmed';
+
+// ---- block: a parry across the face with the weapon, a two-hand guard with a long thing, a boxer's high guard
+registerPose('sc_block', (t, _dur, inp, time) => {
+  const P: Pose = {};
+  const k = ease(t / 0.14);
+  const bob = Math.sin(time * 4) * 0.015;
+  const w = inp.weapon || 'unarmed';
+  if (w === 'unarmed' || !inp.holding) {
+    S(P, 'uarmL', -1.15 * k + bob, -0.35 * k, 0.28 * k); S(P, 'farmL', -2.35 * k); S(P, 'handL', 0.2, 0, 0.25 * k);
+    S(P, 'uarmR', -1.05 * k - bob, 0.35 * k, -0.28 * k); S(P, 'farmR', -2.35 * k); S(P, 'handR', 0.2, 0, -0.25 * k);
+    S(P, 'head', 0.28 * k, 0, 0); S(P, 'chest', 0.12 * k, 0, 0); S(P, 'spine', 0.1 * k, 0, 0);
+    P.gripL = 1; P.gripR = 1;
+  } else if (inp.twoHanded) {
+    // haft held level across the chest, both arms braced out
+    S(P, 'uarmR', -1.15 * k + bob, 0.55 * k, -0.35 * k); S(P, 'farmR', -1.15 * k); S(P, 'handR', 0.1, 0, 0.9 * k);
+    S(P, 'uarmL', -1.15 * k + bob, -0.55 * k, 0.35 * k); S(P, 'farmL', -1.15 * k); S(P, 'handL', 0.1, 0, -0.9 * k);
+    S(P, 'chest', 0.08 * k, 0, 0); S(P, 'head', 0.18 * k, 0, 0);
+    P.gripL = 1; P.gripR = 1;
+  } else {
+    // a hanging parry: the hilt high by the right temple, the blade slanting down across the body
+    S(P, 'uarmR', -1.55 * k + bob, 0.65 * k, -0.55 * k); S(P, 'farmR', -1.35 * k); S(P, 'handR', 0.5 * k, 0, 1.2 * k);
+    if (inp.heldL) { S(P, 'uarmL', -1.2 * k - bob, -0.5 * k, 0.4 * k); S(P, 'farmL', -1.5 * k); S(P, 'handL', 0.4 * k, 0, -0.9 * k); }
+    else { S(P, 'uarmL', -0.75 * k, -0.25 * k, 0.4 * k); S(P, 'farmL', -1.7 * k); S(P, 'handL', 0.2, 0, 0.2); }
+    S(P, 'chest', 0.06 * k, -0.25 * k, 0); S(P, 'head', 0.15 * k, 0.2 * k, 0);
+    P.gripR = 1; P.gripL = inp.heldL ? 1 : 0.7;
+  }
+  braced(P, k);
+  return { pose: P, mask: WITH_LEGS };
+}, { aim: true, dur: 0.3 });
+
+// ---- one-handed pistol: side-on duelist, the arm straight out, the free hand on the hip; the shot kicks the muzzle up
+const pistol = (shot: boolean) => (t: number, dur: number, inp: AnimInput, time: number): { pose: Pose; mask: JointName[]; reach: Reach[] } => {
+  const P: Pose = {}, R: Reach[] = [];
+  const u = dur > 0 ? clamp(t / dur, 0, 1) : 1;
+  const k = shot ? env(u, 0.08, 0.25) : ease(t / 0.25);
+  const kick = shot ? (u < 0.12 ? 0 : u < 0.2 ? ease((u - 0.12) / 0.08) : 1 - ease((u - 0.2) / 0.45)) : 0;
+  const sway = Math.sin(time * 1.4) * 0.012;
+  const ap = inp.aimPitch || 0;
+  S(P, 'chest', 0.02, -0.38 * k, 0); S(P, 'spine', 0.02, -0.12 * k, 0); S(P, 'head', 0.04 - kick * 0.05, 0.48 * k, 0.04);
+  S(P, 'uarmR', lerp(-0.4, -1.5 - ap, k) - kick * 0.35 + sway, 0.5 * k, lerp(-0.1, -0.05, k)); S(P, 'farmR', lerp(-0.6, -0.04, k) - kick * 0.25); S(P, 'handR', lerp(0.1, -0.02, k) - kick * 0.4, 0, 0);
+  handOnHip(P, 'L', k, inp, R);
+  braced(P, 0.6 * k);
+  P.gripR = 1; P.gripL = 0.8;
+  return { pose: P, mask: WITH_LEGS, reach: R };
+};
+registerPose('sc_pistol', pistol(false), { aim: true, dur: 1 });
+registerPose('sc_pistol_shot', pistol(true), { aim: true, dur: 0.75 });
+
+// ---- laugh: head back, hands on the belly, the shoulders shaking
+registerPose('sc_laugh', (t, dur, inp, time) => {
+  const P: Pose = {};
+  const u = dur > 0 ? clamp(t / dur, 0, 1) : 1, e = env(u, 0.12, 0.22);
+  const sh = (Math.abs(Math.sin(time * 13)) * 0.06 + Math.sin(time * 6.5) * 0.02) * e;
+  const b = body(inp);
+  S(P, 'spine', -0.08 * e + sh * 0.5, 0, 0); S(P, 'chest', -0.12 * e + sh, 0, 0); S(P, 'neck', -0.1 * e, 0, 0); S(P, 'head', -0.38 * e + sh * 0.8, 0, 0.06 * e);
+  S(P, 'uarmL', -0.28 * e, -0.35 * e, 0.22 * e); S(P, 'farmL', -1.55 * e - sh, 0.3 * e, 0); S(P, 'handL', 0.2 * e, 0, 0.3 * e);
+  S(P, 'uarmR', -0.28 * e, 0.35 * e, -0.22 * e); S(P, 'farmR', -1.55 * e - sh, -0.3 * e, 0); S(P, 'handR', 0.2 * e, 0, -0.3 * e);
+  P.gripL = 0.2; P.gripR = 0.2;
+  P.rootY = -sh * 0.15;
+  const z = b.front + 0.045 + sh * 0.2;
+  const reach: Reach[] = [
+    { side: 'L', w: e, x: 0.075, y: 0.16 + sh * 0.3, z, space: 2, px: 0.9, py: -0.45, pz: -0.2 },
+    { side: 'R', w: e, x: -0.085, y: 0.1 + sh * 0.3, z, space: 2, px: -0.9, py: -0.45, pz: -0.2 },
+  ];
+  if (inp.holding) reach.pop();
+  return { pose: P, mask: UPPER, reach };
+}, { dur: 2.2 });
+
+// ---- talk: open-handed gestures that come and go with the phrases
+registerPose('sc_talk', (t, _dur, _inp, time) => {
+  const P: Pose = {};
+  const ph = Math.sin(t * 1.7), ph2 = Math.sin(t * 2.9 + 1), beat = Math.max(0, Math.sin(t * 5.3)) * 0.08;
+  const r = 0.5 + 0.5 * ph, l = 0.5 + 0.5 * Math.sin(t * 1.1 + 2.2);
+  S(P, 'uarmR', -0.35 - r * 0.45 - beat, 0.25 * r, -0.2 - 0.15 * r); S(P, 'farmR', -0.9 - r * 0.55 + ph2 * 0.08); S(P, 'handR', -0.15 * r, 0, -0.7 * r);
+  S(P, 'uarmL', -0.15 - l * 0.35, -0.15 * l, 0.12 + 0.1 * l); S(P, 'farmL', -0.5 - l * 0.7); S(P, 'handL', -0.1 * l, 0, 0.5 * l);
+  S(P, 'chest', 0.02, Math.sin(time * 0.7) * 0.08, 0); S(P, 'head', 0.02 + beat * 0.4, Math.sin(t * 0.9) * 0.12, Math.sin(t * 1.3) * 0.05);
+  P.gripR = 0.15; P.gripL = 0.25;
+  return { pose: P, mask: ARMS_HEAD };
+}, { dur: 2.4 });
+
+// ---- rally: the weapon / fist thrust up, the other arm wide, chest out, shouting
+registerPose('sc_rally', (t, dur, _inp, time) => {
+  const P: Pose = {};
+  const u = dur > 0 ? clamp(t / dur, 0, 1) : 1, e = env(u, 0.14, 0.2);
+  const pump = Math.max(0, Math.sin(time * 7)) * 0.12 * e;
+  S(P, 'uarmR', -0.25, 0.1, -2.75 * e - pump); S(P, 'farmR', -0.25 - pump); S(P, 'handR', 0, 0, 0);
+  S(P, 'uarmL', -0.45 * e, 0, 0.9 * e); S(P, 'farmL', -0.7 * e); S(P, 'handL', 0, 0, 0.3 * e);
+  S(P, 'chest', -0.18 * e, 0.1 * e, 0); S(P, 'spine', -0.06 * e, 0, 0); S(P, 'head', -0.28 * e, -0.1 * e, 0);
+  braced(P, 0.7 * e);
+  P.gripR = 1; P.gripL = 0.4;
+  return { pose: P, mask: WITH_LEGS };
+}, { dur: 1.8 });
+
+// ---- wave-off: an old man's "bah": the head turns away, eyes shut, the back of the hand flicks twice
+registerPose('sc_wave_off', (t, dur) => {
+  const P: Pose = {};
+  const u = dur > 0 ? clamp(t / dur, 0, 1) : 1, e = env(u, 0.15, 0.25);
+  const fl = u > 0.25 && u < 0.75 ? Math.max(0, Math.sin((u - 0.25) / 0.5 * Math.PI * 4)) : 0;
+  S(P, 'uarmR', -0.55 * e, 0.45 * e, -0.35 * e); S(P, 'farmR', -1.6 * e + fl * 0.35); S(P, 'handR', -0.2 * e, 0, (-0.3 - fl * 0.9) * e);
+  S(P, 'head', -0.12 * e, -0.55 * e, 0.12 * e); S(P, 'chest', -0.05 * e, -0.12 * e, 0); S(P, 'neck', 0, -0.15 * e, 0);
+  P.gripR = 0.1; P.blink = 0.85 * e;
+  return { pose: P, mask: ['uarmR', 'farmR', 'handR', 'head', 'neck', 'chest'] };
+}, { dur: 1.4 });
+
+// ---- hero pose: fists on the hips, chest out, chin up, feet apart
+const heroPose = (t: number, _d: number, inp: AnimInput, time: number): { pose: Pose; mask: JointName[]; reach: Reach[] } => {
+  const P: Pose = {}, R: Reach[] = [];
+  const e = ease(t / 0.5), br = Math.sin(time * 1.6) * 0.02;
+  if (inp.heldL) weaponRest(P, inp); else handOnHip(P, 'L', e, inp, R);
+  if (armed(inp)) weaponRest(P, inp); else handOnHip(P, 'R', e, inp, R);
+  S(P, 'chest', (-0.16 + br) * e, 0, 0); S(P, 'spine', -0.05 * e, 0, 0); S(P, 'head', -0.14 * e, 0.12 * e, 0);
+  S(P, 'thighL', -0.02, 0, 0.16 * e); S(P, 'thighR', -0.02, 0, -0.16 * e); S(P, 'footL', 0, 0, -0.12 * e); S(P, 'footR', 0, 0, 0.12 * e);
+  P.gripL = P.gripL ?? 1; P.gripR = P.gripR ?? 1;
+  return { pose: P, mask: [...UPPER, 'thighL', 'thighR', 'footL', 'footR'], reach: R };
+};
+registerPose('sc_pose', heroPose, { dur: 3 });
+registerPose('sc_idle_hips', (t, d, inp, time) => { const r = heroPose(t, d, inp, time); r.pose.head![0] *= 0.4; r.pose.chest![0] *= 0.6; return { pose: r.pose, mask: UPPER, reach: r.reach }; }, { dur: 4 });
+
+// ---- arms folded across the chest (serious; the weapon hand rests instead when armed)
+const armsFolded = (t: number, _d: number, inp: AnimInput, time: number): { pose: Pose; mask: JointName[]; reach: Reach[] } => {
+  const P: Pose = {}, R: Reach[] = [];
+  const e = ease(t / 0.6), br = Math.sin(time * 1.3) * 0.004;
+  const cf = body(inp).chestFront;
+  if (armed(inp)) {
+    // the weapon arm rests; the free forearm lies across the belly
+    weaponRest(P, inp);
+    if (!inp.heldL) { S(P, 'uarmL', -0.35 * e, -0.5 * e, 0.1 * e); S(P, 'farmL', -1.85 * e); S(P, 'handL', 0, 0, 0.2 * e); R.push({ side: 'L', w: e, x: -0.06, y: -0.2, z: cf + 0.06, space: 1, px: 0.9, py: -0.6, pz: 0.1 }); }
+  } else {
+    S(P, 'uarmR', -0.5 * e, 0.95 * e, -0.14 * e); S(P, 'farmR', -1.95 * e, -0.1 * e, 0); S(P, 'handR', 0, 0, -0.2 * e);
+    S(P, 'uarmL', -0.42 * e, -0.92 * e, 0.16 * e); S(P, 'farmL', -1.85 * e, 0.1 * e, 0); S(P, 'handL', 0, 0, 0.2 * e);
+    // the left forearm underneath, its hand tucked under the right upper arm; the right forearm on top, hand on the left biceps
+    R.push({ side: 'L', w: e, x: -0.13, y: -0.13 + br, z: cf + 0.05, space: 1, px: 0.95, py: -0.5, pz: 0.25 });
+    R.push({ side: 'R', w: e, x: 0.14, y: -0.08 + br, z: cf + 0.1, space: 1, px: -0.95, py: -0.45, pz: 0.3 });
+  }
+  S(P, 'chest', -0.06 * e, 0, 0); S(P, 'head', 0.06 * e, 0, 0);
+  P.gripL = 0.6; P.gripR = P.gripR ?? 0.6;
+  return { pose: P, mask: ARMS_HEAD, reach: R };
+};
+registerPose('sc_serious', armsFolded, { dur: 3 });
+registerPose('sc_idle_arms', armsFolded, { dur: 4 });
+
+// ---- hands clasped behind the back (guards, aloof poets)
+registerPose('sc_idle_behind', (t, _d, inp, time) => {
+  const P: Pose = {}, R: Reach[] = [];
+  const e = ease(t / 0.6), br = Math.sin(time * 1.2) * 0.015;
+  const a = armed(inp);
+  if (a) weaponRest(P, inp);
+  handsBehind(P, e, inp, R, !inp.heldL, !a);
+  S(P, 'chest', (-0.1 + br) * e, 0, 0); S(P, 'head', -0.06 * e, Math.sin(time * 0.31) * 0.25, 0);
+  P.gripL = P.gripL ?? 0.5; P.gripR = P.gripR ?? 0.5;
+  return { pose: P, mask: ARMS_HEAD, reach: R };
+}, { dur: 4 });
+
+// ---- cocky: one hand on the hip, the weight on one leg, chin up
+registerPose('sc_idle_cocky', (t, _d, inp, time) => {
+  const P: Pose = {}, R: Reach[] = [];
+  const e = ease(t / 0.5);
+  if (inp.heldL) weaponRest(P, inp); else handOnHip(P, 'L', e, inp, R);
+  if (armed(inp)) weaponRest(P, inp); else { S(P, 'uarmR', -0.12 * e, 0, -0.1 * e); S(P, 'farmR', -0.35 * e); }
+  S(P, 'chest', -0.06 * e, 0.1 * e, -0.04 * e); S(P, 'head', -0.1 * e, 0.18 * e + Math.sin(time * 0.4) * 0.1, -0.1 * e);
+  P.gripL = P.gripL ?? 0.8;
+  return { pose: P, mask: ARMS_HEAD, reach: R };
+}, { dur: 4 });
+
+// ---- nervous / scheming: hands wringing in front of the belly
+registerPose('sc_idle_wring', (t, _d, inp, time) => {
+  const P: Pose = {}, R: Reach[] = [];
+  const e = ease(t / 0.4), w = Math.sin(time * 5.5) * e;
+  const b = body(inp);
+  const a = armed(inp);
+  if (a) weaponRest(P, inp);
+  else { S(P, 'uarmR', -0.38 * e, 0.45 * e, -0.05); S(P, 'farmR', -1.35 * e + w * 0.12); S(P, 'handR', 0, w * 0.24, -0.5 * e); R.push({ side: 'R', w: e, x: -0.03 - w * 0.012, y: 0.14 + w * 0.012, z: b.front + 0.09, space: 2, px: -0.85, py: -0.6, pz: -0.25 }); }
+  if (!inp.heldL) { S(P, 'uarmL', -0.38 * e, -0.45 * e, 0.05); S(P, 'farmL', -1.35 * e - w * 0.12); S(P, 'handL', 0, -w * 0.24, 0.5 * e); R.push({ side: 'L', w: e, x: a ? 0.02 : 0.03 + w * 0.012, y: 0.14 - w * 0.012, z: b.front + 0.09, space: 2, px: 0.85, py: -0.6, pz: -0.25 }); }
+  S(P, 'chest', 0.1 * e, 0, 0); S(P, 'head', 0.12 * e, Math.sin(time * 1.9) * 0.18, 0);
+  P.gripL = P.gripL ?? 0.4; P.gripR = P.gripR ?? 0.4;
+  return { pose: P, mask: ARMS_HEAD, reach: R };
+}, { dur: 4 });
+
+// ---- cute: hands clasped low in front, the head tilting side to side
+registerPose('sc_idle_clasp', (t, _d, inp, time) => {
+  const P: Pose = {}, R: Reach[] = [];
+  const e = ease(t / 0.5), tl = Math.sin(time * 1.3) * 0.14 * e;
+  const b = body(inp);
+  const a = armed(inp);
+  if (a) weaponRest(P, inp);
+  else { S(P, 'uarmR', -0.12 * e, 0.42 * e, 0); S(P, 'farmR', -0.85 * e); S(P, 'handR', 0, 0, -0.4 * e); R.push({ side: 'R', w: e, x: -0.02, y: -0.07, z: b.front + 0.07, space: 2, px: -0.6, py: -0.75, pz: -0.1 }); }
+  if (!inp.heldL) { S(P, 'uarmL', -0.12 * e, -0.42 * e, 0); S(P, 'farmL', -0.85 * e); S(P, 'handL', 0, 0, 0.4 * e); R.push({ side: 'L', w: e, x: 0.02, y: -0.05, z: b.front + 0.08, space: 2, px: 0.6, py: -0.75, pz: -0.1 }); }
+  S(P, 'chest', 0, 0, tl * 0.4); S(P, 'head', 0.04, 0, tl);
+  P.gripL = P.gripL ?? 0.3; P.gripR = P.gripR ?? 0.3;
+  return { pose: P, mask: ARMS_HEAD, reach: R };
+}, { dur: 4 });
+
+// ---- hyper: bouncing on the toes, fists pumping
+registerPose('sc_idle_bounce', (t, _d, inp, time) => {
+  const P: Pose = {};
+  const e = ease(t / 0.3), b = Math.abs(Math.sin(time * 6.5)) * e;
+  S(P, 'uarmL', -0.35 * e - b * 0.15, -0.1, 0.3 * e); S(P, 'farmL', -1.6 * e);
+  if (armed(inp)) weaponRest(P, inp); else { S(P, 'uarmR', -0.35 * e - b * 0.15, 0.1, -0.3 * e); S(P, 'farmR', -1.6 * e); }
+  S(P, 'head', -0.05, Math.sin(time * 2.1) * 0.2, 0);
+  P.rootY = b * 0.025; P.gripL = 1; P.gripR = 1;
+  return { pose: P, mask: ARMS_HEAD };
+}, { dur: 4 });
+
+// ---- feral: hunched forward, arms loose and ready, the head low
+registerPose('sc_idle_feral', (t, _d, inp, time) => {
+  const P: Pose = {};
+  const e = ease(t / 0.5), br = Math.sin(time * 2.2) * 0.03;
+  S(P, 'spine', 0.16 * e, 0, 0); S(P, 'chest', (0.18 + br) * e, 0, 0); S(P, 'neck', -0.1 * e, 0, 0); S(P, 'head', -0.22 * e, Math.sin(time * 0.8) * 0.2, 0);
+  S(P, 'uarmL', -0.4 * e, 0, 0.42 * e); S(P, 'farmL', -1.2 * e);
+  if (armed(inp)) weaponRest(P, inp); else { S(P, 'uarmR', -0.4 * e, 0, -0.42 * e); S(P, 'farmR', -1.2 * e); }
+  P.gripL = 0.9; P.gripR = 0.9;
+  return { pose: P, mask: UPPER };
+}, { dur: 4 });
+
+// ---- robot: arms straight, head snapping between fixed angles
+registerPose('sc_idle_robot', (t, _d, inp, time) => {
+  const P: Pose = {};
+  const e = ease(t / 0.3);
+  const step = Math.floor(time / 1.1) % 4, yaw = [0, 0.35, 0.35, -0.3][step], roll = [0, 0, 0.18, 0][step];
+  S(P, 'uarmL', 0, 0, 0.1 * e); S(P, 'farmL', -0.12 * e);
+  if (armed(inp)) weaponRest(P, inp); else { S(P, 'uarmR', 0, 0, -0.1 * e); S(P, 'farmR', -0.12 * e); }
+  S(P, 'head', 0, yaw * e, roll * e); S(P, 'chest', -0.04 * e, 0, 0);
+  P.gripL = P.gripL ?? 0.5; P.gripR = P.gripR ?? 0.5;
+  return { pose: P, mask: ARMS_HEAD };
+}, { dur: 4 });
+
+/** masks used by Character for weapon-hand overrides */
+export const ARM_LEFT = ARM_L;

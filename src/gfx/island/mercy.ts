@@ -59,8 +59,12 @@ export function mercyRock(B: IslandBuilder) {
   B.anchor('meadow', 12, -24);
   // ---- shoreline rocks / sea stacks
   const stacks: [number, number, number, number][] = [[-30, -48, 2.2, 1], [14, -56, 1.6, 2], [41, -36, 1.8, 3], [-52, -14, 1.4, 4], [57, 8, 1.2, 5], [-44, 34, 1.1, 6], [30, 44, 0.9, 7]];
-  for (const [x, z, s, seed] of stacks) B.place('cliff', x, z, seed, { scale: s, h: 6 + s * 3, y: -2, far: true, seed });
-  for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2 + B.r() * 0.3; const r = 48 + B.r() * 6; const x = Math.cos(a) * r * 1.02, z = Math.sin(a) * r * 0.9; if (z > 24 && Math.abs(x) < 14) continue; B.place('rock', x, z, B.r() * 6, { v: Math.floor(B.r() * 4), scale: 0.8 + B.r() * 1.2, tint: 'grey', dy: -0.3 }); }
+  for (const [x, z, s, seed] of stacks) B.place('sea_stack', x, z, seed, { h: 6 + s * 3.5, y: -2.2, far: true, seed, v: seed, tint: 'grey' });
+  for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2 + B.r() * 0.3; const r = 48 + B.r() * 6; const x = Math.cos(a) * r * 1.02, z = Math.sin(a) * r * 0.9; if (z > 24 && Math.abs(x) < 14) continue; B.place('rock', x, z, B.r() * 6, { v: Math.floor(B.r() * 6), scale: 0.8 + B.r() * 1.2, tint: 'grey', dy: -0.3, seed: i }); }
+  // scanned outcrops at the foot of the north cliffs, wave-cut shelves in the shallows, pebble patches on the beaches
+  for (const [x, z, s, v] of [[-38, -40, 0.9, 0], [24, -47, 0.8, 2], [47, -14, 0.7, 3], [-50, -2, 0.7, 1]] as const) B.place('outcrop', x, z, v * 1.3, { scale: s, v, seed: v, tint: 'grey', far: true });
+  B.place('reef', -24, -58, 0.4, { scale: 0.55, seed: 1, far: true }); B.place('reef', 48, -40, 2.2, { scale: 0.5, seed: 2, far: true });
+  B.place('pebbles', -12, 36, 0.3, { scale: 0.8, seed: 1 }); B.place('pebbles', 33, 26, 1.7, { scale: 0.7, seed: 2 }); B.place('pebbles', -40, 22, 2.6, { scale: 0.6, seed: 3 });
   // ---- vegetation
   B.sprinkle('palm', 6, { x: 0, z: 29, r: 17 }, { layer: 'sand', min: 0.5, spacing: 4.5, far: true, minH: 0.3 });
   B.sprinkle('palm', 6, { x0: 25, x1: 50, z0: 5, z1: 35 }, { layer: 'sand', min: 0.4, spacing: 5, far: true, minH: 0.3 });
@@ -73,5 +77,5 @@ export function mercyRock(B: IslandBuilder) {
   B.scatter('flowers', 90, { layer: 'grass', min: 0.75 });
   B.scatter('fern', 90, { layer: 'grass', min: 0.7, s: [0.7, 1.2] });
   B.scatter('shell', 40, { layer: 'sand', min: 0.8, maxH: 1.4, minH: 0.2, s: [0.6, 1.2] });
-  B.scatter('rock', 70, { layer: 'grass', min: 0.3, s: [0.22, 0.4], opts: { v: 0, tint: 'grey' } });
+  B.scatter('rock', 70, { layer: 'grass', min: 0.3, s: [0.18, 0.36], opts: { variants: 6, tint: 'grey' } });
 }

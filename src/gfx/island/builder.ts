@@ -47,8 +47,14 @@ export class IslandBuilder {
     sxx /= n; szz /= n; sxz /= n;
     const rot = 0.5 * Math.atan2(2 * sxz, sxx - szz); const m = (sxx + szz) / 2, q = Math.sqrt(((sxx - szz) / 2) ** 2 + sxz * sxz);
     const ra = Math.sqrt(2 * (m + q)), rb = Math.sqrt(2 * Math.max(1, m - q)); // exact for a parametric ellipse
-    // same convention as ocean.ts: local x = dx cos(rot) + dz sin(rot)
-    this.sea = { x: cx, z: cz, r: ra, rz: rb, rot, shelf: Math.max(14, Math.max(ra, rb) * 0.45) };
+    // same convention as ocean.ts: local x = dx cos(rot) + dz sin(rot). The sea treats the inside of the ellipse as
+    // land (no water, swash foam at its rim), so shrink it until no open water (coves, bays) is left inside it.
+    const c = Math.cos(rot), sn = Math.sin(rot); let k = 1;
+    const inside = (x: number, z: number, kk: number) => { const dx = x - cx, dz = z - cz; const lx = dx * c + dz * sn, lz = -dx * sn + dz * c; return (lx / (ra * kk)) ** 2 + (lz / (rb * kk)) ** 2 < 1; };
+    const R = Math.max(ra, rb), step = Math.max(1, R / 40); const wet: [number, number][] = [];
+    for (let x = cx - R; x <= cx + R; x += step) for (let z = cz - R; z <= cz + R; z += step) if (inside(x, z, 1) && this.T.heightAt(x, z) < 0.15) wet.push([x, z]);
+    while (k > 0.35 && wet.some(([x, z]) => inside(x, z, k))) k -= 0.02;
+    this.sea = { x: cx, z: cz, r: ra * k, rz: rb * k, rot, shelf: Math.max(14, Math.max(ra, rb) * 0.45) };
   }
   ground(x: number, z: number) { return this.T.heightAt(x, z); }
   /** ground or the top of a (non-upper) walk surface under (x, z) */

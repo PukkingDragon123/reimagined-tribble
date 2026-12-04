@@ -1,0 +1,3 @@
+# lowpix build output (previews, atlases, reports): regenerate with `python3 src/<creature>.py`
+out/
+src/__pycache__/

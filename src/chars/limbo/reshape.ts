@@ -37,8 +37,12 @@ export interface Proportions {
 
 type V3 = [number, number, number];
 
-/** Reshape `geo` (bind pose, built with `d`) in place; returns the reshaped measurements. */
-export function reshapeBody(geo: THREE.BufferGeometry, d: Dims, p: Proportions): Dims {
+/**
+ * Reshape `geo` (bind pose, built with `d`) in place; returns the reshaped measurements. boneOf maps a skin index to
+ * the bone whose transform it follows (secondary bones: their parent); pts are extra rest-pose points (secondary bone
+ * pivots) moved in place the same way.
+ */
+export function reshapeBody(geo: THREE.BufferGeometry, d: Dims, p: Proportions, boneOf: (i: number) => BoneName | undefined = (i) => BONES[i], pts: { bone: BoneName; p: number[] }[] = []): Dims {
   const legs = p.legs ?? 1, arms = p.arms ?? 1, torso = p.torso ?? 1, neck = p.neck ?? 1, head = p.head ?? 1;
   const girth = p.girth ?? 1, chest = p.chest ?? 1, armG = p.armG ?? 1, legG = p.legG ?? 1;
   const shoulders = p.shoulders ?? 1, hipsW = p.hips ?? 1, hands = p.hands ?? 1, feet = p.feet ?? 1, belly = p.belly ?? 0;
@@ -92,14 +96,13 @@ export function reshapeBody(geo: THREE.BufferGeometry, d: Dims, p: Proportions):
     for (let k = 0; k < 4; k++) {
       const w = sw.getComponent(i, k);
       if (w <= 0) continue;
-      const b = BONES[si.getComponent(i, k)];
+      const b = boneOf(si.getComponent(i, k));
       if (!b) continue;
       const r0 = d.rest[b], r1 = rest[b], sc = S[b];
       nx += w * (r1[0] + sc[0] * (x - r0[0]));
       ny += w * (r1[1] + sc[1] * (y - r0[1]));
       nz += w * (r1[2] + sc[2] * (z - r0[2]));
       tw += w;
-      if (trunk.has(si.getComponent(i, k))) void 0;
     }
     if (tw <= 0) continue;
     nx /= tw; ny /= tw; nz /= tw;
@@ -120,6 +123,10 @@ export function reshapeBody(geo: THREE.BufferGeometry, d: Dims, p: Proportions):
     pos.setXYZ(i, nx, ny, nz);
   }
   pos.needsUpdate = true;
+  for (const q of pts) {
+    const r0 = d.rest[q.bone], r1 = rest[q.bone], sc = S[q.bone];
+    q.p[0] = r1[0] + sc[0] * (q.p[0] - r0[0]); q.p[1] = r1[1] + sc[1] * (q.p[1] - r0[1]); q.p[2] = r1[2] + sc[2] * (q.p[2] - r0[2]);
+  }
   geo.computeBoundingBox();
   geo.computeBoundingSphere();
   if (geo.getAttribute('normal')) geo.computeVertexNormals();

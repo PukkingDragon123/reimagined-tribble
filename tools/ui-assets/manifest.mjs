@@ -39,4 +39,12 @@ export const GLYPHS = {
   music: 'delapouite/musical-notes', gamepad: 'delapouite/gamepad', keyboard: 'delapouite/keyboard', spyglass: 'lorc/spyglass',
   poison: 'lorc/poison-bottle', burn: 'lorc/fire-silhouette', crab: 'lorc/crab', vest: 'delapouite/chest-armor', coat: 'delapouite/pirate-coat',
   hat: 'delapouite/pirate-hat', star: 'lorc/star-swirl', waves: 'lorc/waves', cargo: 'delapouite/cargo-crate', wanted: 'delapouite/wanted-reward',
+  plus: 'sbed/health-normal', next: 'delapouite/next-button', cursor: 'delapouite/arrow-cursor',
+};
+
+/** glyphs derived from a source above (same author credit): one path in the 512 box, optionally rotated about the centre */
+const PLAY = 'M84.41 106c-15.63.1-27.67 13.8-25.69 29.3 16 124 16 117.4 0 241.4-2.54 19.8 17.33 35 35.79 27.3L436 280c9.7-4 16-13.5 16-24s-6.3-20-16-24L94.51 108c-3.2-1.3-6.63-2-10.1-2z';
+export const DERIVED = {
+  'arrow-r': { from: 'next', d: PLAY, rot: 0 }, 'arrow-d': { from: 'next', d: PLAY, rot: 90 }, 'arrow-l': { from: 'next', d: PLAY, rot: 180 }, 'arrow-u': { from: 'next', d: PLAY, rot: 270 },
+  minus: { from: 'plus', d: 'M46 166h420a30 30 0 0 1 30 30v120a30 30 0 0 1-30 30H46a30 30 0 0 1-30-30V196a30 30 0 0 1 30-30z', rot: 0 },
 };

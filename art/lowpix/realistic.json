@@ -1,0 +1,293 @@
+{
+ "about": "Poly Haven (CC0) -> realistic game-ready GLBs (lowpix realistic + PBR bake). python3 src/gfx/props/pipeline/phconv.py art/lowpix/realistic.json <out_dir> [ids]",
+ "items": [
+  {
+   "id": "wine_barrel_01",
+   "name": "barrel",
+   "tris": 2500,
+   "atlas": 1024
+  },
+  {
+   "id": "wooden_crate_02",
+   "name": "crate",
+   "tris": 2000,
+   "atlas": 1024
+  },
+  {
+   "id": "wooden_crate_01",
+   "name": "crate_small",
+   "tris": 1500,
+   "atlas": 1024
+  },
+  {
+   "id": "old_military_crate",
+   "name": "crate_mil",
+   "tris": 2000,
+   "atlas": 1024
+  },
+  {
+   "id": "treasure_chest",
+   "name": "chest",
+   "tris": 3000,
+   "atlas": 1024
+  },
+  {
+   "id": "Lantern_01",
+   "name": "lantern",
+   "tris": 2000,
+   "atlas": 512
+  },
+  {
+   "id": "wooden_bucket_01",
+   "name": "bucket",
+   "tris": 1500,
+   "atlas": 512
+  },
+  {
+   "id": "wooden_stool_01",
+   "name": "stool",
+   "tris": 1500,
+   "atlas": 512
+  },
+  {
+   "id": "wooden_stool_02",
+   "name": "stool_b",
+   "tris": 1500,
+   "atlas": 512
+  },
+  {
+   "id": "WoodenTable_01",
+   "name": "table",
+   "tris": 2000,
+   "atlas": 1024
+  },
+  {
+   "id": "round_wooden_table_01",
+   "name": "table_round",
+   "tris": 2500,
+   "atlas": 1024
+  },
+  {
+   "id": "painted_wooden_bench",
+   "name": "bench",
+   "tris": 2000,
+   "atlas": 1024
+  },
+  {
+   "id": "wooden_ladder",
+   "name": "ladder",
+   "tris": 1500,
+   "atlas": 1024
+  },
+  {
+   "id": "lifebuoy",
+   "name": "lifebuoy",
+   "tris": 1500,
+   "atlas": 512
+  },
+  {
+   "id": "stone_fire_pit",
+   "name": "fire_pit",
+   "tris": 3000,
+   "atlas": 1024
+  },
+  {
+   "id": "ceramic_pot",
+   "name": "pot",
+   "tris": 1500,
+   "atlas": 512
+  },
+  {
+   "id": "wine_bottles_01",
+   "name": "bottles",
+   "tris": 2500,
+   "atlas": 1024
+  },
+  {
+   "id": "lambis_shell",
+   "name": "conch",
+   "tris": 1500,
+   "atlas": 512
+  },
+  {
+   "id": "vintage_oil_lamp",
+   "name": "oil_lamp",
+   "tris": 2500,
+   "atlas": 512
+  },
+  {
+   "id": "rusted_spade_01",
+   "name": "spade",
+   "tris": 800,
+   "atlas": 512
+  },
+  {
+   "id": "brass_pot_01",
+   "name": "brass_pot",
+   "tris": 1500,
+   "atlas": 512
+  },
+  {
+   "id": "seadogs_compass",
+   "name": "compass",
+   "tris": 1500,
+   "atlas": 512
+  },
+  {
+   "id": "brass_goblets",
+   "name": "goblets",
+   "tris": 2000,
+   "atlas": 512
+  },
+  {
+   "id": "wooden_candlestick",
+   "name": "candlestick",
+   "tris": 1200,
+   "atlas": 512
+  },
+  {
+   "id": "book_encyclopedia_set_01",
+   "name": "books",
+   "tris": 2500,
+   "atlas": 512
+  },
+  {
+   "id": "antique_ceramic_vase_01",
+   "name": "vase",
+   "tris": 1500,
+   "atlas": 512
+  },
+  {
+   "id": "wooden_bowl_01",
+   "name": "bowl",
+   "tris": 800,
+   "atlas": 512
+  },
+  {
+   "id": "food_apple_01",
+   "name": "apple",
+   "tris": 800,
+   "atlas": 512
+  },
+  {
+   "id": "tea_set_01",
+   "name": "tea_set",
+   "tris": 2500,
+   "atlas": 512
+  },
+  {
+   "id": "magnifying_glass_01",
+   "name": "magnifier",
+   "tris": 1200,
+   "atlas": 512
+  },
+  {
+   "id": "pocket_watch",
+   "name": "pocket_watch",
+   "tris": 1200,
+   "atlas": 512
+  },
+  {
+   "id": "brass_candleholders",
+   "name": "candleholders",
+   "tris": 2500,
+   "atlas": 512
+  },
+  {
+   "id": "planter_box_01",
+   "name": "planter",
+   "tris": 2000,
+   "atlas": 1024
+  },
+  {
+   "id": "pot_enamel_01",
+   "name": "pot_enamel",
+   "tris": 1500,
+   "atlas": 512
+  },
+  {
+   "id": "bananas",
+   "name": "bananas",
+   "tris": 1500,
+   "atlas": 512
+  },
+  {
+   "id": "boulder_01",
+   "name": "boulder",
+   "tris": 4000,
+   "atlas": 1024
+  },
+  {
+   "id": "rock_moss_set_01",
+   "name": "rock_moss",
+   "tris": 6000,
+   "atlas": 1024
+  },
+  {
+   "id": "namaqualand_boulder_02",
+   "name": "rock_red",
+   "tris": 4000,
+   "atlas": 1024
+  },
+  {
+   "id": "sand_rocks_small_01",
+   "name": "sand_rocks",
+   "tris": 4000,
+   "atlas": 1024
+  },
+  {
+   "id": "coastal_cliff_02",
+   "name": "cliff_b",
+   "tris": 8000,
+   "atlas": 2048
+  },
+  {
+   "id": "dead_tree_trunk",
+   "name": "driftwood",
+   "tris": 2500,
+   "atlas": 1024
+  },
+  {
+   "id": "dead_tree_trunk_02",
+   "name": "driftwood_b",
+   "tris": 4000,
+   "atlas": 1024
+  },
+  {
+   "id": "tree_stump_01",
+   "name": "stump",
+   "tris": 3000,
+   "atlas": 1024
+  },
+  {
+   "id": "root_cluster_01",
+   "name": "roots",
+   "tris": 4000,
+   "atlas": 1024
+  },
+  {
+   "id": "bronze_shark_statue",
+   "name": "statue_shark",
+   "tris": 4000,
+   "atlas": 1024
+  },
+  {
+   "id": "bronze_whale_statue",
+   "name": "statue_whale",
+   "tris": 5000,
+   "atlas": 1024
+  },
+  {
+   "id": "marble_bust_01",
+   "name": "bust",
+   "tris": 3000,
+   "atlas": 1024
+  },
+  {
+   "id": "gothic_statue",
+   "name": "statue",
+   "tris": 8000,
+   "atlas": 2048
+  }
+ ]
+}

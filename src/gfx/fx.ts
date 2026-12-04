@@ -1,6 +1,7 @@
-// FX: the pixel VFX system. One instanced sprite layer (hand-drawn flipbooks, limited palette ramps, crunchy pixels,
-// glow that blooms), instanced 3D debris that floats on the sea, a small pool of flash lights, projectiles with trails,
-// and DOM pixel-font damage numbers. Effects are recipes layered from those parts.
+// FX: the realistic VFX system. One instanced sprite layer (procedurally painted, lit volumetric flipbooks: billowing
+// smoke with real shading, black-body fire, water crowns and columns; cross-faded, soft, fogged, blooming where hot),
+// instanced PBR debris that floats on the sea, a small pool of flash lights, projectiles with trails, and DOM damage
+// numbers. Effects are recipes layered from those parts, sized and timed like the real thing.
 //
 //   fx.play('explosion', pos, { scale: 1.5 });            // one-shot (returns a handle; .stop() for timed ones)
 //   const h = fx.emitter('fire', mesh, { offset });        // looping, follows an Object3D or a live Vector3
@@ -197,7 +198,7 @@ export class FxSystem {
     return e;
   }
 
-  /** Pop a pixel-font damage number over a world position. */
+  /** Pop a damage number over a world position. */
   damageNumber(pos: THREE.Vector3, value: number | string, kind: DamageKind = 'dmg') {
     this.hook();
     this.numbers.spawn(pos, value, kind, this.time);
@@ -276,11 +277,7 @@ export class FxSystem {
     this.camera = camera;
     if (!this.pinned) this.setScene(engine.scene ?? null);
     if (camera) { camera.getWorldPosition(_camPos); }
-    // scene light for unlit sprites: ambient sky + a share of the key
-    const a = ENV.uAmbCol.value, k = ENV.uKeyCol.value, L = this.sprites.light;
-    L.setRGB(a.r * 0.55 + k.r * 0.22, a.g * 0.55 + k.g * 0.22, a.b * 0.55 + k.b * 0.22);
-    const mx = Math.max(L.r, L.g, L.b, 1e-3); if (mx > 1.06) L.multiplyScalar(1.06 / mx);
-    L.r = Math.max(L.r, 0.07); L.g = Math.max(L.g, 0.08); L.b = Math.max(L.b, 0.12);
+    // (sprites are lit in their shader straight from the sky's key / ambient uniforms)
     this.debris.wind.copy(ENV.uWind.value);
     // emitters
     for (let i = this.emitters.length - 1; i >= 0; i--) {
@@ -440,7 +437,7 @@ export class FxSystem {
   }
   /** 0..1 how close a point is to the camera (shake falloff) */
   near(p: THREE.Vector3, range: number) { return this.camera ? Math.max(0, 1 - p.distanceTo(_camPos) / range) : 0.5; }
-  /** pixel water beads thrown up and out (they splash where they land) */
+  /** water beads thrown up and out (they splash where they land) */
   drops(p: THREE.Vector3, n: number, speed: number, up: number, scale = 1, ramp: FxRamp = 'water', dir?: THREE.Vector3) {
     for (let k = 0; k < n; k++) {
       const a = Math.random() * TAU, r = speed * (0.35 + Math.random() * 0.8);
@@ -473,14 +470,16 @@ const RECIPES: Record<FxName, Recipe> = {
   splash_big: {
     burst(fx, p, o, s) {
       const y = surf(fx, p), fl = Math.random() < 0.5;
-      sp(fx, 'column', p.x, y, p.z, { scale: s, ramp: o.ramp ?? 'foam', flip: fl });
-      sp(fx, 'splash', p.x - 1.1 * s, y, p.z, { scale: 1.7 * s, delay: 0.04, flip: true });
-      sp(fx, 'splash', p.x + 1.1 * s, y, p.z, { scale: 1.6 * s, delay: 0.07 });
-      fx.drops(_v.set(p.x, y + 0.5 * s, p.z), Math.round(26 * s * (o.count ?? 1)), 3.6 * s, 9 * Math.sqrt(s), 1.4 + s * 0.4, 'foam');
-      for (let k = 0; k < 10; k++) sp(fx, 'dot', p.x, y + 1, p.z, { vx: rr(-4, 4) * s, vy: rr(4, 10) * s, vz: rr(-4, 4) * s, grav: 9.8, land: 1, loop: 3, scale: rr(1.5, 3) });
-      for (let k = 0; k < 4; k++) sp(fx, 'dust', p.x + rr(-1.6, 1.6) * s, y + rr(0.2, 1.2) * s, p.z + rr(-1.6, 1.6) * s, { ramp: 'foam', scale: 2.4 * s * rr(0.8, 1.2), delay: 0.25 + k * 0.08, vy: 0.7, vx: windX(0.15), vz: windZ(0.15), fade: 0.45, grow: 1.4, speed: 0.75 });
+      sp(fx, 'column', p.x, y, p.z, { scale: 1.5 * s, ramp: o.ramp ?? 'foam', flip: fl, speed: 0.6 });
+      sp(fx, 'column', p.x + rr(-0.4, 0.4) * s, y, p.z + rr(-0.4, 0.4) * s, { scale: 1.05 * s, ramp: o.ramp ?? 'foam', flip: !fl, speed: 0.75, delay: 0.05 });
+      sp(fx, 'splash', p.x - 1.3 * s, y, p.z, { scale: 2.2 * s, delay: 0.04, flip: true, speed: 0.75 });
+      sp(fx, 'splash', p.x + 1.3 * s, y, p.z, { scale: 2 * s, delay: 0.07, speed: 0.8 });
+      fx.drops(_v.set(p.x, y + 0.5 * s, p.z), Math.round(34 * s * (o.count ?? 1)), 3.6 * s, 11 * Math.sqrt(s), 0.9 + s * 0.3, 'foam');
+      for (let k = 0; k < 14; k++) sp(fx, 'dot', p.x, y + 1, p.z, { vx: rr(-4, 4) * s, vy: rr(5, 12) * s, vz: rr(-4, 4) * s, grav: 9.8, land: 1, loop: 3, scale: rr(1.5, 3) });
+      // spray mist hanging where the column stood, drifting downwind as it settles
+      for (let k = 0; k < 6; k++) sp(fx, 'dust', p.x + rr(-1.4, 1.4) * s, y + rr(0.6, 4.5) * s, p.z + rr(-1.4, 1.4) * s, { ramp: 'foam', scale: 2.8 * s * rr(0.8, 1.2), delay: 0.45 + k * 0.1, vy: rr(-0.6, 0.1), vx: windX(0.2), vz: windZ(0.2), fade: 0.6, grow: 1.9, speed: rr(0.26, 0.34), alpha: 0.5 });
       if (fx.onWater(p.x, y, p.z)) {
-        sp(fx, 'foam', p.x, y, p.z, { scale: 2.6 * s, ride: true, delay: 0.35, rot: Math.random() * TAU, speed: 0.6, fade: 0.25, grow: 1.4 });
+        sp(fx, 'foam', p.x, y, p.z, { scale: 2.3 * s, ride: true, delay: 0.5, rot: Math.random() * TAU, speed: 0.35, fade: 0.4, grow: 1.6 });
         ENV.ocean?.splash?.(_v.set(p.x, y, p.z), 2 * s);
       }
       if (!o.quiet) engine.shake(0.12 * s * fx.near(p, 50), 5);
@@ -510,7 +509,7 @@ const RECIPES: Record<FxName, Recipe> = {
     burst(fx, p, o, s) {
       const y = surf(fx, p);
       sp(fx, 'foam', p.x + rr(-0.5, 0.5) * s, y, p.z + rr(-0.5, 0.5) * s, { scale: s * rr(0.9, 1.4), ride: true, rot: Math.random() * TAU, speed: rr(0.5, 0.8), fade: 0.3 });
-      if (o.dir && ENV.ocean?.addWake) ENV.ocean.addWake(_v.set(p.x, y, p.z), o.dir, 2 * s, 0.6);
+      if (o.dir && ENV.ocean?.addWake) ENV.ocean.addWake(_v.set(p.x, y, p.z), o.dir, 2 * s, 0.6, undefined, false);
     },
     loop: { rate: 8, spawn(fx, p, o, s) { const y = surf(fx, p); sp(fx, 'foam', p.x + rr(-0.6, 0.6) * s, y, p.z + rr(-0.6, 0.6) * s, { scale: s * rr(0.7, 1.2), ride: true, rot: Math.random() * TAU, speed: rr(0.45, 0.7), fade: 0.3 }); void o; } },
   },
@@ -519,7 +518,7 @@ const RECIPES: Record<FxName, Recipe> = {
       const d = o.dir ?? _v2.set(1, 0, 0);
       const a = fx.screenAngle(d);
       sp(fx, 'muzzle', p.x, p.y, p.z, { scale: s, rot: a });
-      sp(fx, 'star', p.x, p.y, p.z, { scale: 0.9 * s });
+      sp(fx, 'star', p.x, p.y, p.z, { scale: 0.55 * s, alpha: 0.7 });
       const dl = d.length() || 1;
       for (let k = 0; k < 8; k++) { const f = rr(6, 14) * s; sp(fx, 'ember', p.x, p.y, p.z, { vx: (d.x / dl) * f + rr(-2, 2), vy: (d.y / dl) * f + rr(-1, 2.5), vz: (d.z / dl) * f + rr(-2, 2), grav: 5, drag: 2.2, mode: 2, loop: rr(0.15, 0.4), fade: 0.4, scale: rr(1.2, 2) }); }
       fx.flashLight(p, 0xffb050, 45 * s, 0.14, 16 * Math.sqrt(s));
@@ -531,24 +530,30 @@ const RECIPES: Record<FxName, Recipe> = {
       const d = _v2.copy(o.dir ?? _v3.set(1, 0, 0)).normalize();
       for (let k = 0; k < 5; k++) {
         const f = (4.5 - k * 0.7) * s;
-        sp(fx, k % 2 ? 'smoke' : 'poof', p.x + d.x * k * 0.5 * s, p.y + d.y * k * 0.5 * s, p.z + d.z * k * 0.5 * s, { scale: s * (k % 2 ? 1.1 : 0.55) * (0.8 + k * 0.15), ramp: o.ramp ?? 'smoke', vx: d.x * f + windX(0.1), vy: d.y * f + 0.4, vz: d.z * f + windZ(0.1), drag: 1.6, delay: 0.03 + k * 0.035, fade: 0.35, grow: 1.5, speed: 0.7 });
+        sp(fx, k % 2 ? 'smoke' : 'poof', p.x + d.x * k * 0.5 * s, p.y + d.y * k * 0.5 * s, p.z + d.z * k * 0.5 * s, { scale: s * (k % 2 ? 1.3 : 0.65) * (0.8 + k * 0.15), ramp: o.ramp ?? 'smoke', vx: d.x * f + windX(0.1), vy: d.y * f + 0.4, vz: d.z * f + windZ(0.1), drag: 1.6, delay: 0.03 + k * 0.035, fade: 0.4, grow: 2.1, speed: rr(0.3, 0.38) });
       }
     },
   },
   cannon_smoke: {
     burst(fx, p, o, s) {
-      const r = o.ramp ?? 'smoke';
-      sp(fx, 'poof', p.x, p.y, p.z, { scale: 1.8 * s, ramp: r, grow: 1.35, speed: 0.55, fade: 0.3, vx: windX(0.12), vy: 0.5, vz: windZ(0.12), drag: 0.5 });
-      for (let k = 0; k < 5; k++) sp(fx, 'smoke', p.x + rr(-1, 1) * s, p.y + rr(-0.3, 0.6) * s, p.z + rr(-1, 1) * s, { scale: s * rr(1.4, 2.1), ramp: r, vx: windX(0.15) + rr(-0.4, 0.4), vy: rr(0.4, 1.1), vz: windZ(0.15) + rr(-0.4, 0.4), delay: 0.1 + k * 0.12, speed: rr(0.4, 0.6), fade: 0.35, grow: 1.6 });
+      const r = o.ramp ?? 'smoke', d = _v2.set(0, 0, 0);
+      if (o.dir) { d.copy(o.dir); d.y = 0; if (d.lengthSq() > 1e-6) d.normalize(); }
+      sp(fx, 'poof', p.x, p.y, p.z, { scale: 1.6 * s, ramp: r, grow: 1.9, speed: 0.3, fade: 0.4, vx: d.x * 3 * s + windX(0.12), vy: 0.35, vz: d.z * 3 * s + windZ(0.12), drag: 0.9 });
+      for (let k = 0; k < 7; k++) {
+        const f = rr(0.8, 4.5) * s;
+        sp(fx, 'smoke', p.x + d.x * k * 0.5 * s + rr(-0.7, 0.7) * s, p.y + rr(-0.4, 0.5) * s, p.z + d.z * k * 0.5 * s + rr(-0.7, 0.7) * s, { scale: s * rr(1.7, 2.5), ramp: r, vx: d.x * f + windX(0.15), vy: rr(0.15, 0.55), vz: d.z * f + windZ(0.15), drag: 0.7, delay: 0.04 + k * 0.06, speed: rr(0.16, 0.22), fade: 0.45, grow: rr(2, 2.6), flip: Math.random() < 0.5 });
+      }
     },
   },
   explosion: {
     burst(fx, p, o, s) {
-      sp(fx, 'star', p.x, p.y, p.z, { scale: 2.4 * s });
-      sp(fx, 'blast', p.x, p.y, p.z, { scale: s, flip: Math.random() < 0.5 });
-      sp(fx, 'blast', p.x + rr(-0.6, 0.6) * s, p.y + 0.8 * s, p.z + rr(-0.6, 0.6) * s, { scale: 0.62 * s, delay: 0.09, speed: 1.2, flip: true });
-      for (let k = 0; k < 3; k++) sp(fx, 'poof', p.x + rr(-1, 1) * s, p.y + rr(0.4, 1.6) * s, p.z + rr(-1, 1) * s, { scale: 1.6 * s * rr(0.8, 1.15), ramp: 'soot', delay: 0.22 + k * 0.06, speed: 0.6, grow: 1.35, vy: 1.4, vx: windX(0.1), vz: windZ(0.1), fade: 0.3 });
-      for (let k = 0; k < 4; k++) sp(fx, 'smoke', p.x + rr(-1.4, 1.4) * s, p.y + rr(1, 2.4) * s, p.z + rr(-1.4, 1.4) * s, { scale: 2.1 * s * rr(0.8, 1.2), ramp: 'soot', delay: 0.45 + k * 0.1, speed: 0.45, grow: 1.6, vy: rr(1.4, 2.6), vx: windX(0.15), vz: windZ(0.15), fade: 0.3 });
+      sp(fx, 'star', p.x, p.y, p.z, { scale: 2.6 * s });
+      // the smoke goes in first (drawn under the fire), rolling up off the fireball into a column that hangs and drifts
+      for (let k = 0; k < 3; k++) sp(fx, 'poof', p.x + rr(-1, 1) * s, p.y + rr(1.2, 2.2) * s, p.z + rr(-1, 1) * s, { scale: 1.8 * s * rr(0.85, 1.15), ramp: 'soot', delay: 0.3 + k * 0.07, speed: 0.32, grow: 1.8, vy: 1.2, drag: 0.4, vx: windX(0.1), vz: windZ(0.1), fade: 0.4 });
+      for (let k = 0; k < 6; k++) sp(fx, 'smoke', p.x + rr(-1.2, 1.2) * s, p.y + rr(1.4, 3) * s, p.z + rr(-1.2, 1.2) * s, { scale: 2.6 * s * rr(0.8, 1.2), ramp: 'soot', delay: 0.42 + k * 0.1, speed: rr(0.17, 0.22), grow: rr(2, 2.5), vy: rr(1.6, 2.8), drag: 0.35, vx: windX(0.15), vz: windZ(0.15), fade: 0.45, flip: Math.random() < 0.5 });
+      for (let k = 0; k < 3; k++) sp(fx, 'smoke', p.x + rr(-0.8, 0.8) * s, p.y + rr(0.3, 1) * s, p.z + rr(-0.8, 0.8) * s, { scale: 2.2 * s * rr(0.85, 1.15), ramp: 'soot', delay: 0.6 + k * 0.15, speed: rr(0.2, 0.26), grow: 2.2, vy: rr(0.5, 1), drag: 0.3, vx: windX(0.15), vz: windZ(0.15), fade: 0.5, flip: Math.random() < 0.5 });
+      sp(fx, 'blast', p.x, p.y, p.z, { scale: 1.25 * s, flip: Math.random() < 0.5, speed: 0.85 });
+      sp(fx, 'blast', p.x + rr(-0.6, 0.6) * s, p.y + 0.9 * s, p.z + rr(-0.6, 0.6) * s, { scale: 0.75 * s, delay: 0.08, speed: 1, flip: true });
       for (let k = 0; k < Math.round(22 * s * (o.count ?? 1)); k++) {
         const a = Math.random() * TAU, e = rr(-0.2, 1), f = rr(7, 16) * Math.sqrt(s), c = Math.sqrt(1 - e * e);
         sp(fx, 'ember', p.x, p.y, p.z, { vx: Math.cos(a) * c * f, vy: e * f + 2, vz: Math.sin(a) * c * f, grav: 7, drag: 0.9, mode: 2, loop: rr(0.4, 1.2), fade: 0.35, scale: rr(1.4, 2.6) });
@@ -556,7 +561,7 @@ const RECIPES: Record<FxName, Recipe> = {
       sp(fx, 'spark', p.x, p.y, p.z, { scale: 2.4 * s });
       if (o.debris !== false) { fx.throwDebris('chip', p, Math.round(10 * s), { speed: 5 * s, up: 7 * Math.sqrt(s), scale: 1.2 }); fx.throwDebris('plank', p, Math.max(1, Math.round(2 * s)), { speed: 4 * s, up: 6 * Math.sqrt(s) }); }
       const y = surf(fx, p);
-      if (fx.onWater(p.x, p.y, p.z) && p.y - y < 2.5 * s) { ENV.ocean?.splash?.(_v.set(p.x, y, p.z), 2.4 * s); sp(fx, 'ring', p.x, y, p.z, { scale: 1.1 * s, ramp: 'foam', emit: 0.3, ride: true, speed: 0.9 }); }
+      if (fx.onWater(p.x, p.y, p.z) && p.y - y < 2.5 * s) ENV.ocean?.splash?.(_v.set(p.x, y, p.z), 2.4 * s);
       else if (p.y - fx.groundAt(p.x, p.z) < 1.5 * s) sp(fx, 'shock', p.x, fx.groundAt(p.x, p.z) + 0.05, p.z, { scale: 0.9 * s, ramp: 'soot', speed: 1.2 });
       fx.flashLight(_v.copy(p).setY(p.y + 1.2 * s), 0xff9a40, 140 * s, 0.55, 34 * Math.sqrt(s));
       if (!o.quiet) { const nk = fx.near(p, 70); engine.shake(0.45 * s * nk, 3.5); if (nk > 0.4) engine.flash(0xfff0c8, 0.18 * nk, 8); }
@@ -569,7 +574,8 @@ const RECIPES: Record<FxName, Recipe> = {
         const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 0.45 * s;
         sp(fx, 'flame', p.x + Math.cos(a) * r, p.y, p.z + Math.sin(a) * r, { scale: s * rr(0.7, 1.25), vy: rr(0.4, 1.4) * s, vx: windX(0.04), vz: windZ(0.04), loop: rr(0.35, 0.7), grow: 0.45, fade: 0.3, phase: Math.random(), flip: Math.random() < 0.5 });
         if (Math.random() < 0.3) sp(fx, 'ember', p.x + rr(-0.3, 0.3) * s, p.y + 0.6 * s, p.z + rr(-0.3, 0.3) * s, { vx: windX(0.12) + rr(-0.5, 0.5), vy: rr(1.5, 3.2), vz: windZ(0.12) + rr(-0.5, 0.5), grav: -0.3, wobble: 0.8, loop: rr(0.9, 1.8), fade: 0.5, scale: rr(1, 1.6) });
-        if (Math.random() < 0.2) sp(fx, 'smoke', p.x, p.y + 1.1 * s, p.z, { scale: s * rr(1, 1.5), ramp: o.ramp ?? 'soot', vy: rr(1, 1.8), vx: windX(0.12), vz: windZ(0.12), speed: 0.55, fade: 0.35, grow: 1.5 });
+        // smoke peels off the flame tips: slow at first, buoyancy carries it up and the wind leans the column
+        if (Math.random() < 0.34) sp(fx, 'smoke', p.x + rr(-0.2, 0.2) * s, p.y + 0.85 * s, p.z + rr(-0.2, 0.2) * s, { scale: s * rr(0.9, 1.3), ramp: o.ramp ?? 'soot', vy: rr(0.5, 0.9), grav: -0.7, drag: 0.25, vx: windX(0.14), vz: windZ(0.14), speed: rr(0.28, 0.36), fade: 0.45, grow: 2.6, flip: Math.random() < 0.5 });
       },
     },
   },
@@ -583,7 +589,7 @@ const RECIPES: Record<FxName, Recipe> = {
   smoke: {
     loop: {
       rate: 4,
-      spawn(fx, p, o, s) { sp(fx, 'smoke', p.x + rr(-0.3, 0.3) * s, p.y, p.z + rr(-0.3, 0.3) * s, { scale: s * rr(0.9, 1.3), ramp: o.ramp ?? 'smoke', vy: rr(0.5, 1), vx: windX(0.12), vz: windZ(0.12), speed: rr(0.5, 0.7), fade: 0.35, grow: 1.5, flip: Math.random() < 0.5 }); },
+      spawn(fx, p, o, s) { sp(fx, 'smoke', p.x + rr(-0.3, 0.3) * s, p.y, p.z + rr(-0.3, 0.3) * s, { scale: s * rr(1.1, 1.6), ramp: o.ramp ?? 'smoke', vy: rr(0.6, 1.2), vx: windX(0.14), vz: windZ(0.14), speed: rr(0.26, 0.34), fade: 0.45, grow: 2.1, flip: Math.random() < 0.5 }); },
     },
     burst(fx, p, o, s) { for (let k = 0; k < 3; k++) RECIPES.smoke.loop!.spawn(fx, p, o, s); },
   },
@@ -683,7 +689,7 @@ const RECIPES: Record<FxName, Recipe> = {
   shockwave: {
     burst(fx, p, o, s) {
       const y = surf(fx, p);
-      if (fx.onWater(p.x, y, p.z)) { ENV.ocean?.splash?.(_v.set(p.x, y, p.z), 3 * s); sp(fx, 'ring', p.x, y, p.z, { scale: 1.2 * s, ramp: o.ramp ?? 'foam', emit: 0.4, ride: true, speed: 0.8 }); }
+      if (fx.onWater(p.x, y, p.z)) { ENV.ocean?.splash?.(_v.set(p.x, y, p.z), 3 * s); sp(fx, 'ring', p.x, y, p.z, { scale: 1.2 * s, ramp: o.ramp ?? 'foam', emit: 0, ride: true, speed: 0.8, alpha: 0.7 }); }
       else sp(fx, 'shock', p.x, fx.groundAt(p.x, p.z) + 0.05, p.z, { scale: s, ramp: o.ramp ?? 'sand' });
       for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU + rr(-0.3, 0.3), r = rr(1.8, 2.4) * s; sp(fx, 'dust', p.x + Math.cos(a) * r, y, p.z + Math.sin(a) * r, { ramp: fx.onWater(p.x, y, p.z) ? 'foam' : o.ramp ?? 'sand', scale: s * rr(0.9, 1.3), delay: 0.08 + rr(0, 0.08), vx: Math.cos(a) * 2, vz: Math.sin(a) * 2, drag: 2 }); }
       if (!o.quiet) engine.shake(0.3 * s * fx.near(p, 50), 5);

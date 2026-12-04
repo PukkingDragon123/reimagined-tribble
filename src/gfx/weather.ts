@@ -1,7 +1,8 @@
 // WEATHER: clear / breezy / rain / storm / fog, eased over time. Drives ENV (wind, storm, rain, cloud, fog) for the sky
-// and the ocean (ocean.setWeather), and draws its own: camera-local pixel rain streaks (1px lines), raindrop hits on the
-// water (fx 'rain_hit'), lightning bolts with a sky flash + engine.flash + audio.sfx('thunder') delayed by distance,
-// low fog banks hugging the sea, gusting wind with anime wind lines in a blow.
+// and the ocean (ocean.setWeather), and draws its own: camera-local rain (soft, motion-blurred streaks lit by the sky and
+// back-lit by the sun / lightning), raindrop hits on the water (fx 'rain_hit'), lightning bolts with a sky flash +
+// engine.flash + audio.sfx('thunder') delayed by distance, low fog banks hugging the sea (soft, lit from above), gusting
+// wind (ENV.gust, the shared WIND sway for palms / sails / flags) and wind-torn spray off breaking crests in a blow.
 //
 //   const weather = createWeather(scene, { sky, ocean });
 //   weather.set('storm', 8);            // ease into a storm over 8 s
@@ -16,66 +17,81 @@ import { WIND } from './toon';
 import { clamp, lerp, valueNoise } from '../core/util';
 
 export type WeatherKind = 'clear' | 'breezy' | 'rain' | 'storm' | 'fog';
-/** wind lines: count x segments */
-const LN = 14, LS = 24;
-export interface WeatherState { wind: number; storm: number; rain: number; cloud: number; fog: number; gust: number; lightning: number; lines: number }
+export interface WeatherState { wind: number; storm: number; rain: number; cloud: number; fog: number; gust: number; lightning: number; /** spray torn off breaking crests 0..1 */ spray: number }
 export const WEATHER_DEFS: Record<WeatherKind, WeatherState> = {
-  clear: { wind: 3.5, storm: 0, rain: 0, cloud: 0.2, fog: 0, gust: 0.12, lightning: 0, lines: 0 },
-  breezy: { wind: 8.5, storm: 0.06, rain: 0, cloud: 0.32, fog: 0, gust: 0.45, lightning: 0, lines: 0.12 },
-  rain: { wind: 9, storm: 0.38, rain: 0.8, cloud: 0.9, fog: 0.12, gust: 0.4, lightning: 0.12, lines: 0 },
-  storm: { wind: 17, storm: 1, rain: 1, cloud: 1, fog: 0.18, gust: 0.85, lightning: 1, lines: 1 },
-  fog: { wind: 2, storm: 0, rain: 0, cloud: 0.6, fog: 1, gust: 0.05, lightning: 0, lines: 0 },
+  clear: { wind: 3.5, storm: 0, rain: 0, cloud: 0.2, fog: 0, gust: 0.12, lightning: 0, spray: 0 },
+  breezy: { wind: 8.5, storm: 0.06, rain: 0, cloud: 0.32, fog: 0, gust: 0.45, lightning: 0, spray: 0.15 },
+  rain: { wind: 9, storm: 0.38, rain: 0.8, cloud: 0.9, fog: 0.12, gust: 0.4, lightning: 0.12, spray: 0.3 },
+  storm: { wind: 17, storm: 1, rain: 1, cloud: 1, fog: 0.18, gust: 0.85, lightning: 1, spray: 1 },
+  fog: { wind: 2, storm: 0, rain: 0, cloud: 0.6, fog: 1, gust: 0.05, lightning: 0, spray: 0 },
 };
 
 // ------------------------------------------------------------------------------------------------ rain streaks
-const RAIN_N = 2600;
+// Instanced camera-facing quads stretched along the fall velocity (the shutter's motion blur), soft across and along.
+const RAIN_N = 3200;
 const RAIN_VS = /* glsl */`
-attribute vec4 aSeed; attribute float aEnd;
-uniform vec3 uOrigin, uBox, uVel; uniform float uTime, uLen, uK;
-varying float vA;
+attribute vec4 aSeed;
+uniform vec3 uOrigin, uBox, uVel; uniform float uTime, uLen, uK, uW;
+varying vec2 vQ; varying float vA; varying float vDist;
 void main() {
   vec3 base = uOrigin - uBox * 0.5;
   vec3 p = aSeed.xyz * uBox + uVel * uTime * (0.85 + aSeed.w * 0.3);
   p = base + mod(p - base, uBox);
-  p -= normalize(uVel) * uLen * (0.6 + aSeed.w * 0.8) * aEnd;
-  vA = step(aSeed.w, uK) * (1.0 - aEnd * 0.6);
-  vec4 mv = viewMatrix * vec4(p, 1.0);
+  vec3 dir = normalize(uVel);
+  float len = uLen * (0.6 + aSeed.w * 0.8);
+  vec3 toCam = normalize(cameraPosition - p);
+  vec3 side = normalize(cross(dir, toCam));
+  vec3 wp = p + dir * (position.y - 0.5) * len + side * position.x * uW * (1.0 + distance(cameraPosition, p) * 0.035);
+  vQ = position.xy * vec2(2.0, 1.0);
+  vA = step(aSeed.w, uK);
+  vec4 mv = viewMatrix * vec4(wp, 1.0);
+  vDist = -mv.z;
   gl_Position = projectionMatrix * mv;
   if (vA < 0.01) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 const RAIN_FS = /* glsl */`
-uniform vec3 uCol; uniform float uFlash; varying float vA;
-void main() { gl_FragColor = vec4(uCol + uFlash * vec3(0.8, 0.85, 1.0), vA * 0.55); }`;
+uniform vec3 uCol, uBack, uSunDir; uniform float uFlash;
+varying vec2 vQ; varying float vA; varying float vDist;
+void main() {
+  float across = 1.0 - vQ.x * vQ.x;
+  float along = smoothstep(0.0, 0.3, vQ.y) * smoothstep(1.0, 0.6, vQ.y);
+  float a = across * along * vA * 0.34 * smoothstep(0.4, 2.5, vDist) * (1.0 - smoothstep(14.0, 26.0, vDist) * 0.6);
+  vec3 c = uCol + uBack + uFlash * vec3(1.6, 1.7, 2.0);
+  gl_FragColor = vec4(c, a);
+}`;
 
 // ------------------------------------------------------------------------------------------------ fog banks
-const FOG_N = 26;
+const FOG_N = 30;
 const FOG_VS = /* glsl */`
 attribute vec4 aF; // azimuth, distance, width, seed
 uniform vec3 uCam; uniform float uTime, uDrift;
-varying vec2 vUv; varying float vSeed;
+varying vec2 vUv; varying float vSeed; varying float vDist;
 void main() {
   float az = aF.x + uTime * uDrift * (0.5 + aF.w);
   vec3 c = vec3(uCam.x + sin(az) * aF.y, 0.0, uCam.z + cos(az) * aF.y);
   vec3 right = normalize(vec3(cos(az), 0.0, -sin(az)));
-  float w = aF.z, h = w * 0.22;
+  float w = aF.z, h = w * 0.2;
   vec3 p = c + right * position.x * w + vec3(0.0, 1.0, 0.0) * (position.y + 0.5) * h;
-  vUv = position.xy + 0.5; vSeed = aF.w;
+  vUv = position.xy + 0.5; vSeed = aF.w; vDist = aF.y;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 const FOG_FS = /* glsl */`
 uniform vec3 uCol, uTop; uniform float uK, uTime;
-varying vec2 vUv; varying float vSeed;
+varying vec2 vUv; varying float vSeed; varying float vDist;
 float h2(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
+float fbm(vec2 p) { return vn(p) * 0.5 + vn(p * 2.03 + 7.1) * 0.27 + vn(p * 4.1 + 3.3) * 0.15 + vn(p * 8.3 + 1.7) * 0.08; }
 void main() {
   vec2 q = vUv;
-  // a lumpy bank: a billowing top edge, soft ends, flat on the water
-  float top = 0.55 + (vn(vec2(q.x * 7.0 + vSeed * 13.0, uTime * 0.05)) - 0.5) * 0.5 + (vn(vec2(q.x * 19.0 + vSeed * 7.0, 1.0)) - 0.5) * 0.18;
-  float ends = smoothstep(0.0, 0.22, q.x) * smoothstep(1.0, 0.78, q.x);
-  float body = (top - q.y) * ends;
-  if (body < 0.0) discard;
-  float a = body > 0.22 ? 0.62 : body > 0.08 ? 0.42 : 0.22;
-  gl_FragColor = vec4(mix(uCol, uTop, step(0.2, q.y) * 0.5), a * uK);
+  // a billowing bank: soft lumpy top, feathered ends, dense and flat on the water
+  float top = 0.5 + (fbm(vec2(q.x * 5.0 + vSeed * 13.0, uTime * 0.04 + vSeed)) - 0.5) * 0.7;
+  float ends = smoothstep(0.0, 0.3, q.x) * smoothstep(1.0, 0.7, q.x);
+  float dens = smoothstep(0.0, 0.55, (top - q.y) / max(top, 0.05)) * ends;
+  dens *= 0.65 + 0.35 * fbm(q * vec2(9.0, 4.0) + vec2(uTime * 0.03, vSeed * 5.0));
+  if (dens < 0.003) discard;
+  // lit from above: brighter, sky-coloured tops; denser, greyer at the waterline
+  vec3 c = mix(uCol, uTop, smoothstep(0.0, 0.8, q.y / max(top, 0.05)));
+  gl_FragColor = vec4(c, dens * uK * 0.62);
 }`;
 
 // ------------------------------------------------------------------------------------------------ the Weather
@@ -90,63 +106,49 @@ export class Weather {
   windAngle = 0.6;
   readonly wind = new THREE.Vector2();
   private time = 0;
-  private rain: THREE.LineSegments;
+  private rain: THREE.Mesh;
   private rainU: Record<string, THREE.IUniform>;
   private fogMesh: THREE.Mesh;
   private fogU: Record<string, THREE.IUniform>;
   private bolt: THREE.Mesh;
   private boltT = 0; private nextBolt = 6;
-  private lines: THREE.Mesh; private lineData: { x: number; y: number; z: number; age: number; life: number; len: number; amp: number; ph: number; r: number }[] = [];
-  private lineGeo: THREE.BufferGeometry;
-  private rainHitAcc = 0;
+  private rainHitAcc = 0; private sprayAcc = 0;
   private sky: Sky | null; private ocean: Ocean | null;
   private _cam = new THREE.Vector3(); private _fwd = new THREE.Vector3();
 
   constructor(readonly scene: THREE.Scene, o: { sky?: Sky; ocean?: Ocean; kind?: WeatherKind } = {}) {
     this.sky = o.sky ?? null; this.ocean = o.ocean ?? null;
-    // rain
-    const seed = new Float32Array(RAIN_N * 2 * 4), end = new Float32Array(RAIN_N * 2), pos = new Float32Array(RAIN_N * 2 * 3);
-    for (let i = 0; i < RAIN_N; i++) {
-      const s = [Math.random(), Math.random(), Math.random(), Math.random()];
-      seed.set(s, i * 8); seed.set(s, i * 8 + 4); end[i * 2] = 0; end[i * 2 + 1] = 1;
-    }
-    const rg = new THREE.BufferGeometry();
-    rg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    rg.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
-    rg.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
-    this.rainU = { uOrigin: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(44, 26, 44) }, uVel: { value: new THREE.Vector3(2, -22, 1) }, uTime: { value: 0 }, uLen: { value: 1.1 }, uK: { value: 0 }, uCol: { value: new THREE.Color(0.62, 0.7, 0.82) }, uFlash: ENV.uLightning };
-    this.rain = new THREE.LineSegments(rg, new THREE.ShaderMaterial({ uniforms: this.rainU, vertexShader: RAIN_VS, fragmentShader: RAIN_FS, transparent: true, depthWrite: false, fog: false }));
-    this.rain.frustumCulled = false; this.rain.renderOrder = 20; this.rain.userData.noInk = true; this.rain.visible = false;
+    // rain: one quad per drop
+    const rg = new THREE.InstancedBufferGeometry();
+    const q = new THREE.PlaneGeometry(1, 1); q.translate(0, 0.5, 0);
+    rg.index = q.index; rg.setAttribute('position', q.attributes.position);
+    const seed = new Float32Array(RAIN_N * 4);
+    for (let i = 0; i < RAIN_N * 4; i++) seed[i] = Math.random();
+    rg.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 4)); rg.instanceCount = RAIN_N;
+    this.rainU = {
+      uOrigin: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(40, 24, 40) }, uVel: { value: new THREE.Vector3(2, -22, 1) }, uTime: { value: 0 },
+      uLen: { value: 1.1 }, uW: { value: 0.006 }, uK: { value: 0 }, uCol: { value: new THREE.Color(0.6, 0.66, 0.75) }, uBack: { value: new THREE.Color(0, 0, 0) },
+      uSunDir: ENV.uLightDir, uFlash: ENV.uLightning,
+    };
+    this.rain = new THREE.Mesh(rg, new THREE.ShaderMaterial({ uniforms: this.rainU, vertexShader: RAIN_VS, fragmentShader: RAIN_FS, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+    this.rain.frustumCulled = false; this.rain.renderOrder = 20; this.rain.visible = false;
     scene.add(this.rain);
     // fog banks
     const fg = new THREE.InstancedBufferGeometry();
-    const q = new THREE.PlaneGeometry(1, 1); fg.index = q.index; fg.setAttribute('position', q.attributes.position);
+    const fq = new THREE.PlaneGeometry(1, 1); fg.index = fq.index; fg.setAttribute('position', fq.attributes.position);
     const af = new Float32Array(FOG_N * 4);
-    for (let i = 0; i < FOG_N; i++) af.set([(i / FOG_N) * Math.PI * 2 + Math.random() * 0.3, 70 + Math.random() * 260, 80 + Math.random() * 120, Math.random()], i * 4);
+    for (let i = 0; i < FOG_N; i++) af.set([(i / FOG_N) * Math.PI * 2 + Math.random() * 0.3, 60 + Math.random() * 280, 90 + Math.random() * 140, Math.random()], i * 4);
     fg.setAttribute('aF', new THREE.InstancedBufferAttribute(af, 4)); fg.instanceCount = FOG_N;
     this.fogU = { uCam: { value: new THREE.Vector3() }, uTime: { value: 0 }, uDrift: { value: 0.004 }, uCol: { value: new THREE.Color() }, uTop: { value: new THREE.Color() }, uK: { value: 0 } };
-    this.fogMesh = new THREE.Mesh(fg, new THREE.ShaderMaterial({ uniforms: this.fogU, vertexShader: FOG_VS, fragmentShader: FOG_FS, transparent: true, depthWrite: false, fog: false }));
-    this.fogMesh.frustumCulled = false; this.fogMesh.renderOrder = 15; this.fogMesh.visible = false; this.fogMesh.userData.noInk = true;
+    this.fogMesh = new THREE.Mesh(fg, new THREE.ShaderMaterial({ uniforms: this.fogU, vertexShader: FOG_VS, fragmentShader: FOG_FS, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+    this.fogMesh.frustumCulled = false; this.fogMesh.renderOrder = 15; this.fogMesh.visible = false;
     scene.add(this.fogMesh);
-    // lightning bolt (rebuilt per strike)
-    this.bolt = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 6.4, 8), fog: false, side: THREE.DoubleSide, toneMapped: false }));
-    this.bolt.frustumCulled = false; this.bolt.visible = false; this.bolt.renderOrder = 5; this.bolt.userData.noInk = true;
+    // lightning bolt (rebuilt per strike; HDR so the bloom gives it its glow)
+    this.bolt = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 9.6, 12), fog: false, side: THREE.DoubleSide, toneMapped: false }));
+    this.bolt.frustumCulled = false; this.bolt.visible = false; this.bolt.renderOrder = 5;
     scene.add(this.bolt);
-    // wind lines (camera-facing ribbons, rebuilt on the CPU: LN x LS segments)
-    this.lineGeo = new THREE.BufferGeometry();
-    this.lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(LN * (LS + 1) * 2 * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    this.lineGeo.setAttribute('aA', new THREE.BufferAttribute(new Float32Array(LN * (LS + 1) * 2), 1).setUsage(THREE.DynamicDrawUsage));
-    const li: number[] = [];
-    for (let l = 0; l < LN; l++) for (let s = 0; s < LS; s++) { const a = (l * (LS + 1) + s) * 2; li.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-    this.lineGeo.setIndex(li);
-    this.lines = new THREE.Mesh(this.lineGeo, new THREE.ShaderMaterial({
-      vertexShader: 'attribute float aA; varying float vA; void main(){ vA = aA; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying float vA; void main(){ if (vA < 0.02) discard; gl_FragColor = vec4(vec3(0.95, 0.98, 1.0), vA > 0.5 ? 0.8 : 0.5); }',
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
-    }));
-    this.lines.frustumCulled = false; this.lines.renderOrder = 21; this.lines.userData.noInk = true;
-    for (let i = 0; i < LN; i++) this.lineData.push({ x: 0, y: 0, z: 0, age: 1, life: 0, len: 0, amp: 0, ph: 0, r: 0 });
-    scene.add(this.lines);
+    // none of these show in the sea's mirror
+    ENV.noReflect.add(this.rain); ENV.noReflect.add(this.fogMesh);
     this.set(o.kind ?? 'clear', 0);
   }
 
@@ -166,7 +168,7 @@ export class Weather {
     // ---- ease the state
     if (this.t < this.dur) { this.t = Math.min(this.dur, this.t + dt); }
     const k = this.t / this.dur, e = k * k * (3 - 2 * k);
-    const n = this.now as any, f = this.from as any, to = this.to as any;
+    const n = this.now as unknown as Record<string, number>, f = this.from as unknown as Record<string, number>, to = this.to as unknown as Record<string, number>;
     for (const key in to) n[key] = lerp(f[key], to[key], e);
     this.push(dt);
     const cam = camera ?? engine.camera;
@@ -179,8 +181,10 @@ export class Weather {
       const w = this.wind;
       (this.rainU.uOrigin.value as THREE.Vector3).copy(this._cam);
       (this.rainU.uVel.value as THREE.Vector3).set(w.x * 0.7, -20 - this.now.storm * 6, w.y * 0.7);
-      this.rainU.uTime.value = this.time; this.rainU.uK.value = rk; this.rainU.uLen.value = 0.9 + this.now.storm * 0.8;
-      (this.rainU.uCol.value as THREE.Color).copy(ENV.uSkyHor.value).lerp(_white, 0.35).multiplyScalar(0.8 + ENV.uDay.value * 0.3);
+      this.rainU.uTime.value = this.time; this.rainU.uK.value = rk; this.rainU.uLen.value = 0.8 + this.now.storm * 0.7;
+      // drops are lit by the sky round them; a low sun or a lightning flash behind them makes them glint
+      (this.rainU.uCol.value as THREE.Color).copy(ENV.uAmbCol.value).multiplyScalar(0.42).lerp(ENV.uFogCol.value, 0.35);
+      (this.rainU.uBack.value as THREE.Color).copy(ENV.uKeyCol.value).multiplyScalar(0.08 * clamp(1 - ENV.uLightDir.value.y * 2));
       // drops hitting the water round the camera
       if (this.ocean) {
         this.rainHitAcc += dt * rk * 26;
@@ -193,14 +197,31 @@ export class Weather {
         }
       }
     }
+    // ---- spray torn off breaking crests (where the swell folds, the shader's whitecaps)
+    const sk = this.now.spray;
+    if (sk > 0.02 && this.ocean && ENV.underwater <= 0) {
+      this.sprayAcc += dt * sk * 14;
+      const oc = this.ocean, brk = oc.breakAt;
+      let tries = 0;
+      while (this.sprayAcc > 1 && tries++ < 10) {
+        const a = Math.random() * Math.PI * 2, d = 8 + Math.random() * 55;
+        const x = this._cam.x + this._fwd.x * d * 0.6 + Math.cos(a) * d * 0.7, z = this._cam.z + this._fwd.z * d * 0.6 + Math.sin(a) * d * 0.7;
+        if (oc.foldAt(x, z) > brk - 0.05) continue;
+        this.sprayAcc -= 1;
+        _p.set(x, oc.heightAt(x, z) + 0.15, z);
+        _d.set(this.wind.x, 0.35, this.wind.y).normalize();
+        fx.play('spray', _p, { dir: _d, scale: 0.8 + sk * 0.9 + Math.random() * 0.4 });
+      }
+      if (this.sprayAcc > 4) this.sprayAcc = 4;
+    }
     // ---- fog banks
     const fk = this.now.fog;
     this.fogMesh.visible = fk > 0.02;
     if (this.fogMesh.visible) {
       (this.fogU.uCam.value as THREE.Vector3).copy(this._cam);
       this.fogU.uTime.value = this.time; this.fogU.uK.value = fk;
-      (this.fogU.uCol.value as THREE.Color).copy(ENV.uFogCol.value);
-      (this.fogU.uTop.value as THREE.Color).copy(ENV.uFogCol.value).lerp(ENV.uSkyHor.value, 0.5).multiplyScalar(1.06);
+      (this.fogU.uCol.value as THREE.Color).copy(ENV.uFogCol.value).multiplyScalar(0.92);
+      (this.fogU.uTop.value as THREE.Color).copy(ENV.uFogCol.value).lerp(ENV.uSkyHor.value, 0.5).multiplyScalar(1.08).add(_tmpC.copy(ENV.uKeyCol.value).multiplyScalar(0.04));
     }
     // ---- lightning
     if (this.now.lightning > 0.05) {
@@ -214,8 +235,6 @@ export class Weather {
       if (this.boltT > 0.34) { this.boltT = 0; this.bolt.visible = false; }
     }
     ENV.uLightning.value = Math.max(0, ENV.uLightning.value - dt * 2.6);
-    // ---- wind lines in a blow
-    this.updateLines(dt);
   }
 
   /** write the eased state into ENV + the ocean */
@@ -241,29 +260,29 @@ export class Weather {
     const pts: THREE.Vector3[][] = [];
     const trunk: THREE.Vector3[] = [];
     let x = x0, y = 230 + Math.random() * 60, z = z0;
-    const steps = 22;
+    const steps = 26;
     for (let i = 0; i <= steps; i++) {
       trunk.push(new THREE.Vector3(x, y, z));
-      y -= (y - 0) / (steps - i + 1); x += (Math.random() - 0.5) * 22; z += (Math.random() - 0.5) * 22;
+      y -= (y - 0) / (steps - i + 1); x += (Math.random() - 0.5) * 20; z += (Math.random() - 0.5) * 20;
     }
     pts.push(trunk);
-    for (let b = 0; b < 3; b++) {
-      const s0 = 3 + Math.floor(Math.random() * 12), br: THREE.Vector3[] = [trunk[s0].clone()];
+    for (let b = 0; b < 4; b++) {
+      const s0 = 3 + Math.floor(Math.random() * 14), br: THREE.Vector3[] = [trunk[s0].clone()];
       let p = trunk[s0].clone();
-      for (let i = 0; i < 5; i++) { p = p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 30, -14 - Math.random() * 14, (Math.random() - 0.5) * 30)); br.push(p); }
+      for (let i = 0; i < 6; i++) { p = p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 26, -10 - Math.random() * 14, (Math.random() - 0.5) * 26)); br.push(p); }
       pts.push(br);
     }
-    // ribbons facing the camera
+    // ribbons facing the camera, thinning toward the tips
     const pos: number[] = [], idx: number[] = [];
     const toCam = new THREE.Vector3();
     for (const [bi, line] of pts.entries()) {
-      const wdt = (bi === 0 ? 2.6 : 1.2) * (dist / 400);
+      const wdt = (bi === 0 ? 1.6 : 0.7) * (dist / 400);
       const base = pos.length / 3;
       for (let i = 0; i < line.length; i++) {
         const p = line[i], nx = line[Math.min(line.length - 1, i + 1)], pv = line[Math.max(0, i - 1)];
         const tan = nx.clone().sub(pv).normalize();
         toCam.copy(this._cam).sub(p).normalize();
-        const side = tan.clone().cross(toCam).normalize().multiplyScalar(wdt * (1 - i / line.length * 0.5));
+        const side = tan.clone().cross(toCam).normalize().multiplyScalar(wdt * (1 - (i / line.length) * 0.6));
         pos.push(p.x + side.x, p.y + side.y, p.z + side.z, p.x - side.x, p.y - side.y, p.z - side.z);
         if (i < line.length - 1) { const v = base + i * 2; idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); }
       }
@@ -277,65 +296,12 @@ export class Weather {
     audio.sfx('thunder', { vol: 0.5 + near * 0.5, delay: dist / 343 });
   }
 
-  /** a wind line's path at s (0..1): a gentle wave down the wind, ending in one loop-the-loop (anime wind) */
-  private linePt(L: { x: number; y: number; z: number; len: number; amp: number; ph: number; r: number }, s: number, drift: number, wx: number, wz: number, out: THREE.Vector3) {
-    const S0 = 0.72;
-    const sw = Math.min(s, S0);
-    let along = sw * L.len + drift, up = Math.sin(sw * 5.2 + L.ph) * L.amp;
-    if (s > S0) {
-      const th = ((s - S0) / (1 - S0)) * Math.PI * 1.85;
-      along += Math.sin(th) * L.r; up += (1 - Math.cos(th)) * L.r;
-    }
-    return out.set(L.x + wx * along, L.y + up, L.z + wz * along);
-  }
-
-  private updateLines(dt: number) {
-    const k = this.now.lines, P = this.lineGeo.attributes.position.array as Float32Array, A = this.lineGeo.attributes.aA.array as Float32Array;
-    const wl = this.wind.length() || 1, wx = this.wind.x / wl, wz = this.wind.y / wl;
-    let vis = false;
-    for (let li = 0; li < LN; li++) {
-      const L = this.lineData[li];
-      L.age += dt;
-      if (L.age > L.life) {
-        if (k > 0.05 && Math.random() < dt * k * 0.9) {
-          // in view, 10-34 m ahead, low over the water (round the ship, never across the sky)
-          const d = 10 + Math.random() * 24, sx = (Math.random() - 0.5) * d * 0.9;
-          L.x = this._cam.x + this._fwd.x * d + this._fwd.z * sx - wx * 4; L.z = this._cam.z + this._fwd.z * d - this._fwd.x * sx - wz * 4;
-          L.y = (this.ocean ? this.ocean.level : 0) + 1.2 + Math.random() * 5;
-          L.age = 0; L.life = 1.1 + Math.random() * 0.7; L.len = 5 + Math.random() * 5; L.amp = 0.12 + Math.random() * 0.25; L.ph = Math.random() * 6;
-          L.r = 0.35 + Math.random() * 0.35;
-        } else { for (let s = 0; s <= LS; s++) { A[(li * (LS + 1) + s) * 2] = 0; A[(li * (LS + 1) + s) * 2 + 1] = 0; } continue; }
-      }
-      vis = true;
-      // draws on (the head runs out and through the loop), then the tail chases it in
-      const tl = L.age / L.life, head = Math.min(1, tl * 2.1), tail = clamp(tl * 2.1 - 1.05);
-      const drift = wl * 0.35 * L.age, w = 0.035;
-      for (let s = 0; s <= LS; s++) {
-        const u = s / LS, sp = lerp(tail, head, u);
-        this.linePt(L, sp, drift, wx, wz, _a);
-        this.linePt(L, Math.min(1, sp + 0.01), drift, wx, wz, _b);
-        this.linePt(L, Math.max(0, sp - 0.01), drift, wx, wz, _c);
-        _b.sub(_c); // tangent
-        _c.copy(this._cam).sub(_a);
-        _b.cross(_c); const bl = _b.length() || 1;
-        const taper = Math.sin(Math.PI * u) * (head - tail > 0.02 ? 1 : 0);
-        _b.multiplyScalar((w * (0.35 + 0.65 * taper)) / bl);
-        const o = (li * (LS + 1) + s) * 6;
-        P[o] = _a.x + _b.x; P[o + 1] = _a.y + _b.y; P[o + 2] = _a.z + _b.z;
-        P[o + 3] = _a.x - _b.x; P[o + 4] = _a.y - _b.y; P[o + 5] = _a.z - _b.z;
-        const fade = taper > 0.12 ? 1 : 0.4;
-        A[(li * (LS + 1) + s) * 2] = fade; A[(li * (LS + 1) + s) * 2 + 1] = fade;
-      }
-    }
-    this.lines.visible = vis;
-    if (vis) { this.lineGeo.attributes.position.needsUpdate = true; this.lineGeo.attributes.aA.needsUpdate = true; }
-  }
-
   dispose() {
-    for (const m of [this.rain, this.fogMesh, this.bolt, this.lines]) { m.removeFromParent(); m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
+    ENV.noReflect.delete(this.rain); ENV.noReflect.delete(this.fogMesh);
+    for (const m of [this.rain, this.fogMesh, this.bolt]) { m.removeFromParent(); m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
   }
 }
-const _white = new THREE.Color(1, 1, 1), _p = new THREE.Vector3(), _w2 = new THREE.Vector2(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
+const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _w2 = new THREE.Vector2(), _tmpC = new THREE.Color();
 
 /** Create weather for a scene; link the sky and ocean so one call drives all three. */
 export function createWeather(scene: THREE.Scene, o: { sky?: Sky; ocean?: Ocean; kind?: WeatherKind } = {}) { return new Weather(scene, o); }

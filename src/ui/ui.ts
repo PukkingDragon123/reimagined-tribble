@@ -4,7 +4,9 @@
 // Interactive elements carry class `ui-block` (input.ts treats the pointer over them as "over UI").
 import { engine } from '../core/engine';
 import { audio } from '../core/audio';
-import { installTextures } from './textures';
+import { installTextures, setTexZoom, refreshDeviceArt } from './textures';
+import { setIconZoom } from './icons';
+import { setStudioZoom } from './studio';
 
 /** Layer stacking order (low -> high). Unknown names sit between 'mode' and 'hud'. */
 export const LAYERS = ['world', 'mode', 'hud', 'panel', 'dialogue', 'pause', 'modal', 'toast', 'tooltip', 'transition', 'cursor'] as const;
@@ -31,6 +33,7 @@ class UIRoot {
 
   init() {
     if (this.root) return this;
+    const z = () => this.zoom; setTexZoom(z); setIconZoom(z); setStudioZoom(z);
     installTextures();
     this.root = (document.getElementById('ui') as HTMLElement) || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'ui' }));
     this.applyZoom();
@@ -42,8 +45,9 @@ class UIRoot {
   }
   private applyZoom() {
     const h = innerHeight; const z = h < 1300 ? 1 : h < 1900 ? 1.5 : h < 2600 ? 2 : 3;
-    this.zoom = z; (this.root.style as any).zoom = z === 1 ? '' : String(z);
+    const changed = z !== this.zoom; this.zoom = z; (this.root.style as any).zoom = z === 1 ? '' : String(z);
     document.documentElement.style.setProperty('--ui-zoom', String(z));
+    if (changed) refreshDeviceArt();
   }
   /** Screen px (mouse / projected) -> px inside #ui. */
   toLocal(x: number, y: number) { return { x: x / this.zoom, y: y / this.zoom }; }

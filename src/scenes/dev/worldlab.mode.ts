@@ -17,7 +17,7 @@ import { islandSea } from '../../gfx/island';
 import { ISLAND } from '../../data/islands';
 import { atlas, TEX_KEYS, texInfo } from '../../gfx/tex';
 import { Kit } from '../../gfx/props/kit';
-import { MODEL_NAMES, preloadModels, model } from '../../gfx/models';
+import { MODEL_NAMES, preloadModels, model, isModel, type ModelName } from '../../gfx/models';
 import { prop, PROP_NAMES, scatter, type ScatterPoint } from '../../gfx/props';
 import { buildIsland, type IslandModel } from '../../gfx/island';
 import { MODELS } from '../../gfx/models';
@@ -75,6 +75,8 @@ class WorldLab implements Mode {
     if (what === 'tex') return this.buildTexSheet();
     if (what === 'kit') return this.buildKitTest();
     if (what === 'glb') return this.buildGlbSheet(p);
+    if (what.startsWith('model:')) return this.buildOneModel(what.slice(6).split(','), p);
+    if (what === 'cluster') return this.buildCluster(p);
     if (what === 'props' || what === 'big') return this.buildPropSheet(what === 'big', p);
     if (what.startsWith('prop:')) return this.buildOneProp(what.slice(5), p);
     if (what.startsWith('island:')) return this.buildIslandView(what.slice(7), p);
@@ -118,7 +120,8 @@ class WorldLab implements Mode {
     if (p.dmg) ship.setDamage(+p.dmg);
     if (p.rails) for (const i of p.rails.split('.').map(Number)) ship.rails[i]?.break();
     const b = ship.bounds; const L = b.max.z - b.min.z;
-    this.target.set(0, ship.deckY + 1.5, (b.min.z + b.max.z) / 2); this.targetT.copy(this.target); this.dist = this.distT = L * 1.5 + 6; this.pitch = this.pitchT = 0.42;
+    this.target.set(0, ship.deckY + 1.5, (b.min.z + b.max.z) / 2); this.targetT.copy(this.target); this.dist = this.distT = +(p.dist ?? L * 1.5 + 6); this.pitch = this.pitchT = +(p.pitch ?? 0.42);
+    if (p.yaw) { this.yaw = this.yawT = +p.yaw; this.spin = false; }
     this.fitShadow(L * 0.8 + 4, this.target.clone());
     this.updaters.push((dt) => { ship.setWind(new THREE.Vector2(1, 0.3), +(p.wind ?? 0.7)); ship.update(dt, this.night); });
     let tris = 0; ship.group.traverse((m) => { const g = (m as THREE.Mesh).geometry; if (g && (m as THREE.Mesh).isMesh) tris += (g.index ? g.index.count : g.attributes.position.count) / 3; });
@@ -173,6 +176,43 @@ class WorldLab implements Mode {
     this.dist = this.distT = 5.5; this.target.set(0, 0.2, 1.4); this.targetT.copy(this.target); this.pitch = this.pitchT = 0.62; this.yaw = this.yawT = 0; this.spin = false;
     this.fitShadow(6, new THREE.Vector3(0, 0, 1.5));
     return MODEL_NAMES.join(' ');
+  }
+  /** close-up of one or more GLB models side by side at real size: #dev=worldlab&what=model:barrel,chest,cannon */
+  async buildOneModel(names: string[], p: Record<string, string>) {
+    const ok = names.filter((n) => isModel(n)) as ModelName[]; await preloadModels(ok);
+    let x = 0; const gap = +(p.gap ?? 0.35); const ws = ok.map((n) => MODELS[n].size[0]); const W = ws.reduce((a, b) => a + b, 0) + gap * (ok.length - 1);
+    let H = 0, D = 0; let tris = 0;
+    ok.forEach((n, i) => { const m = model(n); m.position.set(x + ws[i] / 2 - W / 2, 0, 0); x += ws[i] + gap; this.subject.add(m); H = Math.max(H, MODELS[n].size[1]); D = Math.max(D, MODELS[n].size[2]); tris += MODELS[n].tris; if (p.names === '1') this.addLabel(n, m.position.clone().add(new THREE.Vector3(0, 0, MODELS[n].size[2] / 2 + 0.1))); });
+    this.ground(Math.max(W, D) * 8 + 6, 0xb8a888);
+    const r = Math.max(W, H * 1.6, D); this.target.set(0, H * 0.42, 0); this.targetT.copy(this.target); this.dist = this.distT = r * 1.25 + 0.6; this.pitch = this.pitchT = +(p.pitch ?? 0.38); this.yaw = this.yawT = +(p.yaw ?? 0.55); this.spin = p.spin === '1';
+    this.fitShadow(r + 2);
+    return ok.map((n) => `${n} ${MODELS[n].tris}t ${MODELS[n].size.map((v) => v.toFixed(2)).join('x')}m`).join('  ') + `  total ${tris} tris`;
+  }
+  /** dockside prop cluster on 2k weathered planks (before/after reference shot): stacked crates and barrels, one barrel
+   *  on its side, chest, cannon, bucket, basket, lantern. Names missing from MODELS are skipped. */
+  async buildCluster(p: Record<string, string>) {
+    const want = ['barrel', 'crate', 'crate_small', 'chest', 'cannon', 'lantern_wood', 'bucket', 'basket_b', 'spade', 'stool'];
+    const ok = want.filter((n) => isModel(n)) as ModelName[]; await preloadModels(ok);
+    const S = (n: string): number[] => (isModel(n) ? MODELS[n as ModelName].size : [0, 0, 0]);
+    let tris = 0;
+    const put = (n: string, x: number, z: number, yaw: number, y = 0, lie = false) => {
+      if (!isModel(n)) return; const m = model(n as ModelName); const g = new THREE.Group(); g.add(m); tris += MODELS[n as ModelName].tris;
+      if (lie) { m.position.y = -S(n)[1] / 2; g.rotation.set(0, yaw, Math.PI / 2); g.position.set(x, y + S(n)[0] * 0.49, z); } else { g.rotation.y = yaw; g.position.set(x, y, z); }
+      this.subject.add(g);
+    };
+    const bh = S('barrel')[1], ch = S('crate')[1];
+    put('crate', -1.35, -0.35, 0.08); put('crate', -1.3, -0.32, 0.3, ch); put('lantern_wood', -1.28, -0.05, 0.5, ch * 2);
+    put('crate_small', -0.55, -0.85, -0.3); put('stool', -0.55, 0.05, 0.8);
+    put('barrel', 0.25, -0.45, 0.4); put('barrel', 1.0, -0.5, 1.3); put('barrel', 0.63, -0.47, 2.2, bh); put('barrel', 0.85, 0.6, 0.25, 0, true);
+    put('chest', -0.45, 0.85, 0.45); put('bucket', 1.75, 0.3, 0.0); put('basket_b', -1.45, 0.75, 0.3); put('cannon', 2.35, -1.0, -0.75);
+    const L = new THREE.TextureLoader(); const base = import.meta.env.BASE_URL + 'models/ship/weathered_planks_';
+    const T = (suf: string, srgb: boolean) => { const t = L.load(base + suf + '.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40 / 2.2, 40 / 2.2); t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; };
+    const arm = T('arm', false);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: T('diff', true), normalMap: T('nor', false), roughnessMap: arm, aoMap: arm, color: '#e8dccc' }));
+    floor.receiveShadow = true; this.subject.add(floor);
+    this.target.set(0.6, 0.5, -0.1); this.targetT.copy(this.target); this.dist = this.distT = +(p.dist ?? 6.2); this.pitch = this.pitchT = +(p.pitch ?? 0.32); this.yaw = this.yawT = +(p.yaw ?? 0.42);
+    this.fitShadow(5);
+    return `cluster ${ok.length} models  ${tris} tris`;
   }
   buildKitTest() {
     const k = new Kit(3);

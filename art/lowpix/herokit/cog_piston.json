@@ -1,0 +1,1375 @@
+{
+ "name": "Cogborn Forearm Piston",
+ "description": "Two riveted brass bracers round the forearm carrying a steam piston on the outer side: an iron cylinder with brass caps, a polished rod that pumps down to the wrist, a copper feed pipe and a riveted elbow cap.",
+ "author": "SALTCROWN herokit (hand-authored lowpix spec, kitbashed from: robot)",
+ "license": "CC0-1.0",
+ "density": 128.0,
+ "grounded": false,
+ "budget": {
+  "tris": 3000,
+  "colors": 80
+ },
+ "light": {
+  "dir": [
+   -0.5,
+   1.0,
+   0.7
+  ],
+  "strength": 1.0,
+  "gradient": 0.3,
+  "ao": 0.7,
+  "ao_height": 2.0
+ },
+ "render": {
+  "background": "#26302c",
+  "hero": [
+   50,
+   16
+  ],
+  "shadow": 0.4
+ },
+ "palette": {
+  "ramps": {
+   "brass": [
+    "#1a1006",
+    "#2b1b0a",
+    "#3f290f",
+    "#563915",
+    "#6f4b1b",
+    "#8a5f23",
+    "#a5752d",
+    "#bf8d3a",
+    "#d4a64c",
+    "#e6c06a",
+    "#f4dc98"
+   ],
+   "patina": [
+    "#16241f",
+    "#22392f",
+    "#33503f",
+    "#4a6b55",
+    "#66896f"
+   ],
+   "copper": [
+    "#1e0c07",
+    "#3a170c",
+    "#5c2614",
+    "#80381d",
+    "#a24d29",
+    "#c06839",
+    "#d88a55"
+   ],
+   "iron": [
+    "#0c0c0e",
+    "#17171a",
+    "#232327",
+    "#313136",
+    "#424248",
+    "#57575e",
+    "#707078"
+   ],
+   "glow": [
+    "#3a1606",
+    "#7a2e08",
+    "#c25510",
+    "#ee8a22",
+    "#ffbf4f",
+    "#ffe39a",
+    "#fff8e0"
+   ],
+   "enamel": [
+    "#6b6352",
+    "#9a917b",
+    "#c4bba2",
+    "#e2dac2",
+    "#f3eedd"
+   ],
+   "red": [
+    "#3d0a08",
+    "#8a1a12",
+    "#c4301f"
+   ],
+   "leather": [
+    "#140a06",
+    "#24120a",
+    "#361c10",
+    "#4a2817",
+    "#5f3520",
+    "#76452b"
+   ],
+   "smoke": [
+    "#2e2d2b",
+    "#4a4845",
+    "#66635f",
+    "#86827c",
+    "#a7a39b"
+   ]
+  }
+ },
+ "styles": {
+  "brass": {
+   "ramp": "brass",
+   "tone": 6.4,
+   "light": 0.55,
+   "rim": {
+    "light": 1,
+    "dark": 1,
+    "light_shift": 1.8,
+    "dark_shift": -1.4
+   },
+   "layers": [
+    {
+     "id": "photo",
+     "op": "photo",
+     "src": "polyhaven:metal_plate",
+     "scale": 2.0,
+     "amount": 0.9
+    },
+    {
+     "id": "tarnish",
+     "op": "patches",
+     "scale": 0.7,
+     "threshold": 0.56,
+     "shift": -1.4
+    },
+    {
+     "id": "patina",
+     "op": "patches",
+     "scale": 0.45,
+     "threshold": 0.8,
+     "ramp": "patina",
+     "tone": 2.2,
+     "faces": [
+      "-top"
+     ]
+    },
+    {
+     "id": "scratch",
+     "op": "cracks",
+     "scale": 0.5,
+     "width": 0.02,
+     "shift": 1.2
+    },
+    {
+     "id": "wear",
+     "op": "wear",
+     "width": 1,
+     "density": 0.45,
+     "shift": 1.8,
+     "post": true
+    },
+    {
+     "id": "glint",
+     "op": "gloss",
+     "post": true,
+     "dash": true,
+     "length": 3,
+     "inset": 1,
+     "density": 0.4,
+     "shift": 1.6
+    }
+   ]
+  },
+  "brass_dark": {
+   "ramp": "brass",
+   "tone": 4.6,
+   "light": 0.55,
+   "rim": {
+    "light": 1,
+    "dark": 1,
+    "light_shift": 1.6,
+    "dark_shift": -1.2
+   },
+   "layers": [
+    {
+     "id": "photo",
+     "op": "photo",
+     "src": "polyhaven:metal_plate",
+     "scale": 2.0,
+     "amount": 0.9
+    },
+    {
+     "id": "tarnish",
+     "op": "patches",
+     "scale": 0.7,
+     "threshold": 0.56,
+     "shift": -1.4
+    },
+    {
+     "id": "patina",
+     "op": "patches",
+     "scale": 0.45,
+     "threshold": 0.8,
+     "ramp": "patina",
+     "tone": 2.2,
+     "faces": [
+      "-top"
+     ]
+    },
+    {
+     "id": "scratch",
+     "op": "cracks",
+     "scale": 0.5,
+     "width": 0.02,
+     "shift": 1.2
+    },
+    {
+     "id": "wear",
+     "op": "wear",
+     "width": 1,
+     "density": 0.45,
+     "shift": 1.8,
+     "post": true
+    },
+    {
+     "id": "glint",
+     "op": "gloss",
+     "post": true,
+     "dash": true,
+     "length": 3,
+     "inset": 1,
+     "density": 0.4,
+     "shift": 1.6
+    }
+   ]
+  },
+  "hoop": {
+   "ramp": "brass",
+   "tone": 7.2,
+   "light": 0.55,
+   "rim": {
+    "light": 1,
+    "dark": 1,
+    "light_shift": 1.6,
+    "dark_shift": -1.6
+   },
+   "layers": [
+    {
+     "id": "photo",
+     "op": "photo",
+     "src": "polyhaven:metal_plate",
+     "scale": 2.0,
+     "amount": 0.9
+    },
+    {
+     "id": "tarnish",
+     "op": "patches",
+     "scale": 0.7,
+     "threshold": 0.56,
+     "shift": -1.4
+    },
+    {
+     "id": "wear",
+     "op": "wear",
+     "width": 1,
+     "density": 0.45,
+     "shift": 1.8,
+     "post": true
+    }
+   ],
+   "stamps": [
+    {
+     "faces": [
+      "sides"
+     ],
+     "at": "center",
+     "art": [
+      ".hh.",
+      "hHHd",
+      "hHdd",
+      ".dd."
+     ],
+     "key": {
+      "h": "brass:8",
+      "H": "brass:10",
+      "d": "brass:2"
+     }
+    }
+   ]
+  },
+  "copper": {
+   "ramp": "copper",
+   "tone": 4.4,
+   "light": 0.55,
+   "rim": {
+    "light": 1,
+    "dark": 1,
+    "light_shift": 1.6,
+    "dark_shift": -1.2
+   },
+   "layers": [
+    {
+     "id": "photo",
+     "op": "photo",
+     "src": "polyhaven:metal_plate",
+     "scale": 2.0,
+     "amount": 0.9
+    },
+    {
+     "id": "patina",
+     "op": "patches",
+     "scale": 0.4,
+     "threshold": 0.7,
+     "ramp": "patina",
+     "tone": 2.6
+    },
+    {
+     "id": "wear",
+     "op": "wear",
+     "width": 1,
+     "density": 0.4,
+     "shift": 1.6,
+     "post": true
+    }
+   ]
+  },
+  "iron": {
+   "ramp": "iron",
+   "tone": 3.4,
+   "light": 0.55,
+   "rim": {
+    "light": 1,
+    "dark": 1,
+    "light_shift": 1.6,
+    "dark_shift": -1.0
+   },
+   "layers": [
+    {
+     "id": "photo",
+     "op": "photo",
+     "src": "polyhaven:rusty_metal",
+     "scale": 2.0,
+     "amount": 1.0
+    },
+    {
+     "id": "wear",
+     "op": "wear",
+     "width": 1,
+     "density": 0.35,
+     "shift": 1.4,
+     "post": true
+    }
+   ]
+  },
+  "bellows": {
+   "ramp": "iron",
+   "tone": 3.0,
+   "light": 0.55,
+   "layers": [
+    {
+     "id": "ribs",
+     "op": "stripes",
+     "axis": "y",
+     "period": 0.36,
+     "width": 0.4,
+     "shift": -1.4
+    },
+    {
+     "id": "oil",
+     "op": "patches",
+     "scale": 0.5,
+     "threshold": 0.6,
+     "ramp": "leather",
+     "tone": 2
+    }
+   ]
+  },
+  "lens": {
+   "ramp": "glow",
+   "tone": 4,
+   "light": 0.0,
+   "brush": {
+    "off": true
+   },
+   "dither": 0,
+   "rim": {
+    "light": 0,
+    "dark": 0
+   },
+   "art_key": {
+    "A": "glow:1",
+    "B": "glow:2",
+    "C": "glow:3",
+    "D": "glow:4",
+    "E": "glow:5",
+    "F": "glow:6",
+    "k": "iron:1",
+    "K": "iron:2",
+    "w": "glow:6"
+   }
+  },
+  "dial": {
+   "ramp": "enamel",
+   "tone": 3,
+   "light": 0.0,
+   "brush": {
+    "off": true
+   },
+   "dither": 0,
+   "rim": {
+    "light": 0,
+    "dark": 0
+   },
+   "art_key": {
+    "A": "enamel:0",
+    "B": "enamel:1",
+    "C": "enamel:2",
+    "D": "enamel:3",
+    "E": "enamel:4",
+    "k": "iron:0",
+    "r": "red:1",
+    "R": "red:2"
+   }
+  },
+  "needle": {
+   "ramp": "red",
+   "tone": 1.6,
+   "light": 0.2
+  },
+  "smoke": {
+   "ramp": "smoke",
+   "tone": 2,
+   "light": 0.0,
+   "brush": {
+    "off": true
+   },
+   "dither": 0,
+   "rim": {
+    "light": 0,
+    "dark": 0
+   },
+   "art_key": {
+    "A": "smoke:0",
+    "B": "smoke:1",
+    "C": "smoke:2",
+    "D": "smoke:3",
+    "E": "smoke:4"
+   }
+  },
+  "leather": {
+   "ramp": "leather",
+   "tone": 3.2,
+   "light": 0.5,
+   "layers": [
+    {
+     "id": "photo",
+     "op": "photo",
+     "src": "polyhaven:brown_leather",
+     "scale": 2,
+     "amount": 1.2
+    },
+    {
+     "id": "stitch",
+     "op": "band",
+     "axis": "path",
+     "from": 0.0,
+     "to": 0.08,
+     "shift": 1.4
+    },
+    {
+     "id": "scuff",
+     "op": "wear",
+     "width": 1,
+     "density": 0.5,
+     "shift": 1.4
+    }
+   ]
+  },
+  "grille": {
+   "ramp": "brass",
+   "tone": 4.0,
+   "light": 0.55,
+   "layers": [
+    {
+     "id": "slots",
+     "op": "grille",
+     "rect": [
+      0.08,
+      0.15,
+      0.92,
+      0.85
+     ],
+     "period": 2
+    },
+    {
+     "id": "photo",
+     "op": "photo",
+     "src": "polyhaven:metal_plate",
+     "scale": 2.0,
+     "amount": 0.8
+    }
+   ]
+  },
+  "rod": {
+   "ramp": "iron",
+   "tone": 5.4,
+   "light": 0.6,
+   "rim": {
+    "light": 1,
+    "dark": 1,
+    "light_shift": 1.6,
+    "dark_shift": -1.0
+   },
+   "layers": [
+    {
+     "id": "polish",
+     "op": "stripes",
+     "axis": "y",
+     "period": 0.6,
+     "width": 0.25,
+     "shift": 0.8
+    }
+   ]
+  }
+ },
+ "defaults": {
+  "paint": {
+   "light": 0.25,
+   "dither": 0.0,
+   "rim": {
+    "light": 1,
+    "dark": 1,
+    "light_shift": 0.7,
+    "dark_shift": -0.8
+   }
+  }
+ },
+ "parts": [
+  {
+   "id": "bracer_0",
+   "shape": "loft",
+   "profile": {
+    "sides": 4,
+    "round": 6.0
+   },
+   "subdiv": 0,
+   "caps": [
+    false,
+    false
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      -0.75,
+      0.97
+     ],
+     "size": [
+      0.26,
+      0.62
+     ]
+    },
+    {
+     "at": [
+      0.364,
+      -0.75,
+      0.898
+     ],
+     "size": [
+      0.26,
+      0.62
+     ]
+    },
+    {
+     "at": [
+      0.672,
+      -0.75,
+      0.692
+     ],
+     "size": [
+      0.26,
+      0.62
+     ]
+    },
+    {
+     "at": [
+      0.878,
+      -0.75,
+      0.384
+     ],
+     "size": [
+      0.26,
+      0.62
+     ]
+    },
+    {
+     "at": [
+      0.95,
+      -0.75,
+      0.02
+     ],
+     "size": [
+      0.26,
+      0.62
+     ]
+    },
+    {
+     "at": [
+      0.878,
+      -0.75,
+      -0.344
+     ],
+     "size": [
+      0.26,
+      0.62
+     ]
+    },
+    {
+     "at": [
+      0.672,
+      -0.75,
+      -0.652
+     ],
+     "size": [
+      0.26,
+      0.62
+     ]
+    },
+    {
+     "at": [
+      0.364,
+      -0.75,
+      -0.858
+     ],
+     "size": [
+      0.26,
+      0.62
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.75,
+      -0.93
+     ],
+     "size": [
+      0.26,
+      0.62
+     ]
+    },
+    {
+     "at": [
+      -0.364,
+      -0.75,
+      -0.858
+     ],
+     "size": [
+      0.26,
+      0.62
+     ]
+    },
+    {
+     "at": [
+      -0.672,
+      -0.75,
+      -0.652
+     ],
+     "size": [
+      0.26,
+      0.62
+     ]
+    },
+    {
+     "at": [
+      -0.878,
+      -0.75,
+      -0.344
+     ],
+     "size": [
+      0.26,
+      0.62
+     ]
+    },
+    {
+     "at": [
+      -0.95,
+      -0.75,
+      0.02
+     ],
+     "size": [
+      0.26,
+      0.62
+     ]
+    },
+    {
+     "at": [
+      -0.878,
+      -0.75,
+      0.384
+     ],
+     "size": [
+      0.26,
+      0.62
+     ]
+    },
+    {
+     "at": [
+      -0.672,
+      -0.75,
+      0.692
+     ],
+     "size": [
+      0.26,
+      0.62
+     ]
+    },
+    {
+     "at": [
+      -0.364,
+      -0.75,
+      0.898
+     ],
+     "size": [
+      0.26,
+      0.62
+     ]
+    },
+    {
+     "at": [
+      -0.0,
+      -0.75,
+      0.97
+     ],
+     "size": [
+      0.26,
+      0.62
+     ]
+    }
+   ],
+   "style": "hoop"
+  },
+  {
+   "id": "bracer_1",
+   "shape": "loft",
+   "profile": {
+    "sides": 4,
+    "round": 6.0
+   },
+   "subdiv": 0,
+   "caps": [
+    false,
+    false
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      -3.55,
+      0.9
+     ],
+     "size": [
+      0.24,
+      0.56
+     ]
+    },
+    {
+     "at": [
+      0.298,
+      -3.55,
+      0.839
+     ],
+     "size": [
+      0.24,
+      0.56
+     ]
+    },
+    {
+     "at": [
+      0.552,
+      -3.55,
+      0.666
+     ],
+     "size": [
+      0.24,
+      0.56
+     ]
+    },
+    {
+     "at": [
+      0.721,
+      -3.55,
+      0.406
+     ],
+     "size": [
+      0.24,
+      0.56
+     ]
+    },
+    {
+     "at": [
+      0.78,
+      -3.55,
+      0.1
+     ],
+     "size": [
+      0.24,
+      0.56
+     ]
+    },
+    {
+     "at": [
+      0.721,
+      -3.55,
+      -0.206
+     ],
+     "size": [
+      0.24,
+      0.56
+     ]
+    },
+    {
+     "at": [
+      0.552,
+      -3.55,
+      -0.466
+     ],
+     "size": [
+      0.24,
+      0.56
+     ]
+    },
+    {
+     "at": [
+      0.298,
+      -3.55,
+      -0.639
+     ],
+     "size": [
+      0.24,
+      0.56
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -3.55,
+      -0.7
+     ],
+     "size": [
+      0.24,
+      0.56
+     ]
+    },
+    {
+     "at": [
+      -0.298,
+      -3.55,
+      -0.639
+     ],
+     "size": [
+      0.24,
+      0.56
+     ]
+    },
+    {
+     "at": [
+      -0.552,
+      -3.55,
+      -0.466
+     ],
+     "size": [
+      0.24,
+      0.56
+     ]
+    },
+    {
+     "at": [
+      -0.721,
+      -3.55,
+      -0.206
+     ],
+     "size": [
+      0.24,
+      0.56
+     ]
+    },
+    {
+     "at": [
+      -0.78,
+      -3.55,
+      0.1
+     ],
+     "size": [
+      0.24,
+      0.56
+     ]
+    },
+    {
+     "at": [
+      -0.721,
+      -3.55,
+      0.406
+     ],
+     "size": [
+      0.24,
+      0.56
+     ]
+    },
+    {
+     "at": [
+      -0.552,
+      -3.55,
+      0.666
+     ],
+     "size": [
+      0.24,
+      0.56
+     ]
+    },
+    {
+     "at": [
+      -0.298,
+      -3.55,
+      0.839
+     ],
+     "size": [
+      0.24,
+      0.56
+     ]
+    },
+    {
+     "at": [
+      -0.0,
+      -3.55,
+      0.9
+     ],
+     "size": [
+      0.24,
+      0.56
+     ]
+    }
+   ],
+   "style": "hoop"
+  },
+  {
+   "id": "cyl",
+   "shape": "bone",
+   "pivot": [
+    1.12,
+    -1.0,
+    0.05
+   ]
+  },
+  {
+   "id": "cyl_body",
+   "shape": "prism",
+   "sides": 10,
+   "size": [
+    0.62,
+    0.62,
+    1.5
+   ],
+   "paint": {
+    "layers": [
+     {
+      "id": "bands",
+      "op": "stripes",
+      "axis": "z",
+      "period": 0.5,
+      "width": 0.18,
+      "shift": 1.0,
+      "faces": [
+       "sides"
+      ]
+     }
+    ]
+   },
+   "parent": "cyl",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.0,
+    0.75
+   ],
+   "rotation": [
+    90.0,
+    0.0,
+    0.0
+   ],
+   "style": "iron"
+  },
+  {
+   "id": "cyl_cap_top",
+   "shape": "prism",
+   "sides": 10,
+   "size": [
+    0.78,
+    0.78,
+    0.2
+   ],
+   "parent": "cyl",
+   "pivot": [
+    0.0,
+    0.05,
+    0.0
+   ],
+   "rotation": [
+    90.0,
+    0.0,
+    0.0
+   ],
+   "style": "brass"
+  },
+  {
+   "id": "cyl_cap_bot",
+   "shape": "prism",
+   "sides": 10,
+   "size": [
+    0.74,
+    0.74,
+    0.2
+   ],
+   "parent": "cyl",
+   "pivot": [
+    0.0,
+    -1.5,
+    0.0
+   ],
+   "rotation": [
+    90.0,
+    0.0,
+    0.0
+   ],
+   "style": "brass"
+  },
+  {
+   "id": "rod",
+   "shape": "bone",
+   "parent": "cyl",
+   "pivot": [
+    0.0,
+    -1.5,
+    0.0
+   ]
+  },
+  {
+   "id": "rod_l",
+   "shape": "prism",
+   "sides": 8,
+   "size": [
+    0.2,
+    0.2,
+    1.9
+   ],
+   "parent": "rod",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.0,
+    0.95
+   ],
+   "rotation": [
+    90.0,
+    0.0,
+    0.0
+   ],
+   "style": "rod"
+  },
+  {
+   "id": "rod_eye",
+   "shape": "prism",
+   "sides": 8,
+   "size": [
+    0.34,
+    0.34,
+    0.22
+   ],
+   "parent": "rod",
+   "pivot": [
+    0.0,
+    -1.95,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "style": "brass"
+  },
+  {
+   "id": "cyl_mount",
+   "shape": "box",
+   "size": [
+    0.42,
+    0.5,
+    0.5
+   ],
+   "chamfer": 0.06,
+   "pivot": [
+    0.78,
+    -0.75,
+    0.05
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "rod_mount",
+   "shape": "box",
+   "size": [
+    0.42,
+    0.42,
+    0.46
+   ],
+   "chamfer": 0.06,
+   "pivot": [
+    0.7,
+    -3.5,
+    0.1
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "feed_pipe",
+   "shape": "loft",
+   "profile": {
+    "sides": 6,
+    "round": 2.0
+   },
+   "subdiv": 1,
+   "caps": [
+    true,
+    true
+   ],
+   "rings": [
+    {
+     "at": [
+      1.12,
+      0.05,
+      0.05
+     ],
+     "size": [
+      0.22,
+      0.22
+     ]
+    },
+    {
+     "at": [
+      1.02,
+      0.45,
+      -0.25
+     ],
+     "size": [
+      0.22,
+      0.22
+     ]
+    },
+    {
+     "at": [
+      0.67,
+      0.55,
+      -0.75
+     ],
+     "size": [
+      0.22,
+      0.22
+     ]
+    },
+    {
+     "at": [
+      0.4,
+      0.3,
+      -1.0
+     ],
+     "size": [
+      0.22,
+      0.22
+     ]
+    }
+   ],
+   "style": "copper"
+  },
+  {
+   "id": "elbow_cap",
+   "shape": "prism",
+   "sides": 12,
+   "size": [
+    1.25,
+    1.25,
+    0.26
+   ],
+   "paint": {
+    "layers": [
+     {
+      "id": "bolts",
+      "op": "rivets",
+      "inset": 1,
+      "spacing": 12
+     }
+    ]
+   },
+   "pivot": [
+    0.1,
+    0.05,
+    -0.78
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "style": "brass"
+  }
+ ],
+ "_herokit": {
+  "materials": {
+   "brass": {
+    "metal": 0.9,
+    "rough": 0.38,
+    "relief": 1.3,
+    "rough_var": 0.35
+   },
+   "patina": {
+    "metal": 0.15,
+    "rough": 0.78,
+    "relief": 1.0
+   },
+   "copper": {
+    "metal": 0.9,
+    "rough": 0.42,
+    "relief": 1.2,
+    "rough_var": 0.3
+   },
+   "iron": {
+    "metal": 0.75,
+    "rough": 0.58,
+    "relief": 1.3
+   },
+   "glow": {
+    "rough": 0.15,
+    "relief": 0.2,
+    "emit": 5.0
+   },
+   "enamel": {
+    "rough": 0.3,
+    "relief": 0.3
+   },
+   "red": {
+    "rough": 0.45,
+    "relief": 0.3
+   },
+   "leather": {
+    "rough": 0.7,
+    "relief": 1.2
+   },
+   "smoke": {
+    "rough": 1.0,
+    "relief": 0.0
+   }
+  },
+  "normal_strength": 2.4,
+  "finish": "pixel"
+ },
+ "animations": {
+  "idle": {
+   "length": 2.4,
+   "loop": true,
+   "tracks": [
+    {
+     "part": "rod",
+     "channel": "position",
+     "keys": [
+      [
+       0,
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      [
+       1.2,
+       [
+        0,
+        0.5,
+        0
+       ]
+      ],
+      [
+       2.4,
+       [
+        0,
+        0,
+        0
+       ]
+      ]
+     ],
+     "ease": "ease"
+    }
+   ],
+   "grounded": false
+  },
+  "vent": {
+   "length": 1.2,
+   "loop": true,
+   "tracks": [
+    {
+     "part": "rod",
+     "channel": "position",
+     "keys": [
+      [
+       0,
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      [
+       0.15,
+       [
+        0,
+        0.9,
+        0
+       ],
+       "out"
+      ],
+      [
+       0.45,
+       [
+        0,
+        -0.1,
+        0
+       ],
+       "out_back"
+      ],
+      [
+       0.75,
+       [
+        0,
+        0.8,
+        0
+       ],
+       "out"
+      ],
+      [
+       1.2,
+       [
+        0,
+        0,
+        0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "cyl",
+     "osc": {
+      "axis": "z",
+      "amp": 1.5,
+      "cycles": 6
+     }
+    }
+   ],
+   "grounded": false
+  }
+ }
+}

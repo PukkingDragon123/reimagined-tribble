@@ -53,6 +53,11 @@ class Spec:
         self.defaults = {"paint": {"light": 0.25, "dither": 0.0, "rim": {"light": 1, "dark": 1, "light_shift": 0.7, "dark_shift": -0.8}}}
         self.render = {"background": "#26302c", "hero": [34, 20], "shadow": 0.4}
         self.extra = {}
+        # post-bake materials per ramp (bake.py): metal, rough, relief (normal-map height gain), emit (emissive strength)
+        self.mats = {}
+        self.normal_strength = 2.2
+        # 'pixel' (pixel-hd: PNG, nearest mag filter) or 'smooth' (big set pieces: JPEG, linear, half-res normal/ORM)
+        self.finish = "pixel"
 
     # ------------------------------------------------------------------ palette / styles
     def ramp(self, name, colors):
@@ -149,6 +154,7 @@ class Spec:
         if self.brush:
             d["brush"] = self.brush
         d.update(self.extra)
+        d["_herokit"] = {"materials": self.mats, "normal_strength": self.normal_strength, "finish": self.finish}
         if self.anims:
             d["animations"] = self.anims
         return d
@@ -419,3 +425,156 @@ def stack_cards(arts, gap=0):
             row += r + "." * gap
         rows.append(row)
     return rows
+
+
+# ====================================================================== multi-tone card painters (pixel-hd)
+# Cards are painted here texel by texel (the lowpix art_key maps each char to a ramp step), so membranes, feathers and
+# pages get real tonal modelling: roots, folds, translucent rims, veins, barbs, ordered dithering between steps.
+import numpy as _np
+
+BAYER4 = _np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], float) / 16.0
+CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+DIGITS = "0123456789"
+LOWER = "abcdefghijklmnopqrstuvwxyz"
+
+
+def _vnoise(w, h, scale, seed, octaves=3):
+    rng = _np.random.default_rng(seed)
+    out = _np.zeros((h, w))
+    amp, tot = 1.0, 0.0
+    for o in range(octaves):
+        s = max(1.0, scale / (2 ** o))
+        gw, gh = int(w / s) + 3, int(h / s) + 3
+        g = rng.random((gh, gw))
+        ys, xs = _np.mgrid[0:h, 0:w]
+        fx, fy = xs / s, ys / s
+        x0, y0 = fx.astype(int), fy.astype(int)
+        tx, ty = fx - x0, fy - y0
+        tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+        a = g[y0, x0] * (1 - tx) + g[y0, x0 + 1] * tx
+        b = g[y0 + 1, x0] * (1 - tx) + g[y0 + 1, x0 + 1] * tx
+        out += amp * (a * (1 - ty) + b * ty)
+        tot += amp
+        amp *= 0.5
+    return out / tot
+
+
+def _seg_dist(xs, ys, a, b):
+    ax, ay = a
+    bx, by = b
+    dx, dy = bx - ax, by - ay
+    L2 = dx * dx + dy * dy or 1e-9
+    t = _np.clip(((xs - ax) * dx + (ys - ay) * dy) / L2, 0, 1)
+    px, py = ax + t * dx, ay + t * dy
+    return _np.hypot(xs - px, ys - py), t
+
+
+def quantise(tone, mask, chars, dither=0.6):
+    """tone 0..1 -> one of `chars` per texel (ordered dithering between neighbouring steps); '.' outside mask."""
+    h, w = tone.shape
+    n = len(chars)
+    thr = (1 - dither) * 0.5 + dither * BAYER4[_np.arange(h)[:, None] % 4, _np.arange(w)[None, :] % 4]
+    idx = _np.clip(_np.floor(tone * (n - 1) + thr), 0, n - 1).astype(int)
+    rows = []
+    for y in range(h):
+        rows.append("".join(chars[idx[y, x]] if mask[y, x] else "." for x in range(w)))
+    return rows
+
+
+def merge_art(*layers):
+    """Overlay art rows: later layers win where they are not '.'."""
+    out = [list(r) for r in layers[0]]
+    for L in layers[1:]:
+        for y, row in enumerate(L):
+            for x, c in enumerate(row):
+                if c != ".":
+                    out[y][x] = c
+    return ["".join(r) for r in out]
+
+
+def fin_card(w, h, base, tips, scallop=0.3, seed=1, spots=6, ray_px=2.0, fray=0.04, joint_px=7.0,
+             mem_chars=CHARS[:10], ray_chars=DIGITS[:8], rim_k=0.18, k=1.0):
+    """A ray fin painted texel by texel. base/tips: pixel coords (y down). Returns art rows (membrane chars + ray
+    chars); map mem_chars to the membrane ramp (dark..light) and ray_chars to the ray ramp in the style's art_key."""
+    rng = random.Random(seed)
+    g = _grid(w, h)
+    edges = []
+    for i in range(len(tips) - 1):
+        b0, b1, t0, t1 = base[i], base[i + 1], tips[i], tips[i + 1]
+        mid_t = ((t0[0] + t1[0]) / 2, (t0[1] + t1[1]) / 2)
+        mid_b = ((b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2)
+        dip = scallop * (0.75 + 0.5 * rng.random())
+        cx, cy = mid_t[0] + (mid_b[0] - mid_t[0]) * dip, mid_t[1] + (mid_b[1] - mid_t[1]) * dip
+        a = (t0[0] + (b0[0] - t0[0]) * 0.06, t0[1] + (b0[1] - t0[1]) * 0.06)
+        c = (t1[0] + (b1[0] - t1[0]) * 0.06, t1[1] + (b1[1] - t1[1]) * 0.06)
+        edge = []
+        for k in range(13):
+            u = k / 12
+            x = (1 - u) ** 2 * a[0] + 2 * (1 - u) * u * cx + u * u * c[0]
+            y = (1 - u) ** 2 * a[1] + 2 * (1 - u) * u * cy + u * u * c[1]
+            edge.append((x, y))
+        edges.append(edge)
+        _poly_fill(g, [b0] + edge + [b1], "m")
+    mask = _np.array([[c == "m" for c in row] for row in g])
+    ys, xs = _np.mgrid[0:h, 0:w] + 0.5
+    # distance to the nearest ray and to the root line
+    dray = _np.full((h, w), 1e9)
+    for b, t in zip(base, tips):
+        d, _ = _seg_dist(xs, ys, b, t)
+        dray = _np.minimum(dray, d)
+    droot = _np.full((h, w), 1e9)
+    for b0, b1 in zip(base, base[1:]):
+        d, _ = _seg_dist(xs, ys, b0, b1)
+        droot = _np.minimum(droot, d)
+    dedge = _np.full((h, w), 1e9)
+    for e in edges:
+        for p0, p1 in zip(e, e[1:]):
+            d, _ = _seg_dist(xs, ys, p0, p1)
+            dedge = _np.minimum(dedge, d)
+    v = droot / (droot + dedge + 1e-6)        # 0 root .. 1 edge
+    n1 = _vnoise(w, h, 9 * k, seed)
+    n2 = _vnoise(w, h, 3 * k, seed + 1, 2)
+    streak = _vnoise(w, h, 2.5 * k, seed + 2, 1)
+    tone = 0.30 + 0.42 * v ** 0.8                                   # thin, bright toward the edge
+    tone -= 0.16 * _np.exp(-dray / (2.2 * k))                       # folds against each ray
+    tone += 0.10 * (n1 - 0.5) + 0.05 * (n2 - 0.5)
+    tone += 0.05 * (streak - 0.5) * (v > 0.25)
+    tone += rim_k * _np.exp(-dedge / (1.3 * k))                     # translucent rim
+    tone -= 0.18 * _np.clip(1 - droot / (4.0 * k), 0, 1)            # thick root
+    for _ in range(spots):                                           # dark blotches
+        for _t in range(40):
+            x, y = rng.randrange(w), rng.randrange(h)
+            if mask[y, x] and 0.25 < v[y, x] < 0.85:
+                r = rng.uniform(1.2, 2.4) * max(1.0, w / 60)
+                d = _np.hypot(xs - x, ys - y)
+                tone -= 0.22 * _np.clip(1 - d / r, 0, 1) ** 0.7
+                break
+    if fray:
+        hole = (dedge < 1.6 * k) & (_vnoise(w, h, 1.5 * k, seed + 5, 1) < fray * 2.2)
+        mask &= ~hole
+    art_m = quantise(_np.clip(tone, 0, 1), mask, mem_chars, dither=0.55)
+    # rays: thick at the root, joints, a lit edge
+    rmask = _np.zeros((h, w), bool)
+    rtone = _np.zeros((h, w))
+    for b, t in zip(base, tips):
+        d, tt = _seg_dist(xs, ys, b, t)
+        L = math.hypot(t[0] - b[0], t[1] - b[1])
+        wid = ray_px * (1.0 - 0.55 * tt) * 0.5 + 0.35
+        on = d <= wid
+        joint = (_np.mod(tt * L, joint_px) < k) & (tt > 0.12) & (tt < 0.92)
+        rt = 0.55 + 0.35 * tt - 0.35 * joint + 0.12 * (n2 - 0.5)
+        # lit side of the ray (toward the image top-left)
+        side = ((xs - b[0]) * -(t[1] - b[1]) + (ys - b[1]) * (t[0] - b[0])) / (L + 1e-6)
+        rt += 0.12 * (side < 0)
+        upd = on & (~rmask | (rt > rtone))
+        rtone[upd] = rt[upd]
+        rmask |= on
+    art_r = quantise(_np.clip(rtone, 0, 1), rmask, ray_chars, dither=0.3)
+    return merge_art(art_m, art_r)
+
+
+def chars_key(chars, ramp, lo=0, hi=None):
+    """art_key mapping chars[i] -> ramp step lo..hi (spread evenly)."""
+    hi = hi if hi is not None else lo + len(chars) - 1
+    n = len(chars)
+    return {c: f"{ramp}:{int(round(lo + (hi - lo) * i / max(1, n - 1)))}" for i, c in enumerate(chars)}

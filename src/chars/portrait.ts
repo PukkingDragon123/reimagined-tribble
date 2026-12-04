@@ -1,6 +1,9 @@
-// Portrait renders: a character (or creature) posed and lit in a private scene, rendered offscreen in HDR, then
-// tone-mapped (ACES, like the game) and encoded to sRGB in our own pass -> transparent HTMLCanvasElement.
+// Portrait renders: a character posed and lit in a private studio scene (key, rim, a room environment for the PBR
+// reflections), rendered offscreen in HDR, then tone-mapped (ACES, like the game) and encoded to sRGB in our own
+// pass -> transparent HTMLCanvasElement. The character is built at Limbo's hd page (detail 2). portrait() returns at
+// once and repaints the same canvas when the weapon / race parts have loaded; portraitAsync() resolves after that.
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { CharLook } from '../data/types';
 import { engine } from '../core/engine';
 import { Character, lookKey } from './character';
@@ -14,7 +17,7 @@ export interface PortraitOpts {
   t?: number;
   /** turn of the character (radians; + shows their left side) */
   yaw?: number;
-  /** render at size/pixel then upscale with nearest (crunchy) */
+  /** render at size/pixel then upscale (default 1: native resolution) */
   pixel?: number;
 }
 
@@ -31,7 +34,11 @@ function setup() {
   scene.add(new THREE.HemisphereLight(0xc4e0ff, 0x8a6a50, 1.05));
   const key = new THREE.DirectionalLight(0xfff0d8, 2.2); key.position.set(2.5, 3.2, 4); scene.add(key);
   const rim = new THREE.DirectionalLight(0x9cc8ff, 1.3); rim.position.set(-3, 2, -3); scene.add(rim);
-  scene.add(new THREE.AmbientLight(0x6a7aa8, 0.25));
+  scene.add(new THREE.AmbientLight(0x6a7aa8, 0.15));
+  const pm = new THREE.PMREMGenerator(engine.renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.45;
+  pm.dispose();
   quadMat = new THREE.ShaderMaterial({
     uniforms: { tSrc: { value: null }, uExposure: { value: 1.0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
@@ -57,31 +64,44 @@ function setup() {
   quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 }
 
-/** Render a portrait canvas (cached per look + options). */
+/** Render a portrait canvas (cached per look + options); repainted in place once async parts have loaded. */
 export function portrait(src: CharLook | Character, o: PortraitOpts = {}): HTMLCanvasElement {
   const look = (src as Character).look ?? (src as CharLook);
   const size = o.size ?? 256, px = Math.max(1, o.pixel ?? 1), S = Math.max(16, Math.round(size / px));
   const key = lookKey(look) + JSON.stringify({ ...o, size: S });
-  let img = cache.get(key);
-  if (!img) { img = render(look, o, S); cache.set(key, img); }
   const out = document.createElement('canvas'); out.width = size; out.height = size;
-  const g = out.getContext('2d')!;
-  if (o.bg) { g.fillStyle = o.bg; g.fillRect(0, 0, size, size); }
-  const tmp = document.createElement('canvas'); tmp.width = S; tmp.height = S; tmp.getContext('2d')!.putImageData(img, 0, 0);
-  g.imageSmoothingEnabled = false; g.drawImage(tmp, 0, 0, size, size);
+  const draw = (img: ImageData) => {
+    const g = out.getContext('2d')!;
+    g.clearRect(0, 0, size, size);
+    if (o.bg) { g.fillStyle = o.bg; g.fillRect(0, 0, size, size); }
+    const tmp = document.createElement('canvas'); tmp.width = S; tmp.height = S; tmp.getContext('2d')!.putImageData(img, 0, 0);
+    g.imageSmoothingEnabled = px > 1 ? false : true; g.drawImage(tmp, 0, 0, size, size);
+  };
+  const hit = cache.get(key);
+  if (hit) { draw(hit); return out; }
+  const r = render(look, o, S);
+  cache.set(key, r.img);
+  draw(r.img);
+  r.later?.then((img) => { if (img) { cache.set(key, img); draw(img); } });
   return out;
+}
+/** Like portrait(), resolving once the weapon and race parts are in the picture. */
+export async function portraitAsync(src: CharLook | Character, o: PortraitOpts = {}): Promise<HTMLCanvasElement> {
+  const look = (src as Character).look ?? (src as CharLook);
+  const size = o.size ?? 256, px = Math.max(1, o.pixel ?? 1), S = Math.max(16, Math.round(size / px));
+  const key = lookKey(look) + JSON.stringify({ ...o, size: S });
+  if (!cache.has(key)) {
+    const r = render(look, o, S);
+    cache.set(key, (await r.later) ?? r.img);
+  }
+  return portrait(src, o);
 }
 export function clearPortraitCache() { cache.clear(); }
 
-function render(look: CharLook, o: PortraitOpts, S: number): ImageData {
+interface Rendered { img: ImageData; later?: Promise<ImageData | null> }
+function render(look: CharLook, o: PortraitOpts, S: number): Rendered {
   setup();
-  const r = engine.renderer;
-  if (!rtHDR || rtHDR.width !== S) {
-    rtHDR?.dispose(); rtLDR?.dispose();
-    rtHDR = new THREE.WebGLRenderTarget(S, S, { type: THREE.HalfFloatType, samples: 4 });
-    rtLDR = new THREE.WebGLRenderTarget(S, S, { type: THREE.UnsignedByteType });
-  }
-  const ch = new Character(look, { shadows: false, seed: 3 });
+  const ch = new Character(look, { shadows: false, seed: 3, detail: 2, personality: '' });
   ch.root.rotation.y = o.yaw ?? 0.32;
   const pose = o.pose || 'bust';
   const framing = pose === 'head' || pose === 'bust' || pose === 'full' ? pose : 'full';
@@ -90,14 +110,39 @@ function render(look: CharLook, o: PortraitOpts, S: number): ImageData {
   const T = o.t ?? (framing !== pose ? 0.45 : 0.6);
   for (let t = 0; t < T; t += 1 / 30) ch.update(1 / 30, {});
   ch.update(1 / 60, {});
+  const img = shoot(ch, look, framing, S);
+  let settled = false;
+  const later = Promise.race([ch.ready.then(() => true), new Promise<boolean>((res) => setTimeout(() => res(false), 8000))]).then((ok) => {
+    settled = true;
+    if (!ok) { ch.dispose(); return null; }
+    ch.update(1 / 60, {});
+    const im = shoot(ch, look, framing, S);
+    ch.dispose();
+    return im;
+  });
+  void settled;
+  return { img, later };
+}
+
+function shoot(ch: Character, look: CharLook, framing: string, S: number): ImageData {
+  const r = engine.renderer;
+  if (!rtHDR || rtHDR.width !== S) {
+    rtHDR?.dispose(); rtLDR?.dispose();
+    rtHDR = new THREE.WebGLRenderTarget(S, S, { type: THREE.HalfFloatType, samples: 4 });
+    rtLDR = new THREE.WebGLRenderTarget(S, S, { type: THREE.UnsignedByteType });
+  }
   scene!.add(ch.root);
   ch.root.updateMatrixWorld(true);
-  // frame: a vertical span on the body, seen slightly from above like the game camera
-  const P = ch.P, hatH = look.hat && look.hat !== 'none' ? P.hu * (look.hat === 'chef' ? 0.95 : 0.45) : 0;
-  const top = P.crown + hatH + P.hu * 0.08, bot = framing === 'head' ? P.chin - P.hu * 0.25 : framing === 'bust' ? P.bustY - (P.shoulderY - P.bustY) * 1.2 : -0.05 * P.H;
+  // frame: a vertical span on the body (rig rest measurements x the body scale), seen slightly from above
+  const d = ch.dims, k = ch.spec.scale, s = d.s, rs = d.rest;
+  const hat = look.hat && look.hat !== 'none' ? (look.hat === 'chef' ? 0.2 : look.hat === 'bicorne' || look.hat === 'tricorn' ? 0.11 : 0.08) * s * d.headS : 0;
+  const crown = rs.head[1] + 0.215 * d.headS * s;
+  const top = (crown + hat + 0.02 * s) * k;
+  const bot = (framing === 'head' ? rs.neck[1] - 0.04 * s : framing === 'bust' ? rs.chest[1] - 0.12 * s : 0) * k;
+  const half = Math.abs(rs.uarmL[0]) * 1.65 * k;
   const box = new THREE.Box3();
-  if (framing === 'full') { box.setFromObject(ch.mesh, true); }
-  else { box.min.set(-P.shX * 1.6, bot, -P.hd); box.max.set(P.shX * 1.6, top, P.hd); }
+  if (framing === 'full') box.setFromObject(ch.mesh, true);
+  else { box.min.set(-half, bot, -0.12 * s * k); box.max.set(half, top, 0.12 * s * k); }
   const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
   const span = Math.max(sz.y, sz.x * 1.05) * 1.08;
   const dist = span / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
@@ -113,7 +158,7 @@ function render(look: CharLook, o: PortraitOpts, S: number): ImageData {
   const buf = new Uint8Array(S * S * 4);
   r.readRenderTargetPixels(rtLDR!, 0, 0, S, S, buf);
   r.setRenderTarget(prevRT); r.setClearColor(prevClear, prevAlpha); r.shadowMap.autoUpdate = prevAuto;
-  scene!.remove(ch.root); ch.dispose();
+  scene!.remove(ch.root);
   // flip rows (GL origin is bottom-left)
   const img = new ImageData(S, S);
   for (let y = 0; y < S; y++) img.data.set(buf.subarray((S - 1 - y) * S * 4, (S - y) * S * 4), y * S * 4);

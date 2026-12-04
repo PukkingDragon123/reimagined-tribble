@@ -1,6 +1,8 @@
-// SEA LAB (#dev=sealab): open ocean, island stand-ins, a stand-in hull riding the swell with a wake, sky + weather + fx.
+// SEA LAB (#dev=sealab): the open sea round Mercy Rock (real island kit), a stand-in sloop riding the swell with a wake,
+// floating props, sky + weather + fx.
 // Keys: 1-9 fx at screen centre (Shift: second bank) · [ ] time of day · W weather · H hull sails/stops · C camera preset ·
-// T time flows · B barrels · F fireball split · N damage numbers · Mouse drag orbit, wheel zoom · Pad: RS orbit, LB/RB time.
+// T time flows · B drop the floaters · F fireball split · N damage numbers · R reflections · Mouse drag orbit, wheel zoom ·
+// Pad: RS orbit, LB/RB time.
 // URL: #dev=sealab&t=17.5&w=storm&cam=wake&hull=1
 import * as THREE from 'three';
 import type { Mode } from '../../core/modes';
@@ -10,7 +12,9 @@ import { createSky, ENV, type Sky } from '../../gfx/sky';
 import { createOcean, type Ocean } from '../../gfx/ocean';
 import { createWeather, type Weather, type WeatherKind } from '../../gfx/weather';
 import { fx, type FxName } from '../../gfx/fx';
-import { toonMat, addOutline } from '../../gfx/toon';
+import { buildIsland, islandSea, type IslandModel } from '../../gfx/island';
+import { prop } from '../../gfx/props';
+import { ISLAND } from '../../data/islands';
 import { el, clamp, damp, rnd } from '../../core/util';
 
 export const MODE_ID = 'sealab';
@@ -18,80 +22,201 @@ export const MODE_ID = 'sealab';
 const WEATHERS: WeatherKind[] = ['clear', 'breezy', 'rain', 'storm', 'fog'];
 const FX_BANK1: FxName[] = ['splash_big', 'explosion', 'cannon_smoke', 'muzzle_flash', 'fire', 'wood_chips', 'coins', 'slash_arc', 'water_lance'];
 const FX_BANK2: FxName[] = ['splash_small', 'sparks', 'impact', 'shockwave', 'heal_motes', 'rally_ring', 'feathers', 'leaves', 'bubbles'];
-type CamPreset = { yaw: number; pitch: number; dist: number; fov: number; target?: 'hull' | 'free' };
+type CamPreset = { yaw: number; pitch: number; dist: number; fov: number };
 const CAMS: Record<string, CamPreset> = {
-  sail: { yaw: 2.4, pitch: 0.36, dist: 34, fov: 50 },
-  wake: { yaw: 0.25, pitch: 0.5, dist: 30, fov: 50 },
-  close: { yaw: 1.2, pitch: 0.22, dist: 14, fov: 45 },
-  low: { yaw: 2.9, pitch: 0.06, dist: 22, fov: 55 },
-  high: { yaw: 1.9, pitch: 0.95, dist: 70, fov: 50 },
-  island: { yaw: -0.65, pitch: 0.28, dist: 60, fov: 50 },
+  sail: { yaw: 2.4, pitch: 0.3, dist: 30, fov: 50 },
+  wake: { yaw: 0.35, pitch: 0.42, dist: 30, fov: 50 },
+  close: { yaw: 1.25, pitch: 0.16, dist: 13, fov: 45 },
+  low: { yaw: 2.9, pitch: 0.05, dist: 22, fov: 55 },
+  high: { yaw: 1.9, pitch: 0.9, dist: 70, fov: 50 },
+  island: { yaw: -0.65, pitch: 0.22, dist: 75, fov: 50 },
+  shore: { yaw: 0.4, pitch: 0.2, dist: 26, fov: 50 },
   under: { yaw: 2.0, pitch: -0.18, dist: 10, fov: 60 },
+  /** open water beside the sloop, for effects (see spawnFx / window.__fx) */
+  fx: { yaw: -2.214, pitch: 0.1, dist: 24, fov: 50 },
 };
 
-function hullGeometry(L = 11, B = 4, D = 2.2) {
-  // a lofted hull: stations along the length, each a rounded U section, pinched to a bow and a transom
-  const st = 14, ring = 10, pos: number[] = [], idx: number[] = [];
-  for (let i = 0; i <= st; i++) {
-    const u = i / st, z = (u - 0.5) * L;
-    const bow = Math.pow(Math.max(0, (u - 0.55) / 0.45), 1.6), stern = Math.pow(Math.max(0, (0.12 - u) / 0.12), 2);
-    const w = (B / 2) * (1 - bow * 0.97) * (1 - stern * 0.25);
-    const sheer = D * 0.35 + bow * 0.7 + stern * 0.25;
-    for (let j = 0; j <= ring; j++) {
-      const a = (j / ring) * Math.PI;
-      const x = -Math.cos(a) * w, y = -Math.sin(a) * D * (1 - bow * 0.35) * 0.9 + sheer * 0;
-      pos.push(x, y + D * 0.45 + (j === 0 || j === ring ? sheer * 0.6 : 0), z);
+// ------------------------------------------------------------------------------------------------ PBR set (Poly Haven, public/models/tex)
+const texLoader = new THREE.TextureLoader();
+const texCache = new Map<string, THREE.Texture>();
+function tex(file: string, srgb: boolean) {
+  let t = texCache.get(file);
+  if (!t) {
+    t = texLoader.load((import.meta.env?.BASE_URL ?? '/') + 'models/tex/' + file);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    texCache.set(file, t);
+  }
+  return t;
+}
+/** albedo + normal + AO/rough/metal (arm) from a Poly Haven set */
+function pbr(set: string, o: { color?: THREE.ColorRepresentation; normal?: number; side?: THREE.Side } = {}) {
+  const arm = tex(set + '_arm.jpg', false);
+  return new THREE.MeshStandardMaterial({
+    map: tex(set + '_diff.jpg', true), normalMap: tex(set + '_nor.jpg', false), normalScale: new THREE.Vector2(o.normal ?? 1, o.normal ?? 1),
+    aoMap: arm, roughnessMap: arm, metalnessMap: arm, roughness: 1, metalness: 1, color: o.color ?? 0xffffff, side: o.side ?? THREE.FrontSide,
+  });
+}
+
+// ------------------------------------------------------------------------------------------------ stand-in sloop (lofted)
+interface HullShape { L: number; B: number; D: number }
+/** half beam, keel depth and sheer height along the hull (u 0 stern .. 1 bow) */
+function station(u: number, s: HullShape) {
+  const w = (s.B / 2) * (u < 0.5 ? 0.8 + 0.2 * Math.sin((u / 0.5) * Math.PI * 0.5) : Math.pow(Math.max(0, Math.cos(((u - 0.5) / 0.5) * Math.PI * 0.5)), 0.72));
+  const sheer = 1.05 + 0.55 * Math.pow((u - 0.45) * 1.8, 2);
+  const keel = s.D * (u > 0.82 ? 1 - Math.pow((u - 0.82) / 0.18, 2) * 0.55 : u < 0.08 ? 0.82 + (u / 0.08) * 0.18 : 1);
+  return { w, sheer, keel };
+}
+/** the hull skin: per station a rounded section keel -> sheer, both sides; planks run fore and aft (UV u = length) */
+function hullSkin(s: HullShape, st = 30, ring = 12) {
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  for (let side = -1; side <= 1; side += 2) {
+    const base = pos.length / 3;
+    for (let i = 0; i <= st; i++) {
+      const u = i / st, z = (u - 0.5) * s.L, S = station(u, s);
+      let arc = 0, px = 0, py = S.sheer - S.keel;
+      for (let j = 0; j <= ring; j++) {
+        const a = (j / ring) * Math.PI * 0.5;
+        const x = S.w * Math.pow(Math.sin(a), 0.75) * side;
+        const y = S.sheer - S.keel * Math.pow(Math.cos(a), 1.35);
+        if (j > 0) arc += Math.hypot(x - px, y - py);
+        px = x; py = y;
+        pos.push(x, y, z); uv.push(arc / 2.2, z / 2.2);   // weathered_planks run along v: fore and aft
+      }
+    }
+    for (let i = 0; i < st; i++) for (let j = 0; j < ring; j++) {
+      const a = base + i * (ring + 1) + j, b = a + ring + 1;
+      if (side > 0) idx.push(a, a + 1, b, a + 1, b + 1, b); else idx.push(a, b, a + 1, a + 1, b, b + 1);
     }
   }
-  for (let i = 0; i < st; i++) for (let j = 0; j < ring; j++) {
-    const a = i * (ring + 1) + j, b = a + ring + 1;
-    idx.push(a, b, a + 1, a + 1, b, b + 1);
-  }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+/** deck: planking between the sheers, a little under them, with a slight camber */
+function hullDeck(s: HullShape, st = 30) {
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  for (let i = 0; i <= st; i++) {
+    const u = i / st, z = (u - 0.5) * s.L, S = station(u, s), y = S.sheer - 0.16 - 0.08 * Math.pow(u, 3);
+    const w = S.w * 0.97;
+    pos.push(-w, y, z, 0, y + 0.06, z, w, y, z);
+    uv.push(z / 2, -w / 2, z / 2, 0, z / 2, w / 2);   // deck planks (along u) run fore and aft
+  }
+  for (let i = 0; i < st; i++) { const a = i * 3, b = a + 3; idx.push(a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2, a + 2, b + 1, b + 2); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+/** transom: the flat stern board closing the section at u = 0 */
+function hullTransom(s: HullShape, ring = 12) {
+  const S = station(0, s), shape = new THREE.Shape();
+  shape.moveTo(0, S.sheer - S.keel);
+  for (let j = 1; j <= ring; j++) { const a = (j / ring) * Math.PI * 0.5; shape.lineTo(-S.w * Math.pow(Math.sin(a), 0.75), S.sheer - S.keel * Math.pow(Math.cos(a), 1.35)); }
+  for (let j = ring; j >= 1; j--) { const a = (j / ring) * Math.PI * 0.5; shape.lineTo(S.w * Math.pow(Math.sin(a), 0.75), S.sheer - S.keel * Math.pow(Math.cos(a), 1.35)); }
+  const g = new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 1, curveSegments: 4 });
+  g.translate(0, 0, -s.L / 2 - 0.08);
+  const p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 2.2, p.getY(i) / 2.2);
+  return g;
+}
+/** gunwale: a capping rail swept along each sheer */
+function hullRail(s: HullShape, side: number) {
+  const pts: THREE.Vector3[] = [];
+  for (let i = 0; i <= 24; i++) { const u = 0.01 + (i / 24) * 0.97, S = station(u, s); pts.push(new THREE.Vector3(S.w * side * 1.01, S.sheer + 0.05, (u - 0.5) * s.L)); }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.075, 6, false);
+}
+/** a lathed spar: tapered, with iron bands near both ends */
+function spar(len: number, r0: number, r1: number) {
+  const pts: THREE.Vector2[] = [];
+  const N = 14;
+  for (let i = 0; i <= N; i++) { const t = i / N, r = r0 + (r1 - r0) * t; const band = (i === 2 || i === N - 2) ? 1.12 : 1; pts.push(new THREE.Vector2(r * band, t * len)); }
+  pts.push(new THREE.Vector2(0.001, len + 0.04));
+  return new THREE.LatheGeometry(pts, 10);
+}
+/** sailcloth: warm canvas with weave, vertical seams, a stitched patch and grime toward the foot (1024^2) */
+function canvasTexture() {
+  const S = 1024, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d')!;
+  const img = g.createImageData(S, S), d = img.data;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const weave = (Math.sin(x * 1.9) * Math.sin(y * 1.9) * 0.5 + 0.5) * 0.06;
+    const n = rnd.next() * 0.05;
+    const grime = Math.max(0, Math.sin(x * 0.006 + 1.3) * Math.sin(y * 0.009 + 0.4)) * 0.08 + (y > S * 0.82 ? (y - S * 0.82) / (S * 0.18) * 0.12 : 0);
+    const seam = (x % 128) < 3 ? 0.1 : 0;
+    const k = 1 - weave - n - grime - seam;
+    const i = (y * S + x) * 4;
+    d[i] = 236 * k; d[i + 1] = 224 * k; d[i + 2] = 196 * k; d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  // a sun-bleached repair patch, a touch warmer than the cloth, with a stitched hem
+  g.save(); g.translate(640, 400); g.rotate(0.05);
+  g.fillStyle = 'rgba(205,180,140,0.16)'; g.fillRect(0, 0, 150, 118);
+  g.strokeStyle = 'rgba(120,96,70,0.32)'; g.setLineDash([5, 6]); g.lineWidth = 2; g.strokeRect(5, 5, 140, 108);
+  g.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+function sailGeometry(w: number, h: number) {
+  const g = new THREE.PlaneGeometry(w, h, 14, 16), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) / (w / 2), y = (p.getY(i) + h / 2) / h;
+    // billow: full in the middle, flat at the luff and the leech; the head narrows a touch
+    p.setZ(i, (1 - x * x) * 0.75 * (0.55 + 0.45 * Math.sin(y * Math.PI)));
+    p.setX(i, p.getX(i) * (1 - y * 0.18));
+  }
+  g.computeVertexNormals();
+  return g;
+}
+/** masthead pennant: long, tapering, swallow-tailed, a little wave in it; hoist at x = 0, flies along +x */
+function pennantGeometry(L: number, h: number) {
+  const g = new THREE.PlaneGeometry(L, h, 18, 2), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const t = (p.getX(i) + L / 2) / L, y = p.getY(i);
+    p.setY(i, y * (1 - t * 0.68));
+    if (Math.abs(y) < 1e-4 && t > 0.999) p.setX(i, p.getX(i) - L * 0.14);
+    p.setZ(i, Math.sin(t * Math.PI * 2.2) * 0.09 * t);
+  }
+  g.translate(L / 2, 0, 0); g.computeVertexNormals();
+  return g;
+}
+function buildSloop() {
+  const s: HullShape = { L: 11, B: 3.8, D: 2.1 };
+  const g = new THREE.Group(); g.name = 'standin-sloop';
+  const planks = pbr('weathered_planks'), deck = pbr('wood_floor_deck'), dark = pbr('dark_wood'), rough = pbr('rough_wood');
+  const add = (geo: THREE.BufferGeometry, m: THREE.Material) => { const mesh = new THREE.Mesh(geo, m); mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh); return mesh; };
+  add(hullSkin(s), planks);
+  add(hullDeck(s), deck);
+  add(hullTransom(s), dark);
+  add(hullRail(s, 1), dark); add(hullRail(s, -1), dark);
+  const mast = add(spar(10, 0.2, 0.11), rough); mast.position.set(0, 1.0, 1.2);
+  const boom = add(spar(5.2, 0.1, 0.075), rough); boom.rotation.x = -Math.PI / 2; boom.position.set(0, 2.6, 1.15);
+  const canvas = canvasTexture();
+  const cloth = new THREE.MeshStandardMaterial({ map: canvas, roughness: 0.92, side: THREE.DoubleSide });
+  const sail = add(sailGeometry(4.8, 7.4), cloth); sail.rotation.y = Math.PI / 2; sail.position.set(0.05, 6.4, -1.3);
+  const pennant = add(pennantGeometry(2.2, 0.42), new THREE.MeshStandardMaterial({ map: canvas, color: '#8a2a22', roughness: 0.9, side: THREE.DoubleSide }));
+  pennant.rotation.y = Math.PI / 2; pennant.position.set(0, 10.75, 1.2);
   return g;
 }
 
-function islandMesh(r: number, h: number, seed: number) {
-  const pts: THREE.Vector2[] = [];
-  const prof: [number, number][] = [[r * 1.6, -12], [r * 1.12, -2.2], [r * 1.0, 0], [r * 0.93, 0.7], [r * 0.86, 1.4], [r * 0.7, h * 0.45], [r * 0.45, h * 0.8], [r * 0.2, h], [0, h * 1.05]];
-  for (const [x, y] of prof) pts.push(new THREE.Vector2(x, y));
-  const g = new THREE.LatheGeometry(pts, 40);
-  const p = g.attributes.position, col: number[] = [];
-  const sand = new THREE.Color('#ecd49a'), grass = new THREE.Color('#5fae4a'), dark = new THREE.Color('#3f8a3c'), rock = new THREE.Color('#8a8178');
-  const c = new THREE.Color();
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const n = Math.sin(x * 0.21 + seed) * Math.cos(z * 0.17 - seed) * 0.5 + 0.5;
-    if (y < 1.0) c.copy(sand); else if (y > h * 0.8 && n > 0.6) c.copy(rock); else c.copy(n > 0.5 ? grass : dark);
-    // wobble the outline a touch above the waterline only
-    if (y > 0.5) { const a = Math.atan2(z, x), k = 1 + Math.sin(a * 5 + seed) * 0.04; p.setX(i, x * k); p.setZ(i, z * k); }
-    col.push(c.r, c.g, c.b);
-  }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  const m = new THREE.Mesh(g, toonMat(0xffffff, { vertexColors: true }));
-  m.castShadow = true; m.receiveShadow = true;
-  return m;
-}
-
+// ------------------------------------------------------------------------------------------------ the lab
 class SeaLab implements Mode {
   scene = new THREE.Scene();
-  camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.3, 5000);
+  camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.3, 6000);
   private root!: HTMLElement;
   private hud!: HTMLElement;
   private sky!: Sky;
   private ocean!: Ocean;
   private weather!: Weather;
+  private islands: IslandModel[] = [];
   private built = false;
   private hull = new THREE.Group();
   private hullPose = { y: 0, pitch: 0, roll: 0, normal: new THREE.Vector3() };
-  private heading = 0; private speed = 0; private moving = true; private sailT = 0;
-  private yaw = 2.4; private pitch = 0.36; private dist = 34; private camName = 'sail';
+  private heading = 2.2; private speed = 0; private moving = true; private sailT = 0;
+  private yaw = 2.4; private pitch = 0.3; private dist = 30; private camName = 'sail';
   private wIdx = 0; private timeFlow = false;
-  private barrels: THREE.Object3D[] = [];
-  private dbgPlane: THREE.Mesh | null = null;
-  private _v = new THREE.Vector3(); private _t = new THREE.Vector3();
+  private floats: THREE.Object3D[] = [];
+  private _v = new THREE.Vector3(); private _t = new THREE.Vector3(); private _f = new THREE.Vector3();
   private drag = false; private lastX = 0; private lastY = 0;
   private onDown = (e: MouseEvent) => { this.drag = true; this.lastX = e.clientX; this.lastY = e.clientY; };
   private onUp = () => { this.drag = false; };
@@ -102,45 +227,32 @@ class SeaLab implements Mode {
     this.sky = createSky(this.scene);
     this.ocean = createOcean(this.scene);
     this.weather = createWeather(this.scene, { sky: this.sky, ocean: this.ocean });
-    // islands (stand-ins) and their footprint for the sea
-    const isl = [{ x: 95, z: -40, r: 42, h: 22 }, { x: -80, z: 70, r: 20, h: 10 }, { x: 30, z: 120, r: 9, h: 2.2 }];
-    for (const [i, s] of isl.entries()) { const m = islandMesh(s.r, s.h, i * 3.1); m.position.set(s.x, 0, s.z); this.scene.add(m); }
-    this.ocean.setIslands(isl.map((s) => ({ x: s.x, z: s.z, r: s.r })));
-    // a lighthouse on the big island
-    const lh = new THREE.Group();
-    const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 12, 10), toonMat('#f2ede2')); tower.position.y = 6; lh.add(tower);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.95, 2, 10), toonMat('#c8453a')); band.position.y = 7; lh.add(band);
-    const top = new THREE.Mesh(new THREE.ConeGeometry(2.2, 2.4, 10), toonMat('#c8453a')); top.position.y = 13.6; lh.add(top);
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(1.1, 10, 8), toonMat('#ffe9a0', { emissive: '#ffd060', emissiveIntensity: 2.5 })); lamp.position.y = 12.4; lh.add(lamp);
-    lh.position.set(95, 18.5, -40); lh.traverse((o) => { (o as THREE.Mesh).castShadow = true; }); addOutline(lh, 0x1a1210, 0.01); this.scene.add(lh);
-    // the stand-in hull: lofted wood, deck, mast, sail
-    const wood = toonMat('#8a5a34'), deckM = toonMat('#c89a62'), cloth = toonMat('#f3e8cf'), trim = toonMat('#c9a24a');
-    const body = new THREE.Mesh(hullGeometry(), wood); this.hull.add(body);
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.2, 9.4), deckM); deck.position.set(0, 1.55, -0.4); this.hull.add(deck);
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.25, 0.25), trim); rail.position.set(0, 2.2, -4.9); this.hull.add(rail);
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 11, 6), wood); mast.position.set(0, 7, 0.6); this.hull.add(mast);
-    const sailG = new THREE.PlaneGeometry(5.2, 6.4, 6, 6); const sp = sailG.attributes.position;
-    for (let i = 0; i < sp.count; i++) { const x = sp.getX(i), y = sp.getY(i); sp.setZ(i, (1 - (x / 2.6) ** 2) * 0.8 * (0.6 + (y + 3.2) / 12)); }
-    sailG.computeVertexNormals();
-    const sail = new THREE.Mesh(sailG, toonMat('#f3e8cf', { side: THREE.DoubleSide })); sail.position.set(0, 7.2, 0.9); this.hull.add(sail);
-    const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.8), toonMat('#1e1a24', { side: THREE.DoubleSide })); flag.position.set(0.7, 12.4, 0.6); this.hull.add(flag);
-    void cloth;
-    this.hull.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
-    addOutline(this.hull, 0x1a1210, 0.012);
-    this.scene.add(this.hull);
-    // a few barrels bobbing about
-    const bg = new THREE.CylinderGeometry(0.45, 0.45, 1.1, 10), bm = toonMat('#9a6a3a');
-    for (let i = 0; i < 6; i++) {
-      const b = new THREE.Mesh(bg, bm); b.castShadow = true; b.rotation.z = Math.PI / 2;
-      const g = new THREE.Group(); g.add(b); g.position.set(-14 + i * 5.2, 0, 12 + (i % 2) * 6);
-      addOutline(g, 0x1a1210, 0.012);
-      this.scene.add(g); this.ocean.float(g, { radius: 0.5, draft: 0.1 }); this.barrels.push(g);
+    // Mercy Rock (walkable detail) and two far islets for the horizon, all from the island kit
+    const defs = [{ id: 'mercy_rock', detail: 'near' as const }, { id: 'gull_spit', detail: 'far' as const }, { id: 'wreck_reef', detail: 'far' as const }];
+    for (const d of defs) {
+      const def = ISLAND[d.id]; if (!def) continue;
+      try { const m = buildIsland(def, { detail: d.detail }); m.group.position.set(def.x, 0, def.z); this.scene.add(m.group); this.islands.push(m); }
+      catch (e) { console.warn('sealab: island', d.id, e); }
     }
+    this.ocean.setIslands(defs.filter((d) => ISLAND[d.id]).map((d) => islandSea(ISLAND[d.id])));
+    // the stand-in sloop
+    this.hull = buildSloop();
+    this.hull.position.set(70, 0, 40);
+    this.scene.add(this.hull);
+    // flotsam: real props bobbing about
+    const kinds = ['barrel', 'barrel', 'crate', 'barrel', 'crate', 'barrel'];
+    kinds.forEach((k, i) => {
+      let o: THREE.Object3D;
+      try { o = prop(k, { ink: false, seed: i + 1 }); } catch { return; }
+      o.traverse((m) => { const mm = m as THREE.Mesh; if (mm.isMesh) { mm.castShadow = true; mm.receiveShadow = true; } });
+      o.position.set(58 + (i % 3) * 5.5, 0, 30 + Math.floor(i / 3) * 7 + (i % 2) * 2);
+      this.scene.add(o); this.ocean.float(o, { radius: 0.45, draft: 0.25 }); this.floats.push(o);
+    });
     // HUD
     this.root = el('div', 'sealab-root', document.getElementById('ui')!);
-    this.root.style.cssText = 'position:absolute;inset:0;pointer-events:none;font-family:monospace;color:#f2e6cf;';
+    this.root.style.cssText = 'position:absolute;inset:0;pointer-events:none;color:#f2e6cf;';
     this.hud = el('div', '', this.root);
-    this.hud.style.cssText = 'position:absolute;left:12px;top:10px;font:14px monospace;text-shadow:0 1px 0 #000,1px 0 0 #000;white-space:pre;opacity:.9';
+    this.hud.style.cssText = 'position:absolute;left:12px;top:10px;font:16px var(--font-mono, monospace);text-shadow:0 1px 0 #000,1px 0 0 #000;white-space:pre;opacity:.85';
   }
 
   enter(p: Record<string, string> = {}) {
@@ -153,15 +265,16 @@ class SeaLab implements Mode {
     this.weather.set(WEATHERS[this.wIdx], 0);
     this.ocean.snapWeather();
     this.moving = p.hull !== '0';
-    if (p.dbg === 'wake' && !this.dbgPlane) {
-      this.dbgPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.36), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, toneMapped: false }));
-      this.dbgPlane.renderOrder = 999; this.dbgPlane.position.set(0.5, 0.22, -1); this.camera.add(this.dbgPlane); this.scene.add(this.camera);
-    }
+    this.speed = this.moving ? 8 : 0;
+    if (p.refl === '0') this.ocean.reflections = false;
+    if (p.dbg) this.ocean.debug = +p.dbg;
+    if (p.hud === '0') this.hud.style.display = 'none';
     this.timeFlow = p.flow === '1';
     this.setCam(p.cam || 'sail');
     if (p.fx) setTimeout(() => this.spawnFx(p.fx), 400);
     addEventListener('mousedown', this.onDown); addEventListener('mouseup', this.onUp); addEventListener('mousemove', this.onMove);
-    (window as any).__sealab = this; (window as any).__engine = engine; (window as any).__fx = fx;
+    const w2 = window as unknown as Record<string, unknown>;
+    w2.__sealab = this; w2.__engine = engine; w2.__fx = fx;
   }
   exit() {
     this.root.style.display = 'none';
@@ -185,7 +298,7 @@ class SeaLab implements Mode {
     fx.play(n, p.clone().setY(p.y + up), { scale: 1, dir: right });
   }
   private screenCenter() {
-    // ray from the screen centre onto the sea (or the hull if near)
+    // ray from the screen centre onto the sea
     const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(0, 0), this.camera);
     const o = ray.ray.origin, d = ray.ray.direction;
     let t = d.y < -0.01 ? (this.ocean.level - o.y) / d.y : 40;
@@ -202,50 +315,57 @@ class SeaLab implements Mode {
     if (input.key('KeyW')) { this.wIdx = (this.wIdx + 1) % WEATHERS.length; this.weather.set(WEATHERS[this.wIdx], 4); }
     if (input.key('KeyH')) this.moving = !this.moving;
     if (input.key('KeyT')) this.timeFlow = !this.timeFlow;
+    if (input.key('KeyR')) this.ocean.reflections = !this.ocean.reflections;
     if (input.key('KeyC')) { const ks = Object.keys(CAMS); this.setCam(ks[(ks.indexOf(this.camName) + 1) % ks.length]); }
     if (input.key('KeyF')) this.spawnFx('fireball');
     if (input.key('KeyN')) this.spawnFx('numbers');
-    if (input.key('KeyB')) for (const b of this.barrels) { b.position.y += 6; }
+    if (input.key('KeyB')) for (const b of this.floats) b.position.y += 6;
     const shift = input.down('block');
     for (let i = 1; i <= 9; i++) if (input.key('Digit' + i)) this.spawnFx((shift ? FX_BANK2 : FX_BANK1)[i - 1]);
     const look = input.axis2('look');
     this.yaw -= look.x * realDt * 2; this.pitch = clamp(this.pitch + look.y * realDt * 1.5, -0.4, 1.45);
-    if (input.mouse.wheel) this.dist = clamp(this.dist * (1 + input.mouse.wheel * 0.1), 6, 200);
+    if (input.mouse.wheel) this.dist = clamp(this.dist * (1 + input.mouse.wheel * 0.1), 6, 220);
     this.sky.timeSpeed = this.timeFlow ? 0.25 : 0;
     // ---- the hull: sails a slow circle, rides the swell, leaves a wake
     this.sailT += dt;
-    const targetSpeed = this.moving ? 9 : 0;
+    const targetSpeed = this.moving ? 8 : 0;
     this.speed = damp(this.speed, targetSpeed, 0.6, dt);
-    this.heading += dt * 0.08 * (this.speed / 9);
-    const fwd = this._v.set(Math.sin(this.heading), 0, Math.cos(this.heading));
+    this.heading += dt * 0.07 * (this.speed / 8);
+    const fwd = this._f.set(Math.sin(this.heading), 0, Math.cos(this.heading));
     this.hull.position.x += fwd.x * this.speed * dt; this.hull.position.z += fwd.z * this.speed * dt;
-    this.ocean.hullPose(this.hull.position.x, this.hull.position.z, this.heading, 11, 4, this.hullPose);
-    this.hull.position.y = damp(this.hull.position.y, this.hullPose.y - 0.6, 6, dt);
+    this.ocean.hullPose(this.hull.position.x, this.hull.position.z, this.heading, 11, 3.8, this.hullPose);
+    this.hull.position.y = damp(this.hull.position.y, this.hullPose.y - 0.15, 6, dt);
     this.hull.rotation.set(0, 0, 0);
     this.hull.rotateY(this.heading);
-    this.hull.rotateX(-damp(-this.hull.userData.p || 0, this.hullPose.pitch, 5, dt)); this.hull.userData.p = -this.hullPose.pitch;
+    const pitch = damp((this.hull.userData.p as number) ?? 0, this.hullPose.pitch, 5, dt); this.hull.userData.p = pitch;
+    this.hull.rotateX(-pitch);
     this.hull.rotateZ(this.hullPose.roll * 0.9 + Math.sin(this.sailT * 0.7) * 0.02);
-    this.ocean.addWake(this.hull.position, fwd, 4, this.speed / 12, 11);
-    // ---- camera orbit round the hull
+    this._v.copy(this.hull.position); this._v.y = this.ocean.level;
+    this.ocean.addWake(this._v, fwd, 3.8, this.speed / 11, 11);
+    // ---- camera orbit round the hull (or the island / the shore)
     const tg = this._t.copy(this.hull.position).setY(this.camName === 'under' ? -2 : this.hull.position.y + 3);
-    if (this.camName === 'island') tg.set(70, 4, -20);
-    const cp = Math.cos(this.pitch), r = this.dist;
-    this.camera.position.set(tg.x + Math.sin(this.yaw + this.heading * (this.camName === 'island' ? 0 : 1)) * cp * r, tg.y + Math.sin(this.pitch) * r, tg.z + Math.cos(this.yaw + this.heading * (this.camName === 'island' ? 0 : 1)) * cp * r);
+    const fixed = this.camName === 'island' || this.camName === 'shore' || this.camName === 'fx';
+    if (this.camName === 'island') tg.set(20, 6, 10);
+    if (this.camName === 'fx') tg.set(100, 2.5, 75);
+    if (this.camName === 'shore') { const s = islandSea(ISLAND.mercy_rock); tg.set(s.x + s.r * 0.95, 1.2, s.z + 6); }
+    const cp = Math.cos(this.pitch), r = this.dist, yaw = this.yaw + (fixed ? 0 : this.heading);
+    this.camera.position.set(tg.x + Math.sin(yaw) * cp * r, tg.y + Math.sin(this.pitch) * r, tg.z + Math.cos(yaw) * cp * r);
     if (this.camName !== 'under') this.camera.position.y = Math.max(this.camera.position.y, this.ocean.heightAt(this.camera.position.x, this.camera.position.z) + 0.6);
     this.camera.lookAt(tg);
-    this.sky.setFocus(this.hull.position, 36);
+    this.sky.setFocus(fixed ? tg : this.hull.position, fixed ? 70 : 36);
     // ---- the world
     this.weather.update(dt, this.camera);
     this.sky.update(dt, this.camera);
     this.ocean.update(dt, this.camera);
+    const night = 1 - ENV.uDay.value;
+    for (const m of this.islands) m.update(dt, night);
     fx.update(dt, this.camera);
-    if (this.dbgPlane) { const m = this.dbgPlane.material as THREE.MeshBasicMaterial; const t = (this.ocean as any).wake.texture; if (m.map !== t) { m.map = t; m.needsUpdate = true; } }
-    if (rnd.next() < dt * 0.5 && this.speed > 3) {
-      const bow = this.hull.position.clone().addScaledVector(fwd, 5.5); bow.y = this.ocean.heightAt(bow.x, bow.z) + 0.3;
-      fx.play('spray', bow, { dir: fwd, scale: 0.8 });
+    if (rnd.next() < dt * 0.6 && this.speed > 3) {
+      const bow = this.hull.position.clone().addScaledVector(fwd, 5.3); bow.y = this.ocean.heightAt(bow.x, bow.z) + 0.2;
+      fx.play('spray', bow, { dir: fwd, scale: 0.7 });
     }
-    this.hud.textContent = `SEA LAB  ${this.sky.time.toFixed(1)}h  ${WEATHERS[this.wIdx]}  cam:${this.camName}  fps:${engine.fps.toFixed(0)}\n` +
-      `[ ] time  W weather  H hull  C camera  T flow  1-9 fx (Shift: bank 2)  F fireball  N numbers  B drop barrels` + (ENV.underwater ? '\nUNDERWATER' : '');
+    this.hud.textContent = `SEA LAB  ${this.sky.time.toFixed(1)}h  ${WEATHERS[this.wIdx]}  cam:${this.camName}  fps:${engine.fps.toFixed(0)}  refl:${this.ocean.reflections ? 'on' : 'off'}\n` +
+      `[ ] time  W weather  H hull  C camera  T flow  R reflections  1-9 fx (Shift: bank 2)  F fireball  N numbers  B drop floats` + (ENV.underwater ? '\nUNDERWATER' : '');
   }
 }
 

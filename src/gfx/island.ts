@@ -100,6 +100,7 @@ export function buildIsland(def: IslandDef | string, o: { detail?: 'near' | 'far
     drawEstimate: drawEstimate + (glow ? 1 : 0),
     dispose() {
       for (const name of ['terrain', 'static', 'dynamic']) group.getObjectByName(name)?.traverse((m) => { const g = (m as THREE.Mesh).geometry; if (g) g.dispose(); });
+      group.getObjectByName('extras')?.traverse((m) => (m.userData.dispose as (() => void) | undefined)?.());
       if (glow) glow.geometry.dispose();
       group.removeFromParent();
     },

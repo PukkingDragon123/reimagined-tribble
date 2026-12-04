@@ -1,16 +1,76 @@
-// 3D debris: wood chips, planks, coins, stones as instanced toon meshes (one draw call per kind). They fly, tumble,
-// bounce on the ground, and on the sea they float (bob on the waves, drift with the wind, then sink) — coins and stones
-// sink at once with a plink. No per-frame allocations.
+// 3D debris: wood splinters, broken planks, coins, stones as instanced PBR meshes (one draw call per kind). They fly,
+// tumble, bounce on the ground, and on the sea they float (bob on the waves, drift with the wind, then sink) - coins and
+// stones sink at once with a plink. Shapes are modelled (splintered ends, a milled coin, a knapped pebble) and textured
+// with the Poly Haven wood / rock sets in public/models/tex. No per-frame allocations.
 import * as THREE from 'three';
-import { toonMat } from '../toon';
 
 export type DebrisKind = 'chip' | 'plank' | 'coin' | 'stone';
 interface KindDef { geo: () => THREE.BufferGeometry; mat: () => THREE.Material; floats: boolean; bounce: number; max: number; colors: number[]; draft: number }
+
+const texLoader = new THREE.TextureLoader();
+const TEX = new Map<string, THREE.Texture>();
+function tex(file: string, srgb: boolean) {
+  let t = TEX.get(file);
+  if (!t) {
+    t = texLoader.load((import.meta.env?.BASE_URL ?? '/') + 'models/tex/' + file);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    TEX.set(file, t);
+  }
+  return t;
+}
+/** a Poly Haven set (albedo, normal, AO/rough/metal) as a lit material; instance colours tint it */
+function pbr(set: string, o: THREE.MeshStandardMaterialParameters = {}) {
+  const arm = tex(set + '_arm.jpg', false);
+  return new THREE.MeshStandardMaterial({ map: tex(set + '_diff.jpg', true), normalMap: tex(set + '_nor.jpg', false), aoMap: arm, roughnessMap: arm, roughness: 1, metalness: 0, ...o });
+}
+/** a sliver of wood: a tapered blade with splintered, ragged ends (UVs run along the grain) */
+function splinter(len: number, w: number, th: number, seed: number) {
+  const r = (i: number) => { const x = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453; return x - Math.floor(x); };
+  const shape = new THREE.Shape();
+  const N = 5;
+  shape.moveTo(-len / 2, -w * 0.3);
+  for (let i = 0; i <= N; i++) shape.lineTo(-len / 2 + (i / N) * len, -w / 2 * (1 - Math.abs(i / N - 0.45) * 0.6) - r(i) * w * 0.12);
+  for (let i = 0; i <= 3; i++) shape.lineTo(len / 2 + (r(i + 9) - 0.5) * len * 0.12 + (i % 2 ? -len * 0.06 : 0), -w / 2 + (i / 3) * w);
+  for (let i = N; i >= 0; i--) shape.lineTo(-len / 2 + (i / N) * len, w / 2 * (1 - Math.abs(i / N - 0.55) * 0.5) + r(i + 20) * w * 0.1);
+  shape.lineTo(-len / 2 - len * 0.04, w * 0.15);
+  const g = new THREE.ExtrudeGeometry(shape, { depth: th, bevelEnabled: true, bevelThickness: th * 0.25, bevelSize: th * 0.25, bevelSegments: 1, curveSegments: 2 });
+  g.translate(0, 0, -th / 2);
+  g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * 1.2 + seed * 0.37, p.getZ(i) * 1.2);
+  g.computeVertexNormals();
+  return g;
+}
+/** a milled coin: a lathed disc with a raised rim and a slightly domed face */
+function coinGeo() {
+  const R = 0.075, H = 0.011, pts = [
+    new THREE.Vector2(0.0001, H * 0.55), new THREE.Vector2(R * 0.55, H * 0.5), new THREE.Vector2(R * 0.82, H * 0.45), new THREE.Vector2(R * 0.86, H * 0.72),
+    new THREE.Vector2(R * 0.97, H * 0.8), new THREE.Vector2(R, H * 0.55), new THREE.Vector2(R, -H * 0.55), new THREE.Vector2(R * 0.97, -H * 0.8),
+    new THREE.Vector2(R * 0.86, -H * 0.72), new THREE.Vector2(R * 0.82, -H * 0.45), new THREE.Vector2(R * 0.55, -H * 0.5), new THREE.Vector2(0.0001, -H * 0.55),
+  ];
+  const g = new THREE.LatheGeometry(pts.reverse(), 18);
+  g.computeVertexNormals();
+  return g;
+}
+/** a knapped pebble: a subdivided ball pushed about by noise into an irregular stone */
+function pebble() {
+  const g = new THREE.IcosahedronGeometry(0.12, 2), p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const n = Math.sin(v.x * 31 + 1.3) * Math.sin(v.y * 27 + 0.7) * Math.sin(v.z * 29 + 2.1);
+    const flat = Math.max(0.72, 1 - Math.max(0, v.y / 0.12 - 0.55) * 0.6);
+    v.multiplyScalar((0.88 + n * 0.12) * flat); v.y *= 0.72;
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  const uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * 3 + p.getZ(i) * 2, p.getY(i) * 3);
+  return g;
+}
 const KINDS: Record<DebrisKind, KindDef> = {
-  chip: { geo: () => new THREE.BoxGeometry(0.24, 0.06, 0.11), mat: () => toonMat(0xffffff), floats: true, bounce: 0.32, max: 384, colors: [0xb6773d, 0x93592c, 0xd49a5a, 0x6e401f, 0xc98a4a], draft: 0.02 },
-  plank: { geo: () => new THREE.BoxGeometry(0.95, 0.07, 0.2), mat: () => toonMat(0xffffff), floats: true, bounce: 0.25, max: 96, colors: [0x93592c, 0xa8693a, 0x7a4824], draft: 0.03 },
-  coin: { geo: () => new THREE.CylinderGeometry(0.075, 0.075, 0.022, 10), mat: () => toonMat(0xffffff, { emissive: 0x6a4000, emissiveIntensity: 0.55 }), floats: false, bounce: 0.42, max: 256, colors: [0xf6c83a, 0xffd85a, 0xe8b02a], draft: 0 },
-  stone: { geo: () => new THREE.DodecahedronGeometry(0.12, 0), mat: () => toonMat(0xffffff, { flatShading: true }), floats: false, bounce: 0.3, max: 128, colors: [0x8a8478, 0x6e6a62, 0xa49c8c], draft: 0 },
+  chip: { geo: () => splinter(0.26, 0.09, 0.035, 3.1), mat: () => pbr('rough_wood'), floats: true, bounce: 0.32, max: 384, colors: [0xffffff, 0xe8d8c4, 0xd8c0a0, 0xc8b49c, 0xf2e2cc], draft: 0.02 },
+  plank: { geo: () => splinter(0.95, 0.2, 0.06, 7.7), mat: () => pbr('weathered_planks'), floats: true, bounce: 0.25, max: 96, colors: [0xffffff, 0xeadccc, 0xd6c4b0], draft: 0.03 },
+  coin: { geo: coinGeo, mat: () => new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.32, normalMap: tex('metal_plate_nor.jpg', false), normalScale: new THREE.Vector2(0.25, 0.25) }), floats: false, bounce: 0.42, max: 256, colors: [0xf2c45a, 0xe8b850, 0xd8a648], draft: 0 },
+  stone: { geo: pebble, mat: () => pbr('coast_land_rocks_01'), floats: false, bounce: 0.3, max: 128, colors: [0xffffff, 0xd8d2c8, 0xbcb6ac], draft: 0 },
 };
 
 class Pool {
@@ -25,7 +85,6 @@ class Pool {
     this.mesh.setColorAt(0, new THREE.Color(1, 1, 1));
     this.mesh.instanceColor!.setUsage(THREE.DynamicDrawUsage);
     this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = true;
-    this.mesh.userData.noInk = true;
     this.p = new Float32Array(M * 3); this.v = new Float32Array(M * 3); this.e = new Float32Array(M * 3); this.w = new Float32Array(M * 3);
     this.s = new Float32Array(M); this.age = new Float32Array(M); this.life = new Float32Array(M); this.st = new Uint8Array(M); this.seed = new Float32Array(M); this.col = new Float32Array(M * 3);
   }

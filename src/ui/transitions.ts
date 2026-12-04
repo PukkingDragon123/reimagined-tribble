@@ -5,7 +5,6 @@
 import { modes, type Transition } from '../core/modes';
 import { ui, h } from './ui';
 import { h2, vnoise } from './pixel';
-import { paperSheet } from './textures';
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 function run(dur: number, fn: (t: number) => void): Promise<void> {
@@ -89,24 +88,20 @@ export function inkFlood(o: InkOpts = {}) { return new InkFlood(o); }
 
 // ---------------------------------------------------------------- paper
 const edgeUrl: string[] = [];
-function tornEdge(right: boolean): string { // vertical torn strip (alpha mask): 12 x 96 art px, repeats along y
+function tornEdge(right: boolean): string { // vertical torn strip (alpha mask, anti-aliased): 24 x 192 CSS px at 2x, repeats along y
   const k = right ? 1 : 0; if (edgeUrl[k]) return edgeUrl[k];
-  const W = 12, H = 96; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
-  const im = g.createImageData(W, H); const d = new Uint32Array(im.data.buffer);
-  for (let y = 0; y < H; y++) {
-    const e = 2 + vnoise(0, y, 6, 3 + k, 16) * 6 + (vnoise(0, y, 2, 9 + k, 48) > 0.6 ? 2 : 0);
-    for (let x = 0; x < W; x++) { const xx = right ? W - 1 - x : x; d[y * W + x] = xx >= e ? 0xffffffff : 0; }
-  }
-  g.putImageData(im, 0, 0); edgeUrl[k] = c.toDataURL(); return edgeUrl[k];
+  const W = 48, H = 384; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
+  g.beginPath(); g.moveTo(right ? 0 : W, 0);
+  for (let y = 0; y <= H; y += 2) { const yy = y / 4; const e = (2 + vnoise(0, yy, 6, 3 + k, 16) * 6 + (vnoise(0, yy, 2, 9 + k, 48) > 0.6 ? 2 : 0)) * 4; g.lineTo(right ? W - e : e, y); }
+  g.lineTo(right ? 0 : W, H); g.closePath(); g.fillStyle = '#fff'; g.fill();
+  edgeUrl[k] = c.toDataURL(); return edgeUrl[k];
 }
-let sheetUrl = '';
-function sheetTex(): string { if (!sheetUrl) sheetUrl = paperSheet(240, 136, { tone: 'parch', edge: 'clean', seed: 77, folds: 1, stains: 4, vignette: 0.5 }).toDataURL(); return sheetUrl; }
 class PaperWipe {
   el: HTMLElement;
   constructor() {
     this.el = h('div', 'tr-paper', ui.layer('transition'));
     this.el.style.setProperty('--edge', `url("${tornEdge(false)}")`); this.el.style.setProperty('--edge-r', `url("${tornEdge(true)}")`);
-    h('div', 'tr-sheet', this.el).style.backgroundImage = `url("${sheetTex()}")`;
+    h('div', 'tr-sheet', this.el); // the real parchment photo, 1:1 (story.css)
   }
   async cover() { ui.sfx('page', 0.8); await run(0.55, (t) => this.at(1 - easeInOut(t))); }
   async reveal() { ui.sfx('paper', 0.7); await run(0.6, (t) => this.at(-easeInOut(t))); }

@@ -7,7 +7,7 @@ import { button } from './button';
 import { glyph } from './glyph';
 import { field } from './controls';
 import { FocusNav } from './nav';
-import { paperSheet } from './textures';
+import { sheetURL } from './textures';
 import { glyphMode } from './glyph';
 
 export interface ModalOpts<T> {
@@ -25,14 +25,10 @@ export interface ModalOpts<T> {
   seal?: boolean;
 }
 
-const sheetCache = new Map<string, string>();
 function cardBg(card: HTMLElement, seed: number) {
   const w = Math.round(card.offsetWidth / 2), hh = Math.round(card.offsetHeight / 2);
   if (w < 8 || hh < 8) return;
-  const key = `${w}x${hh}:${seed}`;
-  let u = sheetCache.get(key);
-  if (!u) { u = paperSheet(w, hh, { tone: 'parch', edge: 'torn', seed, folds: 1, stains: 2 }).toDataURL(); sheetCache.set(key, u); }
-  card.style.setProperty('--card-bg', `url("${u}")`);
+  void sheetURL(w, hh, { tone: 'parch', edge: 'torn', seed, folds: 1, stains: 2 }).then((u) => card.style.setProperty('--card-bg', `url("${u}")`));
 }
 
 /** Generic modal; resolves with the value passed to close(). */

@@ -1,0 +1,613 @@
+{
+ "name": "Gillfolk Forearm Fin",
+ "description": "A swept ray fin on the back (ulnar side) of the forearm; one card symmetric across x, worn on farmL and farmR.",
+ "author": "SALTCROWN herokit (hand-authored lowpix spec, kitbashed from: lionfish)",
+ "license": "CC0-1.0",
+ "density": 64,
+ "grounded": false,
+ "budget": {
+  "tris": 60,
+  "colors": 64
+ },
+ "light": {
+  "dir": [
+   -0.55,
+   1.0,
+   0.65
+  ],
+  "strength": 1.0,
+  "gradient": 0.35,
+  "ao": 0.8,
+  "ao_height": 3.0,
+  "ground": -6.0
+ },
+ "render": {
+  "background": "#26302c",
+  "hero": [
+   34,
+   20
+  ],
+  "shadow": 0.4
+ },
+ "palette": {
+  "ramps": {
+   "fin": [
+    "#0a1620",
+    "#0f2230",
+    "#15303d",
+    "#1c3f4a",
+    "#245057",
+    "#2e6264",
+    "#3b7571",
+    "#4c897e",
+    "#629d8c",
+    "#7db29d",
+    "#9fc8b2",
+    "#c6dfcb"
+   ],
+   "ray": [
+    "#2b2420",
+    "#4a3e36",
+    "#6d5f52",
+    "#918170",
+    "#b2a28c",
+    "#cdbfa8",
+    "#e2d8c5",
+    "#f2ecdd"
+   ],
+   "gill": [
+    "#24060b",
+    "#3e0a12",
+    "#5e121a",
+    "#821d22",
+    "#a52c2c",
+    "#c4463a",
+    "#dc6a52",
+    "#ee9474",
+    "#f8bfa0"
+   ],
+   "skin": [
+    "#0b1a20",
+    "#11262f",
+    "#18343f",
+    "#20444f",
+    "#2a5560",
+    "#356771",
+    "#437a82",
+    "#548e94",
+    "#69a2a6",
+    "#82b6b8",
+    "#a2cbca"
+   ]
+  }
+ },
+ "styles": {
+  "fin": {
+   "ramp": "fin",
+   "tone": 6,
+   "light": 0.0,
+   "brush": {
+    "off": true
+   },
+   "dither": 0,
+   "rim": {
+    "light": 0,
+    "dark": 0
+   },
+   "art_key": {
+    "A": "fin:0",
+    "B": "fin:1",
+    "C": "fin:2",
+    "D": "fin:3",
+    "E": "fin:4",
+    "F": "fin:5",
+    "G": "fin:6",
+    "H": "fin:7",
+    "I": "fin:8",
+    "J": "fin:9",
+    "K": "fin:10",
+    "L": "fin:11",
+    "0": "ray:0",
+    "1": "ray:1",
+    "2": "ray:2",
+    "3": "ray:3",
+    "4": "ray:4",
+    "5": "ray:5",
+    "6": "ray:6",
+    "7": "ray:7"
+   }
+  },
+  "flap": {
+   "ramp": "skin",
+   "tone": 5.6,
+   "light": 0.25,
+   "dither": 0.3,
+   "brush": {
+    "flow": "path",
+    "length": 0.25,
+    "width": 0.08,
+    "rough": 0.55
+   },
+   "rim": {
+    "light": 1,
+    "dark": 1,
+    "light_shift": 1.0,
+    "dark_shift": -1.2
+   },
+   "layers": [
+    {
+     "id": "mottle",
+     "op": "noise",
+     "scale": 0.35,
+     "amount": 0.9
+    },
+    {
+     "id": "fine",
+     "op": "noise",
+     "scale": 0.08,
+     "amount": 0.45
+    },
+    {
+     "id": "photo",
+     "op": "photo",
+     "src": "polyhaven:leather_white",
+     "scale": 1.6,
+     "amount": 1.4
+    },
+    {
+     "id": "freckle",
+     "op": "spots",
+     "count": 9,
+     "radius": [
+      0.04,
+      0.08
+     ],
+     "shift": -1.6,
+     "roughness": 0.3
+    },
+    {
+     "id": "lip",
+     "op": "band",
+     "axis": "path",
+     "from": 0.72,
+     "to": 1.0,
+     "shift": 1.3
+    },
+    {
+     "id": "gloss",
+     "op": "gloss",
+     "post": true,
+     "dash": true,
+     "length": 3,
+     "inset": 1,
+     "density": 0.5,
+     "shift": 1.8
+    }
+   ]
+  },
+  "rakers": {
+   "ramp": "gill",
+   "tone": 4,
+   "light": 0.0,
+   "brush": {
+    "off": true
+   },
+   "dither": 0,
+   "rim": {
+    "light": 0,
+    "dark": 0
+   },
+   "art_key": {
+    "A": "gill:0",
+    "B": "gill:1",
+    "C": "gill:2",
+    "D": "gill:3",
+    "E": "gill:4",
+    "F": "gill:5",
+    "G": "gill:6",
+    "H": "gill:7",
+    "I": "gill:8"
+   }
+  }
+ },
+ "defaults": {
+  "paint": {
+   "light": 0.25,
+   "dither": 0.0,
+   "rim": {
+    "light": 1,
+    "dark": 1,
+    "light_shift": 0.7,
+    "dark_shift": -0.8
+   }
+  }
+ },
+ "parts": [
+  {
+   "id": "fin",
+   "shape": "card",
+   "plane": "yz",
+   "art": [
+    "..............................................................................................................777.................",
+    "............................................................................................................77766.................",
+    "..........................................................................................................777666..................",
+    "........................................................................................................7776666...................",
+    "......................................................................................................7777666.....................",
+    "....................................................................................................4777666.......................",
+    "..................................................................................................4457666.........................",
+    "................................................................................................44443466..........................",
+    "...............................................................................................4444444I...........................",
+    ".............................................................................................4443434II............................",
+    "...........................................................................................4444344III.............................",
+    ".........................................................................................7444334HIIII.............................",
+    ".......................................................................................77773434HIIII..............................",
+    ".....................................................................................77776633HHIIIII..............................",
+    "...................................................................................44776666HIHIIIII...............................",
+    ".................................................................................44446666HHHHIIIIII...............................",
+    "...............................................................................44443336HHHHHIIIIII................................",
+    ".............................................................................444443333HHHHHIHIIIIJ................................",
+    "...........................................................................444443333HHHHHHIHIIIIJJ................................",
+    "..........................................................................44443333GHGHHHHHHIIIIII.................................",
+    "........................................................................66643333GGHHHHHHHHIIIIIIJ.................................",
+    "......................................................................66665333GGGHGHHHHHHIHIIIIJI.................................",
+    "....................................................................466665653GGGHGHHHHHHIIIIIIJIJ.................................",
+    "..................................................................444655555GGGGGGHGHHHHHHIIIIIIJI.................................",
+    "................................................................444443555GGGGGHGHGHHHHHHIIIIIIJJJ.................................",
+    "..............................................................444443335GGGGGGGGGGHHHHHHHHIIIIIIJJJ................................",
+    "............................................................444443333GGGGGGGGGHGHHHHHHHHIIIIIIJJJJ................................",
+    "..........................................................3434433333FGGGGGGGGGGHGHHHHHHIHIIIIIIJIJJ......................777......",
+    "........................................................6644433333GFGGGGGGGGGGHGHHHHHHIHIIIIIIJIJJJJ...................77776......",
+    "......................................................6666633333FGFGFGGGGGGGGGGHHHHHHHHIHIIIIIIIIJIJJJ...............7777666......",
+    ".....................................................666665333FFGFGGGGGGGGGGHGHGHHHHHHIHIIIIIIIIJIJIJJJJ...........7777676........",
+    "...................................................336665555FFFFFFFGFGGGGGGGGGGHGHHHHHHHHIHIIIIIIIIIIIIJIJIJI.....777666..........",
+    ".................................................3333355555FFFFFGFGGGGGGGGGGGGHHHHHHHHHHIHIIIIIIIIIIIIJIJIJIJIJI557666............",
+    "...............................................3333323555FFFFFFFFGFGGGGGGGGGGHGHHHHHHHHHHHHIHIHIIIIIIIIIIIIIII5554666.............",
+    ".............................................3333322323FFFFFFFFFGGGGGGGGGGGGHGHHHHHHHHHHHHIHIHIIIIIIIIIIIIII7554444...............",
+    "...........................................3333322222EEFFFFFFFFFFGFGGGGGGGGGGGGHGHHHHHHHHHHHHHHIHIHIHIIIII7775444.................",
+    ".........................................5333322222EEEFFFFFFFFGFGFGGGGGGGGGGGGHGHGHHHHHHHHHHHHIHIHIHIHII7777664I..................",
+    ".......................................55553322222EEEFEFFFFFFFFFFGFGGGGGGGGGGGGGGHGHHHHHHHHHHHHHHHHHHI45776666I...................",
+    ".....................................55555522222EEEEFEFFFFFFFFGFGGGGGGGGGGGGGGGGHGHGHHHHHHHHHHHHHHHH54546666JIJ...................",
+    "...................................32555544422DDEEEEEEEFFFFFFFFGFGFGGGGGGGGGGGGGGGGGGHGHGHHHHHHHHH44443436IIIJ....................",
+    "..................................3333544444DCDDDDEEEEFFFFFFFFGFGFGGGGGGGGGGGGGGGGGGHGHGHGHHHHHHH4444344IIIIJ.....................",
+    "................................2323224444DDCCCCCDEEEFEFFFFFFFFFFGFGGGGGGGGGGGGGGGGGGGGGGHGHGHH4444434IIIIIJ......................",
+    "..............................32333222244DDDCCCBCDEEFEFFFFFFFFGFGGGGGGGGGGGGGGGGGGGGGGGGHGHGH44443434IIIIIJJ......................",
+    "............................23232222222DCDDDCCBCCDEEEEEFFFFFFFFFFGFGFGFGFGGGGGGGGGGGGGGGGGG76443333IHIIIIJI.......................",
+    "..........................32323222222CDDDDDDDCCCDDEEEEFFFFFFFFGFGFGFGFGGGGGGGGGGGGGGGGGGG67676333HIIIIIIJI........................",
+    "........................55532322222CCDCDDDDDDDCDDEEEEFEFFFFFFFFFFGFGFGFGFGFGGGGGGGGGGGG46666663HHHHIIIIIIJ........................",
+    "......................55555222222CCCDCDDDDDDEDDDEEEEFEFFFFFFFFFFGFGFGFGFGGGGGGGGGGGGG44476666HHHIHIIIIJIJ.........................",
+    "....................555555441222CCCCCCCDDDDDDDDEEEEEEEEFFFFFFFFFFFFFFFFGFGFGFGGGGGG444443656HHHHHIIIIIIJ..........................",
+    "..................555555444422CCCCCCCCDDDDDDDDEEEEEEEEFFFFFFFFFFFFFFFFGFGFGGGGGGGG44443335HHHHHHIIIIIIJJ..........................",
+    "................555555444444BCBCCCCCCDCDDDDDDEDEEEEEEFEFFFFFFFFFFFFFFFFFFGFGFGFG44443333GHGHHHHHHIIIIJI...........................",
+    "..............555555544444BBCCCCCCCCDCDDDDDDEDEEEEEEFEFFFFFFFFFFFFFFFFFFGFGFGG44443333GGHHHHHHHHIIIIJJJ...........................",
+    ".............555555444444BBCBCCCCCCCCDCDDDDDDEDEEEEEEEEFEFFFFFFFFFFFFFFFFFFF644433333GGGGHHHHHHIHIIIIJ............................",
+    "...........555555444444BBBCBCCCCCCCCDCDDDDDDEDEEEEEEEEFEFFFFFFFFFFFFFFFFFF666643333GGGHGHHHHHHIIIIIIJJ............................",
+    ".........545555444444BBBBBBCBCCCCCCCCDCDDDDDDEDEEEEEEEEEEFEFFFFFFFFFFFFF666665333GGGGGGHGHHHHHHIIIIIIJ............................",
+    ".........5555444444ABBBBBBCBCCCCCCCCDDDDDDDDEEEEEEEEEEEEFFFFFFFFFFFFFF436665555GGGGGGGHGHHHHHHIIIIIIJJ............................",
+    ".........54444444AABABBBBBBCBCCCCCCDCDDDDDDDDEDEDEEEEEEEEFEFEFFFFFFF333335555GFGGGGGGGGHGHHHHHHIIIIJI.............................",
+    ".........4444444AABBBBBBBBCCCCCCCCDCDDDDDDDDEDEEEEEEEEEEFEFFFFFFFF3333433555GFGGGGGGGGHHHHHHHHIIIIJJJ.............................",
+    ".........44444AAAAABBBBBBCBCCCCCCCCDCDDDDDDDDEDEEEEEEEEEEFEFEFEFF333332333FFFGGGGGGGGHGHHHHHHIHIIIIJJ.............................",
+    "............AAAAAABBBBBBCBCCCCCCDCDCDDDDDDDDEDEDEEEEEEEEFEFEFFF333333333FFGFGGGGGGGGHGHHHHHHIIIIIIJIJ.............................",
+    "............AAAAAAABBBBBBCBCCCCCCCCDCDDDDDDDDDDEDEEEEEEEEEEFE333332323FFFFFGFGGGGGGGGHGHHHHHHIIIIIIJIJ............................",
+    "............AAAAAABBBBBBCBCCCCCCDCDDDDDDDDDDDDEDEDEEEEEEEEF6663322323FFFFFGGGGGGGGGGHGHHHHHHIHIIIIIIJJ............................",
+    "............AAAAABABBBBBBCBCCCCCCDCDCDDDDDDDDDDDDEDEEEEEE6566622222FFFFFFGFGGGGGGGGGGHHHHHHHHIHIIIIIIJI................7776.......",
+    "............AAAABABBBBBBCCCCCCCCDCDCDDDDDDDDDDDDEDEEEEE3666655523FFFFFFFGFGGGGGGGGHGHHHHHHHHIHIIIIIIJIJJ.............777666.......",
+    "............AAAAABABBBBBBCCCCCCCCCCDCDDDDDDDDDDDDDDED3335655555FEFFFFFFFFGFGGGGGGGGHGHHHHHHHHHHIHIIIIIIJIJ.........7777666........",
+    "............AAAABABBBBBBCCCCCCCCCCDCDDDDDDDDDDDDDDE3333335555EFFFFFFFFGFGFGGGGGGGGHGHHHHH...HHIHIIIIIIIIJIJI.....7777666..........",
+    ".............AAAABBBBBBBBCBCCCCCCCCDCDCDDDDDDDDDDD3333322555EFEFFFFFFFFFFGFGGGGGGGGHGHH......HHIHIIIIIIIIIIIIII4777666............",
+    ".............AAABBBBBBBBCCCCCCCCCCDCDDDDDDDDDDDD3333322222EEFFFFFFFFFFGFGGGGGGGGHGHGHHH.......HHIIIIIIIIIIIIII444666..............",
+    ".............AAAABBBBBBBBCBCCCCCCCCDCDCDCDDDDD3333322222EEEFEFFFFFFFFFFGFGGGGGGGGGGHGH........HHHHHIHIIIIIII7773366...............",
+    ".............AAABBBBBBBBCBCCCCCCCCDCDCDDDDDD5333322222EEEEFEFFFFFFFFFFGGGGGGGGGGGGHGHGH.......HHHHIHIHIIII7776634.................",
+    ".............AAAABBBBBBBBCBCCCCCCCCCCDCDDD55553222222EEEEEEFFFFFFFFFFGFGGGGGGGGGGGGGGHG.......HHHHHHHIHI4777666...................",
+    ".............AAABBBBBBBBCBCBCCCCCCCCDCDC55555552222EEEEEFEFFFFFFFFFFGGGGGGGGGGGGHGHGHHH......HHHHHHHIH4444666I....................",
+    ".............AAAABABBBBBBBBCBCCCCCCCCC33555544422DDEEEEEEEEFFFFFFFFGFGGGGGGGGGGGGGGHGHGH.....HHHHHHH4444336II.....................",
+    ".............AAABABBBBBBBBCBCCCCCCCC33333554445DEDEEEEEEFEFFFFFFFFGFGGGGGGGGGGGGGGHGHGHHH...HHHHHH44443333JI......................",
+    ".............AAAABABBBBBBBBBBCBCCCC3333324444DDDDEDEEEEEEFEFFFFFFGFGGGGGGGGGGGGGGGGHGHGHHHHHHHHH44443333III.......................",
+    ".............AAABABBBBBBBBBBCCCCC33333222244DDDDEEEEEEEEFFFFFFFFGFGGGGGGGGGGGGGGHGHGHHHHHHHHHH44443333IIJJ........................",
+    "..............AAAAABABBBBBBBBCB32333222222DDDDDEDEEEEEEFEFFFFFFFFGFGFGGGGGGGGGGGGGGHGHHHHHHHH6644333IIIII.........................",
+    "..............AAAABABBBBBBBBC23333322222DDDDDDEDEEEEEEFEFFFFFFGFGFGGGGGGGGGGGGGGHGHGHHHHHHH67673333IIIJJ..........................",
+    "..............AAAAABABBBBBB55523222222CDDDDDDDDEEEEEEEEFFFFFFFFGFGFGGGGGGGGGGGGGGHGHGHHHH66666663IIIIJI...........................",
+    "..............AAAABABBBBB555553222222CDDDDDDEDEEEEEEEEFFFFFFFFGFGGGGGGGGGGGGGGGGHGHGHHH44666666IIIIIJJJ...........................",
+    "..............AAAAAAABA555555442222CCDCDDDDDDDDEEEEEEEEFFFFFFFFGFGFGFGGGGGGGGGGGGGGHG44443565IHIIIIJIJ............................",
+    "..............AAAAAAB555555444422CCCDCDDDDDDEDEEEEEEEEFFFFFFFFGFGFGGGGGGGGGGGGGGHGH44443336HIIIIIIJJJ.............................",
+    "..............AAAAA555555444444CCCCCCDDDDDDDDEDEEEEEEFEFFFFFFFFFFGFGGGGGGGGGGGGGG444443333HIIIIIIJIJ..............................",
+    "..............AAAA55555544444BCCCCDCDDDDDDDDEEEEEEEEFFFFFFFFFFGFGFGGGGGGGGGGGGG444443333IHIIIIIIJJJ...............................",
+    "..............AA455555444444BBBCCCCDCDDDDDDEDEEEEEEEEFEFFFFFFFFFFGFGFGGGGGGGG644443333HHHIHIIIIIIJJ...............................",
+    "..............555555444444BBCBCCCCDCDDDDDDEDEEEEEEEEFEFFFFFFFFGFGFGGGGGGGGGG66643333HHHHIIIIIIJJJJ................................",
+    "............454555444444BBBBBCBCCCCDDDDDDDDEDEEEEEEEEFEFFFFFFFFFFGFGFGGGGG66665533HHHHHIHIIIIIIJJ.................................",
+    "............5555444444BBBBBBCCCCCCDDDDDDDDEDEEEEEEEEFEFFFFFFFFFFGFGFGGGG466655553HHHHHIHIIIIJIJJJ.................................",
+    "............45444444AAABBBBBBCCCCCCDDDDDDDDEDEEEEEEEEEEFEFFFFFFFFFFGFG343455555HGHHHHHHIIIIIIJJJ..................................",
+    "............5444444ABABBBBBBCCCCCCDDDDDDDDEEEEEEEEEEEEFEFFFFFFFFFFGF434443555GHHHHHHHHIIIIIIJJJ...................................",
+    ".............4444AAAABABBBBBBCCCCCCDDDDDDDDEDEEEEEEEEEEFEFFFFFFFFF343433333GGHGHHHHHHIHIIIIJJJJ...................................",
+    "...............AAAAABBBBBBBBCCCCCCDDDDDDDDEDEEEEEEEEEEFEFFFFFFFF4343433333GGHHHHHHHHIIIIIIJIJJ....................................",
+    "...............AAAAAABBBBBBCBCCCCCCDDDDDDDDDDEDEEEEEEEEEEFEFFF3333332333GGGGGHHHHHHIHIIIIIIJJJ....................................",
+    "...............AAAAABBBBBBCBCCCCCCDDDDDDDDDDEDEEEEEEEEEEFEFF6663323333GGGGGGHHHHHHIHIIIIIIJJJJ....................................",
+    "...............AAAAAABBBBBBCCCCCCCCDDDDDDDDDDEDEEEEEEEEEEFE666632323FGGGGGGGGHHHHHHIIIIIIJIJJ.....................................",
+    "...............AAAAABBBBBBCBCCCCCCDCDDDDDDDDEDEDEEEEEEEEF666665533GFGGGGGGHGHHHHHHIIIIIIJJJJJ.....................................",
+    "...............AAAABABBBBBBCBCCCCCCDCDDDDDDDDDDEDEEEEEE3336655552FFGFGGGGGGHGHHHHHHIIIIIIJJJJ.....................................",
+    "...............AAABABBBBBBCCCCCCCCCCDCDDDDDDDDEDEDEEE3333355555FFFGGGGGGGGHHHHHHHHIIIIIIJIJJJ.....................................",
+    "...............AAAABBBBBBBBCCCCCCCCCCDCDDDDDDDDDDED3333322255FFFFGFGGGGGGGGHHHHHHIHIIIIIIJIJJ.....................................",
+    "...............AAABBBBBBCBCBCCCCCCCCDCDDDDDDDDDDE3333322222FFFFFGFGGGGGGHGHHHHHHIHIIIIIIJIJJJ.....................................",
+    "...............AAAABBBBBBBBCBCCCCCCCCCCDCDDDDDD3333322222EEFFFFFFFFGGGGGGGGHHHHHHHHIIIIIIIIJIJ...............77...................",
+    "...............AAABBBBBBBBCBCBCCCCCCCCDCDCDDD55333322222EEFFFFFFGFGGGGGGGGHHHHHHHHIIIIIIIIJIJJ.............7777...................",
+    "...............AABABBBBBBBBBBCBCCCCCCCCCCDC55553322222EEEFEFFFFFFGFGGGGGGHGHHHHHHHHIHIIIIIIIIJIJ.........777666...................",
+    "...............ABABBBBBBBBBBCCCCCCCCCCCCDC5555542222EEEEFEFFFFFFGGGGGGGGHGHHHHHHHHIHIIIIIIIIJIJIJ......7777676....................",
+    "...............AAAABABBBBBBBBCBCBCCCCCCC2355544422DEDEEEEEEFFFFFFGFGGGGGGGGHGHHHHHHHHIHIIIIIIIIIIIIJI7777666......................",
+    "...............AAABBBBBBBBBBCBCCCCCCCC32335444444DEEEEEEEEFFFFFFGFGGGGGGGGHHHHHHHHHHIHIIIIIIIIIIIII5557666........................",
+    "...............AAAABABBBBBBBBCBCBCBC23232224444DDEDEEEEEEFEFFFFFFGFGGGGGGGGHGHHHHHHHHHHIHIHIIIIII5454446..........................",
+    "...............AAABABBBBBBBBCBCBCC32323222244DDDEDEEEEEEFFFFFFFFGGGGGGGGGGHGHHHHHHHHHHHHIHIIIII45454444...........................",
+    "................AAABABBBBBBBBBBC22222222222DDDDDDEDEEEEEEFFFFFFGFGGGGGGGGGGGGHGHGHHHHHHHHHHIH74444444.............................",
+    "................AABABABBBBBBBB52223222222CDDDDDDEDEEEEFEFFFFFFGGGGGGGGGGGGHGHGHHHHHHHHHHHHIH7774444I..............................",
+    "................AAAAABABBBBB555222122222CDCDDDDDDEEEEEEFFFFFFFFGGGGGGGGGGGGGGHGHHHHHHHHHHH7776643II...............................",
+    "................AAAABABBBB555555222222CCDDDDDDDDEEEEEEFFFFFFGFGGGGGGGGGGGGHGHHHHHHHHHHHH4777666IJI................................",
+    "................AAAAAAABA55555441222CCCCCDDDDDDEDEEEEEEFFFFFFFFGFGGGGGGGGGGGGHGHGHHHHH4447666IIII.................................",
+    "................AAAAAAB55555544442CCCCCCDDDDDDEEEEEEEEFFFFFFFFGGGGGGGGGGGGHGHGHHHHHH44443366IIJI..................................",
+    "................AAAAA55555544444CCCCCCCDCDDDDDDEEEEEEFEFFFFFFGFGGGGGGGGGGGGGGHGHHH44443333IIIII...................................",
+    "................AAA555555444444CCCCCCCDCDDDDEDDDDEEEFFFFFFFFGFGGGGGGGGGGGGHGHHHH44443333IIIIJIJ...................................",
+    "................A555555444444BBCCCCCCCCDDDDDDDCDCDDEEFFFFFFFFFFGFGGGGGGGGGGHGH44443333HIIIIIIJ....................................",
+    "...............555555444444BBBCCCCCCCCDDDDDDDCCCCDDEFEFFFFFFFFGGGGGGGGGGGGHG66443333IHIIIIIIJ.....................................",
+    "..............45555444444BBBBCBCCCCCCDCDDDDDDDCCCDDEEFEFFFFFFGFGGGGGGGGGGG666663333HHIIIIIIJ......................................",
+    ".............55555444444BBBBCCCCCCCCDDDDDDDDDCCCCCDEFFFFFFFFGFGGGGGGGGGG466666633HIHIIIIIIJJ......................................",
+    ".............555444444ABBBBBBCCCCCCCCDDDDDDEDDCCCDDEEFFFFFFFFFFGFGGGGG444666565HHHHIHIIIIJI.......................................",
+    ".............5444444AABBBBCBCCCCCCDCDDDDDDEDEDDDDDEEFEFFFFFFFFGGGGGG444443656HHHHHIIIIIIJJ........................................",
+    "..............4444AAABBBBBBCCCCCCCCDCDDDDDDEEEDDDEEEEFEFFFFFFFFGFGG44443335HHHHHHIHIIIIII.........................................",
+    "................AAAABBBBBBCBCCCCDCDCDDDDDDEDEEEEEEEEFFFFFFFFGFGFG444433333HHHHHHIIIIIIJIJ.........................................",
+    "................AAAAABBBBBBCCCCCCCCDDDDDDDDEDEEEEEEEEFEFFFFFFFF444433333GHHHHHHIHIIIIIIJ..........................................",
+    "................AAAABBBBBBCCCCCCDCDDDDDDDDEDEEEEEEEEFEFFFFFFF644433333GGHHHHHHIHIIIIIIJJ..........................................",
+    "................AAABABBBBCBCCCCCCDCDDDDDDDDEDEEEEEEEEFEFFFF666643333GGGHGHHHHHHIIIIIIJJ...........................................",
+    "................AABABBBBCBCCCCCCDDDDDDDDDDEDEEEEEEEEFFFFF666665333GGGGHGHHHHIHIIIIIIJJ............................................",
+    "................AAABABBBBCCCCCCCCDCDDDDDDDDEDEEEEEEEEFE4366655553GGGGGGHHHHHHIHIIIIJIJ............................................",
+    "................AABBBBBBCBCCCCDCDCDDDDDDDDEDEEEEEEEEF3434355555GGGGGHGHHHHHHIHIIIIJJJ.............................................",
+    "................AAABBBBBBCCCCCCCCDCDDDDDDDDEDEEEEEE3343433555GFGGGGGGHGHHHHHHIIIIIIJJ.............................................",
+    "................AABBBBBBCCCCCCCCDCDDDDDDDDEDEEEEE3334333333FGGGGGGGGHHHHHHHHIIIIJIJJ..............................................",
+    "................AAABBBBBBCCCCCCCCDCDDDDDDDDEDEE3333323333FFFFGGGGGGHGHHHHHHIHIIIIJIJ..............................................",
+    "................AABBBBBBCCCCCCCCDCDDDDDDDDEDE63333333333FFFFGGGGGGHGHHHHHHIIIIIIJIJJ..............................................",
+    "................ABABBBBBBCBCCCCCCDCDDDDDDDD66663332323FFFFFGFGGGGGGHHHHHHHHIIIIIIJI...............................................",
+    "................BABBBBBBCCCCCCCCDCDDDDDDD66666623233FFFFFFGFGGGGHGHHHHHHIHIIIIIIJJJ...............................................",
+    "................AAABBBBBBCBCCCCCCCCDCDDD3656655523EFEFFFFFFGGGGGGGGHHHHHHHHIIIIIIJJ...............................................",
+    "................AABBBBBBCBCCCCCCDCDDDD3335655555EEFEFFFFFFGGGGGGHGHHHHHHIHIIIIIIJIJ...............................................",
+    "................AAABBBBBBCBCCCCCCDCD33333255555EEEEFFFFFFGFGGGGGGHGHHHHHHIHIIIIIIJI...............................................",
+    "................AABBBBBBCBCCCCCCDC33333222255EEEEEFFFFFFGFGGGGGGHHHHHHHHIHIIIIIIJIJ...............................................",
+    "................AAABBBBBBBBCCCCC33333222222EEEEEEEEFFFFFFGFGGGGGGHHHHHHHHHHIHIIIIII...............................................",
+    "................AABBBBBBBBCCCC33333322222DEEEEEEFEFFFFFFGFGGGGHGHHHHHHHHHHIHIIIIIIJ...............................................",
+    "................AAABBBBBBBBC55333322222DDEDEEEEEEFFFFFFFFGFGGGGHGHGHHHHHHHHHHIIIIIIJ.......7......................................",
+    "................AABABBBBBB55555322222DDDEEEEEEEEFFFFFFGFFFFFFGHGHHHHHHHHHHHHIIIIIIII.....7777.....................................",
+    "................AAABABBB555555442222DDDDDEEEEEEFEFFFFFFFFEEEFFGHGHGHGHHHHHHHHHHIIIIII..777676.....................................",
+    "...............AAABABB555555444422DDDDEDEEEEEEFFFFFFFFGFFEEEFFGGHGHHHHHHHHHHHHIIIIIII7777676......................................",
+    "...............AAAAA555555444444CDDDDDDEEEEEEFEFFFFFFGFFFEEEEFGHGHGHHHHHHHHHHHHIHII5576667........................................",
+    "...............AAA555555444444CCDDDDDDEEEEEEFEFFFFFFGGGGFFFEFFGGHHHHHHHHHHHHIHIHI5555666..........................................",
+    "...............A555555544444CCCDCDDDDDDEEEEEEFEFFFFFFGFGFFFFFGGHGHGHHHHHHHHHHHH4454444............................................",
+    "..............5555555444444CCCDCDDDDDDEEEEEEFEFFFFGFGFGGGGGGGGHGHHHHHHHHHHHHH4545444..............................................",
+    ".............545555444444CBCCCCDDDDDDEDEEEEEEFFFFFFFFGFGGGGGGGGHGHGHHHHHHHH7744444I...............................................",
+    ".............5555444444BCBCCCCDDDDDDEEEEEEEEFFFFFFFFGGGGGGGGHGHGHHHHHHHHH77776434I................................................",
+    "............455444444BBBBCCCCCCDDDDDDEEEEEEFEFFFFFFFFGGGGGGGGGGHGHHHHHH76776663II.................................................",
+    ".............444444ABBBBCBCCCCDDDDDDEEEEEEFEFFFFFFGFGFGGGGGGGGHHHHHHH44476666III..................................................",
+    ".............44444ABBBBBBCCCCDCDDDDDDEEEEEEFEFFFFFFFFGFGGGGGGHGHGHH44443666IIIII..................................................",
+    "...............AAABBBBBBCCCCDCDDDDEDEEEEEEFEFFFFFFFFGGGGGGGGHGHHH44443333IIIIIJ...................................................",
+    "...............AAAABBBBCBCCCCDDDDDDEDEEEEEEFEFFFFFFFFGGGGGGGGGG44443333IHIIIII....................................................",
+    "...............AAABBBBCBCCCCDDDDDDEEEEEEEEFEFFFFFFFFGFGGGGGGG44443333HIIIIIII.....................................................",
+    "...............AABABBBBCCCCCCDDDDDDEEEEEEEEFEFFFFFFFFGFGGGG664433333HIHIIIII......................................................",
+    "...............ABBBBBBCCCCCCDDDDDDEDEEEEEEFEFFFFFFFFGGGGG666733333HHIIIIIIJI......................................................",
+    "...............AABBBBBBCCCCCCDDDDDDEDEEEEEEFEFFFFFFFFGF666665633HHHIHIIIIII.......................................................",
+    "...............ABBBBBBCCCCCCDDDDDDEDEEEEEEFEFFFFFFFFG444666565HHHHIHIIIIII........................................................",
+    "...............AABBBBCBCCCCCCDDDDDDEDEEEEEEEEFFFFFF444445555GHHHHIHIIIIII.........................................................",
+    "...............ABBBBCCCCCCCCDDDDDDEDEEEEEEEEFFFFF444443335HGHHHHIHIIIIIIJ.........................................................",
+    "...............BABBBBCCCCCCCCDDDDDDEDEEEEEEEEFE434343333GGGHHHHHHIIIIIIJ..........................................................",
+    "...............BBBBBCBCCCCCCDDDDDDDDEEEEEEEEF3434333333GGGHHHHIHIIIIIIJ...........................................................",
+    "...............BBBBBBCBCCCCCCDDDDDDDDEDEEEE6633333333GGGGHGHHHHIIIIIIJI...........................................................",
+    "..............BBBBBBCCCCCCCCDDDDDDDDEEEEE6666333333FGGGGHHHHHHIIIIIIJJ............................................................",
+    "..............ABBBBBBCBCCCCCCDDDDDDDDED6666655232FFGFGGGGHHHHHHIIIIJI.............................................................",
+    "..............BBBBBBCBCCCCCCDCDDDDDDE3336655553FFFGGGGGGHHHHHHIIIIJJJ.............................................................",
+    "..............ABBBBBBCBCCCCCCDCDDDD3333355555FFFFFFGGGGGGHHHHIIIIIIJ..............................................................",
+    "..............BBBBBBCBCCCCCCDCDDD33333222555FFFFGFGGGGHGHHHHIIIIJIJJ..............................................................",
+    "..............ABBBBBBBBCCCCCCCC33333222225EFEFFFFGFGGGGHHHHHHIIIIJJ...............................................................",
+    "..............BBBBBBBBCCCCCCC33333222222EEFEFFFFGFGGGGHHHHHHIIIIJJJ...............................................................",
+    "..............ABBBBBBCBCCCC55333222222EEEEEFFFFFFGGGGGGHHHHIIIIIIJ................................................................",
+    "..............BABBBBCBCCC55553322222EEEEEEFFFFFFGGGGHGHHHHIIIIIIJJ................................................................",
+    "..............ABABBBBBB55555542222DDDEEEEEEFFFFGFGGGGHHHHHHIIIIIIJ................................................................",
+    "..............BABBBBB53555545422DDDDEEEEEEFFFFGFGGGGHGHHHHIIIIIIJ.................................................................",
+    "..............ABABB555335444454DDDDEEEEEEFEFFFFGGGGGGHHHHHHIIIIII.................................................................",
+    "..............AAB555555244445DDDDDEDEEEEFFFFFFGGGGGGHHHHHHIIIIIIJ.................................................................",
+    "..............A555555442244CCDDDDDDEEEEEEFFFFFFGGGGGGHHHHHHIIIIJI.................................................................",
+    ".............555555444442CCCDDDDDDEEEEEEFFFFFFGGGGGGHHHHHHIIIIII..................................................................",
+    "...........555555444444CCCCDDDDDDEDEEEEEEFFFFGFGGGGGGHHHHHHIIIII..................................................................",
+    "...........5555444444BCCCCDCDDDDEEEEEEFEFFFFGFGGGGGGHHHHHHIIIIII..................................................................",
+    "..........555444444BBCCCCCCDDDDDDEEEEEEFFFFFFFFGGGGGGHHHHHHIIIII..................................................................",
+    "...........4444444BBCCCCCCDDDDDDEEEEEEFFFFFFGFGGGGGGHGHHHHIHIIII..................................................................",
+    "...........44444BBBBBCCCCDCDDDDEEEEEEFEFFFFFFGFGGGGGGHGHHHHIIIIII...77............................................................",
+    ".............ABABBBBCCCCDDDDDDEEEEEEFFFFFFFFGGGGGGGGHHHHHHHHIIIII.77776...........................................................",
+    ".............AABBBBCBCCCCDDDDDDEEEEEEFFFFFFFFGGGGGGGGHHHHHHHHIII7777666...........................................................",
+    ".............ABBBBCBCCCCDDDDDDEEEEFEFFFFFFGFGGGGGGHGHHHHHHIHII5477666.............................................................",
+    ".............AABBBBCCCCCDDDDDEEEEEEFEFFFFFFGFGGGGGGHGHHHHHHI4444466...............................................................",
+    ".............ABBBBCCCCCCDDDDEEEEEEFEFFFFFFGFGGGGGGHGHHHHH74444444.................................................................",
+    ".............BBBBBBCCCCDDDDDDEEEEEEFEFFFFFFGFGGGGGGHGHH76773333...................................................................",
+    ".............ABBBBCCCCDDDDEDEEEEEEFFFFFFFFGGGGGGGGHHH67776634I....................................................................",
+    "............ABBBBCBCCCCDDDDDDEEEEEEFFFFFFGFGGGGGGHG44766666II.....................................................................",
+    "............BBBBCCCCCCDDDDEDEEEEEEFFFFFFGFGGGGGGH44446666III......................................................................",
+    "............ABBBBCCCCCDDDDDEDEEEEEEFFFFFFGFGGG444443336IIII.......................................................................",
+    "............BBBBCCCCCCDDDDEDEEEEEEFFFFFFGFGG444443333HIIIIJ.......................................................................",
+    "............ABBBBCCCCCDDDDDEEEEEEFEFFFFFFG4444433333HIIIIJ........................................................................",
+    "............BBBBCCCCCCDDDDEDEEEEFEFFFFFF6644433333HHIIIIJ.........................................................................",
+    "............ABBBBCCCCCDDDDDEDEEEEEEFFF6666633333HHHIIIIJ..........................................................................",
+    "............BBBBCCCCCCDDDDEEEEEEFEFF6666655333HHHHIIIIJ...........................................................................",
+    "............ABBBBCCCCDDDDDDEEEEEE33436655555GHHHHIIIIII...........................................................................",
+    "............BBBBCCCCCDDDDDEDEEE34343455555GGHHHHIIIIJJ............................................................................",
+    "...........AABBBBCCCCDDDDDDED33333333355GGGHHHHIHIIII.............................................................................",
+    "...........ABBBBCBCCCCDDDDE33333323333GGGGHHHHIIIIII..............................................................................",
+    "...........AABBBBCCCCDDDD33333322323FGGGGHGHHHHIIIIJ..............................................................................",
+    "...........ABBBBCCCCDD556533223233FFGGGGHHHHIHIIIIJ...............................................................................",
+    "...........AABBBBCCC555555222222EFFFFGGGGHHHHIIIIJ................................................................................",
+    "...........ABBBBCB335555555222FFFFGFGGGGHHHHIIIIJJ................................................................................",
+    "...........AABBB232335444552EEEFFFFGGGGHHHHHIIIII.................................................................................",
+    "...........ABB555333245455EEEEFFFFGGGGHHHHIHIIIIJ.................................................................................",
+    "...........A555553222244DEEEEEFFFFFGGGGHHHHIIIIJ..................................................................................",
+    ".........4555555442222DDEEEEEEFFFFGGGGHHHHIIIIJJ..................................................................................",
+    "........454555444422CDDDDEEEEFFFFGGGGHHHHIHIIJI...................................................................................",
+    ".......45455444444CCDDDDEEEEFFFFGGGGHHHHIIIIJIJ...................................................................................",
+    ".......545444444BCCDCDDDDEEEEFFFFGGGGHHHHIIIIJ....................................................................................",
+    "........444444BBCCCCDDDDEEEEFFFFGGGGHHHHIIIIII....................................................................................",
+    "........44444BBBCCCDDDDEEEEFFFFFFGGGGHHHHIIII.....................................................................................",
+    "..........AABBBBCCCDDDEDEEEEFFFFGGGGHHHHIIIIJ.....................................................................................",
+    "..........ABBBBCCCCDDDDEEEEFFFFGFGGGGHHHHIIII.....................................................................................",
+    "..........BBBBCCCCDDDDEEEEFFFFGFGGGGHHHHIIII......................................................................................",
+    ".........AABBBBCCCCDDDDEEEEFFFFGGGGGGHHHHIII......................................................................................",
+    ".........ABBBBCCCCDDDDEEEEFFFFFFGGGGHHHHIIII......................................................................................",
+    ".........AABBBBCCCCDDDDEEEEFFFFGFGGGGHHHHIII......................................................................................",
+    ".........ABBBBCCCCDDDDEEEEFFFFFFGGGGHHHHIHII......................................................................................",
+    ".........BBBBCCCCDCCCDDEEEEFFFFFFGGGGHHHHIII......................................................................................",
+    ".........BBBCCCCDCCCCCDDEEFEFFFFGGGGHHHHIHII7777..................................................................................",
+    ".........BBBBCCCCCBBBCCDDEEFEFFFFGGGGHHHHH577767..................................................................................",
+    "........BBBBCCCCCCCBBBCCDEEEFFFFGGGGGGH55557767...................................................................................",
+    "........ABBBBCCCCCBBBBBCDEEEEFFFFGGG777554446.....................................................................................",
+    "........BBBBCCCCCCCBBBCCDEEEFFFFGF777776444.......................................................................................",
+    "........ABBBBCCCCCCCBCCDDEEEEFF4447766664.........................................................................................",
+    "........BBBBCBCCCCDCCCDDEEEEF4444466666...........................................................................................",
+    "........ABBBBCCCCCCDDDDDDE34444433666.............................................................................................",
+    "........BBBBCCCCCCDCDDD34344433333................................................................................................",
+    "........ABBBBCBCCCCDC63333333333..................................................................................................",
+    ".......ABBBBBBCCCC656663333333....................................................................................................",
+    ".......AABBBBCBC355556522333......................................................................................................",
+    ".......ABBBBB3333555555533........................................................................................................",
+    ".......AAB22233334454555..........................................................................................................",
+    ".......A5552323222545.............................................................................................................",
+    ".....54555522222224...............................................................................................................",
+    "....5455554122222.................................................................................................................",
+    "....44454444122...................................................................................................................",
+    "...4544444442.....................................................................................................................",
+    "....4444444.......................................................................................................................",
+    ".....444.........................................................................................................................."
+   ],
+   "pivot": [
+    0.0,
+    -1.8,
+    -0.48
+   ],
+   "offset": [
+    0.0,
+    0.435,
+    -0.776
+   ],
+   "style": "fin"
+  }
+ ],
+ "_herokit": {
+  "materials": {
+   "fin": {
+    "rough": 0.38,
+    "relief": 0.6,
+    "rough_var": 0.2
+   },
+   "ray": {
+    "rough": 0.5,
+    "relief": 1.2
+   },
+   "skin": {
+    "rough": 0.42,
+    "relief": 1.0,
+    "rough_var": 0.25
+   },
+   "gill": {
+    "rough": 0.3,
+    "relief": 1.4
+   }
+  },
+  "normal_strength": 2.2
+ },
+ "animations": {
+  "idle": {
+   "length": 2.6,
+   "loop": true,
+   "tracks": [
+    {
+     "part": "fin",
+     "axis": "x",
+     "osc": {
+      "amp": 2.5,
+      "cycles": 1
+     }
+    },
+    {
+     "part": "fin",
+     "channel": "scale",
+     "osc": {
+      "amp": [
+       0,
+       0.03,
+       0.05
+      ],
+      "cycles": 2
+     }
+    }
+   ],
+   "grounded": false
+  },
+  "flare": {
+   "length": 1.2,
+   "loop": false,
+   "tracks": [
+    {
+     "part": "fin",
+     "axis": "x",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.18,
+       -12,
+       "out_back"
+      ],
+      [
+       0.9,
+       -10
+      ],
+      [
+       1.2,
+       0
+      ]
+     ]
+    },
+    {
+     "part": "fin",
+     "channel": "scale",
+     "keys": [
+      [
+       0,
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      [
+       0.18,
+       [
+        0,
+        0.12,
+        0.16
+       ],
+       "out_back"
+      ],
+      [
+       0.9,
+       [
+        0,
+        0.1,
+        0.12
+       ]
+      ],
+      [
+       1.2,
+       [
+        0,
+        0,
+        0
+       ]
+      ]
+     ]
+    }
+   ],
+   "grounded": false
+  }
+ }
+}

@@ -1,0 +1,3701 @@
+{
+ "name": "Cogborn Barrel Head",
+ "description": "A riveted brass barrel casing for a head: hooped and riveted seams, two glowing porthole eyes with iron glazing bars, an expressive brass brow, a slotted mouth grille, spinning ear gears, a ribbed bellows neck and a little steam whistle on the dome.",
+ "author": "SALTCROWN herokit (hand-authored lowpix spec, kitbashed from: robot, pot_golem)",
+ "license": "CC0-1.0",
+ "density": 64.0,
+ "grounded": false,
+ "budget": {
+  "tris": 3000,
+  "colors": 96
+ },
+ "light": {
+  "dir": [
+   -0.5,
+   1.0,
+   0.7
+  ],
+  "strength": 1.0,
+  "gradient": 0.3,
+  "ao": 0.7,
+  "ao_height": 2.0
+ },
+ "render": {
+  "background": "#26302c",
+  "hero": [
+   30,
+   14
+  ],
+  "shadow": 0.4
+ },
+ "palette": {
+  "ramps": {
+   "brass": [
+    "#1a1006",
+    "#2b1b0a",
+    "#3f290f",
+    "#563915",
+    "#6f4b1b",
+    "#8a5f23",
+    "#a5752d",
+    "#bf8d3a",
+    "#d4a64c",
+    "#e6c06a",
+    "#f4dc98"
+   ],
+   "patina": [
+    "#16241f",
+    "#22392f",
+    "#33503f",
+    "#4a6b55",
+    "#66896f"
+   ],
+   "copper": [
+    "#1e0c07",
+    "#3a170c",
+    "#5c2614",
+    "#80381d",
+    "#a24d29",
+    "#c06839",
+    "#d88a55"
+   ],
+   "iron": [
+    "#0c0c0e",
+    "#17171a",
+    "#232327",
+    "#313136",
+    "#424248",
+    "#57575e",
+    "#707078"
+   ],
+   "glow": [
+    "#3a1606",
+    "#7a2e08",
+    "#c25510",
+    "#ee8a22",
+    "#ffbf4f",
+    "#ffe39a",
+    "#fff8e0"
+   ],
+   "enamel": [
+    "#6b6352",
+    "#9a917b",
+    "#c4bba2",
+    "#e2dac2",
+    "#f3eedd"
+   ],
+   "red": [
+    "#3d0a08",
+    "#8a1a12",
+    "#c4301f"
+   ],
+   "leather": [
+    "#140a06",
+    "#24120a",
+    "#361c10",
+    "#4a2817",
+    "#5f3520",
+    "#76452b"
+   ],
+   "smoke": [
+    "#2e2d2b",
+    "#4a4845",
+    "#66635f",
+    "#86827c",
+    "#a7a39b"
+   ]
+  }
+ },
+ "styles": {
+  "brass": {
+   "ramp": "brass",
+   "tone": 6.4,
+   "light": 0.55,
+   "rim": {
+    "light": 1,
+    "dark": 1,
+    "light_shift": 1.8,
+    "dark_shift": -1.4
+   },
+   "layers": [
+    {
+     "id": "photo",
+     "op": "photo",
+     "src": "polyhaven:metal_plate",
+     "scale": 2.0,
+     "amount": 0.9
+    },
+    {
+     "id": "tarnish",
+     "op": "patches",
+     "scale": 0.7,
+     "threshold": 0.56,
+     "shift": -1.4
+    },
+    {
+     "id": "patina",
+     "op": "patches",
+     "scale": 0.45,
+     "threshold": 0.8,
+     "ramp": "patina",
+     "tone": 2.2,
+     "faces": [
+      "-top"
+     ]
+    },
+    {
+     "id": "scratch",
+     "op": "cracks",
+     "scale": 0.5,
+     "width": 0.02,
+     "shift": 1.2
+    },
+    {
+     "id": "wear",
+     "op": "wear",
+     "width": 1,
+     "density": 0.45,
+     "shift": 1.8,
+     "post": true
+    },
+    {
+     "id": "glint",
+     "op": "gloss",
+     "post": true,
+     "dash": true,
+     "length": 3,
+     "inset": 1,
+     "density": 0.4,
+     "shift": 1.6
+    }
+   ]
+  },
+  "brass_dark": {
+   "ramp": "brass",
+   "tone": 4.6,
+   "light": 0.55,
+   "rim": {
+    "light": 1,
+    "dark": 1,
+    "light_shift": 1.6,
+    "dark_shift": -1.2
+   },
+   "layers": [
+    {
+     "id": "photo",
+     "op": "photo",
+     "src": "polyhaven:metal_plate",
+     "scale": 2.0,
+     "amount": 0.9
+    },
+    {
+     "id": "tarnish",
+     "op": "patches",
+     "scale": 0.7,
+     "threshold": 0.56,
+     "shift": -1.4
+    },
+    {
+     "id": "patina",
+     "op": "patches",
+     "scale": 0.45,
+     "threshold": 0.8,
+     "ramp": "patina",
+     "tone": 2.2,
+     "faces": [
+      "-top"
+     ]
+    },
+    {
+     "id": "scratch",
+     "op": "cracks",
+     "scale": 0.5,
+     "width": 0.02,
+     "shift": 1.2
+    },
+    {
+     "id": "wear",
+     "op": "wear",
+     "width": 1,
+     "density": 0.45,
+     "shift": 1.8,
+     "post": true
+    },
+    {
+     "id": "glint",
+     "op": "gloss",
+     "post": true,
+     "dash": true,
+     "length": 3,
+     "inset": 1,
+     "density": 0.4,
+     "shift": 1.6
+    }
+   ]
+  },
+  "hoop": {
+   "ramp": "brass",
+   "tone": 7.2,
+   "light": 0.55,
+   "rim": {
+    "light": 1,
+    "dark": 1,
+    "light_shift": 1.6,
+    "dark_shift": -1.6
+   },
+   "layers": [
+    {
+     "id": "photo",
+     "op": "photo",
+     "src": "polyhaven:metal_plate",
+     "scale": 2.0,
+     "amount": 0.9
+    },
+    {
+     "id": "tarnish",
+     "op": "patches",
+     "scale": 0.7,
+     "threshold": 0.56,
+     "shift": -1.4
+    },
+    {
+     "id": "wear",
+     "op": "wear",
+     "width": 1,
+     "density": 0.45,
+     "shift": 1.8,
+     "post": true
+    }
+   ],
+   "stamps": [
+    {
+     "faces": [
+      "sides"
+     ],
+     "at": "center",
+     "art": [
+      ".hh.",
+      "hHHd",
+      "hHdd",
+      ".dd."
+     ],
+     "key": {
+      "h": "brass:8",
+      "H": "brass:10",
+      "d": "brass:2"
+     }
+    }
+   ]
+  },
+  "copper": {
+   "ramp": "copper",
+   "tone": 4.4,
+   "light": 0.55,
+   "rim": {
+    "light": 1,
+    "dark": 1,
+    "light_shift": 1.6,
+    "dark_shift": -1.2
+   },
+   "layers": [
+    {
+     "id": "photo",
+     "op": "photo",
+     "src": "polyhaven:metal_plate",
+     "scale": 2.0,
+     "amount": 0.9
+    },
+    {
+     "id": "patina",
+     "op": "patches",
+     "scale": 0.4,
+     "threshold": 0.7,
+     "ramp": "patina",
+     "tone": 2.6
+    },
+    {
+     "id": "wear",
+     "op": "wear",
+     "width": 1,
+     "density": 0.4,
+     "shift": 1.6,
+     "post": true
+    }
+   ]
+  },
+  "iron": {
+   "ramp": "iron",
+   "tone": 3.4,
+   "light": 0.55,
+   "rim": {
+    "light": 1,
+    "dark": 1,
+    "light_shift": 1.6,
+    "dark_shift": -1.0
+   },
+   "layers": [
+    {
+     "id": "photo",
+     "op": "photo",
+     "src": "polyhaven:rusty_metal",
+     "scale": 2.0,
+     "amount": 1.0
+    },
+    {
+     "id": "wear",
+     "op": "wear",
+     "width": 1,
+     "density": 0.35,
+     "shift": 1.4,
+     "post": true
+    }
+   ]
+  },
+  "bellows": {
+   "ramp": "iron",
+   "tone": 3.0,
+   "light": 0.55,
+   "layers": [
+    {
+     "id": "ribs",
+     "op": "stripes",
+     "axis": "y",
+     "period": 0.36,
+     "width": 0.4,
+     "shift": -1.4
+    },
+    {
+     "id": "oil",
+     "op": "patches",
+     "scale": 0.5,
+     "threshold": 0.6,
+     "ramp": "leather",
+     "tone": 2
+    }
+   ]
+  },
+  "lens": {
+   "ramp": "glow",
+   "tone": 4,
+   "light": 0.0,
+   "brush": {
+    "off": true
+   },
+   "dither": 0,
+   "rim": {
+    "light": 0,
+    "dark": 0
+   },
+   "art_key": {
+    "A": "glow:1",
+    "B": "glow:2",
+    "C": "glow:3",
+    "D": "glow:4",
+    "E": "glow:5",
+    "F": "glow:6",
+    "k": "iron:1",
+    "K": "iron:2",
+    "w": "glow:6"
+   }
+  },
+  "dial": {
+   "ramp": "enamel",
+   "tone": 3,
+   "light": 0.0,
+   "brush": {
+    "off": true
+   },
+   "dither": 0,
+   "rim": {
+    "light": 0,
+    "dark": 0
+   },
+   "art_key": {
+    "A": "enamel:0",
+    "B": "enamel:1",
+    "C": "enamel:2",
+    "D": "enamel:3",
+    "E": "enamel:4",
+    "k": "iron:0",
+    "r": "red:1",
+    "R": "red:2"
+   }
+  },
+  "needle": {
+   "ramp": "red",
+   "tone": 1.6,
+   "light": 0.2
+  },
+  "smoke": {
+   "ramp": "smoke",
+   "tone": 2,
+   "light": 0.0,
+   "brush": {
+    "off": true
+   },
+   "dither": 0,
+   "rim": {
+    "light": 0,
+    "dark": 0
+   },
+   "art_key": {
+    "A": "smoke:0",
+    "B": "smoke:1",
+    "C": "smoke:2",
+    "D": "smoke:3",
+    "E": "smoke:4"
+   }
+  },
+  "leather": {
+   "ramp": "leather",
+   "tone": 3.2,
+   "light": 0.5,
+   "layers": [
+    {
+     "id": "photo",
+     "op": "photo",
+     "src": "polyhaven:brown_leather",
+     "scale": 2,
+     "amount": 1.2
+    },
+    {
+     "id": "stitch",
+     "op": "band",
+     "axis": "path",
+     "from": 0.0,
+     "to": 0.08,
+     "shift": 1.4
+    },
+    {
+     "id": "scuff",
+     "op": "wear",
+     "width": 1,
+     "density": 0.5,
+     "shift": 1.4
+    }
+   ]
+  },
+  "grille": {
+   "ramp": "brass",
+   "tone": 4.0,
+   "light": 0.55,
+   "layers": [
+    {
+     "id": "slots",
+     "op": "grille",
+     "rect": [
+      0.08,
+      0.15,
+      0.92,
+      0.85
+     ],
+     "period": 2
+    },
+    {
+     "id": "photo",
+     "op": "photo",
+     "src": "polyhaven:metal_plate",
+     "scale": 2.0,
+     "amount": 0.8
+    }
+   ]
+  }
+ },
+ "defaults": {
+  "paint": {
+   "light": 0.25,
+   "dither": 0.0,
+   "rim": {
+    "light": 1,
+    "dark": 1,
+    "light_shift": 0.7,
+    "dark_shift": -0.8
+   }
+  }
+ },
+ "parts": [
+  {
+   "id": "neck_bellows",
+   "shape": "loft",
+   "profile": {
+    "sides": 12,
+    "round": 2.0
+   },
+   "subdiv": 0,
+   "caps": [
+    false,
+    false
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      -2.7,
+      -0.05
+     ],
+     "size": [
+      1.7,
+      1.65
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -2.4,
+      -0.05
+     ],
+     "size": [
+      1.95,
+      1.9
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -2.1,
+      -0.05
+     ],
+     "size": [
+      1.7,
+      1.65
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -1.8,
+      -0.05
+     ],
+     "size": [
+      1.95,
+      1.9
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -1.5,
+      -0.05
+     ],
+     "size": [
+      1.7,
+      1.65
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -1.2,
+      -0.05
+     ],
+     "size": [
+      1.95,
+      1.9
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.9,
+      -0.05
+     ],
+     "size": [
+      1.7,
+      1.65
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.6,
+      -0.05
+     ],
+     "size": [
+      1.95,
+      1.9
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.3,
+      -0.05
+     ],
+     "size": [
+      1.7,
+      1.65
+     ]
+    }
+   ],
+   "style": "bellows"
+  },
+  {
+   "id": "collar",
+   "shape": "prism",
+   "sides": 16,
+   "size": [
+    3.4,
+    3.2,
+    0.42
+   ],
+   "pivot": [
+    0.0,
+    -0.42,
+    0.1
+   ],
+   "rotation": [
+    90.0,
+    0.0,
+    0.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "barrel",
+   "shape": "loft",
+   "profile": {
+    "sides": 16,
+    "round": 2.0
+   },
+   "subdiv": 1,
+   "caps": [
+    true,
+    false
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      -0.3,
+      0.1
+     ],
+     "size": [
+      3.5,
+      3.3
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.6,
+      0.1
+     ],
+     "size": [
+      3.9,
+      3.7
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.9,
+      0.1
+     ],
+     "size": [
+      4.15,
+      3.95
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      3.2,
+      0.1
+     ],
+     "size": [
+      3.9,
+      3.7
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      3.75,
+      0.1
+     ],
+     "size": [
+      3.5,
+      3.3
+     ]
+    }
+   ],
+   "style": "brass"
+  },
+  {
+   "id": "dome",
+   "shape": "loft",
+   "profile": {
+    "sides": 16,
+    "round": 2.0
+   },
+   "subdiv": 1,
+   "caps": [
+    false,
+    true
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      3.75,
+      0.1
+     ],
+     "size": [
+      3.5,
+      3.3
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      4.3,
+      0.05
+     ],
+     "size": [
+      2.95,
+      2.75
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      4.7,
+      0.0
+     ],
+     "size": [
+      1.85,
+      1.7
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      4.86,
+      0.0
+     ],
+     "size": [
+      0.5,
+      0.5
+     ]
+    }
+   ],
+   "style": "brass"
+  },
+  {
+   "id": "hoop_0",
+   "shape": "loft",
+   "profile": {
+    "sides": 4,
+    "round": 6.0
+   },
+   "subdiv": 0,
+   "caps": [
+    false,
+    false
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.1,
+      1.91
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      0.653,
+      0.1,
+      1.801
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      1.228,
+      0.1,
+      1.487
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      1.654,
+      0.1,
+      1.005
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      1.881,
+      0.1,
+      0.414
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      1.881,
+      0.1,
+      -0.214
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      1.654,
+      0.1,
+      -0.805
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      1.228,
+      0.1,
+      -1.287
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      0.653,
+      0.1,
+      -1.601
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.1,
+      -1.71
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      -0.653,
+      0.1,
+      -1.601
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      -1.228,
+      0.1,
+      -1.287
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      -1.654,
+      0.1,
+      -0.805
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      -1.881,
+      0.1,
+      -0.214
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      -1.881,
+      0.1,
+      0.414
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      -1.654,
+      0.1,
+      1.005
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      -1.228,
+      0.1,
+      1.487
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      -0.653,
+      0.1,
+      1.801
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      -0.0,
+      0.1,
+      1.91
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    }
+   ],
+   "style": "hoop"
+  },
+  {
+   "id": "hoop_1",
+   "shape": "loft",
+   "profile": {
+    "sides": 4,
+    "round": 6.0
+   },
+   "subdiv": 0,
+   "caps": [
+    false,
+    false
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      3.45,
+      1.91
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      0.653,
+      3.45,
+      1.801
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      1.228,
+      3.45,
+      1.487
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      1.654,
+      3.45,
+      1.005
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      1.881,
+      3.45,
+      0.414
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      1.881,
+      3.45,
+      -0.214
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      1.654,
+      3.45,
+      -0.805
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      1.228,
+      3.45,
+      -1.287
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      0.653,
+      3.45,
+      -1.601
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      3.45,
+      -1.71
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      -0.653,
+      3.45,
+      -1.601
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      -1.228,
+      3.45,
+      -1.287
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      -1.654,
+      3.45,
+      -0.805
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      -1.881,
+      3.45,
+      -0.214
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      -1.881,
+      3.45,
+      0.414
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      -1.654,
+      3.45,
+      1.005
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      -1.228,
+      3.45,
+      1.487
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      -0.653,
+      3.45,
+      1.801
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    },
+    {
+     "at": [
+      -0.0,
+      3.45,
+      1.91
+     ],
+     "size": [
+      0.3,
+      0.38
+     ]
+    }
+   ],
+   "style": "hoop"
+  },
+  {
+   "id": "eye_L",
+   "shape": "bone",
+   "pivot": [
+    0.86,
+    2.0,
+    1.781
+   ],
+   "rotation": [
+    0.0,
+    25.47,
+    0.0
+   ]
+  },
+  {
+   "id": "bezel_L",
+   "shape": "prism",
+   "sides": 16,
+   "size": [
+    1.36,
+    1.36,
+    0.42
+   ],
+   "paint": {
+    "layers": [
+     {
+      "id": "bolts",
+      "op": "rivets",
+      "inset": 1,
+      "spacing": 12
+     }
+    ]
+   },
+   "parent": "eye_L",
+   "pivot": [
+    0.0,
+    0.0,
+    0.12
+   ],
+   "style": "brass"
+  },
+  {
+   "id": "lens_L",
+   "shape": "prism",
+   "sides": 16,
+   "size": [
+    0.98,
+    0.98,
+    0.2
+   ],
+   "hide": [
+    "back"
+   ],
+   "paint": {
+    "stamps": [
+     {
+      "face": "front",
+      "at": [
+       0,
+       0
+      ],
+      "art": [
+       ".........................BBBBKkKKBBBB.........................",
+       ".....................BBBBBBBBkKKKBBBBBBBB.....................",
+       "...................BBBBBBCBBBKKKKCBBBBBBBBB...................",
+       ".................BBBBBCBCCCCCKKKkCCCCCCBCBBBB.................",
+       "...............BBBBBBCCCCCCCCKKkKCCCCCCCBCBBBBB...............",
+       ".............BBBBBCCCCCCCCCCCKkKKCCCCCCCCCCBCBBBB.............",
+       "............BBBCBCCCCCCCCCCCCkKKKCCCCCCCCCCCBCBBBB............",
+       "...........BBBCCCCCCCCCCDCDCDKKKKCDCDCCCCCCCCCCBCBB...........",
+       "..........BBBCCCCCCCCCCDCDCDDKKKkDDDCDCCCCCCCCCCBBBB..........",
+       ".........BBBCCCCCCCCDCDDDDDDDKKkKDDDDDDDDCCCCCCCCCCBB.........",
+       "........BBBCCCCCCCCDCDDDDDDDDKkKKDDDDDDDDDCCCCCCCCBCBB........",
+       ".......BBBCCCCCCDCDDDDDDDDDDDkKKKDDDDDDDDDDCDCCCCCCBCBB.......",
+       "......BBBBBCCCCCCDDDDDDDDDDDDKKKKDDDDDDDDDDDDDCCCCCCBBBB......",
+       ".....BBBCCCCCCDDDDDDDDDDEDEDEKKKkDEDDDDDDDDDDDDCCCCCCBBBB.....",
+       ".....BBCCCCCCDCDDDDDDDDEDEEEEKKkKEDEDDDDDDDDDDCDCCCCCCBBB.....",
+       "....BBCCCCCCDDDDDDDDDDEEEEEEEKkKKEEEEEEDEDDDDDDDDCCCCCCBBB....",
+       "....BBBCCCCCCDDDDDDDDEDEEEEEEkKKKEEEEEEEDDDDDDDDCDCCCCCCBB....",
+       "...BBBCCCCCCDDDDDDwwwwwwwwwwEKKKKEEEEEEEEDEDDDDDDDDCCCCCCBB...",
+       "...BBCBCCCCDDDDDDwwwwwwwwwwEEKKKkEEEEEEEEEDDDDDDDDCDCCCCBBB...",
+       "..BBCCCCCCDDDDDDwwwwwwwwwwEEFKKkKEEEEEEEEEEDEDDDDDDDDCCCCBBB..",
+       "..BBBCCCCDDDDDDwwwwwwwwwwEEFEKkKKEEEEEEEEEEEDEDDDDDDCCCCBBBB..",
+       ".BBBCCCCDDDDDDwwwwwwwwwwEEFFFkKKKEFEFEFEEEEEEEEDDDDDDCCCCBCBB.",
+       ".BBBCCCCCDDDDwwwwwwwwwwEEFEFFKKKKFEFEFEEEEEEEEDDDDDDDCCCCCBBB.",
+       ".BBBCCCCDDDDDDEEEEEEEEFEFFFFFKKKkFFFFEFEEEEEEEEDEDDDDCCCCCCBB.",
+       ".BBCBCCCCDDDDDDEEEEEEEEFEFFFFKKkKFFFEFEFEEEEEEEEDDDDDDCCCCBBB.",
+       "BBCCCCCCDDDDDDEEEEEEEEFFFFFFFKkKKFFFFFFFFEEEEEEEEDDDDCDCCCCBBB",
+       "BBBCCCCCCDDDDEDEEEEEEFEFFFFFFkKKKFFFFFFFEEEEEEEEDDDDDDCCCCBBBB",
+       "BBCCCCCCDDDDDDEEEEEEFEFFFFFFFKKKKFFFFFFFFEEEEEEEEDDDDDDCCCCBBB",
+       "BBBCCCCCCDDDDEEEEEEEEFFFFFFFFKKKkFFFFFFFEFEEEEEEDDDDDDCCCCCCBB",
+       "KkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKk",
+       "kKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkK",
+       "KKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKK",
+       "KKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKK",
+       "BBCCCCCCDDDDDDEEEEEEFFFFFFFFFKKKkFFFFFFFFEFEEEEEEDDDDCDCCCCBBB",
+       "BBBCCCCDDDDDDDDEEEEEEFFFFFFFFKKkKFFFFFFFFFEEEEEEDDDDDDCCCCBBBB",
+       "BBCCCCCCDDDDEDEEEEEEFEFFFFFFFKkKKFFFFFFFFEEEEEEEEDDDDDDCCCCBBB",
+       "BBBCCCCCCDDDDDDEEEEEEEEFFFFFFkKKKFFFFFEFEEEEEEEEDDDDDDCCCCBBBB",
+       ".BCCCCCCDDDDDDEEEEEEEEFFFFFFFKKKKFFFFFFFEEEEEEEEDDDDDCDCCCCBB.",
+       ".BBBCCCCCDDDDDDEEEEEEEEFFFEFFKKKkFFFFFEFEEEEEEDDDDDDDDCCCCBBB.",
+       ".BBBCCCCDDDDDDEDEEEEEEFEFFFEFKKkKFFFFFFEEEEEEEEDDDDDDCCCCCCBB.",
+       ".BBBBCCCCDDDDDDDDEEEEEEEEEEFEKkKKFEFEEEEEEEEEEDDDDDDCCCCCCBBB.",
+       "..BBCCCCCCDDDDDDEDEEEEEEEEFEFkKKKEFEEEEEEEEEEDEDDDDDDCCCCBBB..",
+       "..BBBCCCCCCDDDDDDEDEEEEEEEEEEKKKKEEEEEEEEEDEDDDDDDDDCCCCCCBB..",
+       "...BCCCCCCDCDDDDDDEEEEEEEEEEEKKKkEEEEEEEEEEDEDDDDDDCCCCCCBB...",
+       "...BBCCCCCCDCDDDDDDEDEEEEEEEEKKkKEEEEEEEEEDEDDDDDDCCCCCCBBB...",
+       "....BBCCCCCCDDDDDDDDEEEEEEEEEKkKKEEEEEEEEDEDDDDDDCCCCCCCBB....",
+       "....BBBCCCCCCDDDDDDDDEDEEEEEEkKKKEEEEEDDDDDDDDDDCCCCCCBBBB....",
+       ".....BCBCCCCCCDDDDDDDDEDEEEEEKKKKEEEEEEDDDDDDDDCDCCCCCCBB.....",
+       ".....BBBBCCCCCCDCDDDDDDDDDDEDKKKkEDEDDDDDDDDCDCCCCCCBCBBB.....",
+       "......BBBBCCCCCCDCDDDDDDDDEDEKKkKDEDDDDDDDDDDCCCCCCCCBBB......",
+       ".......BBBBCCCCCCDCDDDDDDDDDDKkKKDDDDDDDDDDDCCCCCCCCBBB.......",
+       "........BBBBCCCCCCDCDDDDDDDDDkKKKDDDDDDDDDDCDCCCCCCBCB........",
+       ".........BBBBCCCCCCCCDDDDDDDDKKKKDDDDDCDCCCCCCCCBCBBB.........",
+       "..........BBCBCCCCCCCCDDDDDDDKKKkDDDDCDCCCCCCCCCCBBB..........",
+       "...........BBBBCCCCCCCCCCDCDCKKkKDCCCCCCCCCCCCBCBBB...........",
+       "............BBBBCCCCCCCCCCCCCKkKKCCCCCCCCCCCCBCBBB............",
+       ".............BBBBBBCCCCCCCCCCkKKKCCCCCCCCCBCBBBBB.............",
+       "...............BBBBBCBCCCCCCCKKKKCCCCCCCCBCBBBB...............",
+       ".................BBBBBBCBCCCCKKKkCCCCCBCBBBBB.................",
+       "...................BBBBBCBCBCKKkKCCCCBBBBBB...................",
+       ".....................BBBBBBBBKkKKBBBBBBBB.....................",
+       ".........................BBBBkKKKBBBB........................."
+      ],
+      "key": {
+       "A": "glow:1",
+       "B": "glow:2",
+       "C": "glow:3",
+       "D": "glow:4",
+       "E": "glow:5",
+       "F": "glow:6",
+       "k": "iron:1",
+       "K": "iron:2",
+       "w": "glow:6"
+      }
+     }
+    ]
+   },
+   "parent": "eye_L",
+   "pivot": [
+    0.0,
+    0.0,
+    0.3
+   ],
+   "style": "lens"
+  },
+  {
+   "id": "eye_R",
+   "shape": "bone",
+   "pivot": [
+    -0.86,
+    2.0,
+    1.781
+   ],
+   "rotation": [
+    0.0,
+    -25.47,
+    0.0
+   ]
+  },
+  {
+   "id": "bezel_R",
+   "shape": "prism",
+   "sides": 16,
+   "size": [
+    1.36,
+    1.36,
+    0.42
+   ],
+   "paint": {
+    "layers": [
+     {
+      "id": "bolts",
+      "op": "rivets",
+      "inset": 1,
+      "spacing": 12
+     }
+    ]
+   },
+   "parent": "eye_R",
+   "pivot": [
+    0.0,
+    0.0,
+    0.12
+   ],
+   "style": "brass"
+  },
+  {
+   "id": "lens_R",
+   "shape": "prism",
+   "sides": 16,
+   "size": [
+    0.98,
+    0.98,
+    0.2
+   ],
+   "hide": [
+    "back"
+   ],
+   "paint": {
+    "stamps": [
+     {
+      "face": "front",
+      "at": [
+       0,
+       0
+      ],
+      "art": [
+       ".........................BBBBKkKKBBBB.........................",
+       ".....................BBBBBBBBkKKKBBBBBBBB.....................",
+       "...................BBBBBBBBCBKKKKCBBBBBBBBB...................",
+       ".................BBBBBCBCBCCCKKKkCCCCCCBCBBBB.................",
+       "...............BBBBBBCBCCCCCCKKkKCCCCCCCBCBBBBB...............",
+       ".............BBBCBCCCCCCCCCCCKkKKCCCCCCCCCCCCBBBB.............",
+       "............BBBCCCBCCCCCCCCCCkKKKCCCCCCCCCCCCCBBBB............",
+       "...........BBBCCCCCCCCCCDCDDDKKKKCDCDCCCCCCCCCCBCBB...........",
+       "..........BBBCCCCCCCCDCDCDDDDKKKkDDDCDCCCCCCCCCCBBBB..........",
+       ".........BBBCCCCCCDCDDDDDDDDDKKkKDDDDDDDDCDCCCCCCCCBB.........",
+       "........BBBCCCCCCCCDDDDDDDDDDKkKKDDDDDDDDDCCCCCCCCBBBB........",
+       ".......BBBCCCCCCDCDDDDDDDDDDDkKKKDDDDDDDDDDDDCCCCCCBCBB.......",
+       "......BBBCCCCCCCCDDDDDDDDDDEDKKKKDDDDDDDDDDDCCCCCCCCBBBB......",
+       ".....BBBCCCCCCDCDDDDDDDDDDEDEKKKkDEDDDDDDDDDDCDCCCCCCBCBB.....",
+       ".....BBCCCCCCDCDDDDDDDDEDEDEEKKkKEEEDEDDDDDDDDCDCCCCCCBBB.....",
+       "....BBCBCCCCDDDDDDDDEDEDEEEEEKkKKEEEEEEEEDDDDDDDDCCCCCCBBB....",
+       "....BBBCCCCCCDDDDDDDDEEEEEEEEkKKKEEEEEEEDDDDDDDDCCCCCCBCBB....",
+       "...BBBCCCCCCDDDDDDwwwwwwwwwwEKKKKEEEEEEEEDEDDDDDDCDCCCCCCBB...",
+       "...BBCCCCCCDDDDDDwwwwwwwwwwEEKKKkEEEEEEEEEDEDDDDDDCCCCCCBBB...",
+       "..BBCCCCCCDDDDDDwwwwwwwwwwEEEKKkKEEEEEEEEEEEEDDDDDDCCCCCCBBB..",
+       "..BBBCCCCCDDDDDwwwwwwwwwwEEEEKkKKEEEEEEEEEEEDDDDDDDDCCCCBBBB..",
+       ".BBBCCCCCCDDDDwwwwwwwwwwEEFEFkKKKEFFFEFEEEEEEDEDDDDDDCCCCBBBB.",
+       ".BBBCCCCCDDDDwwwwwwwwwwEEFEFFKKKKFEFEFEEEEEEEEDDDDDDCCCCCCBBB.",
+       ".BBBCCCCDDDDDDEEEEEEEEEEFFFFFKKKkFFFFFFEEEEEEEEDDDDDDCCCCCCBB.",
+       ".BBCBCCCCDDDDDDEEEEEEEEFEFFFFKKkKFFFFFEEEEEEEEDEDDDDDDCCCCBBB.",
+       "BBCCCCCCDDDDDDEEEEEEEEFFFFFFFKkKKFFFFFFEEEEEEEEDEDDDDCDCCCCBBB",
+       "BBBCCCCDDDDDDDDEEEEEEEEFFFFFFkKKKFFFFFFFEEEEEEEEDDDDDDCCCCCBBB",
+       "BBCCCCDCDDDDDDEEEEEEFEFFFFFFFKKKKFFFFFFFFEEEEEEEEDDDDDDCCCCBBB",
+       "BBBCCCCDDDDDDDEEEEEEEEEFFFFFFKKKkFFFFFFFEEEEEEEEDDDDDDCCCCCCBB",
+       "KkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKk",
+       "kKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkK",
+       "KKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKK",
+       "KKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKKKkKKK",
+       "BBCCCCDDDDDDEDEEEEEEFFFFFFFFFKKKkFFFFFFFFEFEEEEEEDDDDDDCCCCBBB",
+       "BBBCCCCCCDDDDEDEEEEEEFEFFFFFFKKkKFFFFFFFEFEEEEEEDDDDDDCCCCCCBB",
+       "BBCCCCCCDDDDEDEEEEEEFEFFFFFFFKkKKFFFFFFFFEEEEEEEEDDDDDDCCCCBCB",
+       "BBBCCCCCCDDDDDDEEEEEEEEFFFFFFkKKKFFFFFEFEEEEEEEEDDDDDDCCCCBCBB",
+       ".BCCCCCCDDDDDDEEEEEEEEFFFFFFFKKKKFFFFEFEEEEEEEEDDDDDDCCCCCCBB.",
+       ".BBCCCCCCDDDDDDEEEEEEEEFEFFFFKKKkFFFEFEEEEEEEEDDDDDDDCCCCCBBB.",
+       ".BBBCCCCCDDDDDDDEEEEEEEEFFFFFKKkKFFEFEEEEEEEEEEDDDDDDCCCCCCBB.",
+       ".BBBBCCCCCDDDDDDDEEEEEEEEEEFEKkKKFEEEEEEEEEEEEDDDDDDCCCCCCBBB.",
+       "..BBCCCCCCDDDDDDEEEEEEEEEEFEFkKKKEFEEEEEEEEEEDEDDDDDCCCCCCCB..",
+       "..BBBCCCCCCDDDDDDEDEEEEEEEEEEKKKKEEEEEEEEEDEDDDDDDCCCCCCCCBB..",
+       "...BCCCCCCDDDDDDEDEEEEEEEEEEEKKKkEEEEEEEEEEDEDDDDDDCCCCCCBB...",
+       "...BBBCCCCCDCDDDDDDEDEEEEEEEEKKkKEEEEEEEEEDDDDDDCDCCCCCCBBB...",
+       "....BBCCCCCCDDDDDDDDEEEEEEEEEKkKKEEEEEEEEDEDDDDDDCCCCCCBBB....",
+       "....BBBCCCCCCDCDDDDDDEDEEEEEEkKKKEEEEEDEDDDDDDDDCCCCCCBBBB....",
+       ".....BCBCCCCCCDDDDDDDDDDEEEEEKKKKEEDEDEDEDDDDDDCDCCCCCCBB.....",
+       ".....BBBBCCCCCCDCDDDDDDDDDDEDKKKkEDDDDDDDDDDDDCCCCCCCCBBB.....",
+       "......BBCBCCCCCCDDDDDDDDDDDDDKKkKDDDDDDDDDDDDCCCCCCCCBBB......",
+       ".......BBBBCCCCCCDCDDDDDDDDDDKkKKDDDDDDDDDDDCCCCCCCCBBB.......",
+       "........BBCBCCCCCCDDDDDDDDDDDkKKKDDDDDDDDDDCDCCCCCCBCB........",
+       ".........BBBBCCCCCCCCDDDCDDDDKKKKDDDDDCDCCCCCCCCBBBBB.........",
+       "..........BBBBCCCCCCCCDCDDDDDKKKkDDDDCDCCCCCCCCCCBBB..........",
+       "...........BBBBBCCCCCCCCCDCDCKKkKDCCCCCCCCCCCCBBBBB...........",
+       "............BBBBCCCCCCCCCCCCDKkKKCCCCCCCCCCCCCCBBB............",
+       ".............BBBBBBCBCCCCCCCCkKKKCCCCCCCCCBCBBBBB.............",
+       "...............BBBCBCBCCCCCCCKKKKCCCCCCCCBCBBBB...............",
+       ".................BBBBBBCBCCCCKKKkCCCCCBCBBBBB.................",
+       "...................BBBBBCBCBCKKkKCCBCBBBBBB...................",
+       ".....................BBBBBBBBKkKKBBBBBBBB.....................",
+       ".........................BBBBkKKKBBBB........................."
+      ],
+      "key": {
+       "A": "glow:1",
+       "B": "glow:2",
+       "C": "glow:3",
+       "D": "glow:4",
+       "E": "glow:5",
+       "F": "glow:6",
+       "k": "iron:1",
+       "K": "iron:2",
+       "w": "glow:6"
+      }
+     }
+    ]
+   },
+   "parent": "eye_R",
+   "pivot": [
+    0.0,
+    0.0,
+    0.3
+   ],
+   "style": "lens"
+  },
+  {
+   "id": "brow",
+   "shape": "box",
+   "size": [
+    3.3,
+    0.42,
+    0.55
+   ],
+   "chamfer": 0.14,
+   "pivot": [
+    0.0,
+    2.95,
+    1.98
+   ],
+   "rotation": [
+    -12.0,
+    0.0,
+    0.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "mouth",
+   "shape": "taper",
+   "size": [
+    2.0,
+    0.72,
+    0.4
+   ],
+   "chamfer": 0.1,
+   "front_scale": [
+    0.9,
+    0.85
+   ],
+   "pivot": [
+    0.0,
+    0.95,
+    1.96
+   ],
+   "rotation": [
+    -4.0,
+    0.0,
+    0.0
+   ],
+   "style": "grille"
+  },
+  {
+   "id": "gear_L",
+   "shape": "bone",
+   "pivot": [
+    2.12,
+    2.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    90.0,
+    0.0
+   ]
+  },
+  {
+   "id": "gear_L_disc",
+   "shape": "prism",
+   "sides": 14,
+   "size": [
+    1.342,
+    1.342,
+    0.3
+   ],
+   "paint": {
+    "layers": [
+     {
+      "id": "spokes",
+      "op": "rect",
+      "rect": [
+       0.3,
+       0.3,
+       0.7,
+       0.7
+      ],
+      "shift": -1.2,
+      "faces": [
+       "front",
+       "back"
+      ]
+     }
+    ]
+   },
+   "parent": "gear_L",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_L_hub",
+   "shape": "prism",
+   "sides": 8,
+   "size": [
+    0.468,
+    0.468,
+    0.54
+   ],
+   "parent": "gear_L",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "style": "iron"
+  },
+  {
+   "id": "gear_L_t0",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_L",
+   "pivot": [
+    0.0,
+    0.671,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_L_t1",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_L",
+   "pivot": [
+    0.394,
+    0.543,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -36.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_L_t2",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_L",
+   "pivot": [
+    0.638,
+    0.207,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -72.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_L_t3",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_L",
+   "pivot": [
+    0.638,
+    -0.207,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -108.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_L_t4",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_L",
+   "pivot": [
+    0.394,
+    -0.543,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -144.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_L_t5",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_L",
+   "pivot": [
+    0.0,
+    -0.671,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -180.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_L_t6",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_L",
+   "pivot": [
+    -0.394,
+    -0.543,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -216.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_L_t7",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_L",
+   "pivot": [
+    -0.638,
+    -0.207,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -252.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_L_t8",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_L",
+   "pivot": [
+    -0.638,
+    0.207,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -288.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_L_t9",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_L",
+   "pivot": [
+    -0.394,
+    0.543,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -324.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_R",
+   "shape": "bone",
+   "pivot": [
+    -2.12,
+    2.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    -90.0,
+    0.0
+   ]
+  },
+  {
+   "id": "gear_R_disc",
+   "shape": "prism",
+   "sides": 14,
+   "size": [
+    1.342,
+    1.342,
+    0.3
+   ],
+   "paint": {
+    "layers": [
+     {
+      "id": "spokes",
+      "op": "rect",
+      "rect": [
+       0.3,
+       0.3,
+       0.7,
+       0.7
+      ],
+      "shift": -1.2,
+      "faces": [
+       "front",
+       "back"
+      ]
+     }
+    ]
+   },
+   "parent": "gear_R",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_R_hub",
+   "shape": "prism",
+   "sides": 8,
+   "size": [
+    0.468,
+    0.468,
+    0.54
+   ],
+   "parent": "gear_R",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "style": "iron"
+  },
+  {
+   "id": "gear_R_t0",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_R",
+   "pivot": [
+    0.0,
+    0.671,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_R_t1",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_R",
+   "pivot": [
+    0.394,
+    0.543,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -36.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_R_t2",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_R",
+   "pivot": [
+    0.638,
+    0.207,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -72.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_R_t3",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_R",
+   "pivot": [
+    0.638,
+    -0.207,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -108.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_R_t4",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_R",
+   "pivot": [
+    0.394,
+    -0.543,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -144.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_R_t5",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_R",
+   "pivot": [
+    0.0,
+    -0.671,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -180.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_R_t6",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_R",
+   "pivot": [
+    -0.394,
+    -0.543,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -216.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_R_t7",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_R",
+   "pivot": [
+    -0.638,
+    -0.207,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -252.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_R_t8",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_R",
+   "pivot": [
+    -0.638,
+    0.207,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -288.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "gear_R_t9",
+   "shape": "box",
+   "size": [
+    0.203,
+    0.234,
+    0.3
+   ],
+   "parent": "gear_R",
+   "pivot": [
+    -0.394,
+    0.543,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -324.0
+   ],
+   "style": "brass_dark"
+  },
+  {
+   "id": "whistle",
+   "shape": "bone",
+   "pivot": [
+    0.5,
+    4.6,
+    -0.4
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -8.0
+   ]
+  },
+  {
+   "id": "whistle_l",
+   "shape": "loft",
+   "profile": {
+    "sides": 8,
+    "round": 2.0
+   },
+   "subdiv": 1,
+   "caps": [
+    true,
+    true
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.5,
+      0.5
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.5,
+      0.0
+     ],
+     "size": [
+      0.32,
+      0.32
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.9,
+      0.0
+     ],
+     "size": [
+      0.5,
+      0.5
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.35,
+      0.0
+     ],
+     "size": [
+      0.42,
+      0.42
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.45,
+      0.0
+     ],
+     "size": [
+      0.2,
+      0.2
+     ]
+    }
+   ],
+   "parent": "whistle",
+   "style": "copper"
+  },
+  {
+   "id": "whistle_lever",
+   "shape": "box",
+   "size": [
+    0.12,
+    0.1,
+    0.9
+   ],
+   "parent": "whistle",
+   "pivot": [
+    0.0,
+    0.9,
+    0.2
+   ],
+   "offset": [
+    0.0,
+    0.0,
+    0.4
+   ],
+   "rotation": [
+    -10.0,
+    0.0,
+    0.0
+   ],
+   "style": "iron"
+  },
+  {
+   "id": "puff_0",
+   "shape": "bone",
+   "parent": "whistle",
+   "pivot": [
+    0.0,
+    1.45,
+    0.0
+   ]
+  },
+  {
+   "id": "puff_0_xy",
+   "shape": "card",
+   "plane": "xy",
+   "art": [
+    "............................................................C.........................................",
+    "......................................................................................................",
+    "......................................................................................................",
+    "...................................DD.................................................................",
+    "....................................C.................................................................",
+    "........................D.............................................................................",
+    "........................C.............................................................................",
+    "......................................................................................................",
+    "......................................................................................................",
+    ".........................................................C.............D..............................",
+    "......................................................................................................",
+    "......................................................................................................",
+    "........................................................CD.......DC...................................",
+    "........................................................DCD...DCDCDC..................................",
+    ".......................................................DCDCDCDCDCDCDC..D..............................",
+    "...................................................CDDDCDDDDDDDDDDDDDDDDDD............................",
+    "..................................................CDCDCDCDCDCDCDCDDDCDCDCDC...........................",
+    ".................................................CDCDCDDDDDDDDDDDDDDDCDDDCDCDC........................",
+    "....................................C...........CDCDCDCDCDCDDDDDDDDDDDCDCDCDCDCDC.....................",
+    "..............................................DCDDDDDDDDDDDDDDDDDDDDDDDDDDDCDDDCDC....................",
+    "....................C.......................CDCDCDCDCDDDCDDDDDDDDDDDDDDDCDCDCDCDCC....................",
+    "...............C.....C.....................CDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCD....................C",
+    ".......................................C.D..CDCDCDCDDDDDDDDDDDDDDDDDDDDDDDCDCDCDC.....................",
+    "...................................C.CDCD..CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCD.....................",
+    "..........................C..CCDCCCDCCCDC..DCDCDCDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCC.C.................",
+    "..........................DCDCDCDCDDDCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCD.D.................",
+    ".........................DCDCDCDCDCDCDCDCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCC..................",
+    ".........................CDCDDDDDDDDDDDDDDDCDCDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDDDDDDDC..................",
+    "......................CDCCCDCDCDCDCDCDCDCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDC.................",
+    ".....................CDCDCDCDDDDDCDDDDDDDDDDDCDDDDDDDDDDDDEDDDEDEDEDEDDDDDDDDDDDDCDCDC................",
+    "....................CDCCCDCDCDCDCDCDCDDDDDDDDDCDDDDDDDDDDDDDDDDDDEDDDDDDDDDDDDCDCDCDCDC...............",
+    "...................CDCDCDDDCDDDDDDDDDDDDDDDDDDDDDDDDDDEDEDEDEDEDEDEDEDEDDDDDDDDDDDDCDCDC..............",
+    ".................CCCCCCDCDCDCDDDCDDDCDDDCDDDCDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDDDCDCDCDCCC...............",
+    ".................CDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDEDEDEDEDEDEDEDEDEDDDDDDDDDDCDDDCD...............",
+    "...............CCDCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDEDEDEDEDDDDDDDDDDDDCDCDCDC...............",
+    "...............CDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDEDEDEDEEEEEEEDEDDDDDDDDDDDDDDCDCD...............",
+    ".............CCCCCCDCDCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDDCDCDCCC...............",
+    ".............CDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDEDDDEDEDEEEDEDEDDDDDDDDDDDDCDCDCDC..............",
+    ".............CCCCDCDCDCDDDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDDDDDCCCCCC..............",
+    ".............CDCDCDCDCDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDEDEDEDEDEDEDEDEDEDDDDDDDDDDCDCDC..............",
+    ".............CCDCCCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDDDCDCCCCCC..............",
+    "..........CCCCDCDCDCDDDDDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDDDDDDDCDCDCC...............",
+    "...........CCCCCCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDCDCDCCCC................",
+    ".........CCCDCDCDCDCDDDDDDDDDDDDDDDDEDEDEDDDEDEDEDDDDDDDDDDDEDDDEDDDDDDDDDDDDDDCDCDCDC................",
+    "............CCCDCDCDCDDDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCCCC..................",
+    "C............CDCDCDDDDDDDDDDDDEDDDEDDDEDEDEDDDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDC..................",
+    "..........C.CCCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCCC...................",
+    "..........CCDCDCDCDCDDDDDDDDDDDDEDEDEDEDEDDDEDEDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDCDCC...................",
+    "..........CCCCCCCCCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDEDDDDDDDDDDDDCDDDCDCDCDCDCDCCCC....................",
+    "..........CCDCDCDCDDDDDDDDDDDDDDDDEDEDEDEDEDDDEDEDEDEDEDDDDDDDDDDDDDDCDDDCDCDCDCCC....................",
+    "..........CCCDCCCDCDDDDDDDDDDDDDDDDDDEDEDDDDDDDDDEDEDEDDDDDDDDDDDDCDCDCDCDCDCDCCCC....................",
+    "...C......CCDCDCDDDDDDDDDDDDDDDDEDEDEDEDEDDDEDEDEDEDEDEDEDDDDDDDDDDCDDDCDCDCDCDCC.....................",
+    ".........CCCCCCDCDCDDDDDDDDDDDDDDDDDDDDEDDDDDDDDDEDEDDDDDDDDDDDDCDCDCDCDCCCCCCCC......................",
+    "........CCDCDCDCDCDDDDDDDDDDDDDDDDEDEDEDEDEDDDEDEDEDEDEDDDDDDDDDDDDDDCDCDCDCCCC.......................",
+    "........CCCCCDCDCDCDDDDDDDDDDDDDDDDDDDDEDDDDDEDDDEDDDDDDDDDDDDCDCDCDCDCCCCCCCC.CC.....................",
+    "........CCCCDCDDDDDDDDDDDDDDDDDDEDDDDDEDEDDDEDEDEDEDEDDDDDDDDDDDDDDCDDDCDCDCDCCCC.....................",
+    "......CCCCCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCCCCCC.....................",
+    ".......CCCDCDCDCDCDDDCDDDDDDDDEDDDEDDDEDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCCCCCCC........C...........",
+    ".......CCCCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCCCCCCCC.....................",
+    ".......CCCCCDCDCDDDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCC.C......................",
+    "......CCCCCCCCCDCDCDCDDDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCCCCCCCCCCCCCC........................",
+    ".......CCCCCDCDCDCDDDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDDDDDDDDCDDDCDCDCDCCCCCC.........................",
+    "......CCCCCCCCCCCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCCCCCCCC.........................",
+    "......CCCCCCCCDCDCDCDDDDDDDDDDDDEDEDDDDDDDDDDDDDDDDDDDDDDDDCDDDCDCDCDCCCDCCCCC........................",
+    "......CCCCCCCCCCCDCDCDCDDDDDDDDDDDDDDDDDDDDDCDDDCDDDCDDDCDCDCCCDCCCCCCCCCCCCCC........................",
+    "......CCCCCCCCDCDCDDDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCCCCCCCCCC.........................",
+    ".......CCCCCCCCCCDCDCDCDDDDDDDDDDDDDDDDDDDCDDDCDCDCDCDCDCDCDCDCCCCCCCCCCCCCC..........................",
+    "......CCCCCCCCCCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCDCDCCCCCCC....CC....................",
+    ".......CCCCCCCCCCCCDCCCDCDDDCDDDDDDDDDDDDDDDCDCDCDCDCDCDCCCDCCCCCCCCCCCCCC......CC....................",
+    "........CCCCCCCCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDCDDDCDCDCDCDCDCDCDCDCDCCCCCCC.......C....................",
+    ".......CCCCCCCCCCCCCCDCDCDCDCDCDDDCDDDDDDDCDCDCDCDCDCDCCCCCCCCCCCCCCCCCCCC.....C.C....................",
+    ".......CCCCCCCCCDCDCDCDCDCDCDDDDDDDDDDDDDDDCDCDCDCDCDCDCDCDCDCCCCCCCCCCCC.............................",
+    ".......CCCCCCCCCCCCCCCCDCCCDCDCDCDCDCDCDCDCDCCCCCCCCCCCCCCCCCCCCCCCCCCCCC.............................",
+    ".........CCCCCCCCCDCCCDCDCDCDCDCDCDCDCDCDCDCDCDCCCDCCCDCCCDCCCCCCCCCCCC...............................",
+    "..........CCCCCCCCCCCCCCCDCCCDCDCDCDCDCDCDCCCCCCCCCCCCCCCCCCCCCCCCCCCC................................",
+    "..........CCCCCCCCDCDCCCDCDCDCDCDCDCDCDCDCDCDCCCCCCCCCCCDCCCCCCCCCCCC.................................",
+    "..........CCBCCCCCCCCCCCCCCCCCCCCCCDCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC..................................",
+    "...........CCCCCCCCCCCCCCCDCCCDCDCDCDCDCCCDCCCCCCCCCCCCCCCCCCCCCCCCC..................................",
+    "............CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB.CCBC..................................",
+    ".............CCCCCCCCCCCCCCCCCCCDCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...C...................................",
+    "..............CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBCCCBCCCBCB...........................B...........",
+    "...C.........CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC.CC..CC...................C....................",
+    "................BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB.CC...........................C....................",
+    ".................CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...........................C....................",
+    "..................BCBCCCBCCCCCCCCCCCCCCCBCCCBCCCBCBCB.................................................",
+    "...................CCCCCCCCCCCCCCCCCCCCCCCCCCCC.C.....................................................",
+    ".....................CB..CBCCCBCCCBCCCBCCCBCCCB.......................................................",
+    ".....................CC...CCCCC....CCCCCCCCCC.........................................................",
+    ".....................C......BCBC.....CBCBCB...........................................................",
+    "............................CBCCCB....................................................................",
+    ".............................CB.BC..........................................B.........................",
+    ".................................C....................................................................",
+    "......................................................................................................",
+    ".................................B....................................................................",
+    "......................................................................................................",
+    "......................................................................................................"
+   ],
+   "parent": "puff_0",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.6,
+    0.0
+   ],
+   "style": "smoke"
+  },
+  {
+   "id": "puff_0_yz",
+   "shape": "card",
+   "plane": "yz",
+   "art": [
+    "............................................................C.........................................",
+    "......................................................................................................",
+    "......................................................................................................",
+    "...................................DD.................................................................",
+    "....................................C.................................................................",
+    "........................D.............................................................................",
+    "........................C.............................................................................",
+    "......................................................................................................",
+    "......................................................................................................",
+    ".........................................................C.............D..............................",
+    "......................................................................................................",
+    "......................................................................................................",
+    "........................................................CD.......DC...................................",
+    "........................................................DCD...DCDCDC..................................",
+    ".......................................................DCDCDCDCDCDCDC..D..............................",
+    "...................................................CDDDCDDDDDDDDDDDDDDDDDD............................",
+    "..................................................CDCDCDCDCDCDCDCDDDCDCDCDC...........................",
+    ".................................................CDCDCDDDDDDDDDDDDDDDCDDDCDCDC........................",
+    "....................................C...........CDCDCDCDCDCDDDDDDDDDDDCDCDCDCDCDC.....................",
+    "..............................................DCDDDDDDDDDDDDDDDDDDDDDDDDDDDCDDDCDC....................",
+    "....................C.......................CDCDCDCDCDDDCDDDDDDDDDDDDDDDCDCDCDCDCC....................",
+    "...............C.....C.....................CDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCD....................C",
+    ".......................................C.D..CDCDCDCDDDDDDDDDDDDDDDDDDDDDDDCDCDCDC.....................",
+    "...................................C.CDCD..CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCD.....................",
+    "..........................C..CCDCCCDCCCDC..DCDCDCDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCC.C.................",
+    "..........................DCDCDCDCDDDCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCD.D.................",
+    ".........................DCDCDCDCDCDCDCDCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCC..................",
+    ".........................CDCDDDDDDDDDDDDDDDCDCDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDDDDDDDC..................",
+    "......................CDCCCDCDCDCDCDCDCDCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDC.................",
+    ".....................CDCDCDCDDDDDCDDDDDDDDDDDCDDDDDDDDDDDDEDDDEDEDEDEDDDDDDDDDDDDCDCDC................",
+    "....................CDCCCDCDCDCDCDCDCDDDDDDDDDCDDDDDDDDDDDDDDDDDDEDDDDDDDDDDDDCDCDCDCDC...............",
+    "...................CDCDCDDDCDDDDDDDDDDDDDDDDDDDDDDDDDDEDEDEDEDEDEDEDEDEDDDDDDDDDDDDCDCDC..............",
+    ".................CCCCCCDCDCDCDDDCDDDCDDDCDDDCDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDDDCDCDCDCCC...............",
+    ".................CDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDEDEDEDEDEDEDEDEDEDDDDDDDDDDCDDDCD...............",
+    "...............CCDCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDEDEDEDEDDDDDDDDDDDDCDCDCDC...............",
+    "...............CDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDEDEDEDEEEEEEEDEDDDDDDDDDDDDDDCDCD...............",
+    ".............CCCCCCDCDCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDDCDCDCCC...............",
+    ".............CDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDEDDDEDEDEEEDEDEDDDDDDDDDDDDCDCDCDC..............",
+    ".............CCCCDCDCDCDDDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDDDDDCCCCCC..............",
+    ".............CDCDCDCDCDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDEDEDEDEDEDEDEDEDEDDDDDDDDDDCDCDC..............",
+    ".............CCDCCCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDDDCDCCCCCC..............",
+    "..........CCCCDCDCDCDDDDDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDDDDDDDCDCDCC...............",
+    "...........CCCCCCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDCDCDCCCC................",
+    ".........CCCDCDCDCDCDDDDDDDDDDDDDDDDEDEDEDDDEDEDEDDDDDDDDDDDEDDDEDDDDDDDDDDDDDDCDCDCDC................",
+    "............CCCDCDCDCDDDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCCCC..................",
+    "C............CDCDCDDDDDDDDDDDDEDDDEDDDEDEDEDDDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDC..................",
+    "..........C.CCCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCCC...................",
+    "..........CCDCDCDCDCDDDDDDDDDDDDEDEDEDEDEDDDEDEDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDCDCC...................",
+    "..........CCCCCCCCCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDEDDDDDDDDDDDDCDDDCDCDCDCDCDCCCC....................",
+    "..........CCDCDCDCDDDDDDDDDDDDDDDDEDEDEDEDEDDDEDEDEDEDEDDDDDDDDDDDDDDCDDDCDCDCDCCC....................",
+    "..........CCCDCCCDCDDDDDDDDDDDDDDDDDDEDEDDDDDDDDDEDEDEDDDDDDDDDDDDCDCDCDCDCDCDCCCC....................",
+    "...C......CCDCDCDDDDDDDDDDDDDDDDEDEDEDEDEDDDEDEDEDEDEDEDEDDDDDDDDDDCDDDCDCDCDCDCC.....................",
+    ".........CCCCCCDCDCDDDDDDDDDDDDDDDDDDDDEDDDDDDDDDEDEDDDDDDDDDDDDCDCDCDCDCCCCCCCC......................",
+    "........CCDCDCDCDCDDDDDDDDDDDDDDDDEDEDEDEDEDDDEDEDEDEDEDDDDDDDDDDDDDDCDCDCDCCCC.......................",
+    "........CCCCCDCDCDCDDDDDDDDDDDDDDDDDDDDEDDDDDEDDDEDDDDDDDDDDDDCDCDCDCDCCCCCCCC.CC.....................",
+    "........CCCCDCDDDDDDDDDDDDDDDDDDEDDDDDEDEDDDEDEDEDEDEDDDDDDDDDDDDDDCDDDCDCDCDCCCC.....................",
+    "......CCCCCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCCCCCC.....................",
+    ".......CCCDCDCDCDCDDDCDDDDDDDDEDDDEDDDEDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCCCCCCC........C...........",
+    ".......CCCCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCCCCCCCC.....................",
+    ".......CCCCCDCDCDDDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCC.C......................",
+    "......CCCCCCCCCDCDCDCDDDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCCCCCCCCCCCCCC........................",
+    ".......CCCCCDCDCDCDDDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDDDDDDDDCDDDCDCDCDCCCCCC.........................",
+    "......CCCCCCCCCCCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCCCCCCCC.........................",
+    "......CCCCCCCCDCDCDCDDDDDDDDDDDDEDEDDDDDDDDDDDDDDDDDDDDDDDDCDDDCDCDCDCCCDCCCCC........................",
+    "......CCCCCCCCCCCDCDCDCDDDDDDDDDDDDDDDDDDDDDCDDDCDDDCDDDCDCDCCCDCCCCCCCCCCCCCC........................",
+    "......CCCCCCCCDCDCDDDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCCCCCCCCCC.........................",
+    ".......CCCCCCCCCCDCDCDCDDDDDDDDDDDDDDDDDDDCDDDCDCDCDCDCDCDCDCDCCCCCCCCCCCCCC..........................",
+    "......CCCCCCCCCCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCDCDCCCCCCC....CC....................",
+    ".......CCCCCCCCCCCCDCCCDCDDDCDDDDDDDDDDDDDDDCDCDCDCDCDCDCCCDCCCCCCCCCCCCCC......CC....................",
+    "........CCCCCCCCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDCDDDCDCDCDCDCDCDCDCDCDCCCCCCC.......C....................",
+    ".......CCCCCCCCCCCCCCDCDCDCDCDCDDDCDDDDDDDCDCDCDCDCDCDCCCCCCCCCCCCCCCCCCCC.....C.C....................",
+    ".......CCCCCCCCCDCDCDCDCDCDCDDDDDDDDDDDDDDDCDCDCDCDCDCDCDCDCDCCCCCCCCCCCC.............................",
+    ".......CCCCCCCCCCCCCCCCDCCCDCDCDCDCDCDCDCDCDCCCCCCCCCCCCCCCCCCCCCCCCCCCCC.............................",
+    ".........CCCCCCCCCDCCCDCDCDCDCDCDCDCDCDCDCDCDCDCCCDCCCDCCCDCCCCCCCCCCCC...............................",
+    "..........CCCCCCCCCCCCCCCDCCCDCDCDCDCDCDCDCCCCCCCCCCCCCCCCCCCCCCCCCCCC................................",
+    "..........CCCCCCCCDCDCCCDCDCDCDCDCDCDCDCDCDCDCCCCCCCCCCCDCCCCCCCCCCCC.................................",
+    "..........CCBCCCCCCCCCCCCCCCCCCCCCCDCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC..................................",
+    "...........CCCCCCCCCCCCCCCDCCCDCDCDCDCDCCCDCCCCCCCCCCCCCCCCCCCCCCCCC..................................",
+    "............CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB.CCBC..................................",
+    ".............CCCCCCCCCCCCCCCCCCCDCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...C...................................",
+    "..............CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBCCCBCCCBCB...........................B...........",
+    "...C.........CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC.CC..CC...................C....................",
+    "................BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB.CC...........................C....................",
+    ".................CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...........................C....................",
+    "..................BCBCCCBCCCCCCCCCCCCCCCBCCCBCCCBCBCB.................................................",
+    "...................CCCCCCCCCCCCCCCCCCCCCCCCCCCC.C.....................................................",
+    ".....................CB..CBCCCBCCCBCCCBCCCBCCCB.......................................................",
+    ".....................CC...CCCCC....CCCCCCCCCC.........................................................",
+    ".....................C......BCBC.....CBCBCB...........................................................",
+    "............................CBCCCB....................................................................",
+    ".............................CB.BC..........................................B.........................",
+    ".................................C....................................................................",
+    "......................................................................................................",
+    ".................................B....................................................................",
+    "......................................................................................................",
+    "......................................................................................................"
+   ],
+   "parent": "puff_0",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.6,
+    0.0
+   ],
+   "style": "smoke"
+  },
+  {
+   "id": "puff_1",
+   "shape": "bone",
+   "parent": "whistle",
+   "pivot": [
+    0.0,
+    1.45,
+    0.0
+   ]
+  },
+  {
+   "id": "puff_1_xy",
+   "shape": "card",
+   "plane": "xy",
+   "art": [
+    "...D..................................................................................................",
+    "..........................................................................................D...........",
+    "...................................................D......................................C...........",
+    "D......................................D.....................................................D........",
+    "......................................................................................................",
+    "...................................................D..................................................",
+    "...D...............................................D.......................D..C.......................",
+    "......................................................................................................",
+    "......................................................................................................",
+    "..............................DD....D...........D....................................................C",
+    ".............................DCD....CDCD..............................................................",
+    "...............C.............DDDDDDCDDDDDDDCDDDCD.....................................................",
+    "C..............D.........DC...CDCDCDCDCDCDCDCDCDC............................................D........",
+    ".....................CDDDCDDDDDDDDDDDDDDDDDDDDDDDC....................................................",
+    ".....................DCDDDCDDDCDDDDDDDDDDDDDDDCDCD....................................................",
+    "...................CDDDDDDDDDDDDDDDDDDDDDDDDDDDCDDD.DDD..........C...............C....................",
+    "....................CDCDCDDDCDDDDDDDDDDDDDDDCDCDCDCDCDC...............................................",
+    "....................DCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDC................................................",
+    "....CD.........D..CDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCD.......................D........................",
+    "...............CDCDCDDDDDDDDDDDDDDDDDDDDEDDDDDDDDDDDDDD...............................................",
+    "..............CDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDC.............................................",
+    "..............DDDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCD...........................................",
+    ".............DCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDC...........................................",
+    "............DCDCDDDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDDDDCDDD...........................................",
+    ".............CCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDC....D...........D..........................",
+    "............DCDCDCDDDDDDDDDDDDEDDDEDDDEDEDEDDDDDDDDDDDDDDCDC..DC...........C..........................",
+    "............CDCDCDCDDDDDDDDDDDDDDEDDDEDDDDDDDDDDDDDDDDCDCDCDCDCCCDCC.......C..........................",
+    "............DCDCDDDDDDDDDDDDEDEDEDEDEDEDEDDDDDDDDDDDDDDCDDDCDCDCDCDC.......C...........C..............",
+    "............CCCDCDCDDDDDDDDDDDDEDDDEDEDDDDDDDDDDDDDDCDCDCDCDCCCDCCCDC.................................",
+    "............DCDCDDDDDDDDDDEDEDEDEDEEEDEDEDEDDDDDDDDDDDDCDCDCDCDCDCDCDC................................",
+    "............CCCDCDCDDDDDDDDDDEDEDEDEDEDEDDDDDDDDDDDDDDCDCDCDCDCDCDCDCD................................",
+    ".............CDCDDDDDDDDDDDDEDEDEEEEEEEDEDEDEDDDDDDDDDDDDDDDDDDCDDDCDCDCD.............................",
+    "...........CCCCDCDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDDCDCDCDCDCDCDCDCDCDCDC.............................",
+    "..........DCDCDCDDDDDDDDDDDDDDEDEDEEEEEEEDEDDDDDDDDDDDDDDDDDDDDDDCDCDDDCD.............................",
+    "...........CCDCDCDCDDDDDDDDDDDDDDEDEEEDEDEDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCCC...........................",
+    "............DCDCDDDDDDDDDDDDEDEDEDEEEEEDEDEDEDDDDDDDDDDDDDDDDDDDDDDCDDDCDCDCDC........................",
+    "............CCCDCDDDCDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDCDDDDDDDDDDDCDDDCDCDCDCDCC........................",
+    "............CCDCDCDDDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDC........................",
+    ".............CCCCDCDCDCDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCC........................",
+    ".............CDCDDDDDDDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDC........................",
+    ".............CCCCCCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCC.C......................",
+    "..............DCDCDCDCDDDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCC.....................",
+    "C..............CCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCCCCCCC..C..................",
+    "..............CCDCDCDDDDDDDDDDDDDDDDEDEDEDDDDDDDEDDDEDDDDDDDDDDDDDDDDDDDDDDCDCDCDC....................",
+    "...............CCCCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCCC..............C.....",
+    "................CCDCDDDDDDDDDDDDDDEDEDEDEDDDDDDDDDEDDDDDDDDDDDDDDDDDDDDDDCDCDCDCCCC.........C...C.....",
+    "...............CCCCDCDCDDDDDDDDDDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCC...................",
+    "...............CCCDCDDDDDDDDDDDDEDEDEDEDEDDDDDDDEDDDEDEDEDEDEDDDDDDDDDDDDDDDDCDCDCC...................",
+    "...............CCCCDCDCDCDDDDDDDDDDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCCCCC......C...........",
+    "...............CCCDCDCDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDDCDCDCDCCCC...................",
+    "..............CCCCCCCDCDCDDDDDDDDEDDDEDDDDDDDDDDDDDDDEDEDDDDDDDDDDDDDDCDCDCDCDCCCCCC..................",
+    "............CCCCCCDCDCDCDDDDDDDDEDEDEDEDEDDDDDDDEDEDEDEDEDEDEDDDDDDDDDDDDDDCDCDCDCCCC.................",
+    "..............CCCCCCCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDDDCDCDCDCCCCCCCCC.................",
+    "...............CCCDCDCDDDDDDDDDDDDDDDDDDDDDDDDEDDDEDEDEDEDEDDDDDDDDDDDDDDCDCDCDCCCCC..................",
+    "............C...CCCCCDCDDDCDDDDDDDDDDDDDDDDDDEDDDEDEDEDEDDDDDDDDDDDDDDDDCDCDCCCCCC....................",
+    "..............C.CCDCDCDCDDDDDDDDDDDDDDDDEDDDEDEDEDEDEDEDEDEDEDDDDDDDDDDDDDDCDCCCCC....................",
+    ".............CCCCCCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDCDCDCDCCCCCCCCC...................",
+    ".............CCCCCDCDCDCDCDDDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDEDDDDDDDDDDCDDDCDCCCCCCCCC..................",
+    "............CCCCCCCCCDCDCDCDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCCCCCCCC....................",
+    "...........CCCCCCCCCDCDCDDDCDDDDDDDDDDDDEDEDEDDDEDDDEDDDDDDDDDDDDDDDDDDCDCCCDCCCC.....................",
+    "............CCCCCCCCCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCCCCCC.....................",
+    "...........CCCCCCCCCCCDCDCDCDDDDDDDDDDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCCCCCCCCC....................",
+    "............CCCCCCCCCCCDCDCDCDDDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDDDDDDCDCDCCCCCCCCCCCC....................",
+    "...........CCCCCCCCCDCDCDCDCDDDDDDDDDDDDEDEDEDDDDDDDDDDDDDDDDDDDDDDCDCDCDCCCCCCCCC.....C..............",
+    "C............CCCCCCCCCCCCCCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDCDDDCDCDCDCDCCCCCCCCCC.CCC....................",
+    "C..............CCCCCCCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCCCCCCCC.......................",
+    "...............CCCCCCCCCCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCDCCCCCCCCCCCC........................",
+    "...............CCCCCDCCCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCDCCCCCCCCC........................",
+    "..............CCCCCCCCCCCCCDCDCDCDDDDDDDDDDDDDDDCDCDCDCDCDCDCCCCCCCCCCCCCCCCCC........................",
+    ".....CC........CCCCCCCCCDCDCDCDDDCDDDDDDDDDDDDDDDDDCDCDCDCDCDCDCCCCCCCCCCCCCC.........................",
+    "..............CCCCCCCCCCCCCDCDCDCDCDDDCDDDDDDDCDCDCDCDCDCDCDCDCCCCCCCCCCCCCC..........................",
+    "...............CCCCCCCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCDCDCCCCCCCCCCC..........................",
+    "...............CCCCCCCCCCCCCCCCDCDCDCDCDCDCDCDCDCDCDCCCCCCCCCCCCCCCCCCCCCCC...........................",
+    ".................CCCCCCCCCDCDCDCDCDCDCDCDCDDDCDDDCDCDCDCCCCCCCCCCCCCCCCCCC............................",
+    ".................CCCCCCCCCCCCDCCCDCCCDCDCDCDCDCDCDCCCCCCCCCCCCCCCCCCCCCCCC............................",
+    ".C.....C.........CCCCCCCCCCCDCDCDCDCDCDCDCDCDCDCDCDCDCDCCCCCCCCCCCCCC..C......CC......................",
+    "..................CCCCCCCCCCCCCCCCCCCCCCCCCDCCCCCCCCCCCCCCCCCCCCCCCCB.................................",
+    "...................CCCCCCCCCCCCCCCDCDCDCCCDCDCDCCCDCCCCCCCCCCCCCCCCC..................................",
+    "....................CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB....................C..............",
+    "....................CCCCCCCCCCCCCCCCDCCCCCCCDCCCCCCCCCCCCCCCCCCCCCC....................C..............",
+    ".....................C.CBCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB.BCB.....................................",
+    "........C..............CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC..CC.................C....................",
+    ".......................CCCBCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB...........................................",
+    "............................CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC............................................",
+    "..............................BCBCCCCCCCBCCCBCCCCCCCBC.C..............................................",
+    "...............................CCCCCCCCCCCCCCCCCCCCCCC................................................",
+    "...............................CBCBCCCBCCCBCCCBCCCBCBC.C..............................................",
+    "................................CCCCCCCCCCCCC..CCCCCCCCC.........................................C....",
+    "..............................B.B.BCBCB.BCBC....BCB.BC................................................",
+    "................................CBCCC.C.C..........................................................C..",
+    "..............................B......CB...............................................................",
+    "......................................................................................................",
+    "......................................................................................................",
+    ".........B............................................................................................",
+    ".............................................C........................................................",
+    ".............................................B......C................................................."
+   ],
+   "parent": "puff_1",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.6,
+    0.0
+   ],
+   "style": "smoke"
+  },
+  {
+   "id": "puff_1_yz",
+   "shape": "card",
+   "plane": "yz",
+   "art": [
+    "...D..................................................................................................",
+    "..........................................................................................D...........",
+    "...................................................D......................................C...........",
+    "D......................................D.....................................................D........",
+    "......................................................................................................",
+    "...................................................D..................................................",
+    "...D...............................................D.......................D..C.......................",
+    "......................................................................................................",
+    "......................................................................................................",
+    "..............................DD....D...........D....................................................C",
+    ".............................DCD....CDCD..............................................................",
+    "...............C.............DDDDDDCDDDDDDDCDDDCD.....................................................",
+    "C..............D.........DC...CDCDCDCDCDCDCDCDCDC............................................D........",
+    ".....................CDDDCDDDDDDDDDDDDDDDDDDDDDDDC....................................................",
+    ".....................DCDDDCDDDCDDDDDDDDDDDDDDDCDCD....................................................",
+    "...................CDDDDDDDDDDDDDDDDDDDDDDDDDDDCDDD.DDD..........C...............C....................",
+    "....................CDCDCDDDCDDDDDDDDDDDDDDDCDCDCDCDCDC...............................................",
+    "....................DCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDC................................................",
+    "....CD.........D..CDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCD.......................D........................",
+    "...............CDCDCDDDDDDDDDDDDDDDDDDDDEDDDDDDDDDDDDDD...............................................",
+    "..............CDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDC.............................................",
+    "..............DDDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCD...........................................",
+    ".............DCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDC...........................................",
+    "............DCDCDDDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDDDDCDDD...........................................",
+    ".............CCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDC....D...........D..........................",
+    "............DCDCDCDDDDDDDDDDDDEDDDEDDDEDEDEDDDDDDDDDDDDDDCDC..DC...........C..........................",
+    "............CDCDCDCDDDDDDDDDDDDDDEDDDEDDDDDDDDDDDDDDDDCDCDCDCDCCCDCC.......C..........................",
+    "............DCDCDDDDDDDDDDDDEDEDEDEDEDEDEDDDDDDDDDDDDDDCDDDCDCDCDCDC.......C...........C..............",
+    "............CCCDCDCDDDDDDDDDDDDEDDDEDEDDDDDDDDDDDDDDCDCDCDCDCCCDCCCDC.................................",
+    "............DCDCDDDDDDDDDDEDEDEDEDEEEDEDEDEDDDDDDDDDDDDCDCDCDCDCDCDCDC................................",
+    "............CCCDCDCDDDDDDDDDDEDEDEDEDEDEDDDDDDDDDDDDDDCDCDCDCDCDCDCDCD................................",
+    ".............CDCDDDDDDDDDDDDEDEDEEEEEEEDEDEDEDDDDDDDDDDDDDDDDDDCDDDCDCDCD.............................",
+    "...........CCCCDCDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDDCDCDCDCDCDCDCDCDCDCDC.............................",
+    "..........DCDCDCDDDDDDDDDDDDDDEDEDEEEEEEEDEDDDDDDDDDDDDDDDDDDDDDDCDCDDDCD.............................",
+    "...........CCDCDCDCDDDDDDDDDDDDDDEDEEEDEDEDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCCC...........................",
+    "............DCDCDDDDDDDDDDDDEDEDEDEEEEEDEDEDEDDDDDDDDDDDDDDDDDDDDDDCDDDCDCDCDC........................",
+    "............CCCDCDDDCDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDCDDDDDDDDDDDCDDDCDCDCDCDCC........................",
+    "............CCDCDCDDDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDC........................",
+    ".............CCCCDCDCDCDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCC........................",
+    ".............CDCDDDDDDDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDC........................",
+    ".............CCCCCCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCC.C......................",
+    "..............DCDCDCDCDDDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCC.....................",
+    "C..............CCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCCCCCCC..C..................",
+    "..............CCDCDCDDDDDDDDDDDDDDDDEDEDEDDDDDDDEDDDEDDDDDDDDDDDDDDDDDDDDDDCDCDCDC....................",
+    "...............CCCCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCCC..............C.....",
+    "................CCDCDDDDDDDDDDDDDDEDEDEDEDDDDDDDDDEDDDDDDDDDDDDDDDDDDDDDDCDCDCDCCCC.........C...C.....",
+    "...............CCCCDCDCDDDDDDDDDDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCC...................",
+    "...............CCCDCDDDDDDDDDDDDEDEDEDEDEDDDDDDDEDDDEDEDEDEDEDDDDDDDDDDDDDDDDCDCDCC...................",
+    "...............CCCCDCDCDCDDDDDDDDDDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCCCCC......C...........",
+    "...............CCCDCDCDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDDCDCDCDCCCC...................",
+    "..............CCCCCCCDCDCDDDDDDDDEDDDEDDDDDDDDDDDDDDDEDEDDDDDDDDDDDDDDCDCDCDCDCCCCCC..................",
+    "............CCCCCCDCDCDCDDDDDDDDEDEDEDEDEDDDDDDDEDEDEDEDEDEDEDDDDDDDDDDDDDDCDCDCDCCCC.................",
+    "..............CCCCCCCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDDDCDCDCDCCCCCCCCC.................",
+    "...............CCCDCDCDDDDDDDDDDDDDDDDDDDDDDDDEDDDEDEDEDEDEDDDDDDDDDDDDDDCDCDCDCCCCC..................",
+    "............C...CCCCCDCDDDCDDDDDDDDDDDDDDDDDDEDDDEDEDEDEDDDDDDDDDDDDDDDDCDCDCCCCCC....................",
+    "..............C.CCDCDCDCDDDDDDDDDDDDDDDDEDDDEDEDEDEDEDEDEDEDEDDDDDDDDDDDDDDCDCCCCC....................",
+    ".............CCCCCCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDCDCDCDCCCCCCCCC...................",
+    ".............CCCCCDCDCDCDCDDDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDEDDDDDDDDDDCDDDCDCCCCCCCCC..................",
+    "............CCCCCCCCCDCDCDCDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCCCCCCCC....................",
+    "...........CCCCCCCCCDCDCDDDCDDDDDDDDDDDDEDEDEDDDEDDDEDDDDDDDDDDDDDDDDDDCDCCCDCCCC.....................",
+    "............CCCCCCCCCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCCCCCC.....................",
+    "...........CCCCCCCCCCCDCDCDCDDDDDDDDDDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCCCCCCCCC....................",
+    "............CCCCCCCCCCCDCDCDCDDDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDDDDDDCDCDCCCCCCCCCCCC....................",
+    "...........CCCCCCCCCDCDCDCDCDDDDDDDDDDDDEDEDEDDDDDDDDDDDDDDDDDDDDDDCDCDCDCCCCCCCCC.....C..............",
+    "C............CCCCCCCCCCCCCCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDCDDDCDCDCDCDCCCCCCCCCC.CCC....................",
+    "C..............CCCCCCCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCCCCCCCC.......................",
+    "...............CCCCCCCCCCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCDCCCCCCCCCCCC........................",
+    "...............CCCCCDCCCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCDCCCCCCCCC........................",
+    "..............CCCCCCCCCCCCCDCDCDCDDDDDDDDDDDDDDDCDCDCDCDCDCDCCCCCCCCCCCCCCCCCC........................",
+    ".....CC........CCCCCCCCCDCDCDCDDDCDDDDDDDDDDDDDDDDDCDCDCDCDCDCDCCCCCCCCCCCCCC.........................",
+    "..............CCCCCCCCCCCCCDCDCDCDCDDDCDDDDDDDCDCDCDCDCDCDCDCDCCCCCCCCCCCCCC..........................",
+    "...............CCCCCCCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCDCDCCCCCCCCCCC..........................",
+    "...............CCCCCCCCCCCCCCCCDCDCDCDCDCDCDCDCDCDCDCCCCCCCCCCCCCCCCCCCCCCC...........................",
+    ".................CCCCCCCCCDCDCDCDCDCDCDCDCDDDCDDDCDCDCDCCCCCCCCCCCCCCCCCCC............................",
+    ".................CCCCCCCCCCCCDCCCDCCCDCDCDCDCDCDCDCCCCCCCCCCCCCCCCCCCCCCCC............................",
+    ".C.....C.........CCCCCCCCCCCDCDCDCDCDCDCDCDCDCDCDCDCDCDCCCCCCCCCCCCCC..C......CC......................",
+    "..................CCCCCCCCCCCCCCCCCCCCCCCCCDCCCCCCCCCCCCCCCCCCCCCCCCB.................................",
+    "...................CCCCCCCCCCCCCCCDCDCDCCCDCDCDCCCDCCCCCCCCCCCCCCCCC..................................",
+    "....................CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB....................C..............",
+    "....................CCCCCCCCCCCCCCCCDCCCCCCCDCCCCCCCCCCCCCCCCCCCCCC....................C..............",
+    ".....................C.CBCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB.BCB.....................................",
+    "........C..............CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC..CC.................C....................",
+    ".......................CCCBCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB...........................................",
+    "............................CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC............................................",
+    "..............................BCBCCCCCCCBCCCBCCCCCCCBC.C..............................................",
+    "...............................CCCCCCCCCCCCCCCCCCCCCCC................................................",
+    "...............................CBCBCCCBCCCBCCCBCCCBCBC.C..............................................",
+    "................................CCCCCCCCCCCCC..CCCCCCCCC.........................................C....",
+    "..............................B.B.BCBCB.BCBC....BCB.BC................................................",
+    "................................CBCCC.C.C..........................................................C..",
+    "..............................B......CB...............................................................",
+    "......................................................................................................",
+    "......................................................................................................",
+    ".........B............................................................................................",
+    ".............................................C........................................................",
+    ".............................................B......C................................................."
+   ],
+   "parent": "puff_1",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.6,
+    0.0
+   ],
+   "style": "smoke"
+  },
+  {
+   "id": "puff_2",
+   "shape": "bone",
+   "parent": "whistle",
+   "pivot": [
+    0.0,
+    1.45,
+    0.0
+   ]
+  },
+  {
+   "id": "puff_2_xy",
+   "shape": "card",
+   "plane": "xy",
+   "art": [
+    "...............D........C.C.......................................C........D..........................",
+    "...........................................................................D..........................",
+    "...........................................................................D..........................",
+    "......D...............................................................................................",
+    "......................................................................................................",
+    "......................................................................................................",
+    "......................................................................................................",
+    "......................................................................................................",
+    "......................................................................................................",
+    "............................................................D.........................................",
+    "......................................................................................................",
+    ".................................D................................D...................................",
+    "..............................CDCDCDC....D.D.......DC...........................................CD....",
+    "..............................DDDCDDDCD..CDDDCD.D.....................................................",
+    "........................CD.DCDCDCDCDDDCDCDCDCD..C.....................................................",
+    "...............C........DDDDDDDDDDDDDDDDDDDDD..................CDDDC..................................",
+    ".....................DCDCDCDCDCDCDCDDDDDCDCDCDCDCD....C....DC.CDCDCD..................................",
+    "....................DCDDDCDDDDDDDDDDDDDDDDDDDCDDDCDDDCDC..DCDCDDDCDDDCDC..............................",
+    "....................CDCDCDCDDDCDDDDDDDCDDDCDCDCDCDCDCDCD.DCDCDCDCDCDCDCD...........................D..",
+    "..................DCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDDDCDDDDDDDDDDDCDCD...........................",
+    "................CDCDCDCDCDDDDDDDCDDDDDDDDDDDCDDDCDCDCDCDCDCDCDCDCDCDCDCDCDCDC.........................",
+    "...............CDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDDDDDDDDDDDDDDDDDDDC...CD...................",
+    "..............CDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDDDCDDDCDDDCDDDCDCDC.C.....................",
+    "...............CDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDDDC......................",
+    "............CC.DCDCDCDDDCDDDDDDDDDDDDDDDDDDDDDDDCDDDCDCDCDDDDDDDDDDDDDDDCDCDCDCDC..DC.................",
+    "............DC.CDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDDDDDDDDDDDDDDDDDDDDDDDDDCD..C..................",
+    "............CDCCCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDDDDDDDDDDDDDDDDDDDDDDDCDCDCC..................",
+    "...........CDCDCDDDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCD...................",
+    "...........CCCCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDDDDDDDDDDDDDDDDDDDDDDDCDCDCCCDCC................",
+    "..........DC.CDDDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDC................",
+    "........CDCC.DCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCD................",
+    "........DCDCDCDDDDDDDDDDDDDDDDEDEDEDEDDDEDDDDDDDDDDDDDDDDDDDEDDDEDEDEDDDDDDDDDDDDDDCDC................",
+    "..........CCCCCDCDDDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCC................",
+    ".........CDCDCDDDDDDDDDDDDDDDDEDEDEDEDEDEDDDDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDDDDDDCD.................",
+    "...........CCDCDDDDDDDDDDDDDDDDDDEDEDEDEDDDDDDDDDDDDDDDDDDDDDEDDDEDDDDDDDDDDDDDDDDCDCDC...............",
+    "...........CDCDCDDDDDDDDDDDDDDEDEDEDEDEDEDEDEDDDDDDDDDDDDDDDEDEDEDEDEDEDDDDDDDDDDDDCDCD...............",
+    "..........CCCCCDCDCDCDDDDDDDDDDDDDDEDDDEDDDDDDDDDDDDDDDDDDDDDDDEDDDEDDDDDDDDDDDDDDCDCCC...............",
+    "..........DCDCDDDDDDDDDDDDDDDDEDEDEDEDEDEDEDEDEDDDDDDDDDDDEDEDEDEDEDEDEDDDDDDDDDDDDCDCD...............",
+    "........CCCCCDCDCDCDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDCDCDCDC...............",
+    "........DCDCDDDDDDDDDDDDDDDDEDEDEDEEEEEDEDEDEDDDDDDDDDDDDDEDEDEDEEEDEDEDDDDDDDDDDDDCDCDC...........C..",
+    "........CCCDCDCDCDCDDDDDDDDDDDDDDEDEDEDEDDDDDDDDDDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDCDCDCCCC..............",
+    "..C......CDCDCDCDDDDDDDDDDDDEDEDEDEEEDEDEDEDDDEDDDDDDDDDDDDDDDEEEDEDEDEDDDDDDDDDDCDCDCDC..............",
+    "........CCCCCDCDCDDDDDDDDDDDDDDDDEDEDEDDDEDDDDDDDDDDDDDDDDDDDDDEDEDDDEDDDDDDDDCDCDCDCDC...............",
+    ".........CDCDCDCDDDDDDDDDDDDEDEDEDEDEEEDEDEDEDEDEDEDDDDDDDDDEDEDEDEDEDDDEDDDDDDDDCDCDCDC..............",
+    "........CCCCCCCDCDDDCDDDDDDDDDDEDDDEDEDEDDDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCCCCCC..............",
+    "........CCDCDCDDDDDDDDDDDDDDDDEDEDEDEDEDEDEDEDEDEDDDDDDDDDDDDDDDDDEDDDDDDDDDDDDDDCDCCCDCC.............",
+    "........CCCCCDCDCDCDCDCDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCCCCCC..............",
+    "........CCCCDCDCDDDDDDDDDDDDDDDDEDEDEDEDEEEDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDC................",
+    ".....C.C.CCCCCCDCDCDCDDDDDDDDDDDDDDEDDDEDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCCCCC.................",
+    "..........CCCCDCDCDDDDDDDDDDDDDDEDEDEDEDEDEDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCCC................",
+    "..........CCCCCDCDCDCDCDDDDDDDDDDEDEDEDDDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDCDDDCDCDCCCCCCCC................",
+    "........CCCCCCDCDCDCDDDDDDDDDDEDEDEDEEEDEDEDEDEDEDDDDDDDDDDDDDDDDDDDDDDCDDDDDCDCDCCCCC................",
+    ".........CCCCCCCCCCDCDCDCDDDDDDDDDDEDDDEDDDDDDDDDDDDDDDDDDCDCDCDCDCDCDCDCDCDCCCCCCCCCC................",
+    ".........CCCCCCCDCDCDCDDDDDDDDDDEDEDEDEDEDEDDDDDDDDDDDDDDDDDDCDDDDDDDCDCDCDCDCDCCCCCCC................",
+    "..........CCCCCCCCCCCDCDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCDCDCDCDCDCCCCCCC.CCC.................",
+    "..........CCCCCCDCDCDCDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDDDDCDCDCDCDCDCDCDCDCCCCCC..C..................",
+    "...........CCCCCCCCDCCCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCCCDCCCDCCCDCCCCCCCCCC....................",
+    "............CCCCCCDCDCDCDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDDDCDCDCDCCCDCDCDCDCCCCCCC......................",
+    "............CCCCCCCCCCCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCCCCCCCCCCCCCC.......................",
+    "..............CCCCDCDCDCDDDDDDDDDDDDDDDDEDDDEDDDDDDDDDDDDCDCDCDCDCCCDCCCDCC.CC........................",
+    "..............CCCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCCCDCCCCCCCCCCCCCCC...........................",
+    "..............CCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCCCCCCCCCCCC...........................",
+    ".............CCCCCCCCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCCCCCCCCCCC...............................",
+    ".............CCCCCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCCCCCC...............................",
+    "..............CCCCCCCCCCCCCDCDCDCDDDDDDDDDDDDDDDCDCDCDCDCCCDCCCCCCC.C.................................",
+    "..............CCCCCCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCCCCCC................................",
+    "...............CCCCCCCCCCDCDCDCDCDCDDDDDDDCDDDDDDDCDCDCCCDCCCCCCCCCCCC................................",
+    "...............CCCCCCCCCDCDCDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCCCCCCCC.................................",
+    "................CCCCCCCCCCCCCCCDCDCDCDCDCDCDCDCDCDCDCCCCCCCCCCCCCC....................................",
+    "......C.........CCCCCCCCCCDCDCDCDCDCDCDDDCDCDCDCDCDCDCDCCCCCCCCCC.....................................",
+    ".................CCCCCCCCCCCCCCCCDCCCDCDCDCDCDCDCDCCCCCCCCCCCCCCCC....................................",
+    ".................CCCCCCCCCCCDCDCDCDCDCDCDDDCDCDCDCDCDCCCCCCCCCCCCC....................................",
+    ".................CCCCCCCCCCCCCCCCCCDCCCDCCCDCCCDCCCCCCCCCCCCCCCCBC....................................",
+    "..................CCCCCCCCCCCCDCCCDCDCDCDCDCCCDCDCDCCCCCCCCCCCCC......................................",
+    ".....................CCCCCCCCCCCCCCCCDCCCCCCCCCCCCCCCCCCCCCCCCCC......................................",
+    "......................CCCCCCCCCCCCCCDCDCDCCCDCCCDCCCDCCCCCCCCCC............C...........CC.............",
+    ".....................CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC..................C.......................",
+    ".....................CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC..........................................",
+    ".........................CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC..C.C........................................",
+    ".........................CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC....C.........................................",
+    "........................BCCCBCCCCCCCCCCCCCCCCCCCCCCCBCCCB...B.........................................",
+    ".....C...................CCCCCCCCCCCCCCCCCCCCCCCCCCCCC.............................C..................",
+    "...........................CC.BC.CBCCCBCCCCCCCCCCC..B.................................................",
+    ".................................CCCC...CCCCCCCCC..C..................................................",
+    "................................BCB..............C............................B...........B...........",
+    "......................................................................................................",
+    ".......................................C..............................................................",
+    ".......................................C..............................................................",
+    "......................................................................................................",
+    "......................................................................................................",
+    ".......C...CB.......................B.................................................................",
+    "......................................................................................................",
+    ".....................................................................C................................",
+    ".................................B.B.............................................B....................",
+    "......................................................................................................",
+    "......................................................................................................"
+   ],
+   "parent": "puff_2",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.6,
+    0.0
+   ],
+   "style": "smoke"
+  },
+  {
+   "id": "puff_2_yz",
+   "shape": "card",
+   "plane": "yz",
+   "art": [
+    "...............D........C.C.......................................C........D..........................",
+    "...........................................................................D..........................",
+    "...........................................................................D..........................",
+    "......D...............................................................................................",
+    "......................................................................................................",
+    "......................................................................................................",
+    "......................................................................................................",
+    "......................................................................................................",
+    "......................................................................................................",
+    "............................................................D.........................................",
+    "......................................................................................................",
+    ".................................D................................D...................................",
+    "..............................CDCDCDC....D.D.......DC...........................................CD....",
+    "..............................DDDCDDDCD..CDDDCD.D.....................................................",
+    "........................CD.DCDCDCDCDDDCDCDCDCD..C.....................................................",
+    "...............C........DDDDDDDDDDDDDDDDDDDDD..................CDDDC..................................",
+    ".....................DCDCDCDCDCDCDCDDDDDCDCDCDCDCD....C....DC.CDCDCD..................................",
+    "....................DCDDDCDDDDDDDDDDDDDDDDDDDCDDDCDDDCDC..DCDCDDDCDDDCDC..............................",
+    "....................CDCDCDCDDDCDDDDDDDCDDDCDCDCDCDCDCDCD.DCDCDCDCDCDCDCD...........................D..",
+    "..................DCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDDDCDDDDDDDDDDDCDCD...........................",
+    "................CDCDCDCDCDDDDDDDCDDDDDDDDDDDCDDDCDCDCDCDCDCDCDCDCDCDCDCDCDCDC.........................",
+    "...............CDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDDDDDDDDDDDDDDDDDDDC...CD...................",
+    "..............CDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDDDCDDDCDDDCDDDCDCDC.C.....................",
+    "...............CDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDDDC......................",
+    "............CC.DCDCDCDDDCDDDDDDDDDDDDDDDDDDDDDDDCDDDCDCDCDDDDDDDDDDDDDDDCDCDCDCDC..DC.................",
+    "............DC.CDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDDDDDDDDDDDDDDDDDDDDDDDDDCD..C..................",
+    "............CDCCCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDDDDDDDDDDDDDDDDDDDDDDDCDCDCC..................",
+    "...........CDCDCDDDDDDDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCD...................",
+    "...........CCCCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDDDDDDDDDDDDDDDDDDDDDDDCDCDCCCDCC................",
+    "..........DC.CDDDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDC................",
+    "........CDCC.DCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCD................",
+    "........DCDCDCDDDDDDDDDDDDDDDDEDEDEDEDDDEDDDDDDDDDDDDDDDDDDDEDDDEDEDEDDDDDDDDDDDDDDCDC................",
+    "..........CCCCCDCDDDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCC................",
+    ".........CDCDCDDDDDDDDDDDDDDDDEDEDEDEDEDEDDDDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDDDDDDCD.................",
+    "...........CCDCDDDDDDDDDDDDDDDDDDEDEDEDEDDDDDDDDDDDDDDDDDDDDDEDDDEDDDDDDDDDDDDDDDDCDCDC...............",
+    "...........CDCDCDDDDDDDDDDDDDDEDEDEDEDEDEDEDEDDDDDDDDDDDDDDDEDEDEDEDEDEDDDDDDDDDDDDCDCD...............",
+    "..........CCCCCDCDCDCDDDDDDDDDDDDDDEDDDEDDDDDDDDDDDDDDDDDDDDDDDEDDDEDDDDDDDDDDDDDDCDCCC...............",
+    "..........DCDCDDDDDDDDDDDDDDDDEDEDEDEDEDEDEDEDEDDDDDDDDDDDEDEDEDEDEDEDEDDDDDDDDDDDDCDCD...............",
+    "........CCCCCDCDCDCDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDCDCDCDC...............",
+    "........DCDCDDDDDDDDDDDDDDDDEDEDEDEEEEEDEDEDEDDDDDDDDDDDDDEDEDEDEEEDEDEDDDDDDDDDDDDCDCDC...........C..",
+    "........CCCDCDCDCDCDDDDDDDDDDDDDDEDEDEDEDDDDDDDDDDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDCDCDCCCC..............",
+    "..C......CDCDCDCDDDDDDDDDDDDEDEDEDEEEDEDEDEDDDEDDDDDDDDDDDDDDDEEEDEDEDEDDDDDDDDDDCDCDCDC..............",
+    "........CCCCCDCDCDDDDDDDDDDDDDDDDEDEDEDDDEDDDDDDDDDDDDDDDDDDDDDEDEDDDEDDDDDDDDCDCDCDCDC...............",
+    ".........CDCDCDCDDDDDDDDDDDDEDEDEDEDEEEDEDEDEDEDEDEDDDDDDDDDEDEDEDEDEDDDEDDDDDDDDCDCDCDC..............",
+    "........CCCCCCCDCDDDCDDDDDDDDDDEDDDEDEDEDDDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCCCCCC..............",
+    "........CCDCDCDDDDDDDDDDDDDDDDEDEDEDEDEDEDEDEDEDEDDDDDDDDDDDDDDDDDEDDDDDDDDDDDDDDCDCCCDCC.............",
+    "........CCCCCDCDCDCDCDCDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCCCCCC..............",
+    "........CCCCDCDCDDDDDDDDDDDDDDDDEDEDEDEDEEEDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDC................",
+    ".....C.C.CCCCCCDCDCDCDDDDDDDDDDDDDDEDDDEDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCCCCC.................",
+    "..........CCCCDCDCDDDDDDDDDDDDDDEDEDEDEDEDEDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCCC................",
+    "..........CCCCCDCDCDCDCDDDDDDDDDDEDEDEDDDEDEDEDDDDDDDDDDDDDDDDDDDDDDDDCDDDCDCDCCCCCCCC................",
+    "........CCCCCCDCDCDCDDDDDDDDDDEDEDEDEEEDEDEDEDEDEDDDDDDDDDDDDDDDDDDDDDDCDDDDDCDCDCCCCC................",
+    ".........CCCCCCCCCCDCDCDCDDDDDDDDDDEDDDEDDDDDDDDDDDDDDDDDDCDCDCDCDCDCDCDCDCDCCCCCCCCCC................",
+    ".........CCCCCCCDCDCDCDDDDDDDDDDEDEDEDEDEDEDDDDDDDDDDDDDDDDDDCDDDDDDDCDCDCDCDCDCCCCCCC................",
+    "..........CCCCCCCCCCCDCDDDDDDDDDDEDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCDCDCDCDCDCCCCCCC.CCC.................",
+    "..........CCCCCCDCDCDCDDDDDDDDDDDDDDEDEDEDEDEDDDDDDDDDDDDDDCDCDCDCDCDCDCDCDCCCCCC..C..................",
+    "...........CCCCCCCCDCCCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCCCDCCCDCCCDCCCCCCCCCC....................",
+    "............CCCCCCDCDCDCDDDDDDDDDDDDDDEDEDEDDDDDDDDDDDDDDCDCDCDCCCDCDCDCDCCCCCCC......................",
+    "............CCCCCCCCCCCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCCCCCCCCCCCCCC.......................",
+    "..............CCCCDCDCDCDDDDDDDDDDDDDDDDEDDDEDDDDDDDDDDDDCDCDCDCDCCCDCCCDCC.CC........................",
+    "..............CCCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCCCDCCCCCCCCCCCCCCC...........................",
+    "..............CCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCCCCCCCCCCCC...........................",
+    ".............CCCCCCCCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCCCCCCCCCCC...............................",
+    ".............CCCCCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCCCCCC...............................",
+    "..............CCCCCCCCCCCCCDCDCDCDDDDDDDDDDDDDDDCDCDCDCDCCCDCCCCCCC.C.................................",
+    "..............CCCCCCCCDCDCDCDCDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCCCCCCCCC................................",
+    "...............CCCCCCCCCCDCDCDCDCDCDDDDDDDCDDDDDDDCDCDCCCDCCCCCCCCCCCC................................",
+    "...............CCCCCCCCCDCDCDDDDDDDDDDDDDDDDDDDDDDDCDCDCDCDCDCCCCCCCC.................................",
+    "................CCCCCCCCCCCCCCCDCDCDCDCDCDCDCDCDCDCDCCCCCCCCCCCCCC....................................",
+    "......C.........CCCCCCCCCCDCDCDCDCDCDCDDDCDCDCDCDCDCDCDCCCCCCCCCC.....................................",
+    ".................CCCCCCCCCCCCCCCCDCCCDCDCDCDCDCDCDCCCCCCCCCCCCCCCC....................................",
+    ".................CCCCCCCCCCCDCDCDCDCDCDCDDDCDCDCDCDCDCCCCCCCCCCCCC....................................",
+    ".................CCCCCCCCCCCCCCCCCCDCCCDCCCDCCCDCCCCCCCCCCCCCCCCBC....................................",
+    "..................CCCCCCCCCCCCDCCCDCDCDCDCDCCCDCDCDCCCCCCCCCCCCC......................................",
+    ".....................CCCCCCCCCCCCCCCCDCCCCCCCCCCCCCCCCCCCCCCCCCC......................................",
+    "......................CCCCCCCCCCCCCCDCDCDCCCDCCCDCCCDCCCCCCCCCC............C...........CC.............",
+    ".....................CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC..................C.......................",
+    ".....................CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC..........................................",
+    ".........................CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC..C.C........................................",
+    ".........................CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC....C.........................................",
+    "........................BCCCBCCCCCCCCCCCCCCCCCCCCCCCBCCCB...B.........................................",
+    ".....C...................CCCCCCCCCCCCCCCCCCCCCCCCCCCCC.............................C..................",
+    "...........................CC.BC.CBCCCBCCCCCCCCCCC..B.................................................",
+    ".................................CCCC...CCCCCCCCC..C..................................................",
+    "................................BCB..............C............................B...........B...........",
+    "......................................................................................................",
+    ".......................................C..............................................................",
+    ".......................................C..............................................................",
+    "......................................................................................................",
+    "......................................................................................................",
+    ".......C...CB.......................B.................................................................",
+    "......................................................................................................",
+    ".....................................................................C................................",
+    ".................................B.B.............................................B....................",
+    "......................................................................................................",
+    "......................................................................................................"
+   ],
+   "parent": "puff_2",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "offset": [
+    0.0,
+    0.6,
+    0.0
+   ],
+   "style": "smoke"
+  }
+ ],
+ "_herokit": {
+  "materials": {
+   "brass": {
+    "metal": 0.9,
+    "rough": 0.38,
+    "relief": 1.3,
+    "rough_var": 0.35
+   },
+   "patina": {
+    "metal": 0.15,
+    "rough": 0.78,
+    "relief": 1.0
+   },
+   "copper": {
+    "metal": 0.9,
+    "rough": 0.42,
+    "relief": 1.2,
+    "rough_var": 0.3
+   },
+   "iron": {
+    "metal": 0.75,
+    "rough": 0.58,
+    "relief": 1.3
+   },
+   "glow": {
+    "rough": 0.15,
+    "relief": 0.2,
+    "emit": 5.0
+   },
+   "enamel": {
+    "rough": 0.3,
+    "relief": 0.3
+   },
+   "red": {
+    "rough": 0.45,
+    "relief": 0.3
+   },
+   "leather": {
+    "rough": 0.7,
+    "relief": 1.2
+   },
+   "smoke": {
+    "rough": 1.0,
+    "relief": 0.0
+   }
+  },
+  "normal_strength": 2.4,
+  "finish": "pixel"
+ },
+ "animations": {
+  "idle": {
+   "length": 4.0,
+   "loop": true,
+   "tracks": [
+    {
+     "parts": [
+      "gear_L"
+     ],
+     "keys": [
+      [
+       0,
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      [
+       4.0,
+       [
+        0,
+        0,
+        360
+       ]
+      ]
+     ],
+     "ease": "linear"
+    },
+    {
+     "parts": [
+      "gear_R"
+     ],
+     "keys": [
+      [
+       0,
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      [
+       4.0,
+       [
+        0,
+        0,
+        -360
+       ]
+      ]
+     ],
+     "ease": "linear"
+    },
+    {
+     "part": "lens_L",
+     "channel": "scale",
+     "osc": {
+      "amp": [
+       0.04,
+       0.04,
+       0
+      ],
+      "cycles": 2
+     }
+    },
+    {
+     "part": "lens_R",
+     "channel": "scale",
+     "osc": {
+      "amp": [
+       0.04,
+       0.04,
+       0
+      ],
+      "cycles": 2,
+      "phase": 0.1
+     }
+    },
+    {
+     "part": "brow",
+     "osc": {
+      "axis": "x",
+      "amp": 3,
+      "cycles": 1
+     }
+    },
+    {
+     "part": "whistle",
+     "osc": {
+      "axis": "z",
+      "amp": 2,
+      "cycles": 2
+     }
+    },
+    {
+     "part": "puff_0",
+     "channel": "scale",
+     "keys": [
+      [
+       0,
+       [
+        -0.98,
+        -0.98,
+        -0.98
+       ]
+      ],
+      [
+       4.0,
+       [
+        -0.98,
+        -0.98,
+        -0.98
+       ]
+      ]
+     ],
+     "ease": "step"
+    },
+    {
+     "part": "puff_1",
+     "channel": "scale",
+     "keys": [
+      [
+       0,
+       [
+        -0.98,
+        -0.98,
+        -0.98
+       ]
+      ],
+      [
+       4.0,
+       [
+        -0.98,
+        -0.98,
+        -0.98
+       ]
+      ]
+     ],
+     "ease": "step"
+    },
+    {
+     "part": "puff_2",
+     "channel": "scale",
+     "keys": [
+      [
+       0,
+       [
+        -0.98,
+        -0.98,
+        -0.98
+       ]
+      ],
+      [
+       4.0,
+       [
+        -0.98,
+        -0.98,
+        -0.98
+       ]
+      ]
+     ],
+     "ease": "step"
+    }
+   ],
+   "grounded": false
+  },
+  "vent": {
+   "length": 2.0,
+   "loop": true,
+   "tracks": [
+    {
+     "parts": [
+      "gear_L"
+     ],
+     "keys": [
+      [
+       0,
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      [
+       2.0,
+       [
+        0,
+        0,
+        720
+       ]
+      ]
+     ],
+     "ease": "linear"
+    },
+    {
+     "parts": [
+      "gear_R"
+     ],
+     "keys": [
+      [
+       0,
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      [
+       2.0,
+       [
+        0,
+        0,
+        -720
+       ]
+      ]
+     ],
+     "ease": "linear"
+    },
+    {
+     "part": "brow",
+     "keys": [
+      [
+       0,
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      [
+       0.2,
+       [
+        -14,
+        0,
+        0
+       ],
+       "out_back"
+      ],
+      [
+       1.6,
+       [
+        -12,
+        0,
+        0
+       ]
+      ],
+      [
+       2.0,
+       [
+        0,
+        0,
+        0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "whistle",
+     "osc": {
+      "axis": "z",
+      "amp": 7,
+      "cycles": 14
+     }
+    },
+    {
+     "part": "whistle_lever",
+     "keys": [
+      [
+       0,
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      [
+       0.15,
+       [
+        40,
+        0,
+        0
+       ]
+      ],
+      [
+       1.7,
+       [
+        40,
+        0,
+        0
+       ]
+      ],
+      [
+       2.0,
+       [
+        0,
+        0,
+        0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "lens_L",
+     "channel": "scale",
+     "keys": [
+      [
+       0,
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      [
+       0.2,
+       [
+        0.18,
+        0.18,
+        0
+       ]
+      ],
+      [
+       1.6,
+       [
+        0.12,
+        0.12,
+        0
+       ]
+      ],
+      [
+       2.0,
+       [
+        0,
+        0,
+        0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "lens_R",
+     "channel": "scale",
+     "keys": [
+      [
+       0,
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      [
+       0.2,
+       [
+        0.18,
+        0.18,
+        0
+       ]
+      ],
+      [
+       1.6,
+       [
+        0.12,
+        0.12,
+        0
+       ]
+      ],
+      [
+       2.0,
+       [
+        0,
+        0,
+        0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "puff_0",
+     "channel": "scale",
+     "keys": [
+      [
+       0.0,
+       [
+        -0.9,
+        -0.9,
+        -0.9
+       ]
+      ],
+      [
+       0.4,
+       [
+        -0.3,
+        -0.3,
+        -0.3
+       ]
+      ],
+      [
+       1.32,
+       [
+        0.25,
+        0.25,
+        0.25
+       ]
+      ],
+      [
+       1.4,
+       [
+        -0.97,
+        -0.97,
+        -0.97
+       ]
+      ]
+     ],
+     "ease": "linear"
+    },
+    {
+     "part": "puff_0",
+     "channel": "position",
+     "keys": [
+      [
+       0.0,
+       [
+        0.0,
+        0.0,
+        -0.0
+       ]
+      ],
+      [
+       1.32,
+       [
+        0.875,
+        3.5,
+        -0.7000000000000001
+       ]
+      ],
+      [
+       1.4,
+       [
+        0.0,
+        0.0,
+        -0.0
+       ]
+      ]
+     ],
+     "ease": "linear"
+    },
+    {
+     "part": "puff_1",
+     "channel": "scale",
+     "keys": [
+      [
+       0.06666666666666643,
+       [
+        -0.97,
+        -0.97,
+        -0.97
+       ]
+      ],
+      [
+       0.6666666666666666,
+       [
+        -0.9,
+        -0.9,
+        -0.9
+       ]
+      ],
+      [
+       1.0666666666666667,
+       [
+        -0.3,
+        -0.3,
+        -0.3
+       ]
+      ],
+      [
+       1.9866666666666668,
+       [
+        0.25,
+        0.25,
+        0.25
+       ]
+      ]
+     ],
+     "ease": "linear"
+    },
+    {
+     "part": "puff_1",
+     "channel": "position",
+     "keys": [
+      [
+       0.06666666666666643,
+       [
+        0.0,
+        0.0,
+        -0.0
+       ]
+      ],
+      [
+       0.6666666666666666,
+       [
+        0.0,
+        0.0,
+        -0.0
+       ]
+      ],
+      [
+       1.9866666666666668,
+       [
+        0.875,
+        3.5,
+        -0.7000000000000001
+       ]
+      ]
+     ],
+     "ease": "linear"
+    },
+    {
+     "part": "puff_2",
+     "channel": "scale",
+     "keys": [
+      [
+       0.6533333333333333,
+       [
+        0.25,
+        0.25,
+        0.25
+       ]
+      ],
+      [
+       0.7333333333333334,
+       [
+        -0.97,
+        -0.97,
+        -0.97
+       ]
+      ],
+      [
+       1.3333333333333333,
+       [
+        -0.9,
+        -0.9,
+        -0.9
+       ]
+      ],
+      [
+       1.7333333333333334,
+       [
+        -0.3,
+        -0.3,
+        -0.3
+       ]
+      ]
+     ],
+     "ease": "linear"
+    },
+    {
+     "part": "puff_2",
+     "channel": "position",
+     "keys": [
+      [
+       0.6533333333333333,
+       [
+        0.875,
+        3.5,
+        -0.7000000000000001
+       ]
+      ],
+      [
+       0.7333333333333334,
+       [
+        0.0,
+        0.0,
+        -0.0
+       ]
+      ],
+      [
+       1.3333333333333333,
+       [
+        0.0,
+        0.0,
+        -0.0
+       ]
+      ]
+     ],
+     "ease": "linear"
+    }
+   ],
+   "grounded": false
+  }
+ }
+}

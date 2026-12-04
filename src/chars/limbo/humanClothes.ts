@@ -16,7 +16,7 @@ export interface OutfitShape {
   sleeve: 'none' | 'cap' | 'short' | 'long'; armThick: number;
   collar: '' | 'crew' | 'shirt' | 'coat' | 'hood'; collarFrom: 'top' | 'outer';
   legKind: 'none' | 'pants' | 'shorts' | 'skirt' | 'brief'; legThick: number; legLen: number; legFlare: number; tuckPants: boolean;
-  feet: 'bare' | 'sock' | 'sneaker' | 'boot' | 'dress' | 'slipper' | 'tallboot'; sole: number;
+  feet: 'bare' | 'sock' | 'sneaker' | 'boot' | 'dress' | 'slipper'; sole: number;
   gloves: boolean;
   hat: '' | 'cap' | 'beanie' | 'hardhat' | 'helmet' | 'flat';
   eyes: '' | 'glasses' | 'sunglasses' | 'goggles';
@@ -165,12 +165,10 @@ export function outfitShape(o: Outfit): OutfitShape {
   if (sh.tuck && sh.legKind !== 'pants' && sh.legKind !== 'shorts') sh.tuck = false;
   if (o.feet) {
     const t = o.feet.tex, it = o.feet.item || '';
-    sh.feet = it.includes('slipper') || (t === 'c_shoes_sneaker' && isPinkish(o.feet.color)) ? 'slipper' : t === 'c_shoes_boot' ? 'boot' : t === 'c_shoes_dress' ? 'dress' : t === 'c_shoes_sneaker' ? 'sneaker' : t.startsWith('c_shoes') ? 'sneaker'
-      : t === 'sc_boots_tall' ? 'tallboot' : t === 'sc_shoes_buckle' ? 'dress' : t === 'sc_barefoot' ? 'bare' : 'sock';
+    sh.feet = it.includes('slipper') || (t === 'c_shoes_sneaker' && isPinkish(o.feet.color)) ? 'slipper' : t === 'c_shoes_boot' ? 'boot' : t === 'c_shoes_dress' ? 'dress' : t === 'c_shoes_sneaker' ? 'sneaker' : t.startsWith('c_shoes') ? 'sneaker' : 'sock';
   }
-  sh.sole = sh.feet === 'sneaker' ? 0.024 : sh.feet === 'boot' ? 0.03 : sh.feet === 'tallboot' ? 0.028 : sh.feet === 'dress' ? 0.016 : sh.feet === 'slipper' ? 0.016 : sh.feet === 'sock' ? 0.004 : 0.003;
+  sh.sole = sh.feet === 'sneaker' ? 0.024 : sh.feet === 'boot' ? 0.03 : sh.feet === 'dress' ? 0.016 : sh.feet === 'slipper' ? 0.016 : sh.feet === 'sock' ? 0.004 : 0.003;
   if (sh.feet === 'boot' && sh.legKind === 'pants') sh.tuckPants = false;
-  if (sh.feet === 'tallboot') sh.tuckPants = true;
   sh.gloves = !!o.hands;
   if (o.head) sh.hat = (o.head.hat as OutfitShape['hat']) || 'cap';
   else if ((o as { hatFlat?: boolean }).hatFlat) sh.hat = 'flat'; // a cosmetic hat (cosmetics3d): hair pressed flat, no painted hat
@@ -882,6 +880,4 @@ export function defGarment(tex: string, g: Garment, shape: { top?: TopInfo; leg?
   if (shape.leg) LEGS[tex] = shape.leg;
 }
 /** painting helpers for defGarment painters */
-export const garmentKit = { topBase, sleeveBase, pantsTorso, pantsLeg, collarPaint, cloth, hem, pocket, rectAt, vline, stitch, wrinkles, text, BASE, button, ribbed, wear, buttonFront, openFront, weave, neckTop, covered, shoe };
-/** register the modelled details (pockets, belts, plackets) of a look tex (SALTCROWN garments) */
-export { defShell as defGarmentShell };
+export const garmentKit = { topBase, sleeveBase, pantsTorso, pantsLeg, collarPaint, cloth, hem, pocket, rectAt, vline, stitch, wrinkles, text, BASE };

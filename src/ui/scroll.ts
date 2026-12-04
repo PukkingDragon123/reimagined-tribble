@@ -5,7 +5,7 @@
 //   await s.unroll(); ... await s.roll();
 import { ui, h } from './ui';
 import { icon } from './icons';
-import { paperSheet } from './textures';
+import { sheetURL } from './textures';
 import { FocusNav, type NavOpts } from './nav';
 
 export interface ScrollOpts {
@@ -112,8 +112,7 @@ export class Scroll {
     if (this.painted) return; this.painted = true;
     const w = Math.round(this.sheet.offsetWidth / 2), hh = Math.round(this.sheet.offsetHeight / 2);
     if (w < 8 || hh < 8) return;
-    const c = paperSheet(w, hh, { tone: 'parch', edge: 'deckle', seed: this.o.seed ?? 7 + w, stains: 2, vignette: 0.8 });
-    this.sheet.style.backgroundImage = `url("${c.toDataURL()}")`;
+    void sheetURL(w, hh, { tone: 'parch', edge: 'deckle', seed: this.o.seed ?? 7 + w, stains: 2, vignette: 0.8 }).then((u) => { this.sheet.style.backgroundImage = `url("${u}")`; });
   }
 }
 export function scroll(o: ScrollOpts = {}) { return new Scroll(o); }

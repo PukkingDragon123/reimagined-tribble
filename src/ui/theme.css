@@ -1,7 +1,8 @@
 /* SALTCROWN theme: fonts, palette tokens, base layout, boot loader, shared physical primitives.
    Pixel fonts are crisp only at multiples of their grid: Alagard 16/32/48/64, NanoPlus 13/26/39,
    RoyaltyMono 14/28, QuestSquare 15/30, ScrollPixel 11/22/33, Superwide 10/20, ImpactfulBits 13/26.
-   Procedural textures (src/ui/textures.ts) arrive as CSS vars (--tex-*, --frame-*, --mask-*, --spr-*). */
+   Real CC0 photo materials (src/ui/textures.ts, baked into public/ui) arrive as CSS vars (--tex-*, --frame-*, --plate-*,
+   --mask-*, --spr-*, --cursor). Tiles show 1:1 (512 / 1024 px); 9-slices are baked at 2x their CSS border. */
 
 @font-face { font-family: 'Alagard'; src: url('/fonts/alagard.ttf') format('truetype'); font-display: block; }
 @font-face { font-family: 'NanoPlus'; src: url('/fonts/pixel/NanoPlus.ttf') format('truetype'); font-display: block; }
@@ -42,9 +43,9 @@
   --c-hp: #c8302a; --c-stamina: #6cbc4a; --c-energy: #ffd44a; --c-xp: #8ae8d8; --c-bounty: #e8584a; --c-gold: #ffd44a; --c-codex: #b9a6ff;
 
   /* depth: layered physical shadows (contact + ambient + long cast) */
-  --shadow-1: 0 2px 0 rgba(10, 5, 3, .55), 0 4px 6px rgba(0, 0, 0, .35);
-  --shadow-2: 0 3px 0 rgba(10, 5, 3, .6), 0 8px 14px rgba(0, 0, 0, .45), 0 18px 32px rgba(0, 0, 0, .3);
-  --shadow-3: 0 4px 0 rgba(10, 5, 3, .65), 0 14px 24px rgba(0, 0, 0, .5), 0 34px 60px rgba(0, 0, 0, .45);
+  --shadow-1: 0 2px 1px rgba(10, 5, 3, .55), 0 4px 6px rgba(0, 0, 0, .35);
+  --shadow-2: 0 3px 1px rgba(10, 5, 3, .6), 0 8px 14px rgba(0, 0, 0, .45), 0 18px 32px rgba(0, 0, 0, .3);
+  --shadow-3: 0 4px 1px rgba(10, 5, 3, .65), 0 14px 24px rgba(0, 0, 0, .5), 0 34px 60px rgba(0, 0, 0, .45);
   --ring: #ffd44a;
   --ease-pop: cubic-bezier(.2, 1.5, .4, 1);
   --ease-drop: cubic-bezier(.25, 1.25, .45, 1);
@@ -58,7 +59,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 #app { position: fixed; inset: 0; }
 #game { position: absolute; inset: 0; display: block; }
 #ui { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-#ui canvas, .px, .icon { image-rendering: pixelated; }
 button { font: inherit; color: inherit; }
 :focus { outline: none; }
 ::selection { background: rgba(255, 212, 74, .35); }
@@ -77,14 +77,14 @@ button { font: inherit; color: inherit; }
 #boot::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, .7)); }
 #boot.gone { opacity: 0; filter: blur(2px); pointer-events: none; }
 #boot .boot-title { position: relative; z-index: 1; font-family: var(--font-title); font-size: 64px; line-height: 64px; letter-spacing: 8px; color: #ffd44a;
-  text-shadow: 0 4px 0 #7a4a0a, 0 8px 0 #3a1e04, 4px 0 0 #140a06, -4px 0 0 #140a06, 0 -4px 0 #140a06, 0 12px 24px rgba(0, 0, 0, .8), 0 0 40px rgba(255, 180, 60, .25);
+  text-shadow: 0 2px 1px #7a4a0a, 0 4px 6px rgba(0, 0, 0, .8), 0 12px 24px rgba(0, 0, 0, .8), 0 0 40px rgba(255, 180, 60, .25);
   animation: boot-title 2.4s ease-in-out infinite alternate; }
 #boot .boot-bar { position: relative; z-index: 1; width: 320px; height: 16px; padding: 3px; background: #140a06;
   box-shadow: 0 0 0 2px #7b4a1a, 0 0 0 4px #140a06, 0 6px 12px rgba(0, 0, 0, .6); }
 #boot .boot-bar i { display: block; height: 100%; width: var(--p, 35%); min-width: 40px;
-  background: repeating-linear-gradient(90deg, #ffd44a 0 6px, #e8a820 6px 10px); box-shadow: inset 0 -3px 0 #b87a10, inset 0 2px 0 #fff09a;
+  background: repeating-linear-gradient(90deg, #ffd44a 0 6px, #e8a820 6px 10px); box-shadow: inset 0 -3px 0 #b87a10, inset 0 2px 1px #fff09a;
   animation: boot-bar 1.6s ease-in-out infinite alternate; }
-#boot .boot-tip { position: relative; z-index: 1; font-family: var(--font-pixel); font-size: 13px; line-height: 13px; letter-spacing: 1px; color: #c4b08e; text-shadow: 0 2px 0 #000; }
+#boot .boot-tip { position: relative; z-index: 1; font-family: var(--font-pixel); font-size: 13px; line-height: 13px; letter-spacing: 1px; color: #c4b08e; text-shadow: 0 1px 1px rgba(0, 0, 0, .85), 0 2px 5px rgba(0, 0, 0, .5); }
 @keyframes boot-title { from { transform: translateY(0); } to { transform: translateY(-4px); } }
 @keyframes boot-bar { from { width: 18%; } to { width: 96%; } }
 @keyframes boot-swell { from { transform: translateY(0); } to { transform: translateY(-8px); } }
@@ -111,51 +111,50 @@ button { font: inherit; color: inherit; }
 .t-caps { font-family: var(--font-caps); font-size: 10px; line-height: 10px; letter-spacing: 1px; }
 .t-caps-l { font-family: var(--font-caps); font-size: 20px; line-height: 20px; letter-spacing: 2px; }
 /* engraved (dark text on metal/wood with a light lip under it) and embossed (light text on dark with an ink outline) */
-.t-engraved { color: #2a1406; text-shadow: 0 2px 0 rgba(255, 240, 190, .45); }
-.t-embossed { color: var(--cream); text-shadow: 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 2px 0 var(--ink), 0 -2px 0 var(--ink), 0 4px 0 rgba(0, 0, 0, .45); }
-.t-gold { color: #ffd44a; text-shadow: 0 2px 0 #7a4a0a, 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink), 0 4px 0 var(--ink); }
+.t-engraved { color: #2a1406; text-shadow: 0 1px 1px rgba(255, 240, 190, .45); }
+.t-embossed { color: var(--cream); text-shadow: 0 1px 0 var(--ink), 0 2px 3px rgba(0, 0, 0, .75), 0 0 8px rgba(0, 0, 0, .35); }
+.t-gold { color: #ffd44a; text-shadow: 0 1px 1px #7a4a0a, 0 2px 3px rgba(0, 0, 0, .8), 0 0 8px rgba(0, 0, 0, .35); }
 .t-ink { color: var(--ink-2); }
 
-/* ------------------------------------------------------------------ surfaces (tiles at 2x) */
-.px-bg { image-rendering: pixelated; }
-.s-oak { background: var(--tex-oak) 0 0 / 256px 256px; image-rendering: pixelated; }
-.s-walnut { background: var(--tex-walnut) 0 0 / 256px 256px; image-rendering: pixelated; }
-.s-teak { background: var(--tex-teak) 0 0 / 256px 256px; image-rendering: pixelated; }
-.s-drift { background: var(--tex-drift) 0 0 / 256px 256px; image-rendering: pixelated; }
-.s-deck { background: var(--tex-deck) 0 0 / 256px 256px; image-rendering: pixelated; }
-.s-brass { background: var(--tex-brass) 0 0 / 128px 128px; image-rendering: pixelated; }
-.s-iron { background: var(--tex-iron) 0 0 / 128px 128px; image-rendering: pixelated; }
-.s-leather { background: var(--tex-leather) 0 0 / 128px 128px; image-rendering: pixelated; }
-.s-leather-black { background: var(--tex-leather-black) 0 0 / 128px 128px; image-rendering: pixelated; }
-.s-parch { background: var(--tex-parch) 0 0 / 512px 512px; image-rendering: pixelated; color: var(--ink-2); }
-.s-poster { background: var(--tex-poster) 0 0 / 256px 256px; image-rendering: pixelated; color: var(--ink-2); }
-.s-blueprint { background: var(--tex-blueprint) 0 0 / 128px 128px; image-rendering: pixelated; color: #e8f4ff; }
-.s-stone { background: var(--tex-stone) 0 0 / 256px 256px; image-rendering: pixelated; }
-.s-canvas { background: var(--tex-canvas) 0 0 / 128px 128px; image-rendering: pixelated; color: var(--ink-2); }
-/* 9-slice frames (slice = art px, width = 2x) */
-.f-wood { border: 20px solid transparent; border-image: var(--frame-wood) 10 / 20px repeat; }
-.f-brass { border: 10px solid transparent; border-image: var(--frame-brass) 5 / 10px repeat; }
-.f-leather { border: 16px solid transparent; border-image: var(--frame-leather) 8 / 16px repeat; }
-.f-paper { border-image: var(--frame-paper) 6 / 12px repeat; border-style: solid; border-color: transparent; border-width: 0; }
-.f-gold { border: 16px solid transparent; border-image: var(--frame-gold) 8 / 16px repeat; }
-.f-iron { border: 12px solid transparent; border-image: var(--frame-iron) 6 / 12px repeat; }
-.f-rope { border: 14px solid transparent; border-image: var(--frame-rope) 7 / 14px repeat; }
-.m-torn { -webkit-mask-box-image: var(--mask-torn) 12 / 24px repeat; }
-.m-burnt { -webkit-mask-box-image: var(--mask-burnt) 12 / 24px repeat; }
-.m-deckle { -webkit-mask-box-image: var(--mask-deckle) 12 / 24px repeat; }
-.o-burnt::after, .o-torn::after { content: ''; position: absolute; inset: 0; pointer-events: none; border: 24px solid transparent; border-image: var(--frame-burnt) 12 / 24px repeat; }
+/* ------------------------------------------------------------------ surfaces (photo tiles, 1:1) */
+.s-oak { background: var(--tex-oak) 0 0 / 512px 512px; }
+.s-walnut { background: var(--tex-walnut) 0 0 / 512px 512px; }
+.s-teak { background: var(--tex-teak) 0 0 / 512px 512px; }
+.s-drift { background: var(--tex-drift) 0 0 / 512px 512px; }
+.s-deck { background: var(--tex-deck) 0 0 / 512px 512px; }
+.s-brass { background: var(--tex-brass) 0 0 / 512px 512px; }
+.s-iron { background: var(--tex-iron) 0 0 / 512px 512px; }
+.s-leather { background: var(--tex-leather) 0 0 / 512px 512px; }
+.s-leather-black { background: var(--tex-leather-black) 0 0 / 512px 512px; }
+.s-parch { background: var(--tex-parch) 0 0 / 1024px 1024px; color: var(--ink-2); }
+.s-poster { background: var(--tex-poster) 0 0 / 1024px 1024px; color: var(--ink-2); }
+.s-blueprint { background: var(--tex-blueprint) 0 0 / 512px 512px; color: #e8f4ff; }
+.s-stone { background: var(--tex-stone) 0 0 / 512px 512px; }
+.s-canvas { background: var(--tex-canvas) 0 0 / 512px 512px; color: var(--ink-2); }
+/* 9-slice frames (baked at 2x the CSS border) */
+.f-wood { border: 20px solid transparent; border-image: var(--frame-wood) 40 / 20px round; }
+.f-brass { border: 10px solid transparent; border-image: var(--frame-brass) 20 / 10px round; }
+.f-leather { border: 16px solid transparent; border-image: var(--frame-leather) 32 / 16px round; }
+.f-paper { border-image: var(--frame-paper) 24 / 12px round; border-style: solid; border-color: transparent; border-width: 0; }
+.f-gold { border: 16px solid transparent; border-image: var(--frame-gold) 32 / 16px round; }
+.f-iron { border: 12px solid transparent; border-image: var(--frame-iron) 24 / 12px round; }
+.f-rope { border: 14px solid transparent; border-image: var(--frame-rope) 28 / 14px round; }
+.m-torn { -webkit-mask-box-image: var(--mask-torn) 48 / 24px round; }
+.m-burnt { -webkit-mask-box-image: var(--mask-burnt) 48 / 24px round; }
+.m-deckle { -webkit-mask-box-image: var(--mask-deckle) 48 / 24px round; }
+.o-burnt::after, .o-torn::after { content: ''; position: absolute; inset: 0; pointer-events: none; border: 24px solid transparent; border-image: var(--frame-burnt) 48 / 24px round; }
 .o-torn::after { border-image-source: var(--frame-torn); }
 
 /* sprites */
-.spr { display: block; position: absolute; background-repeat: no-repeat; background-size: 100% 100%; image-rendering: pixelated; pointer-events: none; }
-.spr-screw { width: 14px; height: 14px; background-image: var(--spr-screw); }
+.spr { display: block; position: absolute; background-repeat: no-repeat; background-size: 100% 100%; pointer-events: none; }
+.spr-screw { width: 16px; height: 16px; background-image: var(--spr-screw); filter: drop-shadow(0 1px 1px rgba(10, 5, 3, .6)); }
 .spr-screw.iron { background-image: var(--spr-screw-iron); }
-.spr-nail { width: 10px; height: 10px; background-image: var(--spr-nail); }
-.spr-rivet { width: 8px; height: 8px; background-image: var(--spr-rivet); }
-.spr-bracket { width: 44px; height: 44px; background-image: var(--spr-bracket); filter: drop-shadow(0 2px 0 rgba(10, 5, 3, .6)); }
+.spr-nail { width: 12px; height: 12px; background-image: var(--spr-nail); filter: drop-shadow(0 1px 1px rgba(10, 5, 3, .6)); }
+.spr-rivet { width: 10px; height: 10px; background-image: var(--spr-rivet); }
+.spr-bracket { width: 52px; height: 52px; background-image: var(--spr-bracket); filter: drop-shadow(0 2px 2px rgba(10, 5, 3, .55)); }
 .spr-bracket.tr { transform: scaleX(-1); } .spr-bracket.bl { transform: scaleY(-1); } .spr-bracket.br { transform: scale(-1, -1); }
-.spr-seal { width: 48px; height: 48px; background-image: var(--spr-seal); filter: drop-shadow(0 3px 0 rgba(30, 4, 4, .55)) drop-shadow(0 6px 8px rgba(0, 0, 0, .4)); }
-.spr-buckle { width: 28px; height: 24px; background-image: var(--spr-buckle); }
+.spr-seal { width: 56px; height: 56px; background-image: var(--spr-seal); filter: drop-shadow(0 3px 1px rgba(30, 4, 4, .55)) drop-shadow(0 6px 8px rgba(0, 0, 0, .4)); }
+.spr-buckle { width: 30px; height: 30px; background-image: var(--spr-buckle); }
 
 /* ------------------------------------------------------------------ focus ring (keyboard / pad only: html.nav-kbd) */
 .nav-kbd .focusable:focus, .nav-kbd [data-nav]:focus { outline: none; }
@@ -168,11 +167,11 @@ button { font: inherit; color: inherit; }
     linear-gradient(var(--c), var(--c)) right 2px top 2px / var(--L) 4px no-repeat, linear-gradient(var(--c), var(--c)) right 2px top 2px / 4px var(--L) no-repeat,
     linear-gradient(var(--c), var(--c)) left 2px bottom 2px / var(--L) 4px no-repeat, linear-gradient(var(--c), var(--c)) left 2px bottom 2px / 4px var(--L) no-repeat,
     linear-gradient(var(--c), var(--c)) right 2px bottom 2px / var(--L) 4px no-repeat, linear-gradient(var(--c), var(--c)) right 2px bottom 2px / 4px var(--L) no-repeat;
-  filter: drop-shadow(2px 0 0 var(--k)) drop-shadow(-2px 0 0 var(--k)) drop-shadow(0 2px 0 var(--k)) drop-shadow(0 -2px 0 var(--k)) drop-shadow(0 0 6px rgba(255, 200, 80, .7));
+  filter: drop-shadow(0 1px 1px rgba(20, 10, 2, .9)) drop-shadow(0 0 6px rgba(255, 200, 80, .7));
   animation: ring-pulse .9s ease-in-out infinite alternate; }
 @keyframes ring-pulse { from { --grow: 0px; opacity: .85; } to { --grow: 3px; opacity: 1; } }
 .focusable { position: relative; cursor: var(--cursor-hot); }
 
-/* pixel icon element */
-.icon { display: inline-block; vertical-align: middle; flex: none; image-rendering: pixelated; }
-.icon.shadow { filter: drop-shadow(0 2px 0 rgba(10, 5, 3, .55)); }
+/* icon element: a studio still (icons.ts) */
+.icon { display: inline-block; vertical-align: middle; flex: none; background: center / contain no-repeat; }
+.icon.shadow { filter: drop-shadow(0 2px 1px rgba(10, 5, 3, .55)); }

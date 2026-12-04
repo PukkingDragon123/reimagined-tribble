@@ -19,7 +19,7 @@ import { FocusNav, uiBlocked } from './nav';
 import { slider, toggle, selector } from './controls';
 import { tabs, type Tabs } from './tabs';
 import { confirm } from './modal';
-import { paperSheet } from './textures';
+import { sheetURL } from './textures';
 import { poster } from './poster';
 import { dialogue } from './dialogue';
 
@@ -66,7 +66,7 @@ class PauseMenu {
     h('i', 'bk-ribbon', book);
     const pages = h('div', 'bk-pages', book);
     const pl = h('div', 'bk-page l on-paper', pages), pr = h('div', 'bk-page r on-paper', pages);
-    pl.style.backgroundImage = `url("${pageTex(0)}")`; pr.style.backgroundImage = `url("${pageTex(1)}")`;
+    void pageTex(0).then((u) => { pl.style.backgroundImage = `url("${u}")`; }); void pageTex(1).then((u) => { pr.style.backgroundImage = `url("${u}")`; });
     this.left = h('div', 'bk-in', pl); this.right = h('div', 'bk-in', pr);
     h('i', 'bk-gutter', pages);
     for (const c of ['tl', 'tr', 'bl', 'br']) h('i', 'bk-corner ' + c, book);
@@ -92,7 +92,7 @@ class PauseMenu {
   private turn(v: View) {
     if (this.busy) return; this.view = v; ui.sfx('page', 0.8);
     const flip = h('div', 'bk-flip' + (v === 'menu' ? ' back' : ''), this.book.querySelector('.bk-pages')!);
-    flip.style.backgroundImage = `url("${pageTex(v === 'menu' ? 0 : 1)}")`;
+    void pageTex(v === 'menu' ? 0 : 1).then((u) => { flip.style.backgroundImage = `url("${u}")`; });
     setTimeout(() => this.render(), 180);
     setTimeout(() => flip.remove(), 520);
   }
@@ -205,6 +205,5 @@ class PauseMenu {
 }
 export const pauseMenu = new PauseMenu();
 
-const pageUrl: string[] = [];
 /** a page is 530 x 666 css px: 265 x 333 art px at exactly 2x; each side its own sheet (no twin stains) */
-function pageTex(side: 0 | 1) { return pageUrl[side] || (pageUrl[side] = paperSheet(265, 333, { tone: 'log', edge: 'clean', seed: 41 + side * 17, stains: 3, vignette: 0.7 }).toDataURL()); }
+function pageTex(side: 0 | 1) { return sheetURL(265, 333, { tone: 'log', edge: 'clean', seed: 41 + side * 17, stains: 3, vignette: 0.7 }); }

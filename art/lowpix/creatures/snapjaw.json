@@ -1,0 +1,4287 @@
+{
+ "name": "Snapjaw",
+ "density": 26.0,
+ "budget": {
+  "tris": 6000,
+  "colors": 4096
+ },
+ "light": {
+  "dir": [
+   -0.45,
+   1.0,
+   0.6
+  ],
+  "strength": 0.24,
+  "gradient": 0.2,
+  "ao": 0.8,
+  "ao_height": 4.0
+ },
+ "render": {
+  "background": "#16232a",
+  "hero": [
+   30,
+   18
+  ],
+  "shadow": 0.5
+ },
+ "palette": {
+  "ramps": {
+   "skin": [
+    "#0e0f07",
+    "#17190b",
+    "#22240f",
+    "#2e3114",
+    "#3b3f19",
+    "#4a4f1f",
+    "#5b6026",
+    "#6e722e"
+   ],
+   "net": [
+    "#4d4a22",
+    "#6b672e",
+    "#8a853b",
+    "#a7a14a",
+    "#c1ba5c",
+    "#d6cf74"
+   ],
+   "belly": [
+    "#3c3a1e",
+    "#57532a",
+    "#736e38",
+    "#8f8947",
+    "#a9a259"
+   ],
+   "maw": [
+    "#1a0606",
+    "#2e0b0b",
+    "#461212",
+    "#621b1b",
+    "#7e2626",
+    "#9a3434",
+    "#b04848"
+   ],
+   "tooth": [
+    "#6d675a",
+    "#8e8778",
+    "#ada695",
+    "#c8c2b0",
+    "#dedac9",
+    "#efece0"
+   ],
+   "fin": [
+    "#121309",
+    "#1d1f0e",
+    "#2a2d13",
+    "#383c19",
+    "#474c1f"
+   ]
+  }
+ },
+ "styles": {
+  "skin": {
+   "ramp": "skin",
+   "tone": 4.0,
+   "dither": 0.3,
+   "layers": [
+    {
+     "op": "patches",
+     "scale": 2.2,
+     "threshold": 0.58,
+     "shift": -1.2,
+     "seed": 3
+    },
+    {
+     "op": "spots",
+     "count": 170,
+     "radius": [
+      0.22,
+      0.5
+     ],
+     "ramp": "net",
+     "tone": 3.0,
+     "roughness": 0.45,
+     "seed": 5
+    },
+    {
+     "op": "band",
+     "axis": "y",
+     "from": -1.0,
+     "to": -0.45,
+     "ramp": "belly",
+     "tone": 3.2,
+     "wobble": 0.15
+    },
+    {
+     "op": "photo",
+     "src": "polyhaven:leather_white",
+     "scale": 4,
+     "amount": 1.4
+    },
+    {
+     "op": "photo",
+     "src": "polyhaven:coral_ground_02",
+     "scale": 8,
+     "amount": 0.5,
+     "ramps": [
+      "skin",
+      "net"
+     ]
+    },
+    {
+     "op": "gloss",
+     "density": 0.05,
+     "shift": 1.2
+    }
+   ]
+  },
+  "maw": {
+   "ramp": "maw",
+   "tone": 3.0,
+   "dither": 0.3,
+   "layers": [
+    {
+     "op": "photo",
+     "src": "polyhaven:leather_white",
+     "scale": 2,
+     "amount": 1.2
+    },
+    {
+     "op": "stripes",
+     "axis": "z",
+     "period": 0.5,
+     "width": 0.3,
+     "shift": -0.7,
+     "wobble": 0.3
+    },
+    {
+     "op": "gradient",
+     "axis": "z",
+     "amount": 1.6
+    }
+   ]
+  },
+  "tooth": {
+   "ramp": "tooth",
+   "tone": 4.2,
+   "layers": [
+    {
+     "op": "gradient",
+     "axis": "y",
+     "amount": -1.2
+    }
+   ]
+  },
+  "fin": {
+   "ramp": "fin",
+   "tone": 3.0,
+   "dither": 0.2,
+   "layers": [
+    {
+     "op": "stripes",
+     "axis": "x",
+     "period": 0.4,
+     "width": 0.25,
+     "shift": 1.0
+    },
+    {
+     "op": "gradient",
+     "axis": "y",
+     "amount": 1.0
+    },
+    {
+     "op": "band",
+     "axis": "y",
+     "from": 0.6,
+     "to": 1.0,
+     "ramp": "net",
+     "tone": 2.4
+    }
+   ]
+  },
+  "nostril": {
+   "ramp": "skin",
+   "tone": 3.0,
+   "layers": [
+    {
+     "op": "band",
+     "axis": "path",
+     "from": 0.75,
+     "to": 1.0,
+     "ramp": "maw",
+     "tone": 1.2
+    }
+   ]
+  }
+ },
+ "parts": [
+  {
+   "id": "root",
+   "shape": "bone",
+   "pivot": [
+    0.0,
+    0.1165,
+    0.0
+   ]
+  },
+  {
+   "id": "neck",
+   "shape": "loft",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rings": [
+    {
+     "at": [
+      0.4,
+      2.4,
+      0.6
+     ],
+     "size": [
+      5.0,
+      4.6
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      4.6,
+      3.0
+     ],
+     "size": [
+      5.0,
+      4.8
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      7.4,
+      4.6
+     ],
+     "size": [
+      4.8,
+      5.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      9.0,
+      6.4
+     ],
+     "size": [
+      4.6,
+      5.0
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 18,
+    "round": 2.2
+   },
+   "subdiv": 2,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "root",
+   "chain": true,
+   "style": "skin"
+  },
+  {
+   "id": "tail",
+   "shape": "loft",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rings": [
+    {
+     "at": [
+      0.4,
+      2.4,
+      0.6
+     ],
+     "size": [
+      5.0,
+      4.6
+     ]
+    },
+    {
+     "at": [
+      2.2,
+      2.3,
+      -3.6
+     ],
+     "size": [
+      4.8,
+      4.4
+     ]
+    },
+    {
+     "at": [
+      2.4,
+      2.2,
+      -8.4
+     ],
+     "size": [
+      4.4,
+      4.0
+     ]
+    },
+    {
+     "at": [
+      -0.8,
+      2.0,
+      -12.4
+     ],
+     "size": [
+      4.0,
+      3.6
+     ]
+    },
+    {
+     "at": [
+      -3.0,
+      1.7,
+      -16.8
+     ],
+     "size": [
+      3.4,
+      3.0
+     ]
+    },
+    {
+     "at": [
+      -1.6,
+      1.4,
+      -21.0
+     ],
+     "size": [
+      2.6,
+      2.3
+     ]
+    },
+    {
+     "at": [
+      1.6,
+      1.1,
+      -24.4
+     ],
+     "size": [
+      1.7,
+      1.5
+     ]
+    },
+    {
+     "at": [
+      3.0,
+      0.9,
+      -27.0
+     ],
+     "size": [
+      0.6,
+      0.5
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 18,
+    "round": 2.2
+   },
+   "subdiv": 2,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "root",
+   "chain": true,
+   "style": "skin"
+  },
+  {
+   "id": "head",
+   "shape": "loft",
+   "pivot": [
+    0.0,
+    9.3,
+    6.9
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.4,
+      -2.6
+     ],
+     "size": [
+      5.4,
+      5.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.0,
+      -0.2
+     ],
+     "size": [
+      6.8,
+      5.4
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.0,
+      2.8
+     ],
+     "size": [
+      7.2,
+      4.8
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.6,
+      5.4
+     ],
+     "size": [
+      6.2,
+      3.6
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.0,
+      7.4
+     ],
+     "size": [
+      4.4,
+      2.4
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.4,
+      8.4
+     ],
+     "size": [
+      2.4,
+      1.4
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 20,
+    "round": 2.3
+   },
+   "subdiv": 1,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "neck",
+   "rotation": [
+    -14,
+    0,
+    0
+   ],
+   "style": "skin"
+  },
+  {
+   "id": "jaw",
+   "shape": "loft",
+   "pivot": [
+    0.0,
+    -1.2,
+    -1.6
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      6.0,
+      2.6
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -1.3,
+      2.6
+     ],
+     "size": [
+      8.2,
+      4.4
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -1.1,
+      5.4
+     ],
+     "size": [
+      7.8,
+      3.6
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.3,
+      7.6
+     ],
+     "size": [
+      5.6,
+      2.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.3,
+      8.8
+     ],
+     "size": [
+      2.8,
+      1.0
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 18,
+    "round": 2.3
+   },
+   "subdiv": 1,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "head",
+   "rotation": [
+    16,
+    0,
+    0
+   ],
+   "style": "skin"
+  },
+  {
+   "id": "maw",
+   "shape": "loft",
+   "pivot": [
+    0.0,
+    0.6,
+    0.6
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      5.0,
+      1.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.0,
+      3.0
+     ],
+     "size": [
+      6.2,
+      1.2
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.2,
+      6.6
+     ],
+     "size": [
+      3.6,
+      0.8
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 8,
+    "round": 2.0
+   },
+   "subdiv": 0,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "jaw",
+   "style": "maw"
+  },
+  {
+   "id": "palate",
+   "shape": "loft",
+   "pivot": [
+    0.0,
+    -1.0,
+    -0.6
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      5.0,
+      1.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.0,
+      3.6
+     ],
+     "size": [
+      6.2,
+      1.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.2,
+      7.0
+     ],
+     "size": [
+      3.4,
+      0.6
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 8,
+    "round": 2.0
+   },
+   "subdiv": 0,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "head",
+   "style": "maw"
+  },
+  {
+   "id": "teeth_up_l",
+   "shape": "card",
+   "pivot": [
+    2.85,
+    -1.25,
+    3.3
+   ],
+   "parent": "head",
+   "plane": "yz",
+   "rotation": [
+    0,
+    0,
+    6
+   ],
+   "art": [
+    "ttttttttttttttt..ttttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...ttttttttttttttttt..ttttttttttttttt",
+    "ttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt....ttttttttttttttt....tttttttttttttt",
+    "ttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt.....ttttttttttttt",
+    ".ttttttttttttt.....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt.....tttttttttttttt......tttttttttttt",
+    "..tttttttttttt.....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt.....tttttttttttttt......ttttttttttttt.......ttttttttttt",
+    "...ttttttttttt......ttttttttttttt.....ttttttttttttttt.....tttttttttttttt....ttttttttttttttt.....tttttttttttttt.....tttttttttttttt.......tttttttttttt.......ttttttttttt",
+    "....tttttttttt......ttttttttttttt......tttttttttttttt.....tttttttttttttt.....tttttttttttttt.....tttttttttttttt......ttttttttttttt.......tttttttttttt........tttttttttt",
+    "....tttttttttt.......tttttttttttt......tttttttttttttt......ttttttttttttt.....tttttttttttttt.....tttttttttttttt......ttttttttttttt........tttttttttt..........ttttttttt",
+    ".....tttttttt........tttttttttttt......ttttttttttttt.......tttttttttttt......tttttttttttttt......ttttttttttttt.......tttttttttttt.........ttttttttt...........tttttttt",
+    "......ttttttt.........ttttttttttt.......tttttttttttt.......tttttttttttt.......ttttttttttttt......ttttttttttttt.......tttttttttttt.........ttttttttt............ttttttt",
+    ".......tttttt.........ttttttttttt.......tttttttttttt........ttttttttttt.......ttttttttttttt......ttttttttttttt........tttttttttt...........tttttttt.............tttttt",
+    "........ttttt..........tttttttttt.......tttttttttttt........ttttttttttt........ttttttttttt........tttttttttttt........tttttttttt............ttttttt..............tttt.",
+    ".........ttt...........tttttttttt........ttttttttttt.........tttttttttt........ttttttttttt........ttttttttttt..........ttttttttt.............tttttt...............ttt.",
+    "........................ttttttttt........ttttttttttt.........tttttttttt........ttttttttttt........ttttttttttt..........ttttttttt.............ttttt....................",
+    "........................tttttttt.........ttttttttttt..........ttttttttt.........tttttttttt.........tttttttttt...........tttttttt..............tttt....................",
+    ".........................ttttttt..........tttttttttt..........ttttttttt.........tttttttttt.........tttttttttt...........tttttttt...............ttt....................",
+    ".........................ttttttt..........tttttttttt..........ttttttttt.........tttttttttt.........tttttttttt............ttttttt......................................",
+    "..........................tttttt...........ttttttttt...........tttttttt..........ttttttttt..........ttttttttt............ttttttt......................................",
+    "...........................ttttt...........ttttttttt...........ttttttt...........ttttttttt..........ttttttttt.............ttttt.......................................",
+    "...........................ttttt...........ttttttttt............tttttt...........ttttttttt...........tttttttt.............ttttt.......................................",
+    "............................tttt............tttttttt............tttttt............tttttttt...........tttttttt..............tttt.......................................",
+    "............................ttt.............ttttttt..............ttttt............tttttttt...........tttttttt..............tttt.......................................",
+    ".............................tt.............ttttttt..............ttttt............tttttttt............ttttttt...............ttt.......................................",
+    ".............................................tttttt...............tttt.............tttttt.............ttttttt................tt.......................................",
+    ".............................................tttttt...............tttt.............tttttt.............tttttt..........................................................",
+    ".............................................tttttt................ttt..............ttttt..............ttttt..........................................................",
+    "..............................................ttttt................tt...............ttttt..............ttttt..........................................................",
+    "..............................................ttttt................tt...............ttttt..............ttttt..........................................................",
+    "...............................................tttt..................................tttt...............tttt..........................................................",
+    "...............................................tttt..................................tttt...............tttt..........................................................",
+    "...............................................tttt..................................tttt................ttt..........................................................",
+    "................................................tt....................................ttt................ttt..........................................................",
+    "................................................tt....................................ttt................ttt..........................................................",
+    ".......................................................................................t..............................................................................",
+    "......................................................................................................................................................................",
+    "......................................................................................................................................................................",
+    "......................................................................................................................................................................",
+    "......................................................................................................................................................................",
+    "......................................................................................................................................................................"
+   ],
+   "offset": [
+    0,
+    -0.75,
+    0
+   ],
+   "style": "tooth"
+  },
+  {
+   "id": "teeth_lo_l",
+   "shape": "card",
+   "pivot": [
+    3.0,
+    0.2,
+    4.2
+   ],
+   "parent": "jaw",
+   "plane": "yz",
+   "rotation": [
+    0,
+    0,
+    -6
+   ],
+   "art": [
+    "......................................................................................................................................................................",
+    "......................................................................................................................................................................",
+    "......................................................................................................................................................................",
+    "......................................................................................................................................................................",
+    "................................................tt....................................................................................................................",
+    "................................................tt.....................................t..............................................................................",
+    "................................................tt....................................ttt.............................................................................",
+    "...............................................tttt...................................ttt.............................................................................",
+    "...............................................tttt..................................tttt.............................................................................",
+    "..............................................ttttt..................................tttt....................................tt.......................................",
+    "..............................................ttttt..................................tttt................ttt................ttt.......................................",
+    "..............................................ttttt.................................ttttt................ttt................ttt.......................................",
+    ".............................................tttttt................tt...............ttttt...............tttt...............tttt.......................................",
+    ".............................................tttttt................ttt..............ttttt...............tttt...............tttt.......................................",
+    ".............................tt..............tttttt...............tttt.............tttttt...............tttt...............tttt.......................................",
+    "............................ttt.............ttttttt...............tttt.............tttttt..............ttttt..............ttttt.......................................",
+    "............................tttt............ttttttt..............ttttt............tttttttt.............ttttt..............ttttt.......................................",
+    "...........................ttttt............tttttttt.............ttttt............tttttttt............tttttt.............ttttttt......................................",
+    "...........................ttttt...........ttttttttt............tttttt............tttttttt............ttttttt............ttttttt......................................",
+    "..........................tttttt...........ttttttttt............tttttt...........ttttttttt...........tttttttt...........tttttttt......................................",
+    "..........................tttttt...........ttttttttt...........ttttttt...........ttttttttt...........tttttttt...........tttttttt......................................",
+    ".........................ttttttt..........tttttttttt...........tttttttt..........ttttttttt...........tttttttt...........tttttttt......................................",
+    "..........tt.............ttttttt..........tttttttttt..........ttttttttt.........tttttttttt..........ttttttttt..........ttttttttt...............ttt....................",
+    ".........ttt............tttttttt..........tttttttttt..........ttttttttt.........tttttttttt..........ttttttttt..........ttttttttt..............tttt................ttt.",
+    "........ttttt...........ttttttttt........ttttttttttt..........ttttttttt.........tttttttttt.........tttttttttt.........tttttttttt..............tttt...............tttt.",
+    ".......tttttt..........tttttttttt........ttttttttttt.........tttttttttt........ttttttttttt.........tttttttttt.........tttttttttt.............tttttt.............tttttt",
+    ".......tttttt..........tttttttttt........ttttttttttt.........tttttttttt........ttttttttttt.........tttttttttt.........tttttttttt............ttttttt.............tttttt",
+    "......ttttttt..........tttttttttt.......tttttttttttt........ttttttttttt........ttttttttttt........ttttttttttt........tttttttttttt..........tttttttt............ttttttt",
+    ".....tttttttt.........ttttttttttt.......tttttttttttt........ttttttttttt.......ttttttttttttt.......tttttttttttt.......tttttttttttt..........tttttttt...........tttttttt",
+    ".....ttttttttt........ttttttttttt.......tttttttttttt.......tttttttttttt.......ttttttttttttt......ttttttttttttt......ttttttttttttt.........ttttttttt..........ttttttttt",
+    "....tttttttttt.......tttttttttttt......tttttttttttttt......tttttttttttt......tttttttttttttt......ttttttttttttt......ttttttttttttt........tttttttttt..........ttttttttt",
+    "...ttttttttttt.......tttttttttttt......tttttttttttttt......ttttttttttttt.....tttttttttttttt......ttttttttttttt......ttttttttttttt........ttttttttttt........tttttttttt",
+    "..tttttttttttt......ttttttttttttt......tttttttttttttt.....tttttttttttttt.....tttttttttttttt.....tttttttttttttt.....tttttttttttttt.......tttttttttttt.......ttttttttttt",
+    "..tttttttttttt......tttttttttttttt....ttttttttttttttt.....tttttttttttttt....ttttttttttttttt.....tttttttttttttt.....tttttttttttttt......ttttttttttttt.......ttttttttttt",
+    ".ttttttttttttt.....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt......ttttttttttttt......tttttttttttt",
+    "tttttttttttttt.....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt.....tttttttttttttt.....ttttttttttttt",
+    "ttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....tttttttttttttt",
+    "ttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt....ttttttttttttttt....tttttttttttttt",
+    "ttttttttttttttt..ttttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...ttttttttttttttttt..ttttttttttttttt"
+   ],
+   "offset": [
+    0,
+    0.75,
+    0
+   ],
+   "style": "tooth"
+  },
+  {
+   "id": "teeth_up_r",
+   "shape": "card",
+   "pivot": [
+    -2.85,
+    -1.25,
+    3.3
+   ],
+   "parent": "head",
+   "plane": "yz",
+   "rotation": [
+    0,
+    0,
+    -6
+   ],
+   "art": [
+    "ttttttttttttttt..ttttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...ttttttttttttttttt..ttttttttttttttt",
+    "ttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt....ttttttttttttttt....tttttttttttttt",
+    "ttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt.....ttttttttttttt",
+    ".ttttttttttttt.....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt.....tttttttttttttt.....ttttttttttttt",
+    "..tttttttttttt.....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt.....tttttttttttttt......tttttttttttt",
+    "..tttttttttttt.....ttttttttttttttt.....tttttttttttttt....ttttttttttttttt.....tttttttttttttt.....tttttttttttttt.....tttttttttttttt......ttttttttttttt.......ttttttttttt",
+    "...ttttttttttt......ttttttttttttt......tttttttttttttt.....tttttttttttttt.....tttttttttttttt.....tttttttttttttt.....tttttttttttttt.......tttttttttttt........tttttttttt",
+    "....tttttttttt......ttttttttttttt.......tttttttttttt......tttttttttttttt.....tttttttttttttt......ttttttttttttt......ttttttttttttt.......tttttttttttt.........ttttttttt",
+    ".....ttttttttt.......tttttttttttt.......tttttttttttt......tttttttttttttt......ttttttttttttt......ttttttttttttt......ttttttttttttt........tttttttttt..........ttttttttt",
+    "......ttttttt........tttttttttttt........ttttttttttt......tttttttttttttt......ttttttttttttt......ttttttttttttt......ttttttttttttt.........ttttttttt...........tttttttt",
+    "......ttttttt........tttttttttttt........ttttttttttt.......ttttttttttttt.......ttttttttttt........tttttttttttt.......tttttttttttt.........ttttttttt............ttttttt",
+    ".......tttttt.........ttttttttttt........ttttttttttt.......tttttttttttt........ttttttttttt........ttttttttttt........tttttttttttt..........tttttttt.............tttttt",
+    "........ttttt.........ttttttttttt.........tttttttttt.......tttttttttttt........ttttttttttt........ttttttttttt.........tttttttttt...........tttttttt..............tttt.",
+    ".........ttt...........tttttttttt.........tttttttttt........ttttttttttt.........tttttttttt.........tttttttttt.........tttttttttt............ttttttt..............tttt.",
+    ".......................tttttttttt..........ttttttttt........ttttttttttt.........tttttttttt.........tttttttttt.........tttttttttt.............tttttt...............ttt.",
+    ".......................tttttttttt..........ttttttttt........ttttttttttt..........ttttttttt..........ttttttttt..........ttttttttt.............ttttt....................",
+    "........................ttttttttt...........ttttttt..........tttttttttt..........ttttttttt..........ttttttttt..........ttttttttt..............tttt....................",
+    "........................ttttttttt...........ttttttt..........tttttttttt..........ttttttttt..........ttttttttt...........tttttttt...............ttt....................",
+    ".........................ttttttt.............tttttt..........tttttttttt...........tttttttt...........tttttttt...........tttttttt...............ttt....................",
+    ".........................ttttttt.............tttttt...........ttttttttt...........tttttttt...........tttttttt...........tttttttt......................................",
+    ".........................ttttttt..............ttttt...........ttttttttt...........tttttttt............ttttttt............ttttttt......................................",
+    "..........................tttttt..............ttttt...........ttttttttt............tttttt.............tttttt.............ttttttt......................................",
+    "..........................tttttt...............tttt............tttttttt............tttttt..............ttttt..............ttttt.......................................",
+    "...........................ttttt...............tttt............tttttttt.............ttttt..............ttttt..............ttttt.......................................",
+    "...........................ttttt................tt.............ttttttt..............ttttt..............ttttt..............ttttt.......................................",
+    "............................tttt................tt..............tttttt...............tttt...............tttt...............tttt.......................................",
+    "............................tttt................................tttttt...............tttt...............tttt...............tttt.......................................",
+    ".............................tt.................................tttttt...............tttt................ttt................ttt.......................................",
+    ".............................tt..................................ttttt................ttt................ttt................ttt.......................................",
+    ".................................................................ttttt................tt..................tt.................tt.......................................",
+    ".................................................................ttttt................................................................................................",
+    "..................................................................tttt................................................................................................",
+    "..................................................................tttt................................................................................................",
+    "..................................................................tttt................................................................................................",
+    "...................................................................ttt................................................................................................",
+    "...................................................................tt.................................................................................................",
+    "...................................................................tt.................................................................................................",
+    "......................................................................................................................................................................",
+    "......................................................................................................................................................................"
+   ],
+   "offset": [
+    0,
+    -0.75,
+    0
+   ],
+   "style": "tooth"
+  },
+  {
+   "id": "teeth_lo_r",
+   "shape": "card",
+   "pivot": [
+    -3.0,
+    0.2,
+    4.2
+   ],
+   "parent": "jaw",
+   "plane": "yz",
+   "rotation": [
+    0,
+    0,
+    6
+   ],
+   "art": [
+    "......................................................................................................................................................................",
+    "......................................................................................................................................................................",
+    "......................................................................................................................................................................",
+    "......................................................................................................................................................................",
+    "......................................................................................................................................................................",
+    "......................................................................................................................................................................",
+    "................................................tt.................tt.................................................................................................",
+    "................................................tt.................tt.................................................................................................",
+    "...............................................tttt...............tttt................................................................................................",
+    "...............................................tttt...............tttt...................................ttt..........................................................",
+    "...............................................tttt...............tttt...................................ttt..........................................................",
+    "..............................................ttttt..............ttttt................tt.................ttt..........................................................",
+    "..............................................ttttt..............ttttt................ttt...............tttt.................tt.......................................",
+    "..............................................ttttt..............ttttt...............tttt...............tttt................ttt.......................................",
+    ".............................................tttttt.............tttttt...............tttt..............ttttt................ttt.......................................",
+    ".............................................tttttt.............tttttt...............tttt..............ttttt...............tttt.......................................",
+    ".............................tt.............ttttttt............ttttttt..............ttttt.............tttttt...............tttt.......................................",
+    "............................ttt.............ttttttt............tttttttt.............ttttt.............ttttttt.............ttttt.......................................",
+    "............................tttt............tttttttt...........tttttttt............tttttt.............ttttttt.............ttttt.......................................",
+    "...........................ttttt...........ttttttttt..........ttttttttt............tttttt............tttttttt............ttttttt......................................",
+    "...........................ttttt...........ttttttttt..........ttttttttt...........tttttttt...........tttttttt............ttttttt......................................",
+    "..........................tttttt...........ttttttttt..........ttttttttt...........tttttttt..........ttttttttt...........tttttttt......................................",
+    "..........................tttttt..........tttttttttt.........tttttttttt..........ttttttttt..........ttttttttt...........tttttttt...............ttt....................",
+    ".........................ttttttt..........tttttttttt.........tttttttttt..........ttttttttt..........ttttttttt...........tttttttt..............tttt................ttt.",
+    ".........................ttttttt.........ttttttttttt.........tttttttttt..........ttttttttt.........tttttttttt..........ttttttttt..............tttt................ttt.",
+    "........................ttttttttt........ttttttttttt........ttttttttttt.........tttttttttt.........tttttttttt..........ttttttttt.............tttttt..............tttt.",
+    "........................ttttttttt........ttttttttttt........ttttttttttt.........tttttttttt........ttttttttttt.........tttttttttt............ttttttt.............tttttt",
+    ".........ttt...........tttttttttt.......tttttttttttt........ttttttttttt........ttttttttttt........ttttttttttt.........tttttttttt...........tttttttt............ttttttt",
+    "........ttttt..........tttttttttt.......tttttttttttt.......tttttttttttt........ttttttttttt........tttttttttttt.......tttttttttttt..........tttttttt...........tttttttt",
+    ".......tttttt.........ttttttttttt.......tttttttttttt.......ttttttttttttt......tttttttttttt.......ttttttttttttt.......tttttttttttt.........ttttttttt...........tttttttt",
+    "......ttttttt.........ttttttttttt......ttttttttttttt......tttttttttttttt......ttttttttttttt......ttttttttttttt......ttttttttttttt........tttttttttt..........ttttttttt",
+    ".....tttttttt........tttttttttttt......tttttttttttttt.....tttttttttttttt......ttttttttttttt......ttttttttttttt......ttttttttttttt........ttttttttttt........tttttttttt",
+    "....tttttttttt......ttttttttttttt......tttttttttttttt.....tttttttttttttt.....tttttttttttttt.....tttttttttttttt......ttttttttttttt.......tttttttttttt.......ttttttttttt",
+    "...ttttttttttt......ttttttttttttt.....ttttttttttttttt....ttttttttttttttt.....tttttttttttttt.....tttttttttttttt.....tttttttttttttt......ttttttttttttt.......ttttttttttt",
+    "..tttttttttttt.....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt.....tttttttttttttt......ttttttttttttt......tttttttttttt",
+    ".ttttttttttttt.....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt.....tttttttttttttt.....ttttttttttttt",
+    "ttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt....ttttttttttttttt.....ttttttttttttt",
+    "ttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt....ttttttttttttttt....tttttttttttttt",
+    "ttttttttttttttt..ttttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...tttttttttttttttt...ttttttttttttttttt..ttttttttttttttt"
+   ],
+   "offset": [
+    0,
+    0.75,
+    0
+   ],
+   "style": "tooth"
+  },
+  {
+   "id": "fangs_up",
+   "shape": "card",
+   "pivot": [
+    0.0,
+    -0.9,
+    7.5
+   ],
+   "parent": "head",
+   "plane": "xy",
+   "rotation": [
+    -10,
+    0,
+    0
+   ],
+   "art": [
+    "ttttttttttt.....tttttttttttttttt....tttttttttttttttt....tttttttttttttttt.....ttttttttttt",
+    "ttttttttttt.....tttttttttttttttt....tttttttttttttttt.....ttttttttttttttt.....ttttttttttt",
+    "ttttttttttt.....tttttttttttttttt.....ttttttttttttttt.....ttttttttttttttt......tttttttttt",
+    "ttttttttttt......ttttttttttttttt.....ttttttttttttttt.....ttttttttttttttt......tttttttttt",
+    "ttttttttttt......tttttttttttttt......ttttttttttttttt......tttttttttttttt.......ttttttttt",
+    "ttttttttttt......tttttttttttttt......ttttttttttttttt......tttttttttttttt........tttttttt",
+    "ttttttttttt......tttttttttttttt......ttttttttttttttt......tttttttttttttt........tttttttt",
+    "ttttttttttt.......ttttttttttttt.......tttttttttttttt.......ttttttttttttt.........ttttttt",
+    "tttttttttt........ttttttttttttt.......tttttttttttttt.......ttttttttttttt.........ttttttt",
+    ".ttttttttt........ttttttttttttt.......ttttttttttttt........tttttttttttt...........tttttt",
+    ".ttttttttt........ttttttttttttt.......ttttttttttttt.........ttttttttttt............ttttt",
+    "..tttttttt.........tttttttttttt........tttttttttttt.........ttttttttttt............ttttt",
+    "..tttttttt.........tttttttttttt........tttttttttttt.........ttttttttttt.............tttt",
+    "...ttttttt.........tttttttttttt........tttttttttttt..........tttttttttt..............ttt",
+    "...ttttttt.........tttttttttttt........tttttttttttt..........tttttttttt..............ttt",
+    "....tttttt..........ttttttttttt.........ttttttttttt..........tttttttttt...............tt",
+    "....ttttt...........ttttttttttt.........ttttttttttt...........ttttttttt................t",
+    ".....tttt...........ttttttttttt.........ttttttttttt...........ttttttttt................t",
+    "......ttt...........ttttttttttt.........ttttttttttt............tttttttt.................",
+    "......ttt...........ttttttttttt..........tttttttttt............tttttttt.................",
+    ".....................tttttttttt..........tttttttttt............tttttttt.................",
+    ".....................tttttttttt..........tttttttttt.............ttttttt.................",
+    ".....................tttttttttt..........tttttttttt.............tttttt..................",
+    ".....................ttttttttt...........tttttttttt.............tttttt..................",
+    "......................tttttttt............ttttttttt..............ttttt..................",
+    "......................tttttttt............ttttttttt..............ttttt..................",
+    "......................tttttttt............ttttttttt..............ttttt..................",
+    "......................tttttttt............ttttttttt...............tttt..................",
+    ".......................ttttttt.............ttttttt................tttt..................",
+    ".......................ttttttt.............ttttttt.................ttt..................",
+    ".......................ttttttt.............ttttttt.................ttt..................",
+    "........................tttttt.............ttttttt.................tt...................",
+    "........................tttttt..............tttttt......................................",
+    "........................tttttt..............tttttt......................................",
+    "........................tttttt..............tttttt......................................",
+    ".........................ttttt..............tttttt......................................",
+    ".........................ttttt...............ttttt......................................",
+    ".........................ttttt...............ttttt......................................",
+    ".........................tttt................ttttt......................................",
+    "..........................ttt................ttttt......................................",
+    "..........................ttt.................tttt......................................",
+    "..........................ttt.................tttt......................................",
+    "..........................ttt.................tttt......................................",
+    "...........................tt.................ttt.......................................",
+    "...........................tt..................tt.......................................",
+    "...........................tt..................tt.......................................",
+    "...............................................tt.......................................",
+    "................................................t.......................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................"
+   ],
+   "offset": [
+    0,
+    -1.0,
+    0
+   ],
+   "style": "tooth"
+  },
+  {
+   "id": "fangs_lo",
+   "shape": "card",
+   "pivot": [
+    0.0,
+    0.4,
+    8.0
+   ],
+   "parent": "jaw",
+   "plane": "xy",
+   "rotation": [
+    14,
+    0,
+    0
+   ],
+   "art": [
+    ".........................................................................",
+    ".........................................................................",
+    ".............................tt..........................................",
+    ".............................tt..........................................",
+    "............................ttt..........................................",
+    "............................ttt..........................................",
+    "............................ttt..........................................",
+    "...........................tttt..........................................",
+    "...........................tttt..........................................",
+    "...........................tttt..........................................",
+    "..........................ttttt..........................................",
+    "..........................ttttt..........................................",
+    "..........................tttttt.........................................",
+    ".........................ttttttt...................tt....................",
+    ".........................ttttttt...................tt....................",
+    ".........................ttttttt..................ttt....................",
+    ".........................ttttttt..................tttt...................",
+    "........................tttttttt.................ttttt...................",
+    "........................tttttttt.................ttttt...................",
+    "........................tttttttt................tttttt...................",
+    ".......................ttttttttt................tttttt...................",
+    ".......................ttttttttt................tttttt...................",
+    ".......................ttttttttt...............ttttttt...................",
+    ".......................ttttttttt...............ttttttt...................",
+    "......................tttttttttt...............ttttttt...................",
+    "......................tttttttttt..............tttttttt...................",
+    "......................tttttttttt..............ttttttttt..................",
+    "......................ttttttttttt............tttttttttt.................t",
+    ".....................tttttttttttt............tttttttttt.................t",
+    ".....tttt............tttttttttttt............tttttttttt................tt",
+    ".....tttt............tttttttttttt...........ttttttttttt...............ttt",
+    "....ttttt...........ttttttttttttt...........ttttttttttt...............ttt",
+    "...tttttt...........ttttttttttttt...........ttttttttttt..............tttt",
+    "..ttttttt...........ttttttttttttt..........tttttttttttt.............ttttt",
+    ".ttttttttt..........ttttttttttttt..........tttttttttttt.............ttttt",
+    ".ttttttttt.........tttttttttttttt.........ttttttttttttt............tttttt",
+    "tttttttttt.........tttttttttttttt.........ttttttttttttt...........ttttttt",
+    "tttttttttt.........tttttttttttttt.........ttttttttttttt...........ttttttt",
+    "tttttttttt........ttttttttttttttt........tttttttttttttt..........tttttttt",
+    "tttttttttt........ttttttttttttttt........ttttttttttttttt........ttttttttt",
+    "ttttttttttt.......ttttttttttttttt........ttttttttttttttt........ttttttttt",
+    "ttttttttttt.......ttttttttttttttt.......tttttttttttttttt.......tttttttttt",
+    "ttttttttttt......tttttttttttttttt.......tttttttttttttttt.......tttttttttt",
+    "ttttttttttt......tttttttttttttttt.......tttttttttttttttt......ttttttttttt"
+   ],
+   "offset": [
+    0,
+    0.85,
+    0
+   ],
+   "style": "tooth"
+  },
+  {
+   "id": "nostril_l",
+   "shape": "loft",
+   "pivot": [
+    0.9,
+    0.2,
+    7.6
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.7,
+      0.7
+     ]
+    },
+    {
+     "at": [
+      0.1,
+      0.6,
+      0.6
+     ],
+     "size": [
+      0.55,
+      0.55
+     ]
+    },
+    {
+     "at": [
+      0.15,
+      0.9,
+      1.3
+     ],
+     "size": [
+      0.5,
+      0.5
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 6,
+    "round": 2.0
+   },
+   "subdiv": 0,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "head",
+   "style": "nostril"
+  },
+  {
+   "id": "nostril_r",
+   "shape": "loft",
+   "pivot": [
+    -0.9,
+    0.2,
+    7.6
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.7,
+      0.7
+     ]
+    },
+    {
+     "at": [
+      -0.1,
+      0.6,
+      0.6
+     ],
+     "size": [
+      0.55,
+      0.55
+     ]
+    },
+    {
+     "at": [
+      -0.15,
+      0.9,
+      1.3
+     ],
+     "size": [
+      0.5,
+      0.5
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 6,
+    "round": 2.0
+   },
+   "subdiv": 0,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "head",
+   "style": "nostril"
+  },
+  {
+   "id": "eye_l",
+   "shape": "card",
+   "pivot": [
+    2.85,
+    2.5,
+    3.4
+   ],
+   "parent": "head",
+   "plane": "xy",
+   "rotation": [
+    -18,
+    50,
+    0.0
+   ],
+   "art": [
+    "..............................................",
+    "..............................................",
+    "..............................................",
+    ".....................lllllllll................",
+    "..................llllaaaalllllll.............",
+    "...............llllabnggggnbballlmll..........",
+    ".............llllbngggnnnnbbbbbaallmll........",
+    "............llabnnnnnkhhhhkgnbaaaaallml.......",
+    "..........lllbnnnnkccccccchhkkknaaaaalll......",
+    ".........llannnghccccccccchhkkgggnbaaaala.....",
+    "........llbnnghccccccccccchhkkggggggbaaalk....",
+    ".......llbnnkcccccccccccchhhkkggnnggggaaanh...",
+    "......llbbncccccccckblmmmffffffmmmmlbkkbbnhh..",
+    ".....albbghccccglmfffffffmmmmmffffffffmabnkk..",
+    "....glaaghhcgmfffffffffffgeeeeeeeedklfffmbnn..",
+    "...hblankklfffffffffffffffmjejjjeeeeeedmflaaa.",
+    "...hbannmffflieffffffffffffdjjeeeeeeeeeddaab..",
+    "..hknbmffmdeeekfffffffffffffejjjjjeeeeeeibnn..",
+    "..ggbmfmdeejjjlfffffffffffffejjjjjjjjeeibgkk..",
+    "..bblfdeeejjjjgfffffffffffffejeeejjjjihbbhh...",
+    ".abaaejjjjjjjjeffffffffffffmjjjjeeeicgabkh....",
+    "..bbniejeeeejjjdfffffffffffjjejjeihknabgh.....",
+    "..kkgbcieejjjjjedffffffffmejjeichkgbangk......",
+    "...hhnanhciiiejjjenlmmmaciiichkkgbabgkh.......",
+    "...hhkbaabnggkhhhciiiccchhkhhkgbbbgkhh........",
+    ".....hgnbaaabngggggkkkkkkhkgnbbngkhh..........",
+    "......kknbaaalaabbnggggnnbbbngkhhc............",
+    "........kgnnbbaaaaaaaabbbnngkhcc..............",
+    "..........kkkggnnnnnnnngkkhcc.................",
+    "..............kkkkkkkkhhhc....................",
+    "..............................................",
+    "..............................................",
+    "..............................................",
+    "..............................................",
+    ".............................................."
+   ],
+   "paint": {
+    "art_key": {
+     "a": "#36351b",
+     "b": "#39391d",
+     "c": "#4c4b27",
+     "d": "#594e17",
+     "e": "#897827",
+     "f": "#090805",
+     "g": "#403f20",
+     "h": "#474624",
+     "i": "#66522f",
+     "j": "#b29e32",
+     "k": "#434322",
+     "l": "#2e2e17",
+     "m": "#232110",
+     "n": "#3d3c1f"
+    },
+    "light": 0.0,
+    "brush": {
+     "off": true
+    }
+   }
+  },
+  {
+   "id": "eye_r",
+   "shape": "card",
+   "pivot": [
+    -2.85,
+    2.5,
+    3.4
+   ],
+   "parent": "head",
+   "plane": "xy",
+   "rotation": [
+    -18,
+    -50,
+    -0.0
+   ],
+   "art": [
+    "..............................................",
+    "..............................................",
+    "..............................................",
+    "................bbmmmmmmb.....................",
+    ".............bbmmbbbbbbbmmmm..................",
+    "..........bbmbblleeeeeellbbmmmm...............",
+    "........bbmbleeeeeeeelllllllbmmmm.............",
+    ".......bmbleeeeeegnnnnngelllllbmmm............",
+    "......bmbeeeegcddddddcccccnelbbbbmmm..........",
+    ".....lmleeendddddddddccccccnnglbbbbmm.........",
+    "....nbleenddddddddddddcccccnnnnelbbbmm........",
+    "...cebeecdddddddddddddcccccnnnnnnebbbmm.......",
+    "..cdeegddnlmmmmiiiiiiimmmbgcnnnnnnglbbmm......",
+    "..ncgelmiiiiiiimbbbbbiiiiiiimmlnnnnnlbbmb.....",
+    "..egeiiiimbaaaakjjjjjaiiiiiiiiiimlnnnebbme....",
+    ".lllbibakkkkffffffjamiiiiiiiiiiiiiimgnebbln...",
+    "..lelakkfffkkffjjjhiiiiiiiiiiiikabiiimelbln...",
+    "..nggakkffffffffffiiiiiiiiiiiiihfkahmiimllgg..",
+    "..ddcgaakkffffjjjfiiiiiiiiiiiiibjjjfkamiilee..",
+    "...ddngdakkkkffffkiiiiiiiiiiiiieffffjffaibll..",
+    "....ddngddaffjjjjjbiiiiiiiiiiiikjffkfffkabbbb.",
+    ".....ddnenddakkfffkiiiiiiiiiiihffjjfffkkalll..",
+    "......ddneecdddakffkiiiiiiiiihjjjffffkadlgge..",
+    ".......ddngeencccddakdlmmmmhkjjjjkaaddglecc...",
+    "........ddcgellgnnnnncdddaaaadddddddneegndc...",
+    "..........ccngellegnnnnnccccdddddcgeegncd.....",
+    "............cngeellllegnnnnnnngeeeggncdd......",
+    "..............nnngeeeelllleeeeggnnccdd........",
+    ".................ncnnnnnnnnnnncccddd..........",
+    "....................cddddddddddd..............",
+    "..............................................",
+    "..............................................",
+    "..............................................",
+    "..............................................",
+    ".............................................."
+   ],
+   "paint": {
+    "art_key": {
+     "a": "#67572a",
+     "b": "#313019",
+     "c": "#464623",
+     "d": "#4c4a26",
+     "e": "#3b3b1e",
+     "f": "#a2902c",
+     "g": "#3e3e20",
+     "h": "#4c4217",
+     "i": "#090806",
+     "j": "#c3b258",
+     "k": "#867427",
+     "l": "#38371c",
+     "m": "#272614",
+     "n": "#424221"
+    },
+    "light": 0.0,
+    "brush": {
+     "off": true
+    }
+   }
+  },
+  {
+   "id": "fin_0",
+   "shape": "card",
+   "parent": "neck",
+   "plane": "yz",
+   "art": [
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    ".....................................f..............f...................................",
+    "..................................fffff.............ff..................................",
+    ".................................ffffff..........ffffff................f................",
+    ".................f...............ffffff..........fffffffff............ff................",
+    "................ffff..........fffffffffff....f.f.fffffffff.........f..ff................",
+    "................ffff..f...ff.ffffffffffffff.ff.fffffffffff.........fffffff..............",
+    "..............f.fffffffff.fffffffffffffffffffffffffffffffff.f....f.fffffff..............",
+    "..............ffffffffffffffffffffffffffffffffffffffffffffffff.ffffffffffff.............",
+    "............f.fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.............",
+    "f.........f.fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff........f",
+    "ff..ff...ff.fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff......fff",
+    "fff.fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff..f.fff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+   ],
+   "attach": {
+    "t": 0.3,
+    "around": 0.0,
+    "offset": -0.25,
+    "align": "tangent"
+   },
+   "offset": [
+    0,
+    0.9,
+    0
+   ],
+   "style": "fin"
+  },
+  {
+   "id": "fin_1",
+   "shape": "card",
+   "parent": "neck",
+   "plane": "yz",
+   "art": [
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    ".............................f.................f........................................",
+    ".............................ff...............ff.f......................................",
+    ".............................ff.............fffffff.............f.......................",
+    ".............................fffff..........ffffffff...........fff......................",
+    ".............f............ffffffffff.....fffffffffff.f........ffffff....................",
+    "............ff..........ffffffffffff.f..ffffffffffffff..fff...ffffffff..................",
+    "..........ffffff.......ffffffffffffffff.fffffffffffffff.ffffffffffffff............f.....",
+    "..........ffffff.f..f.ffffffffffffffffffffffffffffffffffffffffffffffff............f.....",
+    "..........fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff....ffffff.f...",
+    "........fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.fffffffff...",
+    "......fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.fffffffff...",
+    "......fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.f.",
+    ".f.f.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.",
+    "ff.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+   ],
+   "attach": {
+    "t": 0.72,
+    "around": 0.0,
+    "offset": -0.25,
+    "align": "tangent"
+   },
+   "offset": [
+    0,
+    0.85,
+    0
+   ],
+   "style": "fin"
+  },
+  {
+   "id": "fin_2",
+   "shape": "card",
+   "parent": "tail",
+   "plane": "yz",
+   "art": [
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "..........................................f.............................................",
+    "........................................fff.............................................",
+    ".........................f..............fffff...........................................",
+    "......................ffff............fffffff............ffff...........................",
+    "......................ffffff.........ffffffffff........ffffffff.........................",
+    ".....................fffffff...f.f..fffffffffff...f.ff.ffffffff.............f...........",
+    ".....................ffffffff..ffffffffffffffffff.ffffffffffffff.f..........fff.........",
+    "....................ffffffffffffffffffffffffffffffffffffffffffff.f.....ffffffff.........",
+    ".....ffffff.....ffffffffffffffffffffffffffffffffffffffffffffffffff.fffffffffffff........",
+    "....fffffff.ff.fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff........",
+    "....fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.f.....",
+    "..f.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff....",
+    "..ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff....",
+    "..ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff...f",
+    ".fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.f",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+   ],
+   "attach": {
+    "t": 0.07,
+    "around": 0.0,
+    "offset": -0.25,
+    "align": "tangent"
+   },
+   "offset": [
+    0,
+    0.8,
+    0
+   ],
+   "style": "fin"
+  },
+  {
+   "id": "fin_3",
+   "shape": "card",
+   "parent": "tail",
+   "plane": "yz",
+   "art": [
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "......................................................f.................................",
+    "...................................fff..............f.f.................................",
+    ".................................f.ffff.............fff................f................",
+    "..................f..f...........ffffffff.........fffffff..............ff...............",
+    ".................fff.f..........ffffffffffff.ff.fffffffffff.........ffffff..............",
+    "...............f.ffffff.f..f.ff.fffffffffffffff.fffffffffff..f..f.f.ffffff..............",
+    "..............ffffffffffffff.ffffffffffffffffffffffffffffffffffff.ffffffff..............",
+    "..............ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff............",
+    "..f..........fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff............",
+    ".fff....f..fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.f....f...",
+    "fffffff.f.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff...fff.f",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+   ],
+   "attach": {
+    "t": 0.2,
+    "around": 0.0,
+    "offset": -0.25,
+    "align": "tangent"
+   },
+   "offset": [
+    0,
+    0.75,
+    0
+   ],
+   "style": "fin"
+  },
+  {
+   "id": "fin_4",
+   "shape": "card",
+   "parent": "tail",
+   "plane": "yz",
+   "art": [
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "................................................f.......................................",
+    "...............................................ff.......................................",
+    "..............................fff..............ffff..............f......................",
+    "...........................f.fffff.f..........fffff.f............f......................",
+    ".............ff............fffffffff.....f.ffffffffff.f......ffffffff...................",
+    "............fff.ff........fffffffffffff.fffffffffffffff...f.ffffffffff..................",
+    "..........ffffffff...ff.ffffffffffffffffffffffffffffffffffffffffffffff..................",
+    "..........fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.f........f.f....",
+    "........ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff...f.f.ffff...",
+    "......f.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.fffffffff..",
+    "..f...fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.",
+    "f.f.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+   ],
+   "attach": {
+    "t": 0.34,
+    "around": 0.0,
+    "offset": -0.25,
+    "align": "tangent"
+   },
+   "offset": [
+    0,
+    0.7,
+    0
+   ],
+   "style": "fin"
+  },
+  {
+   "id": "fin_5",
+   "shape": "card",
+   "parent": "tail",
+   "plane": "yz",
+   "art": [
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    ".........................f...............ffff...............f...........................",
+    "........................ff.f............ffffff............ffff..........................",
+    "......................f.fffff..........ffffffff........f..ffff..........................",
+    "......................fffffff.f.....ffffffffffff.f.f.f.fffffffff............fff.........",
+    ".........f..........fffffffffff.ff.fffffffffffffff.fffffffffffffff.........ffff.........",
+    ".......ffff..f....f.fffffffffffffffffffffffffffffffffffffffffffffff.f..f.ffffff.f.......",
+    "......ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff......",
+    ".....fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff......",
+    "....ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff....",
+    ".fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff..",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff..",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+   ],
+   "attach": {
+    "t": 0.48,
+    "around": 0.0,
+    "offset": -0.25,
+    "align": "tangent"
+   },
+   "offset": [
+    0,
+    0.65,
+    0
+   ],
+   "style": "fin"
+  },
+  {
+   "id": "fin_6",
+   "shape": "card",
+   "parent": "tail",
+   "plane": "yz",
+   "art": [
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "....................................f.f..............f..................................",
+    "...................................ffff.............fffff...............................",
+    "..................fff............fffffff.f.........ffffff...............f...............",
+    "..................fff............fffffffff.fff..ff.ffffffff.........ffffff..............",
+    ".................fffffffff.f..ffffffffffffffff.ffffffffffffffff.....fffffff.............",
+    ".............fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff............",
+    "..f.f......f.fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff..........",
+    "fffffff.f..f.fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff......",
+    "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.ffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+   ],
+   "attach": {
+    "t": 0.62,
+    "around": 0.0,
+    "offset": -0.25,
+    "align": "tangent"
+   },
+   "offset": [
+    0,
+    0.6,
+    0
+   ],
+   "style": "fin"
+  },
+  {
+   "id": "fin_7",
+   "shape": "card",
+   "parent": "tail",
+   "plane": "yz",
+   "art": [
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    "........................................................................................",
+    ".................................................f......................................",
+    "................................................ff......................................",
+    "..............................ff..f............fffff....................................",
+    "...........................ffffffff........fffffffff.............ffff...................",
+    ".............fffff.........ffffffffff.f..ffffffffffffff.f.f..ff.fffff...................",
+    "............ffffffff..f..ffffffffffffffffffffffffffffffffffffffffffffff.f...........f...",
+    "...........fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.......ff.ff..",
+    ".......fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.ffff..fffff..",
+    ".f...f.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.",
+    "fff.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+   ],
+   "attach": {
+    "t": 0.76,
+    "around": 0.0,
+    "offset": -0.25,
+    "align": "tangent"
+   },
+   "offset": [
+    0,
+    0.55,
+    0
+   ],
+   "style": "fin"
+  },
+  {
+   "id": "tailfin",
+   "shape": "card",
+   "parent": "tail",
+   "plane": "yz",
+   "art": [
+    "..............................................................................",
+    "..............................................................................",
+    "..............................................................................",
+    "..............................................................................",
+    "..............................................................................",
+    "..............................................................................",
+    "..............................................................................",
+    "..............................................................................",
+    "..............................................................................",
+    "......................................f.......................................",
+    "......................................ff..............f.......................",
+    ".......................f..............ff..............ff......................",
+    ".......................fff..........f.fff.............ff......................",
+    "......................ffff..........ffffff............ff......................",
+    "....................f.fffffff....f..fffffffff....f.f.ffff.....................",
+    "........f...........fffffffff....fffffffffffff...f.fffffff....................",
+    "........f...........fffffffff.f..fffffffffffff...fffffffff............f.......",
+    "........ff........ffffffffffffff.ffffffffffffff.fffffffffff.........f.f.......",
+    "........fff.......ffffffffffffffffffffffffffffffffffffffffff.f......f.f.......",
+    ".......ffffff..fffffffffffffffffffffffffffffffffffffffffffff.f..f..fffff......",
+    ".....f.fffffff.ffffffffffffffffffffffffffffffffffffffffffffffff.f..fffff......",
+    ".....ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.....",
+    ".....ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.....",
+    ".....fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff....",
+    "....ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff..",
+    "..f.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff..",
+    "..ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    ".fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    ".fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+   ],
+   "attach": {
+    "t": 0.97,
+    "around": 0.0,
+    "offset": -0.6,
+    "align": "tangent"
+   },
+   "offset": [
+    0,
+    0.2,
+    -1.2
+   ],
+   "style": "fin"
+  }
+ ],
+ "animations": {
+  "idle": {
+   "length": 2.6,
+   "loop": true,
+   "tracks": [
+    {
+     "parts": [
+      "neck_0",
+      "neck_1",
+      "neck_2"
+     ],
+     "wave": {
+      "axis": "y",
+      "amp": 6,
+      "cycles": 1,
+      "lag": 0.12,
+      "growth": 1.1,
+      "phase": 0.0
+     }
+    },
+    {
+     "parts": [
+      "neck_0",
+      "neck_1",
+      "neck_2"
+     ],
+     "wave": {
+      "axis": "x",
+      "amp": 3,
+      "cycles": 2,
+      "lag": 0.1,
+      "growth": 1.2,
+      "phase": 0.0
+     }
+    },
+    {
+     "part": "jaw",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.5,
+       14
+      ],
+      [
+       0.9,
+       2
+      ],
+      [
+       1.5,
+       2
+      ],
+      [
+       1.9,
+       18
+      ],
+      [
+       2.2,
+       0
+      ],
+      [
+       2.6,
+       0
+      ]
+     ],
+     "axis": "x",
+     "ease": "smooth"
+    },
+    {
+     "part": "head",
+     "osc": {
+      "amp": 5,
+      "cycles": 1,
+      "phase": 0.2
+     },
+     "axis": "z"
+    },
+    {
+     "parts": [
+      "tail_3",
+      "tail_4",
+      "tail_5",
+      "tail_6"
+     ],
+     "wave": {
+      "axis": "y",
+      "amp": 6,
+      "cycles": 1,
+      "lag": 0.15,
+      "growth": 1.3,
+      "phase": 0.0
+     }
+    }
+   ]
+  },
+  "slither": {
+   "length": 1.0,
+   "loop": true,
+   "tracks": [
+    {
+     "part": "head",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        -20.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.5,
+       [
+        -19.98,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       1.0,
+       [
+        -20.0,
+        0.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "neck_0",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        22.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.5,
+       [
+        22.02,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       1.0,
+       [
+        22.0,
+        0.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "neck_1",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        10.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.5,
+       [
+        10.02,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       1.0,
+       [
+        10.0,
+        0.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "parts": [
+      "neck_2",
+      "neck_1",
+      "neck_0",
+      "tail_0",
+      "tail_1",
+      "tail_2",
+      "tail_3",
+      "tail_4",
+      "tail_5",
+      "tail_6"
+     ],
+     "wave": {
+      "axis": "y",
+      "amp": 16,
+      "cycles": 1,
+      "lag": 0.09,
+      "growth": 1.06,
+      "phase": 0.0
+     }
+    },
+    {
+     "part": "head",
+     "osc": {
+      "amp": -12,
+      "cycles": 1,
+      "phase": 0.05
+     },
+     "axis": "y"
+    },
+    {
+     "part": "jaw",
+     "osc": {
+      "amp": 4,
+      "cycles": 2,
+      "phase": 0.0,
+      "bias": 4
+     },
+     "axis": "x"
+    },
+    {
+     "part": "root",
+     "osc": {
+      "amp": 6,
+      "cycles": 1,
+      "phase": 0.3
+     },
+     "axis": "y"
+    }
+   ]
+  },
+  "slither_fast": {
+   "length": 0.55,
+   "loop": true,
+   "tracks": [
+    {
+     "part": "head",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        -26.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.275,
+       [
+        -25.98,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.55,
+       [
+        -26.0,
+        0.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "neck_0",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        30.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.275,
+       [
+        30.02,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.55,
+       [
+        30.0,
+        0.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "neck_1",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        14.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.275,
+       [
+        14.02,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.55,
+       [
+        14.0,
+        0.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "parts": [
+      "neck_2",
+      "neck_1",
+      "neck_0",
+      "tail_0",
+      "tail_1",
+      "tail_2",
+      "tail_3",
+      "tail_4",
+      "tail_5",
+      "tail_6"
+     ],
+     "wave": {
+      "axis": "y",
+      "amp": 22,
+      "cycles": 1,
+      "lag": 0.09,
+      "growth": 1.06,
+      "phase": 0.0
+     }
+    },
+    {
+     "part": "head",
+     "osc": {
+      "amp": -16,
+      "cycles": 1,
+      "phase": 0.05
+     },
+     "axis": "y"
+    },
+    {
+     "part": "jaw",
+     "osc": {
+      "amp": 6,
+      "cycles": 2,
+      "phase": 0.0,
+      "bias": 8
+     },
+     "axis": "x"
+    },
+    {
+     "part": "root",
+     "osc": {
+      "amp": 9,
+      "cycles": 1,
+      "phase": 0.3
+     },
+     "axis": "y"
+    }
+   ]
+  },
+  "swim": {
+   "length": 1.1,
+   "loop": true,
+   "tracks": [
+    {
+     "part": "head",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        -16.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.55,
+       [
+        -15.98,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       1.1,
+       [
+        -16.0,
+        0.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "neck_0",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        26.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.55,
+       [
+        26.02,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       1.1,
+       [
+        26.0,
+        0.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "root",
+     "channel": "position",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        -3.0,
+        0.0
+       ]
+      ],
+      [
+       0.55,
+       [
+        0.002,
+        -3.0,
+        0.0
+       ]
+      ],
+      [
+       1.1,
+       [
+        0.0,
+        -3.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "parts": [
+      "neck_2",
+      "neck_1",
+      "neck_0",
+      "tail_0",
+      "tail_1",
+      "tail_2",
+      "tail_3",
+      "tail_4",
+      "tail_5",
+      "tail_6"
+     ],
+     "wave": {
+      "axis": "y",
+      "amp": 16,
+      "cycles": 1,
+      "lag": 0.09,
+      "growth": 1.08,
+      "phase": 0.0
+     }
+    },
+    {
+     "part": "head",
+     "osc": {
+      "amp": -10,
+      "cycles": 1,
+      "phase": 0.05
+     },
+     "axis": "y"
+    },
+    {
+     "part": "root",
+     "osc": {
+      "amp": 0.4,
+      "cycles": 2,
+      "phase": 0.0
+     },
+     "axis": "y",
+     "channel": "position"
+    }
+   ]
+  },
+  "attack": {
+   "length": 0.7,
+   "loop": false,
+   "tracks": [
+    {
+     "part": "head",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.16,
+       [
+        -10.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.27,
+       [
+        4.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.31,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.45,
+       [
+        0.0,
+        6.0,
+        4.0
+       ],
+       "ease"
+      ],
+      [
+       0.7,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "head",
+     "channel": "position",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.16,
+       [
+        0.0,
+        0.4,
+        -1.2
+       ],
+       "out"
+      ],
+      [
+       0.27,
+       [
+        0.0,
+        -0.4,
+        2.6
+       ],
+       "in"
+      ],
+      [
+       0.31,
+       [
+        0.0,
+        -0.4,
+        2.6
+       ],
+       "out"
+      ],
+      [
+       0.45,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.7,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "jaw",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.16,
+       [
+        52.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.27,
+       [
+        56.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.31,
+       [
+        -4.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.45,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.7,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "neck_0",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.16,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.27,
+       [
+        16.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.31,
+       [
+        16.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.45,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.7,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "neck_1",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.16,
+       [
+        -20.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.27,
+       [
+        24.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.31,
+       [
+        22.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.45,
+       [
+        8.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.7,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "neck_2",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.16,
+       [
+        -16.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.27,
+       [
+        12.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.31,
+       [
+        10.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.45,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.7,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    }
+   ]
+  },
+  "lunge": {
+   "length": 1.6,
+   "loop": false,
+   "tracks": [
+    {
+     "part": "head",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.28,
+       [
+        -16.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.46,
+       [
+        -30.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.6,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.64,
+       [
+        -8.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.95,
+       [
+        -14.0,
+        0.0,
+        8.0
+       ],
+       "ease"
+      ],
+      [
+       1.2,
+       [
+        -10.0,
+        0.0,
+        -6.0
+       ],
+       "ease"
+      ],
+      [
+       1.6,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "jaw",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.28,
+       [
+        38.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.46,
+       [
+        100.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.6,
+       [
+        96.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.64,
+       [
+        -6.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.95,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.2,
+       [
+        6.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.6,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "jaw",
+     "channel": "scale",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.28,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.46,
+       [
+        0.18,
+        0.3,
+        0.35
+       ],
+       "out"
+      ],
+      [
+       0.6,
+       [
+        0.18,
+        0.3,
+        0.35
+       ],
+       "in"
+      ],
+      [
+       0.64,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.95,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.2,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.6,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "neck_0",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.28,
+       [
+        -12.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.46,
+       [
+        -12.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.6,
+       [
+        40.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.64,
+       [
+        38.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.95,
+       [
+        20.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.2,
+       [
+        8.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.6,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "neck_1",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.28,
+       [
+        -26.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.46,
+       [
+        -26.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.6,
+       [
+        20.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.64,
+       [
+        18.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.95,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.2,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.6,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "neck_2",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.28,
+       [
+        -14.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.46,
+       [
+        -14.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.6,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.64,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.95,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.2,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.6,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "root",
+     "channel": "position",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.28,
+       [
+        0.0,
+        0.0,
+        -2.6
+       ],
+       "ease"
+      ],
+      [
+       0.46,
+       [
+        0.0,
+        0.0,
+        -2.6
+       ],
+       "out"
+      ],
+      [
+       0.6,
+       [
+        0.0,
+        0.0,
+        22.0
+       ],
+       "in"
+      ],
+      [
+       0.64,
+       [
+        0.0,
+        0.0,
+        23.0
+       ],
+       "out"
+      ],
+      [
+       0.95,
+       [
+        0.0,
+        0.0,
+        18.0
+       ],
+       "ease"
+      ],
+      [
+       1.2,
+       [
+        0.0,
+        0.0,
+        6.0
+       ],
+       "ease"
+      ],
+      [
+       1.6,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "root",
+     "channel": "scale",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.28,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.46,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.6,
+       [
+        -0.05,
+        -0.05,
+        0.1
+       ],
+       "in"
+      ],
+      [
+       0.64,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.95,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.2,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.6,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "tail_0",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.28,
+       [
+        0.0,
+        24.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.46,
+       [
+        0.0,
+        24.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.6,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.64,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.95,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.2,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.6,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "tail_1",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.28,
+       [
+        0.0,
+        -30.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.46,
+       [
+        0.0,
+        -30.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.6,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.64,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.95,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.2,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       1.6,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "jaw",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.95,
+       0
+      ],
+      [
+       1.02,
+       8
+      ],
+      [
+       1.09,
+       0
+      ],
+      [
+       1.16,
+       8
+      ],
+      [
+       1.23,
+       0
+      ],
+      [
+       1.6,
+       0
+      ]
+     ],
+     "axis": "y"
+    },
+    {
+     "parts": [
+      "tail_0",
+      "tail_1",
+      "tail_2",
+      "tail_3",
+      "tail_4",
+      "tail_5",
+      "tail_6"
+     ],
+     "wave": {
+      "axis": "y",
+      "amp": 10,
+      "cycles": 2,
+      "lag": 0.08,
+      "growth": 1.2,
+      "phase": 0.0
+     }
+    }
+   ]
+  },
+  "hit": {
+   "length": 0.5,
+   "loop": false,
+   "tracks": [
+    {
+     "part": "head",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.06,
+       [
+        -24.0,
+        18.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.22,
+       [
+        6.0,
+        -6.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "jaw",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.06,
+       [
+        34.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.22,
+       [
+        4.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "neck_1",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.06,
+       [
+        -24.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.22,
+       [
+        6.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "part": "neck_2",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.06,
+       [
+        -16.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.22,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ],
+      [
+       0.5,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "ease"
+      ]
+     ]
+    },
+    {
+     "parts": [
+      "tail_0",
+      "tail_1",
+      "tail_2",
+      "tail_3",
+      "tail_4",
+      "tail_5",
+      "tail_6"
+     ],
+     "wave": {
+      "axis": "y",
+      "amp": 16,
+      "cycles": 3,
+      "lag": 0.06,
+      "growth": 1.2,
+      "phase": 0.0
+     }
+    }
+   ]
+  },
+  "ko": {
+   "length": 1.3,
+   "loop": false,
+   "tracks": [
+    {
+     "part": "head",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.2,
+       [
+        -20.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.62,
+       [
+        -10.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.78,
+       [
+        -10.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       1.3,
+       [
+        -10.0,
+        0.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "jaw",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.2,
+       [
+        30.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.62,
+       [
+        -40.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.78,
+       [
+        -40.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       1.3,
+       [
+        -40.0,
+        0.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "neck_0",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.2,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.62,
+       [
+        -56.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.78,
+       [
+        -56.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       1.3,
+       [
+        -56.0,
+        0.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "neck_1",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.2,
+       [
+        -16.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.62,
+       [
+        -30.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.78,
+       [
+        -30.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       1.3,
+       [
+        -30.0,
+        0.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "neck_2",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.2,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.62,
+       [
+        -10.0,
+        0.0,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.78,
+       [
+        -10.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       1.3,
+       [
+        -10.0,
+        0.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "root",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.2,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.62,
+       [
+        0.0,
+        0.0,
+        180.0
+       ],
+       "in"
+      ],
+      [
+       0.78,
+       [
+        0.0,
+        0.0,
+        170.0
+       ],
+       "out"
+      ],
+      [
+       1.3,
+       [
+        0.0,
+        0.0,
+        170.0
+       ]
+      ]
+     ]
+    },
+    {
+     "part": "root",
+     "channel": "position",
+     "keys": [
+      [
+       0,
+       [
+        0.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.2,
+       [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       0.62,
+       [
+        0.0,
+        3.6,
+        0.0
+       ],
+       "in"
+      ],
+      [
+       0.78,
+       [
+        0.0,
+        3.6,
+        0.0
+       ],
+       "out"
+      ],
+      [
+       1.3,
+       [
+        0.0,
+        3.6,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "parts": [
+      "tail_0",
+      "tail_1",
+      "tail_2",
+      "tail_3",
+      "tail_4",
+      "tail_5",
+      "tail_6"
+     ],
+     "wave": {
+      "axis": "y",
+      "amp": 10,
+      "cycles": 2,
+      "lag": 0.08,
+      "growth": 1.2,
+      "phase": 0.0
+     }
+    }
+   ]
+  },
+  "happy": {
+   "length": 1.0,
+   "loop": true,
+   "tracks": [
+    {
+     "part": "jaw",
+     "channel": "rotation",
+     "keys": [
+      [
+       0,
+       [
+        22.0,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       0.5,
+       [
+        22.02,
+        0.0,
+        0.0
+       ]
+      ],
+      [
+       1.0,
+       [
+        22.0,
+        0.0,
+        0.0
+       ]
+      ]
+     ]
+    },
+    {
+     "parts": [
+      "neck_0",
+      "neck_1",
+      "neck_2"
+     ],
+     "wave": {
+      "axis": "z",
+      "amp": 10,
+      "cycles": 2,
+      "lag": 0.08,
+      "growth": 1.2,
+      "phase": 0.0
+     }
+    },
+    {
+     "parts": [
+      "tail_0",
+      "tail_1",
+      "tail_2",
+      "tail_3",
+      "tail_4",
+      "tail_5",
+      "tail_6"
+     ],
+     "wave": {
+      "axis": "y",
+      "amp": 12,
+      "cycles": 2,
+      "lag": 0.08,
+      "growth": 1.2,
+      "phase": 0.0
+     }
+    },
+    {
+     "part": "head",
+     "osc": {
+      "amp": 10,
+      "cycles": 2,
+      "phase": 0.0
+     },
+     "axis": "z"
+    },
+    {
+     "part": "jaw",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.08,
+       6
+      ],
+      [
+       0.16,
+       0
+      ],
+      [
+       0.24,
+       6
+      ],
+      [
+       0.32,
+       0
+      ],
+      [
+       0.5,
+       0
+      ],
+      [
+       0.58,
+       6
+      ],
+      [
+       0.66,
+       0
+      ],
+      [
+       0.74,
+       6
+      ],
+      [
+       0.82,
+       0
+      ],
+      [
+       1.0,
+       0
+      ]
+     ],
+     "axis": "x"
+    }
+   ]
+  }
+ }
+}

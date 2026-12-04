@@ -1,8 +1,9 @@
 // Dev gallery for the UI kit over a scenic sea: #dev=uikit&page=<id>
 //   pages: deck (HUD composition), kit (buttons / tabs / list / grid / tooltip), gauges (bars / glyphs / controls /
 //   tokens), paper (scrolls / posters / toasts), talk (dialogue), wheel (radial + world labels), log (pause +
-//   settings; &view=settings), notice (modals; &open=name), art (textures / frames / sprites), icons, wipes
-//   (transitions; &run=ink|paper|fade). &hold=1 keeps toasts up (screenshots). LB / RB or Q / E switch pages.
+//   settings; &view=settings), notice (modals; &open=name), art (textures / frames / sprites), icons, live (physical
+//   objects + float icons; &kick=1 sets them swinging), wipes (transitions; &run=ink|paper|fade). &hold=1 keeps toasts
+//   up (screenshots). LB / RB or Q / E switch pages.
 import * as THREE from 'three';
 import type { Mode } from '../../core/modes';
 import { engine } from '../../core/engine';
@@ -14,7 +15,8 @@ import type { DialogueLine } from '../../data/types';
 import {
   ui, h, button, panel, tabs, list, grid, tip, showTip, hideTip, bar, slider, toggle, selector, field, ticker, toast, confirm, nameEntry, modal,
   dialogue, scroll, poster, radial, worldLabel, clearWorldLabels, hudResources, crewToken, cooldownOverlay, transition, inkFlood, pauseMenu,
-  glyph, keyGlyph, padGlyph, icon, ICON_NAMES, FocusNav, type Tabs, type InkFlood, type WorldLabel,
+  glyph, keyGlyph, padGlyph, icon, FocusNav, type Tabs, type InkFlood, type WorldLabel,
+  hangAnchor, hangLantern, compassDial, bottleBob, floatIcon, ITEM_ICONS, GLYPH_ICONS, HW_SPRITES, type LiveObject,
 } from '../../ui';
 
 export const MODE_ID = 'uikit';
@@ -27,7 +29,7 @@ const PAGES = [
   { id: 'deck', label: 'Deck', icon: 'ship' }, { id: 'kit', label: 'Kit', icon: 'sword' }, { id: 'gauges', label: 'Gauges', icon: 'heart' },
   { id: 'paper', label: 'Paper', icon: 'bounty' }, { id: 'talk', label: 'Dialogue', icon: 'talk' }, { id: 'wheel', label: 'Wheel', icon: 'compass' },
   { id: 'log', label: 'Logbook', icon: 'codex' }, { id: 'notice', label: 'Notices', icon: 'scroll' }, { id: 'art', label: 'Art', icon: 'feather' },
-  { id: 'icons', label: 'Icons', icon: 'star' }, { id: 'wipes', label: 'Wipes', icon: 'fire' },
+  { id: 'icons', label: 'Icons', icon: 'star' }, { id: 'live', label: 'Live objects', icon: 'anchor' }, { id: 'wipes', label: 'Wipes', icon: 'fire' },
 ];
 
 const CSS = `
@@ -36,13 +38,13 @@ const CSS = `
 .uk-top .tabs { height: 52px; }
 .uk-top .tabs .tab { padding: 0 10px 4px; }
 .uk-top .tabs .tab .icon { margin: 0; }
-.uk-name { font-family: var(--font-title); font-size: 16px; line-height: 16px; color: #ffd44a; text-shadow: 2px 0 0 #140a06, -2px 0 0 #140a06, 0 2px 0 #140a06, 0 -2px 0 #140a06; padding-right: 12px; }
-.uk-brand { position: absolute; right: 22px; bottom: 16px; font-family: var(--font-caps); font-size: 10px; line-height: 10px; letter-spacing: 3px; color: rgba(242, 230, 207, .55); text-shadow: 0 2px 0 #000; }
+.uk-name { font-family: var(--font-title); font-size: 16px; line-height: 16px; color: #ffd44a; text-shadow: 0 1px 1px #140a06, 0 2px 3px rgba(0, 0, 0, .75), 0 0 8px rgba(0, 0, 0, .35); padding-right: 12px; }
+.uk-brand { position: absolute; right: 22px; bottom: 16px; font-family: var(--font-caps); font-size: 10px; line-height: 10px; letter-spacing: 3px; color: rgba(242, 230, 207, .55); text-shadow: 0 1px 1px rgba(0, 0, 0, .85), 0 2px 5px rgba(0, 0, 0, .5); }
 .uk-page { position: absolute; inset: 0; }
 .uk-cols { position: absolute; left: 0; right: 0; top: 92px; display: flex; justify-content: center; align-items: flex-start; gap: 34px; padding: 0 24px; }
 .uk-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 16px; }
 .uk-col { display: flex; flex-direction: column; gap: 16px; }
-.uk-cap { font-family: var(--font-caps); font-size: 10px; line-height: 10px; letter-spacing: 2px; text-transform: uppercase; color: #c8b08e; margin: 2px 0 10px; text-shadow: 0 2px 0 #000; }
+.uk-cap { font-family: var(--font-caps); font-size: 10px; line-height: 10px; letter-spacing: 2px; text-transform: uppercase; color: #c8b08e; margin: 2px 0 10px; text-shadow: 0 1px 1px rgba(0, 0, 0, .85), 0 2px 5px rgba(0, 0, 0, .5); }
 .parch .uk-cap, .on-paper .uk-cap { color: #8a5a34; text-shadow: none; }
 .uk-glyphs { display: flex; flex-wrap: wrap; gap: 14px 16px; align-items: center; }
 .uk-glyphs .glyph .gl-text { font-size: 16px; }
@@ -51,25 +53,34 @@ const CSS = `
 .uk-abil .slot .icon { width: 48px !important; height: 48px !important; }
 .uk-abil .slot .glyph { position: absolute; left: -6px; top: -8px; }
 .uk-crew { position: absolute; left: 36px; bottom: 44px; display: flex; align-items: flex-end; gap: 18px; pointer-events: auto; }
-.uk-unit { display: flex; flex-direction: column; gap: 8px; padding: 14px 18px 16px; margin-left: 10px; margin-bottom: 4px; background: var(--tex-leather-black) 0 0 / 128px 128px; image-rendering: pixelated;
-  box-shadow: 0 0 0 2px #140a06, inset 0 0 0 2px rgba(173, 120, 38, .5), 0 6px 0 rgba(0, 0, 0, .4), 0 12px 20px rgba(0, 0, 0, .4); }
-.uk-unit .un-name { font-family: var(--font-title); font-size: 16px; line-height: 16px; color: #ffd44a; text-shadow: 0 2px 0 #000; display: flex; justify-content: space-between; gap: 20px; }
+.uk-unit { display: flex; flex-direction: column; gap: 8px; padding: 14px 18px 16px; margin-left: 10px; margin-bottom: 4px; background: var(--tex-leather-black) 0 0 / 512px 512px;
+  box-shadow: inset 0 0 0 2px rgba(173, 120, 38, .5), 0 6px 1px rgba(0, 0, 0, .4), 0 12px 20px rgba(0, 0, 0, .4); }
+.uk-unit .un-name { font-family: var(--font-title); font-size: 16px; line-height: 16px; color: #ffd44a; text-shadow: 0 1px 1px rgba(0, 0, 0, .85), 0 2px 5px rgba(0, 0, 0, .5); display: flex; justify-content: space-between; gap: 20px; }
 .uk-unit .un-name span { color: #c8b08e; font-family: var(--font-pixel); font-size: 13px; }
-.uk-board { position: relative; padding: 26px 30px 34px; background: var(--tex-oak) 0 0 / 256px 256px; image-rendering: pixelated; border: 20px solid transparent; border-image: var(--frame-wood) 10 / 20px repeat; box-shadow: var(--shadow-3);
+.uk-board { position: relative; padding: 26px 30px 34px; background: var(--tex-oak) 0 0 / 512px 512px; border: 20px solid transparent; border-image: var(--frame-wood) 40 / 20px round; box-shadow: var(--shadow-3);
   display: flex; gap: 26px; align-items: flex-start; }
 .uk-sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; }
 .uk-sw { display: flex; flex-direction: column; gap: 6px; }
-.uk-sw > div { height: 96px; box-shadow: 0 0 0 2px #140a06, 0 4px 0 rgba(0, 0, 0, .4); }
-.uk-sw > span { font-family: var(--font-pixel); font-size: 13px; line-height: 13px; color: var(--cream); text-shadow: 0 2px 0 #000; }
+.uk-sw > div { height: 96px; box-shadow: 0 4px 1px rgba(0, 0, 0, .4); }
+.uk-sw > span { font-family: var(--font-pixel); font-size: 13px; line-height: 13px; color: var(--cream); text-shadow: 0 1px 1px rgba(0, 0, 0, .85), 0 2px 5px rgba(0, 0, 0, .5); }
 .uk-frames { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; margin-top: 22px; }
-.uk-frames > div { position: relative; height: 110px; display: grid; place-items: center; font-family: var(--font-pixel); font-size: 13px; color: var(--cream); text-shadow: 0 2px 0 #000; }
-.uk-icons { display: grid; grid-template-columns: repeat(auto-fill, 92px); gap: 10px 6px; justify-content: center; }
+.uk-frames > div { position: relative; height: 110px; display: grid; place-items: center; font-family: var(--font-pixel); font-size: 13px; color: var(--cream); text-shadow: 0 1px 1px rgba(0, 0, 0, .85), 0 2px 5px rgba(0, 0, 0, .5); }
+.uk-icons { display: grid; grid-template-columns: repeat(auto-fill, 96px); gap: 10px 6px; justify-content: center; }
+.uk-icons-s { grid-template-columns: repeat(auto-fill, 84px); }
+.panel.dark .uk-ic span, .panel.wood .uk-ic span { color: #d8c49c; }
+.uk-txt { margin: 0; font-family: var(--font-title); font-size: 16px; line-height: 24px; color: var(--cream); text-shadow: 0 1px 1px rgba(0, 0, 0, .8); }
+.uk-desk { display: flex; align-items: center; gap: 18px; }
+.uk-dialbox { display: flex; flex-direction: column; align-items: center; }
+.uk-dialbox .lv { position: relative; }
+.uk-fis { flex: 1; display: flex; flex-wrap: nowrap; justify-content: center; gap: 2px; padding-top: 6px; }
+.panel.uk-dark > .pn-board > .pn-body { filter: brightness(.55); transition: filter .5s; }
+.panel > .pn-board > .pn-body { transition: filter .5s; }
 .uk-ic { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 2px; }
 .uk-ic span { font-family: var(--font-pixel); font-size: 13px; line-height: 13px; color: var(--ink-2); max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .uk-scrollbox { position: absolute; left: 0; right: 0; top: 92px; bottom: 0; overflow: auto; padding: 0 40px 40px; pointer-events: auto; }
 .uk-wipes { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .uk-ticks { display: flex; gap: 26px; align-items: center; }
-.uk-ticks .ticker { font-family: var(--font-pixel); font-size: 26px; line-height: 26px; color: #ffd44a; text-shadow: 2px 0 0 #140a06, -2px 0 0 #140a06, 0 2px 0 #140a06, 0 -2px 0 #140a06; }
+.uk-ticks .ticker { font-family: var(--font-pixel); font-size: 26px; line-height: 26px; color: #ffd44a; text-shadow: 0 1px 1px #140a06, 0 2px 3px rgba(0, 0, 0, .75), 0 0 8px rgba(0, 0, 0, .35); }
 .uk-tokens { display: flex; gap: 22px; padding: 14px 0 28px; }
 .uk-slots { display: flex; gap: 10px; }
 `;
@@ -180,7 +191,7 @@ class UIKit implements Mode {
     const P = PAGES.find((x) => x.id === id); this.nameEl.textContent = P ? P.label : id;
     const fn: Record<string, () => void> = {
       deck: () => this.deck(), kit: () => this.kit(), gauges: () => this.gauges(), paper: () => this.paper(), talk: () => this.talk(), wheel: () => this.wheel(),
-      log: () => this.log(), notice: () => this.notice(), art: () => this.art(), icons: () => this.icons(), wipes: () => this.wipes(),
+      log: () => this.log(), notice: () => this.notice(), art: () => this.art(), icons: () => this.icons(), live: () => this.live(), wipes: () => this.wipes(),
     };
     (fn[id] || fn.deck)();
   }
@@ -388,7 +399,7 @@ class UIKit implements Mode {
     h('div', 'uk-cap', brd, 'surfaces (procedural, 2x)');
     const sheet = h('div', 'uk-sheet', brd); sheet.style.width = '1400px';
     for (const s of ['oak', 'walnut', 'teak', 'drift', 'deck', 'brass', 'iron', 'leather', 'leather-black', 'parch', 'poster', 'blueprint', 'stone', 'canvas']) { const w = h('div', 'uk-sw', sheet); h('div', 's-' + s, w); h('span', '', w, s); }
-    const gl = h('div', 'uk-sw', sheet); const gd = h('div', '', gl); gd.style.background = 'var(--tex-glass) 0 0 / 256px 256px, linear-gradient(#1c4a6a, #0a2030)'; h('span', '', gl, 'wet glass');
+    const gl = h('div', 'uk-sw', sheet); const gd = h('div', '', gl); gd.style.background = 'var(--tex-glass) 0 0 / 512px 512px, linear-gradient(#1c4a6a, #0a2030)'; h('span', '', gl, 'wet glass');
     h('div', 'uk-cap', brd, 'frames (9-slice) + edges').style.marginTop = '18px';
     const fr = h('div', 'uk-frames', brd); fr.style.width = '1400px';
     const F: [string, string][] = [['f-wood s-walnut', 'wood'], ['f-brass s-leather-black', 'brass'], ['f-leather s-leather', 'leather'], ['f-paper s-parch', 'paper (stitched)'], ['f-gold s-stone', 'gold'], ['f-iron s-blueprint', 'iron'], ['f-rope s-deck', 'rope'], ['s-parch m-torn', 'torn mask']];
@@ -402,13 +413,54 @@ class UIKit implements Mode {
     h('div', 'uk-cap', brd, `generated in ${(window as unknown as { __uiTexMs?: number }).__uiTexMs ?? '?'} ms`).style.marginTop = '8px';
   }
 
-  /** every icon */
+  /** every icon: studio stills of the items, the glyphs cast in brass and printed in ink, the hardware */
   private icons() {
     const sc = h('div', 'uk-scrollbox ui-block', this.pageEl);
-    const pn = panel({ title: 'Icons', icon: 'feather', skin: 'parch', parent: sc, flow: 'static', nav: false, parallax: 0 });
-    pn.el.style.margin = '30px auto 0'; pn.el.style.width = '1440px';
-    const g = h('div', 'uk-icons', pn.body);
-    for (const n of ICON_NAMES) { const c = h('div', 'uk-ic', g); c.appendChild(icon(n, 32)); h('span', '', c, n); }
+    const sec = (title: string, ic: string, skin: 'wood' | 'parch' | 'dark', names: readonly string[], make: (n: string) => HTMLElement, cls = '') => {
+      const pn = panel({ title, icon: ic, skin, parent: sc, flow: 'static', nav: false, parallax: 0 });
+      pn.el.style.margin = '26px auto 0'; pn.el.style.width = '1500px';
+      const g = h('div', 'uk-icons ' + cls, pn.body);
+      for (const n of names) { const c = h('div', 'uk-ic', g); c.appendChild(make(n)); h('span', '', c, n); }
+    };
+    sec('Cargo: studio stills of real models', 'chest', 'dark', ITEM_ICONS, (n) => icon(n, 64));
+    sec('Cast brass: game-icons.net reliefs', 'gear', 'wood', GLYPH_ICONS, (n) => icon(n, 48, { glyph: true }), 'uk-icons-s');
+    sec('Printed: the same glyphs as ink stamps', 'feather', 'parch', GLYPH_ICONS, (n) => icon(n, 40, { finish: 'ink' }), 'uk-icons-s');
+    sec('Hardware', 'anchor', 'dark', HW_SPRITES, (n) => { const e = h('span', 'icon'); e.style.cssText = `width:64px;height:64px;background-image:var(--spr-${n})`; return e; });
+  }
+
+  /** physical UI objects and float icons (live 3D, spring physics) */
+  private live() {
+    const L = this.pageEl; const objs: LiveObject[] = []; const fis: { destroy(): void }[] = [];
+    const cols = h('div', 'uk-cols', L); cols.style.gap = '46px';
+    // the anchor hangs from the bottom rail of the ship's board
+    const a = panel({ title: 'The Soggy Biscuit', icon: 'ship', skin: 'wood', width: 380, parent: cols, flow: 'static', nav: false, parallax: 0 });
+    h('p', 'uk-txt', a.body, 'Riding at anchor off Mercy Rock. Wind fair from the south-west; the crew restless and the biscuits soggy.');
+    h('div', 'uk-cap', a.body, 'brush it / click it / drag it').style.marginTop = '14px';
+    // the desk: compass + float icons
+    const b = panel({ title: "Captain's Desk", icon: 'compass', skin: 'parch', width: 960, parent: cols, flow: 'static', nav: false, parallax: 0 });
+    const row = h('div', 'uk-desk', b.body);
+    const dialBox = h('div', 'uk-dialbox', row);
+    const dial = compassDial({ parent: dialBox, size: 230, label: 'Chart a course', tip: { title: 'Chart a course', body: 'The needle follows your hand. Click: spin it.' } }); objs.push(dial);
+    h('div', 'uk-cap', dialBox, 'the needle follows the pointer');
+    const fiBox = h('div', 'uk-fis', row);
+    const FI: [string, string, string, number][] = [['chest', 'Hold', 'chest_open', 0.95], ['pocket_watch', 'Ledger', 'ui_tick', 0.15], ['magnifier', 'Codex', 'page_turn', 0.3], ['goblets', 'Tavern', 'glass_clink', 0.4], ['lifebuoy', 'Crew', 'rope_creak', 0.2]];
+    const icons = FI.map(([m, n, snd, yaw]) => { const f = floatIcon({ model: m, name: n, parent: fiBox, size: 116, sound: snd, pose: { yaw }, onClick: () => toast(n, 'info') }); fis.push(f); return f; });
+    icons[0].setBadge(3); icons[4].lock(true);
+    h('div', 'uk-cap', b.body, 'float icons: they bob and turn; hover lifts and tilts them to the pointer; press squashes').style.marginTop = '4px';
+    // the night watch: a lantern on a chain over a leather board
+    const c = panel({ title: 'Night Watch', icon: 'eye', skin: 'dark', width: 340, height: 440, parent: cols, flow: 'static', nav: false, parallax: 0 });
+    h('div', 'uk-cap', c.body, 'click to light / douse').style.cssText = 'position:absolute;left:0;right:0;bottom:16px;text-align:center;margin:0';
+    // mount once the boards have their size
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (this.page !== 'live') return;
+      objs.push(hangAnchor({ parent: a.el, x: a.el.offsetWidth / 2, y: a.el.offsetHeight - 6, label: 'Weigh anchor', tip: { title: 'Weigh anchor', body: 'Set sail. (Or swing it about: it is heavy.)' }, onClick: () => toast('Anchors aweigh!', 'good', { icon: 'anchor' }) }));
+      objs.push(hangLantern({ parent: c.el, x: c.el.offsetWidth / 2, y: 92, label: 'Lantern', onToggle: (on) => c.el.classList.toggle('uk-dark', !on) }));
+      objs.push(bottleBob({ parent: L, size: 230, label: 'A message in a bottle', tip: { title: 'A letter', body: 'Something bobs in the swell. Click to fish it out.' }, onClick: () => toast('A letter from Grandpa Wake', 'codex', { sub: '"Pickled eggs. Bring some." That is the whole letter.' }) }));
+      const bt = objs[objs.length - 1].el; bt.style.left = '1560px'; bt.style.top = '800px';
+      if (this.params.kick) this.later(Math.max(50, +this.params.kick), () => objs.forEach((o) => o.kick(1.2)));
+    }));
+    (window as unknown as { __live?: object }).__live = { objs, fis };
+    this.cleanups.push(() => { objs.forEach((o) => o.destroy()); fis.forEach((f) => f.destroy()); delete (window as unknown as { __live?: object }).__live; });
   }
 
   /** transitions */

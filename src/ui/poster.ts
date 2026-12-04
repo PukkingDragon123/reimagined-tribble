@@ -4,8 +4,8 @@
 //   const p = poster({ name: 'Captain Marlow', reward: 1250000, portrait: canvas }); p.setState('torn');
 import { ui, h } from './ui';
 import { icon } from './icons';
-import { paperSheet } from './textures';
-import { pack, mix, h2 } from './pixel';
+import { paperSheet, texReady } from './textures';
+import { h2 } from './pixel';
 import { ticker, type NumberTicker } from './ticker';
 import { silhouette, portraitInto } from './portrait';
 
@@ -58,7 +58,7 @@ export class Poster {
     h('i', 'spr spr-nail ps-pin', el);
     this.tear = tearLine(ART[sz][0], ART[sz][1], this.seed);
     if (o.stamp) this.setStamp(o.stamp);
-    this.render();
+    this.render(); void texReady.then(() => this.render()); // repaint on the real paper photo once it is decoded
   }
   /** Change state; animates the tear (piece falls away) or the stitching. */
   setState(s: PosterState, animate = true) {
@@ -77,23 +77,24 @@ export class Poster {
   private render() {
     const sz = this.o.size || 'lg'; const [W, H] = ART[sz];
     const sheet = paperSheet(W, H, { tone: 'poster', edge: 'torn', seed: this.seed, folds: 2, stains: 3, holes: true, vignette: 1.1 });
-    this.paper.width = W; this.paper.height = H;
-    const g = this.paper.getContext('2d')!; g.drawImage(sheet, 0, 0);
+    const S = sheet.width / W; this.paper.width = sheet.width; this.paper.height = sheet.height;
+    const g = this.paper.getContext('2d')!; g.clearRect(0, 0, sheet.width, sheet.height); g.drawImage(sheet, 0, 0);
     if (this.state !== 'clean') {
-      const img = g.getImageData(0, 0, W, H); const d = new Uint32Array(img.data.buffer);
-      const beyond = sideFn(this.tear);
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const i = y * W + x; if (!(d[i] >>> 24)) continue;
-        const s = beyond(x + 0.5, y + 0.5);
-        if (this.state === 'torn') {
-          if (s > 0) d[i] = 0;
-          else if (s > -1.2) d[i] = (mix(d[i], pack('#fff6dc'), 0.6) & 0xffffff) | 0xff000000; // exposed fibres
-          else if (s > -2.4) d[i] = (mix(d[i], pack('#5a3a1c'), 0.25) & 0xffffff) | 0xff000000;
-        } else if (Math.abs(s) < 0.7) d[i] = (mix(d[i], pack('#2a1408'), 0.75) & 0xffffff) | 0xff000000; // the scar
-        else if (Math.abs(s) < 1.6) d[i] = (mix(d[i], pack('#5a3a1c'), 0.3) & 0xffffff) | 0xff000000;
+      const line = () => { g.beginPath(); this.tear.forEach(([x, y], i) => (i ? g.lineTo(x * S, y * S) : g.moveTo(x * S, y * S))); };
+      if (this.state === 'torn') {
+        // the corner is gone; the rip shows pale fibres and a slightly darker, roughened band
+        g.globalCompositeOperation = 'destination-out'; line(); g.lineTo((W + 2) * S, (H + 2) * S); g.closePath(); g.fill();
+        g.globalCompositeOperation = 'source-atop';
+        g.filter = `blur(${(0.8 * S).toFixed(1)}px)`; line(); g.strokeStyle = 'rgba(90, 58, 28, .35)'; g.lineWidth = 4.5 * S; g.stroke(); g.filter = 'none';
+        line(); g.strokeStyle = 'rgba(255, 248, 226, .8)'; g.lineWidth = 2.2 * S; g.stroke();
+      } else {
+        // sewn shut: a dark scar and red cross-stitches with their shadows and needle holes
+        g.globalCompositeOperation = 'source-atop';
+        g.filter = `blur(${(1 * S).toFixed(1)}px)`; line(); g.strokeStyle = 'rgba(90, 58, 28, .4)'; g.lineWidth = 4 * S; g.stroke(); g.filter = 'none';
+        line(); g.strokeStyle = 'rgba(42, 20, 8, .85)'; g.lineWidth = 1.1 * S; g.stroke();
+        stitches(g, this.tear, S);
       }
-      if (this.state === 'stitched') stitches(d, W, H, this.tear);
-      g.putImageData(img, 0, 0);
+      g.globalCompositeOperation = 'source-over';
     }
     // clip the DOM content to the remaining paper
     this.inner.style.clipPath = this.state === 'torn' ? `polygon(${clipPoly(this.tear, W, H)})` : '';
@@ -146,18 +147,19 @@ function pieceClip(pts: [number, number][], W: number, H: number) {
   const P = (x: number, y: number) => `${((x / W) * 100).toFixed(2)}% ${((y / H) * 100).toFixed(2)}%`;
   return [...pts.map(([x, y]) => P(Math.min(W, x), Math.min(H, y))), '100% 100%'].join(',');
 }
-/** red cross-stitches across the scar */
-function stitches(d: Uint32Array, W: number, H: number, pts: [number, number][]) {
-  const thread = pack('#b8322c'), dark = pack('#5a0e0c'), hole = pack('#2a1408');
-  const set = (x: number, y: number, c: number) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H && d[y * W + x] >>> 24) d[y * W + x] = c; };
-  let acc = 0;
+/** red cross-stitches across the scar (thread with a shadow, needle holes at the ends) */
+function stitches(g: CanvasRenderingContext2D, pts: [number, number][], S: number) {
+  g.lineCap = 'round'; let acc = 0;
   for (let i = 0; i < pts.length - 1; i++) {
     const [ax, ay] = pts[i], [bx, by] = pts[i + 1]; const L = Math.hypot(bx - ax, by - ay); acc += L;
     if (acc < 7) continue; acc = 0;
-    const nx = -(by - ay) / L, ny = (bx - ax) / L, tx = (bx - ax) / L, ty = (by - ay) / L;
-    for (let k = -3; k <= 3; k++) { // X stitch
-      set(bx + nx * k + tx * k * 0.7, by + ny * k + ty * k * 0.7, k === 3 || k === -3 ? hole : Math.abs(k) < 2 ? thread : dark);
-      set(bx + nx * k - tx * k * 0.7, by + ny * k - ty * k * 0.7, k === 3 || k === -3 ? hole : Math.abs(k) < 2 ? thread : dark);
+    const nx = -(by - ay) / L, ny = (bx - ax) / L, tx = (bx - ax) / L, ty = (by - ay) / L, k = 3;
+    const ends: [number, number, number, number][] = [[bx - nx * k - tx * k * 0.7, by - ny * k - ty * k * 0.7, bx + nx * k + tx * k * 0.7, by + ny * k + ty * k * 0.7], [bx - nx * k + tx * k * 0.7, by - ny * k + ty * k * 0.7, bx + nx * k - tx * k * 0.7, by + ny * k - ty * k * 0.7]];
+    for (const [x0, y0, x1, y1] of ends) {
+      g.fillStyle = 'rgba(30, 12, 4, .9)'; for (const [x, y] of [[x0, y0], [x1, y1]]) { g.beginPath(); g.arc(x * S, y * S, 0.7 * S, 0, Math.PI * 2); g.fill(); }
+      g.strokeStyle = 'rgba(40, 10, 4, .45)'; g.lineWidth = 1.3 * S; g.beginPath(); g.moveTo(x0 * S + 0.5 * S, y0 * S + 0.6 * S); g.lineTo(x1 * S + 0.5 * S, y1 * S + 0.6 * S); g.stroke();
+      const gr = g.createLinearGradient(x0 * S, y0 * S, x1 * S, y1 * S); gr.addColorStop(0, '#7a1612'); gr.addColorStop(0.5, '#c8382e'); gr.addColorStop(1, '#7a1612');
+      g.strokeStyle = gr; g.lineWidth = 1.05 * S; g.beginPath(); g.moveTo(x0 * S, y0 * S); g.lineTo(x1 * S, y1 * S); g.stroke();
     }
   }
 }

@@ -1,31 +1,42 @@
-// Bakes the UI art from the downloaded sources (run fetch.mjs first) in headless Chromium:
-//   materials  -> public/ui/tex/*.webp     (photo textures lit through their normal maps, graded)
-//   frames     -> public/ui/frame/*.png    (9-slice mouldings / trims / plates with real bevel lighting)
-//   masks      -> public/ui/mask/*.png     (torn / burnt / deckled paper edges)
-//   glyphs     -> public/icons/glyph/<finish>/*.png  (game-icons silhouettes struck in brass, enamel, ink)
-//   3D renders -> public/ui/spr/*.png, public/icons/item/*.png (Poly Haven models + modelled props, studio lit)
-//   prompts    -> public/ui/prompt/**.png  (Xelu's key / pad prompts, CC0)
-//   node tools/ui-assets/bake.mjs [filter]      e.g. `node tools/ui-assets/bake.mjs glyph:` to redo the glyphs only
-import http from 'node:http';
+// Bakes the UI art from the downloaded sources (run fetch.mjs first) in headless Chromium. The page
+// (page/bake.html + bake.ts) is served by Vite so it shares the game's src/ui/studio.ts + src/ui/models.ts.
+//   mat:<k>         -> public/ui/tex/<k>.webp       full-res CC0 photo textures (1k), lit through their normal maps
+//   frame:/plate:   -> public/ui/frame/*.png        9-slice mouldings / trims / plates with real bevel lighting (2x)
+//   mask:           -> public/ui/mask/*.png         torn / burnt / deckled paper edges
+//   pbr:<k>         -> public/ui/pbr/<k>/*.jpg      PBR map sets for the studio + live UI models
+//   glyph:copy      -> public/ui/glyph/*.svg        game-icons silhouettes (CC BY 3.0) + derived arrows / minus
+//   icon:item:<n>   -> public/icons/item/<n>-{64,128,256}.png   studio-photographed PBR models
+//   icon:glyph:<n>  -> public/icons/glyph/<n>-{64,128,256}.png  glyphs cast as brass reliefs
+//   icon:ink:<n>    -> public/icons/ink/<n>-{64,128}.png        glyphs printed as ink stamps (paper UI)
+//   icon:hw:<n>     -> public/icons/hw/<n>-{32,64,128}.png      UI hardware (screws, rivets, seal...) shot top-down
+//   icon:list       -> src/ui/gen/iconList.ts       the catalogue the runtime reads
+//   mdl:<n>         -> public/ui/models/<n>.glb     small runtime copies of models for the live 3D UI objects
+//   node tools/ui-assets/bake.mjs [filter]      e.g. `node tools/ui-assets/bake.mjs icon:glyph:` redoes the glyph reliefs
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
 const filter = process.argv[2] || '';
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary' };
 
-const server = http.createServer((req, res) => {
-  const p = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-  if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); res.end(); return; }
-  res.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' });
-  fs.createReadStream(p).pipe(res);
-});
-await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const port = server.address().port;
-
+// Vite serves the page, so it can import the game's TypeScript (src/ui/studio.ts, src/ui/models.ts)
+const { createServer } = await import('vite');
+const vite = await createServer({ root: ROOT, configFile: path.join(ROOT, 'vite.config.ts'), server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' });
+await vite.listen();
+const port = vite.httpServer.address().port;
+const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright').catch(() => import('/opt/node-tools/node_modules/playwright/index.mjs'));
+// plain file copies (models taken as they are)
+const COPIES = [
+  ['/tmp/claude-0/s/822644595756/scratchpad/repos/Lerfolese/assets/models/lantern_01.glb', 'public/ui/models/lantern.glb'],
+  ['public/models/world/anchor.glb', 'public/ui/models/anchor.glb'],
+  // float icons (Poly Haven CC0 models, decimated with 512 PBR sets in GFX-WORLD)
+  ['public/models/world/pocket_watch.glb', 'public/ui/models/pocket_watch.glb'],
+  ['public/models/world/magnifier.glb', 'public/ui/models/magnifier.glb'],
+  ['public/models/world/goblets.glb', 'public/ui/models/goblets.glb'],
+  ['public/models/world/lifebuoy.glb', 'public/ui/models/lifebuoy.glb'],
+];
+if (!filter || 'copy'.startsWith(filter) || filter.startsWith('copy')) for (const [a, b] of COPIES) { const src = path.isAbsolute(a) ? a : path.join(ROOT, a); if (fs.existsSync(src)) { fs.mkdirSync(path.dirname(path.join(ROOT, b)), { recursive: true }); fs.copyFileSync(src, path.join(ROOT, b)); console.log('  copy', b); } }
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1024, height: 1024 } });
 page.on('console', (m) => { const t = m.text(); if (!/GPU stall|GL Driver|swiftshader/i.test(t)) console.log('  [page]', t.slice(0, 300)); });
@@ -49,4 +60,4 @@ for (const id of jobs) {
   } catch (e) { console.log(`  FAILED ${id}: ${String(e).slice(0, 400)}`); }
 }
 console.log(`baked ${n}/${jobs.length}`);
-await browser.close(); server.close();
+await browser.close(); await vite.close();
