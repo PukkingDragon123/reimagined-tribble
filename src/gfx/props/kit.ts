@@ -63,7 +63,7 @@ export class Kit {
     _n3.getNormalMatrix(full);
     const P = geo.attributes.position as THREE.BufferAttribute, N = geo.attributes.normal as THREE.BufferAttribute | undefined, U = geo.attributes.uv as THREE.BufferAttribute | undefined;
     const A = atlas(); const tl = A.tiles[s.t]; if (!tl) throw new Error('tex tile ' + s.t);
-    const dens = s.d ?? TEXEL, ku = dens / tl.w, kv = dens / tl.h; const mode = s.uv ?? 'box';
+    const dens = s.d ?? TEXEL, ku = dens / (tl.mw * TEXEL), kv = dens / (tl.mh * TEXEL); const mode = s.uv ?? 'box';
     const tw = tl.clamp ? -tl.w : tl.w;
     _c.set(s.c ?? 0xffffff); if (s.jit) { const f = 1 + (this.r() - 0.5) * 2 * s.jit; _c.r *= f; _c.g *= f; _c.b *= f; }
     const base = this.pos.length / 3; const circ = (geo.userData.circ as number) ?? 1;
@@ -84,7 +84,7 @@ export class Kit {
         if (ay >= ax && ay >= az) { u = X; w = Z; } else if (ax >= az) { u = nx > 0 ? -Z : Z; w = Y; } else { u = nz > 0 ? X : -X; w = Y; }
         u *= ku; w *= kv;
       }
-      if (s.rot) { const t = u; u = w * (tl.w / tl.h); w = -t * (tl.h / tl.w); }
+      if (s.rot) { const t = u; u = w * (tl.mw / tl.mh); w = -t * (tl.mh / tl.mw); }
       this.uv.push(u, w);
       this.col.push(_c.r, _c.g, _c.b);
       this.tile.push(tl.x, tl.y, tw, tl.h);
@@ -130,7 +130,7 @@ export class Kit {
     const curve = pts.length === 2 ? new THREE.LineCurve3(pts[0], pts[1]) : new THREE.CatmullRomCurve3(pts, closed);
     const L = curve.getLength(); const seg = Math.max(1, Math.min(64, Math.round(pts.length === 2 ? 1 : L * 1.5 + pts.length)));
     const g = new THREE.TubeGeometry(curve as any, seg, r, radial, closed); const tl = atlas().tiles[s.t]; const dens = s.d ?? TEXEL;
-    return this.add(g, { uv: 'keep', su: (L * dens) / tl.w, sv: Math.max(1, Math.round((2 * Math.PI * r * dens) / tl.h)), ...s });
+    return this.add(g, { uv: 'keep', su: (L * dens) / (tl.mw * TEXEL), sv: Math.max(1, Math.round((2 * Math.PI * r * dens) / (tl.mh * TEXEL))), ...s });
   }
   /** flat quad from 4 corners (counter-clockwise seen from the front); wrapped tiles get world density from the edges
    *  (a->b = u, a->d = v) unless su/sv are given; decal tiles map 0..1 */
@@ -141,7 +141,7 @@ export class Kit {
     g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
     // wrapped tiles without explicit repeats: world texel density from the edge lengths
     const tl = atlas().tiles[s.t]; const dens = s.d ?? TEXEL;
-    if (tl && !tl.clamp && s.su == null && s.sv == null) { const su = (a.distanceTo(b) * dens) / tl.w, sv = (a.distanceTo(d) * dens) / tl.h; return this.add(g, { uv: 'keep', su, sv, ...s }); }
+    if (tl && !tl.clamp && s.su == null && s.sv == null) { const su = (a.distanceTo(b) * dens) / (tl.mw * TEXEL), sv = (a.distanceTo(d) * dens) / (tl.mh * TEXEL); return this.add(g, { uv: 'keep', su, sv, ...s }); }
     return this.add(g, { uv: 'keep', ...s });
   }
   /** card / decal plane (w x h) facing +z, uv 0..1 (clamped decal tiles) or repeats via su/sv */
@@ -187,7 +187,7 @@ export class Kit {
     if (o.cap) for (const end of [0, 1]) { const p = curve.getPointAt(end); curve.getTangentAt(end, T); const c = pos.length / 3; pos.push(p.x, p.y, p.z); const sg = end ? 1 : -1; nrm.push(T.x * sg, T.y * sg, T.z * sg); uv.push(0.5, end); const ring = end * seg * (rad + 1); for (let j = 0; j < rad; j++) { if (end) idx.push(c, ring + j, ring + j + 1); else idx.push(c, ring + j + 1, ring + j); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
     const tl = atlas().tiles[s.t]; const dens = s.d ?? TEXEL;
-    return this.add(g, { uv: 'keep', su: Math.max(1, Math.round((Math.PI * 2 * ravg * (1 + sq) / 2 * dens) / tl.w)), sv: (L * dens) / tl.h, ...s });
+    return this.add(g, { uv: 'keep', su: Math.max(1, Math.round((Math.PI * 2 * ravg * (1 + sq) / 2 * dens) / (tl.mw * TEXEL))), sv: (L * dens) / (tl.mh * TEXEL), ...s });
   }
   /** extruded 2D shape (in xy), depth along +z, centred in z */
   extrude(shape: THREE.Shape, depth: number, s: Surf, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, bevel = 0) {

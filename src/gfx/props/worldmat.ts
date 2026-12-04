@@ -1,18 +1,23 @@
-// One cel material for (almost) the whole world: every surface samples the pixel-art atlas (gfx/tex.ts) through
-// per-vertex tile rects, so islands, ships and props merge into a handful of draw calls.
+// One physically based material for (almost) the whole world: every surface samples the shared PBR atlas (gfx/tex.ts:
+// Poly Haven photo materials + painted tiles; albedo, normal, ARM) through per-vertex tile rects, so islands, ships
+// and props merge into a handful of draw calls. Lit by the scene's real lights + environment (no toon bands, no ink).
 // Vertex attributes (written by Kit): position, normal, uv (in tile repeats), color (linear tint),
 //   aTile vec4 (atlas px: x, y, period w (negative = clamp/decal), period h), aFx vec2 (emissive, sway weight).
 // aFx.x > 0: lamp emissive (lit at night via WORLD.lamps), < 0: always glowing. aFx.y: wind sway weight (0 = rigid).
 // Variants: 'solid' | 'double' (two-sided) | 'cutout' (alpha-tested cards, swaying) | 'cloth' (two-sided, flutters).
 import * as THREE from 'three';
 import { atlas } from '../tex';
-import { applyToonShading, gradientMap, WIND, windTick } from '../toon';
+import { WIND, windTick } from '../toon';
 import { engine } from '../../core/engine';
 
 /** Global world look: lamps = 0 day .. 1 night (windows, lanterns, lighthouse glow), emissive boost for bloom. */
 export const WORLD = {
   lamps: { value: 0 },
   emitBoost: { value: 2.6 },
+  /** normal-map strength on world surfaces */
+  normalK: { value: 1.0 },
+  /** ink outlines are off in the realistic look (kept for opt-in use) */
+  ink: false,
 };
 export type WorldVariant = 'solid' | 'double' | 'cutout' | 'cloth';
 
@@ -68,53 +73,79 @@ ${SWAY_GLSL}`)
   }
 }
 export const ATLAS_GLSL = /* glsl */ `
-uniform sampler2D uAtlas; uniform float uAtlasSize; uniform float uLamps; uniform float uEmitBoost;
+uniform sampler2D uAtlas; uniform sampler2D uAtlasN; uniform sampler2D uAtlasR; uniform float uAtlasSize; uniform float uLamps; uniform float uEmitBoost;
 varying vec4 vTile; varying vec2 vTUv; varying float vEmit;
-vec4 atlasSample(vec4 tile, vec2 tuv, bool cutout) {
+vec2 atlasDu, atlasDv; float atlasFar;
+// albedo (sets atlasDu/Dv/far for the companion maps sampled at the same spot)
+vec2 atlasUv(vec4 tile, vec2 tuv) {
   vec2 per = abs(tile.zw);
   vec2 f = tile.z < 0.0 ? clamp(tuv, 0.002, 0.998) : fract(tuv);
-  vec2 px = tile.xy + vec2(f.x, 1.0 - f.y) * per;
   vec2 du = dFdx(tuv) * per; vec2 dv = dFdy(tuv) * per; du.y = -du.y; dv.y = -dv.y;
   float m2 = max(dot(du, du), dot(dv, dv));
-  float k = m2 > 64.0 ? 8.0 / sqrt(m2) : 1.0;
-  vec4 c = textureGrad(uAtlas, px / uAtlasSize, du * k / uAtlasSize, dv * k / uAtlasSize);
-  if (!cutout && m2 > 64.0) {
-    vec4 avg = textureLod(uAtlas, (tile.xy + per * 0.5) / uAtlasSize, 6.0);
-    c = mix(c, avg, clamp(log2(m2) * 0.5 - 3.0, 0.0, 1.0));
-  }
+  float k = m2 > 64.0 ? 8.0 / sqrt(m2) : 1.0;           // clamp the mip so the gutter never bleeds
+  atlasDu = du * k / uAtlasSize; atlasDv = dv * k / uAtlasSize; atlasFar = m2 > 64.0 ? clamp(log2(m2) * 0.5 - 3.0, 0.0, 1.0) : 0.0;
+  return (tile.xy + vec2(f.x, 1.0 - f.y) * per) / uAtlasSize;
+}
+vec4 atlasTex(sampler2D t, vec4 tile, vec2 uv, bool cutout) {
+  vec4 c = textureGrad(t, uv, atlasDu, atlasDv);
+  if (!cutout && atlasFar > 0.0) c = mix(c, textureLod(t, (tile.xy + abs(tile.zw) * 0.5) / uAtlasSize, 6.0), atlasFar);
   return c;
+}
+vec4 atlasSample(vec4 tile, vec2 tuv, bool cutout) { vec2 uv = atlasUv(tile, tuv); return atlasTex(uAtlas, tile, uv, cutout); }
+// tangent frame from screen derivatives (image-up = +v of the tile uv)
+mat3 atlasTBN(vec3 eye, vec3 N, vec2 uv) {
+  vec3 q0 = dFdx(eye), q1 = dFdy(eye); vec2 st0 = dFdx(uv), st1 = dFdy(uv);
+  vec3 q1p = cross(q1, N), q0p = cross(N, q0);
+  vec3 T = q1p * st0.x + q0p * st1.x, B = q1p * st0.y + q0p * st1.y;
+  float det = max(dot(T, T), dot(B, B)); float sc = det == 0.0 ? 0.0 : inversesqrt(det);
+  return mat3(T * sc, B * sc, N);
 }`;
 function patchFragment(sh: { fragmentShader: string; uniforms: Record<string, THREE.IUniform> }, cutout: boolean) {
   const A = atlas();
-  sh.uniforms.uAtlas = { value: A.texture }; sh.uniforms.uAtlasSize = { value: A.size };
-  sh.uniforms.uLamps = WORLD.lamps; sh.uniforms.uEmitBoost = WORLD.emitBoost;
+  sh.uniforms.uAtlas = { value: A.texture }; sh.uniforms.uAtlasN = { value: A.normal }; sh.uniforms.uAtlasR = { value: A.arm }; sh.uniforms.uAtlasSize = { value: A.size };
+  sh.uniforms.uLamps = WORLD.lamps; sh.uniforms.uEmitBoost = WORLD.emitBoost; sh.uniforms.uNormalK = WORLD.normalK;
   sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', '#include <common>\n' + ATLAS_GLSL)
+    .replace('#include <common>', '#include <common>\nuniform float uNormalK;\n' + ATLAS_GLSL)
     .replace('#include <map_fragment>', `
-      vec4 tcol = atlasSample(vTile, vTUv, ${cutout ? 'true' : 'false'});
+      vec2 aUv = atlasUv(vTile, vTUv);
+      vec4 tcol = atlasTex(uAtlas, vTile, aUv, ${cutout ? 'true' : 'false'});
+      vec4 armS = atlasTex(uAtlasR, vTile, aUv, false);
+      vec3 nrmS = atlasTex(uAtlasN, vTile, aUv, false).xyz * 2.0 - 1.0;
       diffuseColor *= tcol;
       float emitK = vEmit > 0.0 ? vEmit * uLamps : -vEmit;
       #ifdef USE_COLOR
         totalEmissiveRadiance += tcol.rgb * vColor.rgb * emitK * uEmitBoost;
       #else
         totalEmissiveRadiance += tcol.rgb * emitK * uEmitBoost;
-      #endif`);
+      #endif`)
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(roughness * armS.g, 0.04, 1.0);')
+    .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * armS.b;')
+    .replace('#include <normal_fragment_maps>', `
+      {
+        mat3 tbn = atlasTBN(-vViewPosition, normal, vTUv);
+        #ifdef DOUBLE_SIDED
+          tbn[0] *= faceDirection; tbn[1] *= faceDirection;
+        #endif
+        vec3 mapN = nrmS; mapN.xy *= uNormalK * (1.0 - atlasFar * 0.6);
+        normal = normalize(tbn * mapN);
+      }`)
+    .replace('#include <aomap_fragment>', `
+      { float ao = mix(1.0, armS.r, 0.9); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao * ao; }`);
 }
-
-const mats = new Map<string, THREE.MeshToonMaterial>();
+const mats = new Map<string, THREE.MeshStandardMaterial>();
 /** Shared world material for a variant (cached: one program per variant). */
-export function worldMat(variant: WorldVariant = 'solid'): THREE.MeshToonMaterial {
+export function worldMat(variant: WorldVariant = 'solid'): THREE.MeshStandardMaterial {
   let m = mats.get(variant);
   if (m) return m;
   const cutout = variant === 'cutout', cloth = variant === 'cloth', sway = cutout || cloth;
-  m = new THREE.MeshToonMaterial({
-    color: 0xffffff, gradientMap: gradientMap([0.42, 0.74, 1.0]), vertexColors: true,
+  m = new THREE.MeshStandardMaterial({
+    color: 0xffffff, vertexColors: true, roughness: 1, metalness: 1,
     side: variant === 'solid' ? THREE.FrontSide : THREE.DoubleSide, alphaTest: cutout ? 0.5 : 0,
   });
   if (cutout) m.alphaToCoverage = true;
   m.defines = { ...(m.defines || {}), ...(sway ? { WORLD_SWAY: '' } : {}), ...(cloth ? { WORLD_CLOTH: '' } : {}) };
-  m.onBeforeCompile = (sh) => { patchVertex(sh, sway); patchFragment(sh, cutout); applyToonShading(sh, variant === 'solid' ? 1 : 0.6); };
-  m.customProgramCacheKey = () => 'world-' + variant;
+  m.onBeforeCompile = (sh) => { patchVertex(sh, sway); patchFragment(sh, cutout); };
+  m.customProgramCacheKey = () => 'worldpbr-' + variant;
   m.userData.worldVariant = variant;
   if (sway) hookWind();
   mats.set(variant, m);
@@ -137,7 +168,7 @@ export function worldDepthMat(variant: WorldVariant): THREE.MeshDepthMaterial | 
     patchVertex(sh, true);
     if (cutout) {
       const A = atlas();
-      sh.uniforms.uAtlas = { value: A.texture }; sh.uniforms.uAtlasSize = { value: A.size }; sh.uniforms.uLamps = WORLD.lamps; sh.uniforms.uEmitBoost = WORLD.emitBoost;
+      sh.uniforms.uAtlas = { value: A.texture }; sh.uniforms.uAtlasN = { value: A.normal }; sh.uniforms.uAtlasR = { value: A.arm }; sh.uniforms.uAtlasSize = { value: A.size }; sh.uniforms.uLamps = WORLD.lamps; sh.uniforms.uEmitBoost = WORLD.emitBoost;
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\n' + ATLAS_GLSL)
         .replace('#include <map_fragment>', 'if (atlasSample(vTile, vTUv, true).a < 0.5) discard;');
@@ -217,7 +248,8 @@ export function smoothNormalGeometry(geo: THREE.BufferGeometry): THREE.BufferGeo
   return g;
 }
 /** Attach an ink outline child to a mesh (or every mesh under an object). */
-export function addInk(obj: THREE.Object3D, color: THREE.ColorRepresentation = 0x1a1210, w = 0.035, maxPx = 2.6) {
+export function addInk(obj: THREE.Object3D, color: THREE.ColorRepresentation = 0x1a1210, w = 0.035, maxPx = 2.6, force = false) {
+  if (!WORLD.ink && !force) return obj;
   const list: THREE.Mesh[] = [];
   obj.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !m.userData.isOutline && !m.userData.noInk) list.push(m); });
   for (const m of list) {

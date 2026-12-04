@@ -7,7 +7,7 @@ import { type PropBuilder, type KitSet, type PropInfo, V, TAU, h1 } from './core
 import { lanternBody, crateBody, barrelBody, flameCards, ITEMS } from './items';
 import { bushBlob } from './nature';
 import type { TexKey } from '../tex';
-import { TEXEL } from '../tex';
+import { atlas } from '../tex';
 
 export const WALL_COLS = ['#f6d2a8', '#f4e2a8', '#cfe4e8', '#f0c0b4', '#f4f0e4', '#c4e4c4', '#e8d0f0', '#fff0d8'];
 export const TRIM_COLS = ['#2f8f8f', '#2f6fb0', '#3f9a4f', '#b0402f', '#e0a83a', '#4a5ab0', '#8a3a7a'];
@@ -20,12 +20,12 @@ export function tileRoof(k: Kit, a: THREE.Vector3, along: THREE.Vector3, up: THR
   let n = new THREE.Vector3().crossVectors(along, up).normalize(); const flip = n.y < 0; if (flip) n.negate();
   const cols = Math.max(1, Math.round(width / 0.25)), cw = width / cols, N = cols * 4; const prof = [0, 0.045, 0.06, 0.045];
   const dprof = [0.18, 0.1, 0, -0.1];
-  const pos: number[] = [], nrm: number[] = [], uv: number[] = [], idx: number[] = [];
+  const pos: number[] = [], nrm: number[] = [], uv: number[] = [], idx: number[] = []; const tl = atlas().tiles[s.t];
   for (let r = 0; r < 2; r++) for (let i = 0; i <= N; i++) {
     const x = (i / N) * width, y = r * len, hh = prof[i % 4], sl = dprof[i % 4] * (i === N ? 1 : 1);
     const p = a.clone().addScaledVector(along, x).addScaledVector(up, y).addScaledVector(n, hh);
     const nn = n.clone().addScaledVector(along, -sl * 2.2).normalize();
-    pos.push(p.x, p.y, p.z); nrm.push(nn.x, nn.y, nn.z); uv.push((x * TEXEL) / 64, (y * TEXEL) / 64);
+    pos.push(p.x, p.y, p.z); nrm.push(nn.x, nn.y, nn.z); uv.push(x / tl.mw, y / tl.mh);
   }
   for (let i = 0; i < N; i++) { const b = i, c = i + 1, d = N + 1 + i, e = N + 2 + i; if (!flip) idx.push(b, c, e, b, e, d); else idx.push(b, e, c, b, d, e); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);

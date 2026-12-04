@@ -3,9 +3,8 @@
 // + wet sand at the waterline) are picked per texel with a dithered splat, so layer borders stay crunchy.
 // heightAt() interpolates the exact rendered triangles. Beaches meet the sea (y = 0) at the coast outline.
 import * as THREE from 'three';
-import { atlas, TEXEL, type TexKey } from '../tex';
+import { atlas, type TexKey } from '../tex';
 import { ATLAS_GLSL } from '../props/worldmat';
-import { applyToonShading, gradientMap } from '../toon';
 
 export type Pt = [number, number];
 export interface TerrainLayers { sand: TexKey; grass: TexKey; path: TexKey; rock: TexKey; wet?: TexKey; tints?: Partial<Record<'sand' | 'grass' | 'path' | 'rock' | 'wet', string>> }
@@ -201,53 +200,72 @@ export class Terrain {
 }
 
 // ---------------------------------------------------------------- material
-const tmats = new Map<string, THREE.MeshToonMaterial>();
-export function terrainMaterial(L: TerrainLayers): THREE.MeshToonMaterial {
+const tmats = new Map<string, THREE.MeshStandardMaterial>();
+/** Physically based terrain: five photo layers from the shared atlas (sand, grass, path, rock, wet sand), height-
+ *  blended (the layer whose texture stands proud wins at borders), normal-mapped, rock projected on cliff faces. */
+export function terrainMaterial(L: TerrainLayers): THREE.MeshStandardMaterial {
   const key = JSON.stringify(L); let m = tmats.get(key); if (m) return m;
   const A = atlas(); const tl = (k: TexKey) => { const t = A.tiles[k]; return new THREE.Vector4(t.x, t.y, t.w, t.h); };
+  const tm = (k: TexKey) => { const t = A.tiles[k]; return new THREE.Vector2(t.mw, t.mh); };
   const tint = (k: keyof NonNullable<TerrainLayers['tints']>) => new THREE.Color(L.tints?.[k] ?? '#ffffff');
-  const tiles = [tl(L.sand), tl(L.grass), tl(L.path), tl(L.rock), tl(L.wet ?? 'sandWet')];
+  const keys: TexKey[] = [L.sand, L.grass, L.path, L.rock, L.wet ?? 'sandWet'];
+  const tiles = keys.map(tl), mets = keys.map(tm);
   const tints = [tint('sand'), tint('grass'), tint('path'), tint('rock'), tint('wet')];
-  m = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: gradientMap([0.42, 0.74, 1.0]) });
+  m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uAtlas = { value: A.texture }; sh.uniforms.uAtlasSize = { value: A.size }; sh.uniforms.uLamps = { value: 0 }; sh.uniforms.uEmitBoost = { value: 0 };
-    sh.uniforms.uTiles = { value: tiles }; sh.uniforms.uTints = { value: tints }; sh.uniforms.uTexel = { value: TEXEL };
+    sh.uniforms.uAtlas = { value: A.texture }; sh.uniforms.uAtlasN = { value: A.normal }; sh.uniforms.uAtlasR = { value: A.arm }; sh.uniforms.uAtlasSize = { value: A.size };
+    sh.uniforms.uLamps = { value: 0 }; sh.uniforms.uEmitBoost = { value: 0 };
+    sh.uniforms.uTiles = { value: tiles }; sh.uniforms.uTints = { value: tints }; sh.uniforms.uTileM = { value: mets };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aSplat; varying vec3 vSplat; varying vec3 vWPos; varying vec3 vWNrm;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvSplat = aSplat; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vWNrm = normalize(mat3(modelMatrix) * objectNormal);');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 ${ATLAS_GLSL}
-uniform vec4 uTiles[5]; uniform vec3 uTints[5]; uniform float uTexel;
+uniform vec4 uTiles[5]; uniform vec3 uTints[5]; uniform vec2 uTileM[5];
 varying vec3 vSplat; varying vec3 vWPos; varying vec3 vWNrm;
 float th(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float tvn(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(th(i), th(i + vec2(1, 0)), u.x), mix(th(i + vec2(0, 1)), th(i + vec2(1, 1)), u.x), u.y); }`)
+float tvn(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(th(i), th(i + vec2(1, 0)), u.x), mix(th(i + vec2(0, 1)), th(i + vec2(1, 1)), u.x), u.y); }
+vec4 tAlb[5]; vec4 tArm[5]; vec3 tNrm[5];
+void tLayer(int i, vec2 wuv) {
+  vec4 T = uTiles[i]; vec2 uv = atlasUv(T, wuv / uTileM[i]);
+  tAlb[i] = atlasTex(uAtlas, T, uv, false); tArm[i] = atlasTex(uAtlasR, T, uv, false); tNrm[i] = atlasTex(uAtlasN, T, uv, false).xyz * 2.0 - 1.0;
+}`)
       .replace('#include <map_fragment>', `
-      {
-        vec2 q = floor(vWPos.xz * uTexel * 0.5);                       // dither cell = 2x2 texels
-        float lo = tvn(vWPos.xz * 0.45) - 0.5;                          // organic border wobble
-        float d1 = th(q) - 0.5, d2 = th(q + 17.0) - 0.5, d3 = th(q + 41.0) - 0.5;
-        float wg = vSplat.x + lo * 0.35 + d1 * 0.28;
-        float wp = vSplat.y * 1.25 + lo * 0.3 + d2 * 0.3 - 0.12;
-        float wr = vSplat.z * 1.35 + d3 * 0.3 - 0.15;
-        int L = wg > 0.5 ? 1 : 0; float best = L == 1 ? wg : 1.0 - wg;
-        if (wp > 0.5 && wp > best * 0.9) { L = 2; best = wp; }
-        if (wr > 0.5 && wr > best * 0.85) { L = 3; }
-        float y = vWPos.y;
-        if (L == 0 && y < 0.38 + lo * 0.5 + d1 * 0.12) L = 4;           // wet sand band at the waterline
-        // projection: top-down on flat ground, side projections on steep faces
-        vec3 an = abs(normalize(vWNrm)); vec2 wuv = an.y > 0.62 ? vWPos.xz : (an.x > an.z ? vWPos.zy : vWPos.xy);
-        vec4 T = L == 0 ? uTiles[0] : L == 1 ? uTiles[1] : L == 2 ? uTiles[2] : L == 3 ? uTiles[3] : uTiles[4];
-        vec3 tint = L == 0 ? uTints[0] : L == 1 ? uTints[1] : L == 2 ? uTints[2] : L == 3 ? uTints[3] : uTints[4];
-        vec2 tuv = wuv * uTexel / abs(T.zw);
-        vec4 tc = atlasSample(T, tuv, false);
-        vec3 col = tc.rgb * tint;
-        if (y < 0.0) col = mix(col, col * vec3(0.55, 0.78, 0.8), clamp(-y * 0.45, 0.0, 0.85));   // under the sea
-        diffuseColor.rgb *= col;
-      }`);
-    applyToonShading(sh, 0.6);
+      vec3 an = abs(normalize(vWNrm));
+      vec2 wTop = vWPos.xz * vec2(1.0, -1.0);
+      vec2 wSide = an.x > an.z ? vec2(vWPos.z * sign(vWNrm.x), vWPos.y) : vec2(-vWPos.x * sign(vWNrm.z), vWPos.y);
+      float steep = smoothstep(0.55, 0.78, 1.0 - an.y);
+      vec2 wuv = steep > 0.5 ? wSide : wTop;
+      float lo = tvn(vWPos.xz * 0.35) - 0.5, lo2 = tvn(vWPos.xz * 1.7 + 7.0) - 0.5;
+      // splat weights: sand / grass by vSplat.x, path and rock over the top; wet sand at the waterline
+      float wG = clamp(vSplat.x + lo * 0.45 + lo2 * 0.12, 0.0, 1.0);
+      float wP = clamp(vSplat.y * 1.2 + lo * 0.25 + lo2 * 0.15 - 0.08, 0.0, 1.0);
+      float wR = clamp(max(vSplat.z * 1.25 + lo2 * 0.2 - 0.1, steep), 0.0, 1.0);
+      float wet = (1.0 - smoothstep(0.05, 0.55, vWPos.y + lo * 0.35)) * (1.0 - wG);
+      float w[5]; w[0] = (1.0 - wG) * (1.0 - wet); w[1] = wG; w[4] = (1.0 - wG) * wet;
+      w[0] *= 1.0 - wP; w[1] *= 1.0 - wP; w[4] *= 1.0 - wP; w[2] = wP;
+      for (int i = 0; i < 5; i++) if (i != 3) w[i] *= 1.0 - wR;
+      w[3] = wR;
+      // height blend: the layer whose texture stands proud wins the border
+      float hmax = 0.0; float hb[5];
+      for (int i = 0; i < 5; i++) { hb[i] = 0.0; if (w[i] > 0.01) { tLayer(i, i == 3 ? wuv : wTop); hb[i] = w[i] + dot(tAlb[i].rgb, vec3(0.3, 0.59, 0.11)) * 0.35 * (i == 1 ? 1.4 : 1.0); hmax = max(hmax, hb[i]); } }
+      float ws = 0.0; vec3 col = vec3(0.0), nT = vec3(0.0); vec3 armT = vec3(0.0);
+      for (int i = 0; i < 5; i++) { float k = max(hb[i] - hmax + 0.12, 0.0) * step(0.01, w[i]); if (k > 0.0) { ws += k; col += tAlb[i].rgb * uTints[i] * k; nT += tNrm[i] * k; armT += tArm[i].rgb * k; } }
+      col /= max(ws, 1e-4); nT /= max(ws, 1e-4); armT /= max(ws, 1e-4);
+      float wetK = w[4] / max(ws, 1e-4);
+      if (vWPos.y < 0.0) col = mix(col, col * vec3(0.55, 0.78, 0.8), clamp(-vWPos.y * 0.45, 0.0, 0.85));   // under the sea
+      col *= 1.0 - 0.18 * smoothstep(0.35, -0.05, vWPos.y);                                               // damp line
+      diffuseColor.rgb *= col;
+      float tRough = mix(armT.g, 0.22, smoothstep(0.3, -0.1, vWPos.y) * (1.0 - wR));
+      float tAO = armT.r;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(tRough, 0.05, 1.0);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.0;')
+      .replace('#include <normal_fragment_maps>', `
+      { mat3 tbn = atlasTBN(-vViewPosition, normal, steep > 0.5 ? wSide : wTop); vec3 mapN = normalize(nT); mapN.xy *= 1.1 * (1.0 - atlasFar * 0.5); normal = normalize(tbn * mapN); }`)
+      .replace('#include <aomap_fragment>', '{ float ao = mix(1.0, tAO, 0.8); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao; }');
   };
-  m.customProgramCacheKey = () => 'terrain-v1';
+  m.customProgramCacheKey = () => 'terrain-pbr-v2';
   tmats.set(key, m);
   return m;
 }

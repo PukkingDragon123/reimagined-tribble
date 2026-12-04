@@ -1,57 +1,13 @@
-// Renderer, post-processing (bloom + cinematic grade + letterbox), main loop, camera shake, hitstop, slow-motion.
+// Renderer, post-processing (SSAO + sun shafts + height mist -> bloom -> filmic grade with lens dirt + letterbox), main loop,
+// camera shake, hitstop, slow-motion. The realism passes live in gfx/postfx.ts (driven by gfx/sky.ts).
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { updateTweens, damp, rnd } from './util';
 import { settings } from './settings';
-
-const GradeShader = {
-  uniforms: {
-    tDiffuse: { value: null },
-    uTime: { value: 0 },
-    uSat: { value: 1.08 },
-    uContrast: { value: 1.06 },
-    uTint: { value: new THREE.Vector3(1.0, 0.99, 0.96) },
-    uLift: { value: new THREE.Vector3(0.0, 0.004, 0.012) },
-    uVignette: { value: 0.32 },
-    uGrain: { value: 0.035 },
-    uLetterbox: { value: 0 },
-    uFlash: { value: new THREE.Vector4(1, 1, 1, 0) },
-    uAberration: { value: 0.0015 },
-    uDesat: { value: 0 },
-    uAspect: { value: 1.77 },
-  },
-  vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-  fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse; uniform float uTime, uSat, uContrast, uVignette, uGrain, uLetterbox, uAberration, uDesat, uAspect;
-    uniform vec3 uTint, uLift; uniform vec4 uFlash; varying vec2 vUv;
-    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
-    void main(){
-      vec2 c = vUv - 0.5;
-      float r2 = dot(c,c);
-      vec2 off = c * r2 * uAberration * 4.0;
-      vec3 col;
-      col.r = texture2D(tDiffuse, vUv + off).r;
-      col.g = texture2D(tDiffuse, vUv).g;
-      col.b = texture2D(tDiffuse, vUv - off).b;
-      col = col * uTint + uLift;
-      float l = dot(col, vec3(0.2126,0.7152,0.0722));
-      col = mix(vec3(l), col, uSat * (1.0 - uDesat));
-      col = (col - 0.18) * uContrast + 0.18;
-      col = max(col, 0.0);
-      vec2 vc = c * vec2(uAspect/1.6, 1.0);
-      float v = smoothstep(0.95, 0.25, length(vc) * (0.9 + uVignette));
-      col *= mix(1.0, v, uVignette * 1.6);
-      col += (h(vUv * 1000.0 + fract(uTime) * 61.0) - 0.5) * uGrain * (0.4 + l);
-      col = mix(col, uFlash.rgb, uFlash.a);
-      float lb = uLetterbox * 0.115;
-      if (vUv.y < lb || vUv.y > 1.0 - lb) col = vec3(0.0);
-      gl_FragColor = vec4(col, 1.0);
-    }`,
-};
+import { AtmoPass, GradeShader, makeDirt } from '../gfx/postfx';
 
 export interface View { scene: THREE.Scene; camera: THREE.Camera }
 
@@ -61,6 +17,8 @@ class Engine {
   composer!: EffectComposer;
   renderPass!: RenderPass;
   bloom!: UnrealBloomPass;
+  /** SSAO + sun shafts + height mist (gfx/postfx.ts) */
+  atmo!: AtmoPass;
   grade!: ShaderPass;
   width = 1; height = 1;
   time = 0; realTime = 0;
@@ -88,15 +46,19 @@ class Engine {
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
     this.renderer = r;
-    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+    // HDR scene target with a resolved depth texture (the realism passes read it)
+    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4) });
     this.composer = new EffectComposer(r, rt);
     this.renderPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
     this.composer.addPass(this.renderPass);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.55, 0.86);
+    this.atmo = new AtmoPass();
+    this.composer.addPass(this.atmo);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.6, 1.25);
     this.composer.addPass(this.bloom);
     this.grade = new ShaderPass(GradeShader);
-    this.composer.addPass(this.grade);
-    this.composer.addPass(new OutputPass());
+    this.grade.uniforms.tDirt.value = makeDirt();
+    this.grade.uniforms.tBloom.value = this.bloom.renderTargetsHorizontal[0].texture;
+    this.composer.addPass(this.grade); // tonemaps + encodes sRGB itself: the last pass, to the screen
     addEventListener('resize', () => this.resize());
     this.resize();
     this._last = performance.now();
@@ -122,7 +84,7 @@ class Engine {
   /** Set what is rendered this frame (modes call this in enter()). */
   view(scene: THREE.Scene, camera: THREE.Camera) {
     this._view = { scene, camera };
-    this.renderPass.scene = scene; this.renderPass.camera = camera;
+    this.renderPass.scene = scene; this.renderPass.camera = camera; this.atmo.camera = camera;
     const cam = camera as THREE.PerspectiveCamera;
     if (cam.isPerspectiveCamera) { cam.aspect = this.width / this.height; cam.updateProjectionMatrix(); }
   }
@@ -140,15 +102,19 @@ class Engine {
   slowmo(scale: number, dur: number) { this._slowTarget = scale; this._slowTimer = dur; }
   flash(color = 0xffffff, alpha = 0.6, decay = 6) { const c = new THREE.Color(color); this.grade.uniforms.uFlash.value.set(c.r, c.g, c.b, alpha); this._flashA = alpha; this._flashDecay = decay; }
   letterbox(on: boolean) { this._letterTarget = on ? 1 : 0; }
-  grading(p: Partial<{ sat: number; contrast: number; vignette: number; desat: number; tint: [number, number, number]; exposure: number; bloom: number }>) {
+  /** Grade controls. contrast ~1 neutral (1.1 punchy), exposure multiplies the HDR scene before ACES, dirt = lens dirt. */
+  grading(p: Partial<{ sat: number; contrast: number; vignette: number; desat: number; tint: [number, number, number]; exposure: number; bloom: number; dirt: number; lift: [number, number, number]; gamma: number }>) {
     const u = this.grade.uniforms;
     if (p.sat != null) u.uSat.value = p.sat;
-    if (p.contrast != null) u.uContrast.value = p.contrast;
+    if (p.contrast != null) u.uContrast.value = Math.max(0, Math.min(0.7, (p.contrast - 1) * 3 + 0.12));
     if (p.vignette != null) u.uVignette.value = p.vignette;
     if (p.desat != null) u.uDesat.value = p.desat;
     if (p.tint) u.uTint.value.set(...p.tint);
-    if (p.exposure != null) this.renderer.toneMappingExposure = p.exposure;
+    if (p.lift) u.uLift.value.set(...p.lift);
+    if (p.gamma != null) u.uGamma.value = p.gamma;
+    if (p.exposure != null) { this.renderer.toneMappingExposure = p.exposure; u.uExposure.value = p.exposure; }
     if (p.bloom != null) this.bloom.strength = p.bloom;
+    if (p.dirt != null) u.uDirt.value = p.dirt;
   }
 
   private frame() {
@@ -172,6 +138,7 @@ class Engine {
     u.uLetterbox.value = damp(u.uLetterbox.value, this._letterTarget, 5, realDt);
     if (this._flashA > 0) { this._flashA = Math.max(0, this._flashA - this._flashDecay * realDt * this._flashA - realDt * 0.2); u.uFlash.value.w = this._flashA; }
     this.bloom.enabled = settings.data.bloom;
+    u.tBloom.value = this.bloom.enabled ? this.bloom.renderTargetsHorizontal[0].texture : null;
 
     const v = this._view;
     if (!v) return;

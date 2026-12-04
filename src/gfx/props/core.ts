@@ -3,7 +3,7 @@
 // standalone props (prop() -> Group) and island batching (thousands of props merged per chunk).
 import * as THREE from 'three';
 import { Kit } from './kit';
-import { addInk, type WorldVariant } from './worldmat';
+import { addInk, WORLD, type WorldVariant } from './worldmat';
 
 export type KitLayer = 'solid' | 'ink' | 'cutout' | 'cloth' | 'double';
 const LAYER_VARIANT: Record<KitLayer, WorldVariant> = { solid: 'solid', ink: 'solid', cutout: 'cutout', cloth: 'cloth', double: 'double' };
@@ -24,6 +24,7 @@ export class KitSet {
   /** Build the non-empty layers into meshes under a Group. */
   build(o: { shadows?: boolean; name?: string; inkW?: number } = {}): THREE.Group {
     const g = new THREE.Group(); if (o.name) g.name = o.name;
+    if (!WORLD.ink && !this.ink.empty) { this.solid.merge(this.ink); this.ink = new Kit(1); } // no outlines: one solid mesh
     for (const [layer, k] of this.layers) {
       if (k.empty) continue;
       const m = k.build(LAYER_VARIANT[layer], { shadows: o.shadows });

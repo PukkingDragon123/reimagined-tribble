@@ -45,18 +45,27 @@ huge battles). Never copy names/designs from existing works. Everything here is 
 - `combat/*`: real-time crew battle sim (used by prologue, sail boarding, island fights, arena).
 
 ## Art direction (OWNER-CORRECTED — overrides anything else)
-- Target look = the owner's **Limbo Phobia** (repo fictional-octo-train): low-poly PS3-era models + **realistic detailed textures**
-  + **realistic lighting**. **NO anime style, NO cel/toon shading, NO ink outlines.**
-- Materials: realistic lit PBR (MeshStandardMaterial/Physical): Poly Haven PBR textures or lowpix pixel-hd textures, normal/roughness.
+- Target look = the owner's games **Limbo Phobia** (fictional-octo-train, LATEST commit), **Gacha Garage** (didactic-broccoli,
+  branch `claude/fervent-johnson-r5vskq`) and **Lerfolese**: **LOW-POLY models + PIXEL-ART textures + REALISTIC LIGHTING.**
+  Realistic in colour, material and light, but NOT high-res and NOT high-poly. **NO anime, NO cel/toon shading, NO ink outlines.**
+- Poly budgets: small prop 150–600 tris · big prop/tree 600–2000 · character 1.5–3k · ship 3–8k · island chunk instanced.
+  Silhouettes stay chunky and hand-modelled (bevels as 1 extra loop, not smooth subdivision). No smooth high-poly scans.
+- Textures: pixel art, low-res, **NearestFilter** (no mip blur up close), uniform texel density ~16–24 texels/m for world props,
+  ~32 for characters/hero props; atlases 64–512 px, never 1k+ photo maps on models. Realistic hue-shifted palette (sand, wood, brass,
+  sea), painted wear/grime/moss in pixels. Convert real assets with lowpix: `python -m lowpix convert polyhaven:<id> --style pixel
+  --tris <budget>` (repo symmetrical-goggles), then render the albedo LIT (strip/soften baked light so the real sun shades it).
+- Materials: lit MeshStandardMaterial (roughness 0.75–0.95, metal only on brass/iron), pixel albedo (+ optional pixel normal/rough
+  maps, same res, Nearest). Terrain/water may use higher-res shading, but terrain textures still read as pixel art.
 - Lighting: physical sun + sky/HDRI env (PMREM), soft shadows, SSAO/GTAO, fog/mist, volumetric shafts, subtle bloom, ACES, filmic grade.
 - Characters: ported from Limbo Phobia's HumanRig (humanRig/humanLooks/humanAnim/humanRagdoll). Races vary in proportion
   (giants, tiny round cook, winged skyborn, finned gillfolk, brass cogborn) but are rendered realistically.
+- Source repos: ALWAYS the latest commit/branch (scratchpad clones updated). Plants/props: borrow from Lerfolese first.
 - 2D pixel particles are allowed for VFX, coloured/lit to read as real smoke, fire, water.
 - Palette: natural; tropical sea blues, sand, weathered wood, brass; storms slate; night moonlit with warm lantern light.
 - Mood: handcrafted, cinematic, strange, funny, dangerous. Comedy in animation timing and writing; danger in lighting and sound.
 - UI is physical and realistic: real wood grain, worn brass, stitched leather, aged parchment, bounty posters, blueprint tables,
   compass parts. Real shadows, depth/parallax, buttons press down, paper unrolls. Context-specific UI per activity.
-  Never flat default HTML. Never emoji. UI textures from real CC0 photo sources (Poly Haven, ambientCG). Item icons = 3D renders of
+  Never flat default HTML. Never emoji. UI textures from real CC0 photo sources (Poly Haven, ambientCG), pixelated to match. Item icons = 3D renders of
   real models (pre-rendered to public/icons). Glyph icons = game-icons.net (CC BY, credited) rendered embossed/stamped with real lighting.
   Nothing may look AI-generated or programmer-drawn.
 
