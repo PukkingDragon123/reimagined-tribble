@@ -282,7 +282,7 @@ export function desk(): Builder {
       // a few chart-table stains and knife scars
       for (let i = 0; i < 14; i++) { const x0 = (hash2(i, 1, 9) * W) | 0, y0 = (hash2(i, 2, 9) * H) | 0, len = 6 + ((hash2(i, 3, 9) * 20) | 0); for (let k = 0; k < len; k++) S.shift(x0 + k, y0 + ((k * hash2(i, 4, 9)) | 0), -1); }
     });
-    const m = matte(t); const g = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); g.position.z = -20; p.body.add(g);
+    const m = matte(t); const g = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); g.userData.ownGeo = true; g.position.z = -20; p.body.add(g);
   };
 }
 

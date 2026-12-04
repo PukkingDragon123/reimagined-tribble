@@ -33,6 +33,7 @@ const FOLIAGE_FS = `
 export function foliage<T extends THREE.MeshStandardMaterial>(mat: T, o: { h?: number; sway?: number; trans?: number; keepSide?: boolean } = {}): T {
   hookWind();
   const U = { uFolH: { value: o.h ?? 1 }, uFolSway: { value: o.sway ?? 1 }, uFolTrans: { value: o.trans ?? 0.55 } };
+  mat.userData.foliage = true;   // style.ts: no ink, light through the leaves
   if (!o.keepSide) { mat.side = THREE.DoubleSide; mat.shadowSide = THREE.DoubleSide; }
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {

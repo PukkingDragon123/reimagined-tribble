@@ -4,7 +4,7 @@
 import { G } from '../core/state';
 import { save } from '../core/save';
 import { audio } from '../core/audio';
-import { panel, button, h, glyph, poster, toast, type Panel } from '../ui';
+import { panel, button, h, glyph, poster, toast, type Panel, ui } from '../ui';
 import { portrait } from '../chars/portrait';
 import { ISLAND } from '../data/islands';
 import { hints } from './bits';
@@ -17,7 +17,7 @@ export async function openSaveBoard(ctx: LandCtx): Promise<void> {
   ctx.hold(true);
   let resolve!: () => void; const done = new Promise<void>((r) => (resolve = r));
   const zone = ISLAND[ctx.id]?.saveZone ?? ctx.areaName();
-  const P: Panel = panel({ title: 'The Ledger', icon: 'save', skin: 'dark', width: 1180, height: 720, close: () => close(), veil: true, cls: 'land-ledger' });
+  const P: Panel = panel({ title: 'The Ledger', icon: 'save', skin: 'dark', width: 1180, height: Math.min(720, ui.height - 64), close: () => close(), veil: true, cls: 'land-ledger' });
   const B = P.body;
   const cols = h('div', 'll-cols', B);
   const left = h('div', 'll-now', cols);

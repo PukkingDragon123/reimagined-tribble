@@ -153,7 +153,7 @@ export function worldMat(variant: WorldVariant = 'solid'): THREE.MeshStandardMat
   m.defines = { ...(m.defines || {}), ...(sway ? { WORLD_SWAY: '' } : {}), ...(cloth ? { WORLD_CLOTH: '' } : {}) };
   m.onBeforeCompile = (sh) => { patchVertex(sh, sway); patchFragment(sh, cutout); };
   m.customProgramCacheKey = () => 'worldpbr-' + variant;
-  m.userData.worldVariant = variant; keepPatch(m);
+  m.userData.worldVariant = variant; keepPatch(m); if (cutout) m.userData.foliage = true; // cut-out cards are mostly leaves, vines, fronds
   if (sway) hookWind();
   mats.set(variant, m);
   return m;

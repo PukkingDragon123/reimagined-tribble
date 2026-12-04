@@ -312,6 +312,25 @@ export class IslandBuilder {
     }
     return n;
   }
+  /** the carpet in 20 m cells, each a THREE.LOD: full tufts (8 blades) to 20 m from the camera, light tufts at half density
+   *  to 48 m, nothing beyond (the terrain's grass colour carries it). Instanced, frustum-culled per cell. */
+  private grassLod(): THREE.Group {
+    const C = 20, cells = new Map<string, number[][]>(); const pal = GRASS_PAL[this.grass.pal ?? 'tropic'];
+    for (const s of this.grassSpots) { const k = Math.floor(s[0] / C) + ',' + Math.floor(s[2] / C); let L = cells.get(k); if (!L) cells.set(k, (L = [])); L.push(s); }
+    const root = new THREE.Group(); root.name = 'grass'; root.userData.noStyle = true; root.userData.noInk = true;
+    const cull = (g: THREE.Group) => { g.traverse((m) => { const im = m as THREE.InstancedMesh; if (im.isInstancedMesh) { im.computeBoundingSphere(); im.frustumCulled = true; } }); return g; };
+    let n = 0;
+    for (const [k, L] of cells) {
+      const [cx, cz] = k.split(',').map((v) => (+v + 0.5) * C);
+      const lod = new THREE.LOD(); lod.position.set(cx, 0, cz); lod.userData.noStyle = true;
+      const loc = (list: number[][]) => list.map((s) => [s[0] - cx, s[1], s[2] - cz, s[3], s[4], s[5]]);
+      lod.addLevel(cull(celGrass(loc(L), { pal, blades: 8, seed: 5 + n })), 0);
+      lod.addLevel(cull(celGrass(loc(L.filter((_, i) => i % 2 === 0)).map((s) => [s[0], s[1], s[2], s[3], s[4], (s[5] ?? 1) * 1.3]), { pal, blades: 8, lodAt: { x: 1e6, z: 1e6 }, lodNear: 0, seed: 6 + n })), C + 6);
+      lod.addLevel(new THREE.Object3D(), 48 + C / 2);
+      root.add(lod); n++;
+    }
+    return root;
+  }
   onWalk(x: number, z: number) { for (const w of this.walks) if (walkTop(w, x, z) != null) return true; return false; }
   // ------------------------------------------------------------ finish
   finish(): { group: THREE.Group; nav: NavGrid | null; ticks: THREE.Object3D[]; drawEstimate: number } {
@@ -327,10 +346,7 @@ export class IslandBuilder {
     for (const [key, { pts, o }] of this.scatterPts) { if (!pts.length) continue; const name = key.slice(0, key.indexOf('{')); const g = scatter(name, pts, o); sc.add(g); draws += g.children.length; }
     this.group.add(sc);
     if (!this.far && !this.dry && !this.grass.off) this.carpet();
-    if (this.grassSpots.length) {
-      const sp = this.anchors.spawn; const g = celGrass(this.grassSpots, { pal: GRASS_PAL[this.grass.pal ?? 'tropic'], lodAt: { x: sp.x, z: sp.z }, lodNear: 34, blades: 9, seed: 5 });
-      this.group.add(g); draws += g.children.length;
-    }
+    if (this.grassSpots.length) { const g = this.grassLod(); this.group.add(g); draws += g.children.length; }
     if (!this.far) {
       const fl = new THREE.Group(); fl.name = 'flowers';
       for (const [k, L] of this.flowerSpots) if (L.length) fl.add(celFlowers(k, L));

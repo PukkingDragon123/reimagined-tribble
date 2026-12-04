@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { ANIMALS } from '../data/animals';
 import type { AnimalDef } from '../data/types';
 import type { AnimEvent } from './character';
-import { CREATURE_CFG, EYE_FRAMES, type ClipCfg, type CreatureCfg, type EyeFrame } from './bestiary/defs';
+import { CREATURE_CFG, type ClipCfg, type CreatureCfg, type EyeFrame } from './bestiary/defs';
 import { beastDesign } from './life/bestiary';
 import { buildSpeciesModel, makeInstance, type SpeciesModel, type CreatureFx } from './life/creatureMesh';
 import { Animator, type AnimIn } from './life/anim';
@@ -53,7 +53,7 @@ interface Act {
 }
 const LOCO = new Set(['idle', 'walk', 'run', 'sprint', 'swim', 'fly', 'hover']);
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _m = new THREE.Matrix4();
-const _ax = new THREE.Vector3(), _sd = new THREE.Vector3(), _up = new THREE.Vector3();
+const _sd = new THREE.Vector3();
 const sm = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const bump = (a: number, b: number, c: number, x: number) => sm(a, b, x) * (1 - sm(b, c, x));
 function keyAt(ks: [number, number][], t: number) {
@@ -303,7 +303,6 @@ export class Creature {
     if (o.inWater) this.wet = 1;
     const koK = top?.clip === 'ko' ? top.w : 0;
     inp.air = (L.fly?.air ?? 0) * this.hover * (1 - koK) + (flying ? Math.sin(this.t * 1.9) * 0.06 : 0);
-    if (inp.state === 'dead' && flying) inp.state = 'dead';
     this.rig.updateMatrixWorld(true);
     // the animator re-poses rotations and positions every frame but only the scales it drives: clear clip scales
     for (const b of this.B) b.scale.set(1, 1, 1);
@@ -466,7 +465,8 @@ function birdFold(s: number) {
   const n2 = new THREE.Vector3().crossVectors(a2, f2);
   const M0 = new THREE.Matrix4().makeBasis(a, fv, n), M1 = new THREE.Matrix4().makeBasis(a2, f2, n2);
   const arm = new THREE.Quaternion().setFromRotationMatrix(M1.multiply(M0.transpose()));
-  const hand = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), s * 1.05);
+  // (the folded arm already runs back along the body: the hand carries on, its tips lifted over the tail)
+  const hand = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -s * 0.22);
   f = { arm, hand }; FOLD.set(s, f); return f;
 }
 const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
@@ -631,8 +631,6 @@ const MOTIONS: Record<string, MotionFn> = {
 // species variants of a named motion
 const SPECIES_MOTION: Partial<Record<CreatureId, Record<string, string>>> = { gulliath: { happy: 'happy_gulliath' } };
 for (const id of Object.keys(SPECIES_MOTION) as CreatureId[]) for (const [clip, drive] of Object.entries(SPECIES_MOTION[id]!)) { const c = CREATURE_CFG[id].clips[clip]; if (c && !c.drive) c.drive = drive; }
-
-void EYE_FRAMES; void _ax; void _up;
 
 /** Build a creature for an animal def id (src/data/animals.ts). Unknown ids throw. */
 export function buildCreature(id: string, opts: { outline?: boolean; shadows?: boolean } = {}): Creature {

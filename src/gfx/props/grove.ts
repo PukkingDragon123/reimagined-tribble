@@ -197,7 +197,7 @@ function swayMat(key: string, params: THREE.MeshStandardMaterialParameters, o: {
   m.customProgramCacheKey = () => 'grove|' + (o.flutter ? 'f' : '') + (o.foliage ? 'l' : '');
   keepPatch(m); MATS.set(k, m); return m;
 }
-export const foliageMat = (kind: string) => swayMat('leaf:' + kind, { map: leafTex(kind), alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true, roughness: 0.85 }, { flutter: true, foliage: true });
+export const foliageMat = (kind: string) => { const m = swayMat('leaf:' + kind, { map: leafTex(kind), alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true, roughness: 0.85 }, { flutter: true, foliage: true }); m.userData.foliage = true; m.name = 'leaf:' + kind; return m; };
 export const woodMat = (kind: string) => swayMat('wood:' + kind, { map: barkTex(kind), vertexColors: true });
 
 // ---------------------------------------------------------------- species

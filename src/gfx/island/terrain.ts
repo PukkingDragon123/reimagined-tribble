@@ -244,7 +244,8 @@ function placeholderArray(rgba: [number, number, number, number], srgb: boolean)
   const d = new Uint8Array(4 * 4); for (let i = 0; i < 4; i++) d.set(rgba, i * 4);
   const t = new THREE.DataArrayTexture(d, 1, 1, 4); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t;
 }
-/** 5 layers -> three 2D array textures (albedo 2k sRGB, normal 1k, ARM 1k: ~150 MB with mips), mipmapped, anisotropy 8 */
+/** 5 layers -> three 2D array textures, pixel art: albedo 512 sRGB (the ~60 texel/m grid is <= 256 px per repeat, drawn 2x
+ *  with nearest), normal + ARM 256. ~7 MB in JS while building; the CPU copy is dropped once the GPU has it (onUpdate). */
 function loadArrays(ids: string[], ms: number[] = ids.map(() => 4)): Promise<Arrays> {
   const key = ids.join('|'); let p = ARR.get(key); if (p) return p;
   const base = `${import.meta.env.BASE_URL}models/terrain/`;
@@ -254,11 +255,13 @@ function loadArrays(ids: string[], ms: number[] = ids.map(() => 4)): Promise<Arr
     const ims = await Promise.all(ids.map((id) => img(base + id + '_' + suf + '.jpg')));
     // pixel art (house look): each layer resampled onto a ~36 px/m grid (albedo posterised), drawn back with nearest
     g.imageSmoothingEnabled = false;
-    ims.forEach((im, li) => { if (im) { const P = pixelGrid(2048, ms[li], 60) * size / 2048; g.clearRect(0, 0, size, size); g.drawImage(pixelArt(im, Math.max(16, Math.round(P)), { post: srgb }), 0, 0, size, size); data.set(g.getImageData(0, 0, size, size).data, li * size * size * 4); } else for (let q = 0; q < size * size; q++) data.set([...fill, 255], (li * size * size + q) * 4); });
+    ims.forEach((im, li) => { if (im) { const P = pixelGrid(512, ms[li], 60) * size / 512; g.clearRect(0, 0, size, size); g.drawImage(pixelArt(im, Math.max(16, Math.round(P)), { post: srgb }), 0, 0, size, size); data.set(g.getImageData(0, 0, size, size).data, li * size * size * 4); } else for (let q = 0; q < size * size; q++) data.set([...fill, 255], (li * size * size + q) * 4); });
     const t = new THREE.DataArrayTexture(data, size, size, ids.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.NearestFilter;
-    t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = false; t.needsUpdate = true; return t;
+    t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = false; t.needsUpdate = true;
+    t.onUpdate = () => { (t.image as { data: Uint8Array | null }).data = null; t.onUpdate = null; }; // free the CPU copy after upload
+    return t;
   };
-  p = Promise.all([build('diff', 2048, true, [150, 140, 120]), build('nor', 1024, false, [128, 128, 255]), build('arm', 1024, false, [255, 220, 0])]).then(([a, n, r]) => ({ a, n, r }));
+  p = Promise.all([build('diff', 512, true, [150, 140, 120]), build('nor', 256, false, [128, 128, 255]), build('arm', 256, false, [255, 220, 0])]).then(([a, n, r]) => ({ a, n, r }));
   ARR.set(key, p); return p;
 }
 const tmats = new Map<string, THREE.MeshStandardMaterial>();

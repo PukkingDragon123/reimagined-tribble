@@ -3,7 +3,7 @@
 // demand, the day's drift, saturation from your own trading, today's haggle). Every trade clinks.
 import { G, addGold, invAdd, toast } from '../core/state';
 import { audio } from '../core/audio';
-import { panel, button, h, icon, itemIcon, chip, tip, glyph, keyGlyph, type Panel } from '../ui';
+import { panel, button, h, icon, itemIcon, chip, tip, glyph, keyGlyph, type Panel, ui } from '../ui';
 import { portrait } from '../chars/portrait';
 import { ITEMS } from '../data/items';
 import { ANIMALS } from '../data/animals';
@@ -41,7 +41,7 @@ export async function openShop(ctx: LandCtx, shopId: string): Promise<void> {
   ctx.hold(true);
   audio.sfx('bell', { vol: 0.35 });
   let resolve!: () => void; const done = new Promise<void>((r) => (resolve = r));
-  const P: Panel = panel({ title: shop.name, icon: shop.icon, skin: shop.skin, width: 1260, height: 740, close: () => close(), veil: true, straps: true, cls: 'land-shop', nav: { onX: () => act(5), onY: () => haggle() } });
+  const P: Panel = panel({ title: shop.name, icon: shop.icon, skin: shop.skin, width: 1260, height: Math.min(740, ui.height - 64), close: () => close(), veil: true, straps: true, cls: 'land-shop', nav: { onX: () => act(5), onY: () => haggle() } });
   const B = P.body; B.classList.add('ls-body');
   // ---- head: keeper cameo, name, mood line, purse
   const head = h('div', 'ls-head', B);

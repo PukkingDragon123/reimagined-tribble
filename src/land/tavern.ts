@@ -4,7 +4,7 @@
 // ship's bunks (shipyard particulars: hammocks + the captain's cot + the bosun's locker).
 import { G, addGold, toast } from '../core/state';
 import { audio } from '../core/audio';
-import { panel, button, h, icon, glyph, poster, dialogue, type Panel } from '../ui';
+import { panel, button, h, icon, glyph, poster, dialogue, type Panel, ui } from '../ui';
 import { portrait } from '../chars/portrait';
 import { CREW_POOL, type CrewTemplate } from '../data/crew';
 import { HIRE_BASE, HIRE_RACE } from '../data/shops';
@@ -64,7 +64,7 @@ export async function openRecruits(ctx: LandCtx, only?: string): Promise<void> {
   ctx.hold(true);
   let resolve!: () => void; const done = new Promise<void>((r) => (resolve = r));
   const ids = only ? [only] : recruitsToday(ctx.id);
-  const P: Panel = panel({ title: only ? 'Papers' : 'Looking for a Ship', icon: 'crew', skin: 'wood', width: only ? 760 : 1280, height: 720, close: () => close(), veil: true, straps: true, cls: 'land-recruits' });
+  const P: Panel = panel({ title: only ? 'Papers' : 'Looking for a Ship', icon: 'crew', skin: 'wood', width: only ? 760 : 1280, height: Math.min(720, ui.height - 64), close: () => close(), veil: true, straps: true, cls: 'land-recruits' });
   const B = P.body;
   const room = h('div', 'lr-room', B);
   const row = h('div', 'lr-row' + (only ? ' one' : ''), B);
@@ -84,7 +84,7 @@ export async function openRecruits(ctx: LandCtx, only?: string): Promise<void> {
     const q = (k: string, v: string) => { const d = h('div', 'lr-q', file); h('b', '', d, k); h('span', '', d, v); };
     q('Dream', t.dream); q('Fear', t.fear);
     const st = h('div', 'lr-stats', file);
-    for (const [k, lab] of [['str', 'Strength'], ['agi', 'Agility'], ['grit', 'Grit'], ['wit', 'Wit']] as const) {
+    for (const [k, lab] of [['str', 'Str'], ['agi', 'Agi'], ['grit', 'Grit'], ['wit', 'Wit']] as const) {
       const s = h('div', 'lr-stat', st); h('span', 'lr-sl', s, lab); const pip = h('span', 'lr-pips', s);
       const v = t.stats?.[k] ?? 5; for (let i = 0; i < 10; i++) h('i', i < v ? 'on' : '', pip);
     }

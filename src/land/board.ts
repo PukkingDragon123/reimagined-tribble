@@ -4,7 +4,7 @@
 // sign it and the slip is torn off the board into "Your Contracts". Cargo needs room in the hold.
 import { G, toast } from '../core/state';
 import { audio } from '../core/audio';
-import { panel, button, h, icon, glyph, scroll, poster, type Panel } from '../ui';
+import { panel, button, h, icon, glyph, scroll, poster, type Panel, ui } from '../ui';
 import { portrait } from '../chars/portrait';
 import { DEAL, type DealTemplate } from '../data/deals';
 import { ITEMS } from '../data/items';
@@ -33,7 +33,7 @@ function holdRoom() {
 export async function openBoard(ctx: LandCtx): Promise<void> {
   ctx.hold(true);
   let resolve!: () => void; const done = new Promise<void>((r) => (resolve = r));
-  const P: Panel = panel({ title: ctx.id === 'port_brindle' ? 'Harbour Notices' : 'Notices', icon: 'scroll', skin: 'oak', width: 1280, height: 760, close: () => close(), veil: true, straps: true, cls: 'land-board' });
+  const P: Panel = panel({ title: ctx.id === 'port_brindle' ? 'Harbour Notices' : 'Notices', icon: 'scroll', skin: 'oak', width: 1280, height: Math.min(760, ui.height - 64), close: () => close(), veil: true, straps: true, cls: 'land-board' });
   const B = P.body;
   const cols = h('div', 'lb-cols', B);
   const cork = h('div', 'lb-cork', cols);
