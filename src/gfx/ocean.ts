@@ -891,7 +891,7 @@ class Mirror {
 
 // ================================================================================================ underwater overlay
 const UNDER_FS = /* glsl */`
-uniform float uTime, uK, uDepth; uniform vec3 uDeep, uShallow, uShaft;
+uniform float uTime, uK, uDepth, uAsp; uniform vec3 uDeep, uShallow, uShaft;
 varying vec2 vUv;
 float h2(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -904,9 +904,19 @@ void main() {
   vec3 c = mix(uDeep, uShallow, clamp(uv.y * 1.1 - uDepth * 0.03, 0.0, 1.0));
   c += uShaft * shaft * 0.22;
   float a = uK * (0.5 + (1.0 - uv.y) * 0.2);
-  // suspended particles: sparse soft flecks drifting
-  vec2 q = floor(gl_FragCoord.xy / 2.0); float sn = h2(q + floor(uTime * 1.2 + h2(q) * 9.0));
-  c = mix(c, uShallow * 1.4, step(0.9982, sn) * 0.6);
+  // marine snow: soft round flecks of many sizes sinking and drifting, two layers (near = bigger, faster, blurrier)
+  float snow = 0.0;
+  for (int j = 0; j < 2; j++) {
+    float fj = float(j), sc = mix(34.0, 17.0, fj);
+    vec2 Q = vec2(uv.x * uAsp, uv.y) * sc + vec2(uTime * (0.05 + 0.04 * fj), uTime * (0.09 + 0.07 * fj));
+    vec2 ci = floor(Q), f = fract(Q) - 0.5 - (vec2(h2(ci), h2(ci + 7.1)) - 0.5) * 0.6;
+    f += 0.06 * vec2(sin(uTime * 0.7 + h2(ci + 2.3) * 6.28), cos(uTime * 0.5 + h2(ci + 5.9) * 6.28));
+    float sz = mix(0.035, 0.1, h2(ci + 9.2)) * (1.0 + fj * 0.5);
+    snow += step(0.78, h2(ci + 3.3)) * exp(-dot(f, f) / (sz * sz)) * mix(0.32, 0.5, fj) * (0.6 + 0.4 * h2(ci + 1.7));
+  }
+  snow *= exp(-uDepth * 0.03);
+  c = mix(c, uShaft * 0.9 + uShallow * 0.4, clamp(snow, 0.0, 1.0));
+  a = mix(a, min(1.0, a + 0.25), clamp(snow, 0.0, 1.0));
   a = mix(a, min(1.0, a + 0.3), smoothstep(0.35, 0.75, length(uv - 0.5)));
   gl_FragColor = vec4(c, a);
 }`;
@@ -1098,7 +1108,7 @@ export class Ocean {
     };
     scene.add(this.mesh);
     // underwater overlay (drawn last over everything)
-    this.underU = { uTime: { value: 0 }, uK: { value: 0 }, uDepth: { value: 0 }, uDeep: { value: C('#05222e') }, uShallow: { value: C('#16707a') }, uShaft: { value: C('#bfeee0') } };
+    this.underU = { uTime: { value: 0 }, uK: { value: 0 }, uDepth: { value: 0 }, uAsp: { value: 16 / 9 }, uDeep: { value: C('#05222e') }, uShallow: { value: C('#16707a') }, uShaft: { value: C('#bfeee0') } };
     this.under = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: this.underU, vertexShader: QUAD_VS, fragmentShader: UNDER_FS, transparent: true, depthTest: false, depthWrite: false, fog: false }));
     this.under.frustumCulled = false; this.under.renderOrder = 10000; this.under.visible = false;
     scene.add(this.under);
@@ -1343,6 +1353,7 @@ export class Ocean {
     if (on) {
       this.underU.uK.value = clamp(0.6 + depthBelow * 0.05, 0, 0.85);
       this.underU.uDepth.value = depthBelow; this.underU.uTime.value = this.time;
+      const cv = engine.renderer.domElement; this.underU.uAsp.value = cv.width / Math.max(1, cv.height);
       if (fog) {
         if (!this.savedFog) this.savedFog = { color: fog.color.clone(), density: (fog as THREE.FogExp2).density ?? 0, near: (fog as THREE.Fog).near ?? 0, far: (fog as THREE.Fog).far ?? 0 };
         fog.color.set(0x0b3a48).multiplyScalar(0.4 + ENV.uDay.value * 0.6);
