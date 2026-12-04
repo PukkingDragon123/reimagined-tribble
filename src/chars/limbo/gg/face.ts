@@ -1,6 +1,6 @@
 // Face painter (ported and extended from the Gacha Garage people, src/people/face.js). The head's front is one
 // image (the 'face block'). A small relief of the face (brow ridge, eye sockets, nose, cheeks, muzzle, lips,
-// chin) is lit from above-front to bake realistic form shading; eyes (sclera, iris, pupil, catchlight, lids,
+// chin) is lit from above-front to bake realistic form shading; eyes (sclera, iris, pupil, lids,
 // lashes), brows, lips, hairline, stubble, wrinkles, make-up and glasses are drawn on top. Expressions move the
 // features and the relief; only the region that changed is repainted (blinks touch the eye band, talking the
 // mouth band). Added for Limbo Phobia: the creator's eye / brow / mouth / facial-hair / scar / tattoo options,
@@ -432,7 +432,7 @@ export class FacePainter {
         const lowerLight = 0.85 + 0.35 * clamp01((dyi + ir) / (2 * ir));
         o[0] = ic[0] * (1 - ring * 0.55) * lowerLight; o[1] = ic[1] * (1 - ring * 0.55) * lowerLight; o[2] = ic[2] * (1 - ring * 0.55) * lowerLight;
         if (di < ir * 0.42 && !(F.eyeShape === 7 && side > 0)) { o[0] = 16; o[1] = 12; o[2] = 12; }
-        if (Math.abs(x - (ix - ir * 0.42)) < 0.62 && Math.abs(y - (iy - ir * 0.42)) < 0.62) { o[0] = 250; o[1] = 246; o[2] = 236; }
+        // SALTCROWN (owner correction #4): flat painted eyes, no catch-light
       } else {
         const corner = Math.pow(Math.abs(tc), 3);
         const k = (0.93 - corner * 0.3) * (1 - 0.35 * Math.exp(-(y - top) / 0.9));

@@ -1,0 +1,213 @@
+/* SALTCROWN · islands on foot (src/land). Built on the UI kit (panel skins, rows, glyphs, posters): this file only lays
+   out LAND's own pieces. Alagard for names / lines, pixel fonts at integer sizes for numbers and small labels. */
+
+/* ------------------------------------------------------------------ shared */
+.land-hints { display: flex; justify-content: center; align-items: center; gap: 28px; margin-top: 12px; pointer-events: none; }
+.land-hints .lh { display: flex; align-items: center; gap: 8px; }
+.land-hints .lh .glyph { --gh: 28px; }
+.land-hints .lh-t { font-family: var(--font-title); font-size: 16px; line-height: 16px; color: var(--cream); text-shadow: 0 1px 1px var(--ink), 0 2px 4px rgba(0, 0, 0, .6); }
+.panel.parch .land-hints .lh-t { color: var(--ink-2); text-shadow: none; }
+@keyframes land-pop { 0% { transform: scale(.7); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes land-stamp { 0% { transform: rotate(var(--rot, -12deg)) scale(2.4); opacity: 0; } 55% { transform: rotate(var(--rot, -12deg)) scale(.92); opacity: 1; } 100% { transform: rotate(var(--rot, -12deg)) scale(1); opacity: 1; } }
+@keyframes land-pin { from { transform: translateY(-26px) rotate(calc(var(--tilt, 0deg) * 3)); opacity: 0; } to { transform: rotate(var(--tilt, 0deg)); opacity: 1; } }
+@keyframes land-tear { 0% { transform: rotate(var(--tilt, 0deg)); } 30% { transform: rotate(calc(var(--tilt, 0deg) + 6deg)) translateY(-6px); }
+  100% { transform: rotate(calc(var(--tilt, 0deg) + 24deg)) translateY(140px); opacity: 0; } }
+.pop { animation: land-pop .32s var(--ease-pop) both; }
+/* the cameo: a keeper's face in a small brass-rimmed frame */
+.ls-cameo, .lg-cameo { position: relative; flex: none; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 35%, #6a4a2a, #2a1810 70%); border: 4px solid var(--brass-2);
+  box-shadow: inset 0 0 0 2px var(--brass-4), inset 0 6px 12px rgba(0, 0, 0, .6), var(--shadow-1); }
+.ls-cameo canvas, .lg-cameo canvas, .ls-cameo img, .lg-cameo img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+
+/* paper pages inside wood / leather panels: kit 'on-paper' look */
+.ls-page, .lb-side, .lr-card, .lg-talk, .lh-deals, .lr-empty { background: var(--tex-parch) 0 0 / 1024px 1024px; color: var(--ink-2); }
+.ls-page h3, .lb-side h3 { margin: 0 0 10px; padding-bottom: 6px; font-family: var(--font-title); font-size: 24px; line-height: 24px; font-weight: normal; color: #6a1a14;
+  border-bottom: 2px solid rgba(106, 26, 20, .4); }
+.ls-page .list .row { background: rgba(120, 80, 40, .08); box-shadow: inset 0 -2px 0 rgba(90, 54, 30, .25); color: var(--ink-2); }
+.ls-page .list .row:hover, .ls-page .list .row:focus { background: rgba(255, 214, 140, .45); }
+.ls-page .list .row .r-val { color: #6a1a14; text-shadow: none; }
+.ls-page .list .row .r-label { font-family: var(--font-title); font-size: 18px; line-height: 18px; }
+
+/* ------------------------------------------------------------------ shop */
+.land-shop .pn-body { display: flex; flex-direction: column; }
+.ls-head { display: flex; align-items: center; gap: 18px; margin-bottom: 12px; }
+.ls-cameo { width: 112px; height: 112px; }
+.ls-who { flex: 1; min-width: 0; }
+.ls-name { font-family: var(--font-title); font-size: 32px; line-height: 32px; color: var(--gold-4); text-shadow: 0 2px 1px var(--ink), 0 3px 8px rgba(0, 0, 0, .6); }
+.ls-title { margin-top: 4px; font-family: var(--font-pixel); font-size: 16px; line-height: 16px; color: var(--cream-2); opacity: .85; text-transform: uppercase; letter-spacing: 1px; }
+.ls-mood { margin-top: 8px; font-family: var(--font-title); font-size: 18px; line-height: 22px; color: var(--cream); text-shadow: 0 1px 1px var(--ink); }
+.ls-purse { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.ls-haggle { font-family: var(--font-pixel); font-size: 16px; line-height: 16px; padding: 4px 8px; color: var(--ink-2); background: var(--tex-parch) 0 0 / 1024px 1024px;
+  box-shadow: 0 0 0 2px #2a1810, 0 3px 1px rgba(0, 0, 0, .4); transform: rotate(-2deg); }
+.ls-haggle:empty { display: none; }
+.ls-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.ls-page { position: relative; min-height: 0; overflow: auto; padding: 14px 16px; scrollbar-width: thin; scrollbar-color: #7a5530 rgba(90, 54, 30, .15);
+  box-shadow: inset 0 0 18px rgba(90, 54, 30, .45), 0 3px 1px rgba(10, 5, 3, .55), 0 10px 16px rgba(0, 0, 0, .4); }
+.ls-page:first-child { transform: rotate(-.4deg); } .ls-page:last-child { transform: rotate(.5deg); }
+.ls-sub { margin: 14px 0 6px; font-family: var(--font-title); font-size: 18px; line-height: 18px; font-weight: normal; color: #6a1a14; }
+.ls-row .icon, .ls-row canvas, .ls-row img { flex: none; image-rendering: pixelated; }
+.ls-tag { font-family: var(--font-pixel); font-size: 16px; line-height: 16px; color: var(--ink-soft); white-space: nowrap; }
+.ls-tag:empty { display: none; }
+.ls-row.poor .ls-price { color: var(--blood-3); }
+.ls-row.sold .ls-tag, .ls-row.deny .ls-tag { color: var(--blood-3); }
+.ls-row.svc .r-label { color: #3a1e0c; }
+.ls-row.full { opacity: .55; }
+.ls-empty { padding: 18px 8px; font-family: var(--font-title); font-size: 18px; line-height: 22px; color: var(--ink-soft); }
+.ls-detail { display: flex; align-items: center; gap: 14px; min-height: 96px; margin-top: 14px; padding: 10px 16px; background: rgba(10, 5, 3, .35);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, .6), 0 1px 0 rgba(255, 220, 160, .12); }
+.ls-detail .icon, .ls-detail canvas { flex: none; image-rendering: pixelated; }
+.ls-d-text { flex: 1; min-width: 0; }
+.ls-d-name { font-family: var(--font-title); font-size: 24px; line-height: 24px; color: var(--gold-4); text-shadow: 0 2px 1px var(--ink); }
+.ls-d-desc { margin-top: 6px; font-family: var(--font-body); font-size: 16px; line-height: 20px; color: var(--cream); }
+.ls-d-fx { margin-top: 6px; font-family: var(--font-pixel); font-size: 16px; line-height: 16px; color: var(--green-6); }
+.ls-preview { width: 120px; height: 120px; image-rendering: pixelated; }
+
+/* ------------------------------------------------------------------ haggle */
+.land-haggle .pn-body { display: flex; flex-direction: column; }
+.lg-top { display: flex; gap: 18px; align-items: center; }
+.lg-cameo { width: 150px; height: 150px; }
+.lg-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.lg-name { font-family: var(--font-title); font-size: 32px; line-height: 32px; color: var(--gold-4); text-shadow: 0 2px 1px var(--ink), 0 3px 8px rgba(0, 0, 0, .6); }
+.lg-title { font-family: var(--font-pixel); font-size: 16px; line-height: 16px; color: var(--cream-2); text-transform: uppercase; letter-spacing: 1px; }
+.lg-read { font-family: var(--font-title); font-size: 18px; line-height: 22px; color: var(--cream); }
+.lg-standing { font-family: var(--font-pixel); font-size: 24px; line-height: 24px; color: var(--cream); }
+.lg-standing.good { color: var(--green-6); } .lg-standing.bad { color: var(--blood-6); }
+.lg-pips { display: flex; align-items: center; gap: 6px; }
+.lg-pl { margin-right: 6px; font-family: var(--font-pixel); font-size: 16px; line-height: 16px; color: var(--cream-2); text-transform: uppercase; }
+.lg-pip { width: 18px; height: 18px; border-radius: 50%; background: var(--brass-1); box-shadow: inset 0 2px 3px rgba(0, 0, 0, .7), 0 1px 0 rgba(255, 220, 160, .15); }
+.lg-pip.on { background: radial-gradient(circle at 40% 35%, var(--gold-5), var(--gold-3) 55%, var(--gold-1)); box-shadow: 0 0 0 2px var(--brass-1), 0 2px 2px rgba(0, 0, 0, .5); }
+.lg-talk { position: relative; margin: 16px 0 6px; padding: 14px 22px; min-height: 112px; transform: rotate(-.6deg);
+  -webkit-mask-box-image: var(--mask-deckle) 48 / 24px round; filter: drop-shadow(0 3px 1px rgba(20, 10, 6, .5)) drop-shadow(0 8px 8px rgba(0, 0, 0, .35)); }
+.lg-line { font-family: var(--font-title); font-size: 20px; line-height: 26px; }
+.lg-line:empty { display: none; }
+.lg-line.cap { color: var(--ink-2); }
+.lg-line.keep { margin-top: 8px; color: #6a1a14; }
+.lg-stamp { position: absolute; right: 22px; top: 10px; --rot: -10deg; padding: 4px 10px; font-family: var(--font-caps); font-size: 24px; line-height: 24px;
+  border: 4px double currentColor; opacity: 0; mix-blend-mode: multiply; pointer-events: none; }
+.lg-stamp.on { animation: land-stamp .34s var(--ease-drop) both; }
+.lg-stamp.win { color: #2a6a1a; } .lg-stamp.lose { color: var(--blood-3); }
+.lg-tactics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-top: 12px; }
+.lg-t { width: 100%; }
+.lg-odds { margin-left: auto; padding-left: 10px; font-family: var(--font-pixel); font-size: 16px; line-height: 16px; color: var(--gold-5); }
+
+/* ------------------------------------------------------------------ deals board */
+.land-board .pn-body { display: flex; flex-direction: column; }
+.lb-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 330px; gap: 20px; }
+.lb-cork { position: relative; min-height: 0; overflow: auto; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 22px 20px; padding: 26px 20px;
+  background: linear-gradient(rgba(150, 96, 44, .42), rgba(70, 38, 14, .55)), var(--tex-canvas) 0 0 / 512px 512px;
+  box-shadow: inset 0 0 0 6px var(--wood-3), inset 0 0 0 8px var(--wood-1), inset 0 10px 22px rgba(0, 0, 0, .6), 0 3px 1px rgba(10, 5, 3, .55); scrollbar-width: thin; }
+.lb-note { position: relative; flex: none; transform: rotate(var(--tilt, 0deg)); animation: land-pin .42s var(--ease-drop) both; animation-delay: calc(var(--i, 0) * 60ms);
+  transition: transform .18s var(--ease-pop), filter .18s; }
+.lb-note:hover, .lb-note:focus, .lb-note:focus-within { transform: rotate(0deg) translateY(-6px) scale(1.04); z-index: 2; filter: brightness(1.06); }
+.lb-slip { width: 216px; min-height: 196px; padding: 28px 14px 12px; border: 0; text-align: left; color: var(--ink-2); cursor: var(--cursor-hot);
+  background: var(--tex-parch) 0 0 / 1024px 1024px; -webkit-mask-box-image: var(--mask-deckle) 48 / 24px round;
+  filter: drop-shadow(0 3px 1px rgba(20, 10, 6, .55)) drop-shadow(0 10px 10px rgba(0, 0, 0, .4)); display: flex; flex-direction: column; gap: 6px; }
+.lb-slip.dark { color: var(--cream); background: linear-gradient(rgba(30, 16, 8, .78), rgba(14, 7, 4, .86)), var(--tex-parch) 0 0 / 1024px 1024px; }
+.lb-pin { left: 50%; top: 8px; margin-left: -6px; }
+.lb-stamp { align-self: flex-start; padding: 2px 6px; font-family: var(--font-caps); font-size: 16px; line-height: 16px; color: var(--blood-3); border: 2px solid currentColor; transform: rotate(-4deg); }
+.lb-slip.dark .lb-stamp { color: var(--blood-6); }
+.lb-title { font-family: var(--font-title); font-size: 20px; line-height: 22px; }
+.lb-text { flex: 1; font-family: var(--font-body); font-size: 16px; line-height: 18px; opacity: .9; }
+.lb-foot { display: flex; align-items: center; gap: 10px; font-family: var(--font-pixel); font-size: 16px; line-height: 16px; }
+.lb-foot .icon { width: 24px !important; height: 24px !important; }
+.lb-gold, .lb-bnt { display: flex; align-items: center; gap: 4px; } .lb-gold b, .lb-bnt b { font-weight: normal; }
+.lb-bnt { color: var(--blood-3); } .lb-slip.dark .lb-bnt { color: var(--blood-6); }
+.lb-days { margin-left: auto; opacity: .75; }
+.lb-client { align-self: flex-end; font-family: var(--font-title); font-size: 16px; line-height: 16px; opacity: .75; }
+.lb-poster { width: 220px; }
+.lb-note.torn { animation: land-tear .6s ease-in both; pointer-events: none; }
+.lb-empty { margin: auto; max-width: 460px; text-align: center; font-family: var(--font-title); font-size: 24px; line-height: 30px; color: var(--cream); text-shadow: 0 2px 2px var(--ink); }
+.lb-side { display: flex; flex-direction: column; min-height: 0; overflow: auto; padding: 16px 18px; transform: rotate(.6deg);
+  box-shadow: inset 0 0 18px rgba(90, 54, 30, .45), 0 3px 1px rgba(10, 5, 3, .55), 0 10px 16px rgba(0, 0, 0, .4); }
+.lb-mine { display: flex; flex-direction: column; gap: 10px; }
+.lb-c { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 2px dashed rgba(90, 54, 30, .3); }
+.lb-c-main { flex: 1; min-width: 0; }
+.lb-c-t { font-family: var(--font-title); font-size: 18px; line-height: 20px; }
+.lb-c-s { margin-top: 4px; font-family: var(--font-pixel); font-size: 16px; line-height: 16px; color: var(--ink-soft); }
+.lb-c.late .lb-c-s { color: var(--blood-3); }
+.lb-none { font-family: var(--font-title); font-size: 18px; line-height: 22px; color: var(--ink-soft); }
+.lb-hold { margin-top: auto; padding-top: 12px; font-family: var(--font-pixel); font-size: 16px; line-height: 20px; color: var(--ink-soft); }
+.lb-sign-row { display: flex; justify-content: center; gap: 16px; margin-top: 14px; }
+
+/* ------------------------------------------------------------------ tavern recruits */
+.land-recruits .pn-body { display: flex; flex-direction: column; }
+.lr-room { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-family: var(--font-title); font-size: 20px; line-height: 20px; color: var(--cream); text-shadow: 0 2px 1px var(--ink); }
+.lr-gold { margin-left: auto; font-family: var(--font-pixel); font-size: 24px; line-height: 24px; color: var(--gold-4); }
+.lr-row { flex: 1; min-height: 0; display: flex; gap: 20px; overflow-x: auto; overflow-y: hidden; padding: 6px 6px 14px; scrollbar-width: thin; }
+.lr-row.one { justify-content: center; }
+.lr-card { position: relative; flex: none; width: 372px; display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 14px 16px 16px;
+  -webkit-mask-box-image: var(--mask-deckle) 48 / 24px round; filter: drop-shadow(0 3px 1px rgba(20, 10, 6, .55)) drop-shadow(0 12px 12px rgba(0, 0, 0, .4)); }
+.lr-card:nth-child(odd) { transform: rotate(-.8deg); } .lr-card:nth-child(even) { transform: rotate(.7deg); }
+.lr-card > .poster, .lr-card > :first-child { align-self: center; }
+.lr-file { display: flex; flex-direction: column; gap: 6px; }
+.lr-name { font-family: var(--font-title); font-size: 26px; line-height: 26px; color: var(--ink-2); }
+.lr-sub { font-family: var(--font-pixel); font-size: 16px; line-height: 16px; color: var(--ink-soft); text-transform: uppercase; }
+.lr-q { display: flex; gap: 8px; font-family: var(--font-body); font-size: 16px; line-height: 18px; }
+.lr-q b { flex: none; width: 52px; font-family: var(--font-title); font-weight: normal; color: #6a1a14; }
+.lr-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 4px 0; }
+.lr-stat { display: flex; align-items: center; gap: 6px; }
+.lr-sl { width: 44px; font-family: var(--font-pixel); font-size: 16px; line-height: 16px; color: var(--ink-soft); text-transform: uppercase; }
+.lr-pips { display: flex; gap: 2px; }
+.lr-pips i { width: 8px; height: 12px; background: rgba(90, 54, 30, .22); box-shadow: inset 0 -2px 0 rgba(60, 30, 10, .2); }
+.lr-pips i.on { background: #6a1a14; box-shadow: inset 0 -2px 0 #3a0608; }
+.lr-why { font-family: var(--font-title); font-size: 16px; line-height: 20px; color: var(--ink-soft); }
+.lr-card.hired { filter: sepia(.4) drop-shadow(0 3px 1px rgba(20, 10, 6, .55)); }
+.lr-stamp { position: absolute; left: 50%; top: 38%; margin-left: -110px; width: 220px; text-align: center; --rot: -14deg; padding: 6px 0; font-family: var(--font-caps); font-size: 48px; line-height: 48px;
+  color: var(--blood-3); border: 6px double currentColor; mix-blend-mode: multiply; pointer-events: none; animation: land-stamp .34s var(--ease-drop) both; }
+.lr-empty { margin: auto; padding: 28px 34px; max-width: 520px; text-align: center; font-family: var(--font-title); font-size: 22px; line-height: 28px; }
+
+/* ------------------------------------------------------------------ the Ledger (save shrine) */
+.land-ledger .pn-body { display: flex; flex-direction: column; }
+.ll-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 420px 1fr; gap: 28px; }
+.ll-now { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.ll-quote { max-width: 380px; text-align: center; font-family: var(--font-title); font-size: 20px; line-height: 26px; color: #cfc2ea; text-shadow: 0 0 12px rgba(120, 90, 200, .45), 0 2px 1px var(--ink); }
+.ll-pages { display: flex; flex-direction: column; min-height: 0; }
+.ll-pages h3 { margin: 0 0 12px; font-family: var(--font-title); font-size: 24px; line-height: 24px; font-weight: normal; color: var(--gold-4); text-shadow: 0 2px 1px var(--ink); }
+.ll-list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 18px; padding: 8px; scrollbar-width: thin; }
+.ll-page { flex: none; transition: transform .18s var(--ease-pop); }
+.ll-page:nth-child(3n) { transform: rotate(-1.5deg); } .ll-page:nth-child(3n+1) { transform: rotate(1deg); }
+.ll-page:hover, .ll-page:focus { transform: translateY(-6px) scale(1.04); z-index: 2; }
+.ll-empty { font-family: var(--font-title); font-size: 20px; line-height: 26px; color: var(--cream-2); }
+
+/* ------------------------------------------------------------------ HUD on foot */
+.land-hud { position: absolute; inset: 0; pointer-events: none; transition: opacity .3s; }
+.land-hud.off { opacity: 0; }
+.lh-plate { position: absolute; left: 22px; top: 18px; min-width: 220px; padding: 6px 16px 8px; border: 10px solid transparent; border-image: var(--frame-wood) 40 / 10px round;
+  background: var(--tex-walnut) 0 0 / 512px 512px; background-clip: padding-box; box-shadow: var(--shadow-2); }
+.lh-name { font-family: var(--font-title); font-size: 32px; line-height: 32px; color: var(--gold-4); text-shadow: 0 2px 1px var(--ink), 0 3px 8px rgba(0, 0, 0, .6); }
+.lh-area { margin-top: 4px; font-family: var(--font-title); font-size: 16px; line-height: 16px; color: var(--cream-2); text-shadow: 0 1px 1px var(--ink); }
+.lh-area:empty { display: none; }
+.lh-clock { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-family: var(--font-pixel); font-size: 16px; line-height: 16px; color: var(--cream); text-shadow: 0 1px 1px var(--ink); }
+.lh-ci { display: inline-flex; }
+.lh-right { position: absolute; right: 22px; top: 18px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+.lh-deals { width: 260px; padding: 10px 14px 12px; transform: rotate(1deg); -webkit-mask-box-image: var(--mask-deckle) 48 / 24px round;
+  filter: drop-shadow(0 3px 1px rgba(20, 10, 6, .55)) drop-shadow(0 8px 8px rgba(0, 0, 0, .35)); }
+.lh-deals.none { display: none; }
+.lh-dh { margin-bottom: 6px; font-family: var(--font-title); font-size: 18px; line-height: 18px; color: #6a1a14; }
+.lh-d { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.lh-dt { flex: 1; min-width: 0; font-family: var(--font-title); font-size: 16px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lh-dd { font-family: var(--font-pixel); font-size: 16px; line-height: 16px; color: var(--ink-soft); }
+.lh-d.late .lh-dd { color: var(--blood-3); }
+.lh-hint { position: absolute; left: 24px; bottom: 22px; display: flex; gap: 20px; transition: opacity 1.2s; }
+.lh-hint.fade { opacity: 0; }
+.lh-hint .lh-h { display: flex; align-items: center; gap: 6px; font-family: var(--font-title); font-size: 16px; line-height: 16px; color: var(--cream); text-shadow: 0 1px 1px var(--ink), 0 2px 4px rgba(0, 0, 0, .7); }
+.lh-hint .glyph { --gh: 28px; }
+/* the arrival title card */
+.lh-title { position: absolute; left: 50%; top: 20%; transform: translate(-50%, 14px); display: flex; flex-direction: column; align-items: center; gap: 10px; opacity: 0;
+  pointer-events: none; transition: opacity .9s, transform 1.1s var(--ease-out); }
+.lh-title.on { opacity: 1; transform: translate(-50%, 0); }
+.lh-title.out { opacity: 0; transform: translate(-50%, -10px); }
+.lt-name { font-family: var(--font-title); font-size: 64px; line-height: 64px; color: var(--parch-7); white-space: nowrap;
+  text-shadow: 0 3px 0 var(--ink), 0 4px 2px rgba(0, 0, 0, .7), 0 10px 26px rgba(0, 0, 0, .55); }
+.lt-rule { width: 0; height: 4px; background: linear-gradient(90deg, rgba(255, 212, 74, 0), var(--gold-4), rgba(255, 212, 74, 0)); box-shadow: 0 2px 1px rgba(0, 0, 0, .5); transition: width 1.2s var(--ease-out) .25s; }
+.lh-title.on .lt-rule { width: 440px; }
+.lt-sub { font-family: var(--font-title); font-size: 24px; line-height: 24px; color: var(--cream-2); letter-spacing: 2px; text-shadow: 0 2px 1px var(--ink), 0 4px 10px rgba(0, 0, 0, .6); }
+
+/* the rest card (time passes at the inn / the hut) */
+.land-rest { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; pointer-events: none; }
+.land-rest .lr-l { font-family: var(--font-title); font-size: 32px; line-height: 32px; color: var(--cream); text-shadow: 0 2px 1px var(--ink); }
+.land-rest .lr-c { font-family: var(--font-pixel); font-size: 48px; line-height: 48px; color: var(--gold-4); text-shadow: 0 3px 0 var(--ink); }
+
+/* townsfolk barks: the kit's parchment tag, wrapped for longer lines */
+.wlabel.land-bark .wl-in { white-space: normal; width: max-content; max-width: 260px; }
+.wlabel.land-bark .wl-text { font-family: var(--font-title); font-size: 16px; line-height: 18px; text-align: center; }

@@ -8,7 +8,7 @@ import type { Dims } from '../humanModel';
 import type { Appearance, RigCondition } from '../humanRig';
 import { ggProps, planBody, type BodyPlan } from './body';
 import { buildMesh, type Face, type Block } from './mesh';
-import { makePainters, FAB, FAB_STEP, type Ctx, type Painter } from './paint';
+import { makePainters, type Ctx, type Painter } from './paint';
 import { FacePainter, exprParams, EXPRESSIONS, type Expr } from './face';
 
 const ALIAS: Record<string, string> = { wow: 'surprised', love: 'happy', annoyed: 'angry', mad: 'angry', joy: 'happy', shock: 'surprised', tired: 'sleepy', scared: 'fear', hurt: 'pain' };
@@ -138,10 +138,9 @@ export class GGSkin {
           c.rb = r - f.r0; c.rt = f.r1 - r; c.rh = rh;
           const p = (c.j * S + c.i) * 4;
           if (read) { o[0] = out[p]; o[1] = out[p + 1]; o[2] = out[p + 2]; o[3] = out[p + 3]; if (o[3] === 0) continue; }
-          else { o[3] = 255; FAB.id = 0; }
+          else o[3] = 255;
           fn(c, o);
           // the fabric layer rides in the alpha (opaque texels only; the overlay keeps what the base wrote)
-          if (!read && o[3] > 127) o[3] = 255 - FAB.id * FAB_STEP;
           out[p] = o[0] < 0 ? 0 : o[0] > 255 ? 255 : o[0]; out[p + 1] = o[1] < 0 ? 0 : o[1] > 255 ? 255 : o[1]; out[p + 2] = o[2] < 0 ? 0 : o[2] > 255 ? 255 : o[2]; out[p + 3] = o[3];
         }
       }

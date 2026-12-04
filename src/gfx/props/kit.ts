@@ -22,6 +22,8 @@ export interface Surf {
   rot?: boolean;                               // swap u/v (grain runs vertically)
   su?: number; sv?: number;                    // repeats for 'keep'
   jit?: number;                                // per-primitive brightness jitter
+  /** per-vertex colour multiplier from the primitive's LOCAL position (weathering gradients: damp, salt, streaks) */
+  shade?: (x: number, y: number, z: number) => number | [number, number, number];
 }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _n3 = new THREE.Matrix3();
 const _v = new THREE.Vector3(), _nv = new THREE.Vector3(), _c = new THREE.Color();
@@ -86,7 +88,8 @@ export class Kit {
       }
       if (s.rot) { const t = u; u = w * (tl.mw / tl.mh); w = -t * (tl.mh / tl.mw); }
       this.uv.push(u, w);
-      this.col.push(_c.r, _c.g, _c.b);
+      if (s.shade) { const f = s.shade(lx, ly, lz); if (typeof f === 'number') this.col.push(_c.r * f, _c.g * f, _c.b * f); else this.col.push(_c.r * f[0], _c.g * f[1], _c.b * f[2]); }
+      else this.col.push(_c.r, _c.g, _c.b);
       this.tile.push(tl.x, tl.y, tw, tl.h);
       const sw = s.swayV ? s.swayV[i] ?? 0 : typeof s.sway === 'function' ? s.sway(lx, ly, lz) : s.sway ?? 0;
       this.fx.push(s.e ?? 0, sw);

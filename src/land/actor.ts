@@ -25,6 +25,10 @@ export class Actor {
   path: THREE.Vector3[] = []; pathI = 0; onArrive: (() => void) | null = null;
   lookAt: THREE.Vector3 | null = null;
   talking = false;
+  /** in a conversation (framed two-shot): owners stop routing / wandering it */
+  engaged = false;
+  /** the last leg of the current path ignores collision (keepers stepping in behind a counter) */
+  ghostLast = false; private ghost = false;
   /** looping idle state ('sit_idle', 'repair', 'dance', 'sleep'...) played when standing */
   state = ''; private playing = '';
   /** set by the owner: distance to the camera (LOD) */
@@ -47,13 +51,14 @@ export class Actor {
       this.char.onEvent = (e) => { if (e === 'step') this.stepCb?.(this); };
     }
     this.pos = this.root.position;
+    this.root.userData.grassPush = true; // the stylized grass (gfx/style celGrass) parts around walkers
   }
   get ready(): Promise<unknown> { return this.char ? this.char.ready : this.beast!.ready; }
 
   place(p: THREE.Vector3, facing = this.facing) { this.pos.copy(p); this.facing = facing; this.root.rotation.y = facing; this.vel.set(0, 0, 0); this.path.length = 0; }
   /** walk a path (island-local points) */
-  walk(path: THREE.Vector3[], onArrive: (() => void) | null = null) { this.path = path; this.pathI = 0; this.onArrive = onArrive; }
-  stopWalk() { this.path.length = 0; this.onArrive = null; }
+  walk(path: THREE.Vector3[], onArrive: (() => void) | null = null, ghostLast = false) { this.path = path; this.pathI = 0; this.onArrive = onArrive; this.ghostLast = ghostLast; }
+  stopWalk() { this.path.length = 0; this.onArrive = null; this.ghostLast = false; }
   get moving() { return this.pathI < this.path.length; }
   face(target: THREE.Vector3 | number) { this.faceT = typeof target === 'number' ? target : Math.atan2(target.x - this.pos.x, target.z - this.pos.z); }
 
@@ -79,7 +84,8 @@ export class Actor {
     if (this.pathI < this.path.length) {
       const wp = this.path[this.pathI]; _d.set(wp.x - this.pos.x, 0, wp.z - this.pos.z); const d = _d.length();
       const last = this.pathI === this.path.length - 1;
-      if (d < (last ? 0.35 : 0.9)) { this.pathI++; if (this.pathI >= this.path.length) { const f = this.onArrive; this.onArrive = null; this.path.length = 0; this.pathI = 0; f?.(); } }
+      this.ghost = last && this.ghostLast;
+      if (d < (last ? 0.35 : 0.9)) { this.pathI++; if (this.pathI >= this.path.length) { const f = this.onArrive; this.onArrive = null; this.path.length = 0; this.pathI = 0; this.ghost = this.ghostLast = false; f?.(); } }
       else { const k = Math.min(1, last ? d / 1.2 + 0.25 : 1) * this.speed / d; tx = _d.x * k; tz = _d.z * k; }
     }
     this.drive(dt, world, tx, tz, others);
@@ -95,7 +101,8 @@ export class Actor {
     const sp = Math.hypot(this.vel.x, this.vel.z);
     if (sp > 0.02) {
       const y0 = this.pos.y;
-      if (!world.move(this.pos, this.vel.x * dt, this.vel.z * dt, this.radius)) { this.vel.multiplyScalar(0.5); }
+      if (this.ghost) { this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt; const g = world.heightAt(this.pos.x, this.pos.z), sy = world.standY(this.pos.x, this.pos.z); this.pos.y = sy - g > 0.6 ? g : sy; }
+      else if (!world.move(this.pos, this.vel.x * dt, this.vel.z * dt, this.radius)) { this.vel.multiplyScalar(0.5); }
       if (Math.abs(this.pos.y - y0) > 0.5) this.pos.y = y0 + Math.sign(this.pos.y - y0) * 0.5; // no teleports up stairs
       if (sp > 0.25) this.faceT = Math.atan2(this.vel.x, this.vel.z);
     } else this.pos.y = damp(this.pos.y, world.standY(this.pos.x, this.pos.z), 10, dt);

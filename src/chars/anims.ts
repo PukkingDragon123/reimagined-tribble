@@ -137,6 +137,12 @@ export const ANIMS: Record<string, AnimDef> = {
   climb: pose('mo_climb', 1.2, { loop: true }),
   panic: pose('panic', 2, { loop: true, panic: 1, expr: 'fear' }),
   sit: { steps: one('', 1), full: 'sit', loop: true },
+  // ------------------------------------------------ the Ledger King on the Ledgerstone (seated; rewind rises and sits again)
+  king_idle: pose('kg_idle', 8, { loop: true }),
+  king_write: pose('kg_write', 4, { loop: true }),
+  king_gaze_down: pose('kg_gaze', 2.4, { hold: true }),
+  king_rewind: pose('kg_rewind', 4.4),
+  king_tear_page: pose('kg_tear', 2.4),
   sit_idle: { steps: one('', 1), full: 'sit', loop: true },
   kneel: { steps: one('', 1), full: 'kneel', loop: true },
   sleep: { steps: one('', 1), full: 'lie', loop: true, expr: 'sleepy' },
@@ -434,6 +440,86 @@ registerPose('sc_carry', (t, _d, inp) => {
   for (const j of ['uarmR', 'farmR', 'handR'] as JointName[]) { const v = P[j]; if (v) { v[0] *= e; v[1] *= e; v[2] *= e; } }
   return { pose: P, mask: ['uarmR', 'farmR', 'handR'] };
 }, { dur: 4 });
+
+// ================================================================== the Ledger King (seated, whole body, no foot IK)
+/** seated legs and hips at weight k (0 standing .. 1 on the throne) */
+const seated = (P: Pose, k: number, time: number) => {
+  const sh = Math.sin(time * 0.21) * 0.04;
+  P.rootY = -0.47 * k;
+  S(P, 'hips', 0, 0, 0);
+  S(P, 'thighL', -1.55 * k, -0.08 * k, 0.1 * k); S(P, 'thighR', -1.55 * k, 0.08 * k, -0.1 * k);
+  S(P, 'shinL', (1.38 + sh) * k); S(P, 'shinR', (1.62 - sh) * k);
+  S(P, 'footL', 0.12 * k); S(P, 'footR', 0.02 * k);
+};
+/** slow breath on the spine and chest */
+const breathe = (P: Pose, time: number, lean: number) => {
+  const b = Math.sin(time * 0.9) * 0.025;
+  S(P, 'spine', lean + b * 0.5); S(P, 'chest', 0.02 + b, 0, 0); S(P, 'neck', 0.02 - b * 0.5);
+};
+const KMASK: JointName[] = [...UPPER, ...LEGS];
+registerPose('kg_idle', (_t, _dur, _inp, time) => {
+  const P: Pose = {};
+  seated(P, 1, time);
+  breathe(P, time, -0.1);
+  // the left hand rests on the thigh; the right on the knee, its fingers tapping (bursts of three)
+  S(P, 'uarmL', -0.4, -0.12, 0.14); S(P, 'farmL', -0.82); S(P, 'handL', -0.45, 0, 0.05);
+  const ph = time % 3.4, tap = ph < 1.1 ? Math.max(0, Math.sin(ph * Math.PI * 2.7)) : 0;
+  S(P, 'uarmR', -0.5, 0.1, -0.16); S(P, 'farmR', -0.62); S(P, 'handR', -0.3 - tap * 0.28, 0, -0.05);
+  S(P, 'head', 0.1 + Math.sin(time * 0.17) * 0.05, Math.sin(time * 0.11) * 0.22, 0);
+  P.gripL = 0.35; P.gripR = 0.2 + tap * 0.35;
+  return { pose: P, mask: KMASK };
+}, { noIK: true, dur: 8 });
+registerPose('kg_write', (t, _dur, _inp, time) => {
+  const P: Pose = {};
+  seated(P, 1, time);
+  breathe(P, time, 0.16);
+  // writing on the lap: small looping strokes along a line, a return sweep every few seconds
+  const line = (t % 4) / 4, sx = Math.sin(t * 9.5) * 0.06, sy = Math.cos(t * 9.5 * 0.5) * 0.05;
+  S(P, 'uarmR', -0.72 + sy, 0.22, 0.02 + line * 0.18); S(P, 'farmR', -1.3 + sx); S(P, 'handR', 0.25 + sy * 1.5, 0, -0.15);
+  S(P, 'uarmL', -0.52, -0.2, -0.04); S(P, 'farmL', -1.05); S(P, 'handL', -0.15, 0, 0.2);
+  S(P, 'head', 0.42, -0.08 + line * 0.12, 0);
+  P.gripR = 0.75; P.gripL = 0.25;
+  return { pose: P, mask: KMASK };
+}, { noIK: true, dur: 4 });
+registerPose('kg_gaze', (t, _dur, _inp, time) => {
+  const P: Pose = {};
+  const k = ease(t / 1.6);
+  seated(P, 1, time);
+  breathe(P, time, lerp(-0.1, 0.3, k));
+  // leans over the edge of the stone to look down at whoever stands below
+  S(P, 'chest', 0.1 * k); S(P, 'neck', 0.12 * k);
+  S(P, 'uarmL', -0.55, -0.1, 0.12); S(P, 'farmL', -0.55 * k - 0.3); S(P, 'handL', -0.2);
+  S(P, 'uarmR', -0.55, 0.1, -0.12); S(P, 'farmR', -0.55 * k - 0.3); S(P, 'handR', -0.2);
+  S(P, 'head', lerp(0.1, 0.5, k), Math.sin(time * 0.3) * 0.06, 0);
+  P.gripL = 0.5; P.gripR = 0.5;
+  return { pose: P, mask: KMASK };
+}, { noIK: true, dur: 2.4 });
+registerPose('kg_rewind', (t, dur, _inp, time) => {
+  const P: Pose = {};
+  // rises (0.3..1.4 s), the right hand up and open over his head, holds, sits again (3.3..4.4 s)
+  const up = ease((t - 0.3) / 1.1) * (1 - ease((t - 3.3) / 1.0)), arm = ease((t - 0.7) / 0.9) * (1 - ease((t - 3.1) / 0.9));
+  seated(P, 1 - up, time);
+  breathe(P, time, lerp(-0.1, -0.06, up));
+  S(P, 'chest', 0.02 - 0.12 * arm);
+  S(P, 'uarmR', lerp(-0.5, -2.85, arm), 0.1, lerp(-0.16, -0.32, arm)); S(P, 'farmR', lerp(-0.62, -0.15, arm)); S(P, 'handR', lerp(-0.3, 0.35, arm), 0, 0);
+  S(P, 'uarmL', lerp(-0.4, -0.1, up), -0.12, lerp(0.14, 0.35, up)); S(P, 'farmL', lerp(-0.82, -0.3, up)); S(P, 'handL', -0.2);
+  S(P, 'head', lerp(0.1, -0.22, arm), 0, 0);
+  P.gripR = lerp(0.2, 0, arm); P.gripL = 0.3;
+  void dur;
+  return { pose: P, mask: KMASK };
+}, { noIK: true, dur: 4.4 });
+registerPose('kg_tear', (t, _dur, _inp, time) => {
+  const P: Pose = {};
+  // both hands rise before the chest, pinch, and rip apart at 1.0 s; then settle back to the knees
+  const lift = ease(t / 0.6) * (1 - ease((t - 1.7) / 0.7)), rip = ease((t - 0.95) / 0.16) * (1 - ease((t - 1.8) / 0.6));
+  seated(P, 1, time);
+  breathe(P, time, lerp(-0.1, 0.12, lift));
+  S(P, 'uarmL', lerp(-0.4, -1.0, lift), lerp(-0.12, -0.35, lift), lerp(0.14, -0.25, lift) + rip * 0.75); S(P, 'farmL', lerp(-0.82, -1.65, lift) + rip * 0.7); S(P, 'handL', -0.1, 0, 0.3 * lift);
+  S(P, 'uarmR', lerp(-0.5, -1.0, lift), lerp(0.1, 0.35, lift), lerp(-0.16, 0.25, lift) - rip * 0.75); S(P, 'farmR', lerp(-0.62, -1.65, lift) + rip * 0.7); S(P, 'handR', -0.1, 0, -0.3 * lift);
+  S(P, 'head', lerp(0.1, 0.3, lift) - rip * 0.12, 0, rip * 0.08);
+  P.gripL = lerp(0.35, 0.85, lift); P.gripR = lerp(0.2, 0.85, lift);
+  return { pose: P, mask: KMASK };
+}, { noIK: true, dur: 2.4 });
 
 /** masks used by Character for weapon-hand overrides */
 export const ARM_LEFT = ARM_L;

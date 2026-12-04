@@ -211,7 +211,7 @@ const legends: CodexEntry[] = [
   {
     id: 'legend:ledger_king', cat: 'legends', name: 'The Ledger King', title: 'he who keeps the pages',
     lore: [
-      'He sits atop the Ledgerstone, a cube of black rock older than the sea, bound in roots that were already old when the first ship floated. He writes. He has always been writing.',
+      'He sits atop the Ledgerstone, a cube of black rock older than the sea, bound in roots that were already old when the first ship floated. He is not a man. He is the shape a man leaves when the world is cut out around him: a hole of black that drinks the lantern light, edges fraying like ink dropped in water, faint pale lines drifting deep inside it like a ledger seen through the sea. Two flat pale eyes. He writes. He has always been writing.',
       'Every captain who dies on the Wide Brine wakes on his stone. He offers them a page of their own story, tears it, and sends them back to it. He asks nothing for this. He simply keeps everything that happened after the tear.',
       'Nobody knows what he does with it all. Grandpa Wake says he has met him four times and owes him nothing, and then changes the subject to pickled eggs.',
       '"Every debt is paid. Every page can be torn."',

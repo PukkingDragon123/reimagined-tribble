@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { SKILLS } from '../data/skills';
 import type { SkillDef, SkillType } from '../data/types';
 import { glyphShapes } from '../ui/models';
-import { STYLE, typeKit, commonMats, tex, clawMaps, jewel } from './assets';
+import { stylize, STYLE, typeKit, commonMats, tex, clawMaps, jewel } from './assets';
 import * as Geo from './geometry';
 import { nameDecal, costDecal, statDecal, backTexture, fontsReady, countCanvas, type Decal } from './text';
 import { acquireArt, TILE_W, TILE_H, type ArtHandle } from './art';
@@ -120,7 +120,7 @@ export class Card {
       tArt: { value: BLACK }, tClaw: { value: BLACK }, uTile: { value: new THREE.Vector4(0, 0, 1, 1) }, uClaw: { value: new THREE.Vector4(0, 0, 0, 0) },
       uTexel: { value: new THREE.Vector2(0.5 / TILE_W, 0.5 / TILE_H) }, uWin: { value: new THREE.Vector2(Geo.WIN_W, Geo.WIN_H) }, uR: { value: Geo.WIN.r },
       uFallA: { value: new THREE.Color(fa) }, uFallB: { value: new THREE.Color(fb) }, uKey: { value: overlay.lights.key.position.clone().normalize() }, uFlash: { value: new THREE.Color(0, 0, 0) },
-      uHas: { value: 0 }, uDim: { value: 0 }, uCd: { value: 0 }, uHover: { value: 0 }, uPortal: { value: 0 }, uGlint: { value: 1 },
+      uHas: { value: 0 }, uDim: { value: 0 }, uCd: { value: 0 }, uHover: { value: 0 }, uPortal: { value: 0 }, uGlint: { value: 0 },
     };
     const artMat = new THREE.ShaderMaterial({ uniforms: this.artU, vertexShader: ART_VS, fragmentShader: ART_FS, transparent: true, depthWrite: true,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
@@ -167,6 +167,7 @@ export class Card {
   /** a per-card copy of a material that dims with the card (clone = false: take ownership of a new one) */
   private dimmable<T extends Std>(m: T, clone = true): T { const c = clone ? (m.clone() as T) : m; this.mats.push({ m: c, c: c.color.clone(), e: c.emissiveIntensity }); this.own.push(c); return c; }
   private mesh(g: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0, s = 1) {
+    if (Array.isArray(m)) m.forEach((x) => stylize(x)); else stylize(m);
     const me = new THREE.Mesh(g, m); me.position.set(x, y, z); me.scale.setScalar(s); this.face.add(me); return me;
   }
   private build() {

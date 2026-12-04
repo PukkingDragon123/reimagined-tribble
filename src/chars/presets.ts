@@ -10,6 +10,13 @@ export const GRANDPA_WAKE: CharLook = L({
   hat: 'none', weapon: 'cane',
   extra: { age: 'old', scars: 2, forearm: 2.1, muscle: 1.35, tattered: true, coatLen: 1.25, personality: 'serious', beardColor: '#f2efe8', eyeColor: '#7aa0b8', waistcoat: '#4a3b2c', lining: '#2f4a6a' },
 });
+/** the Ledger King's body: a gaunt, tall human shape. Rendered as a void (src/chars/voidKing.ts): only its silhouette,
+ * fraying ink and two pale eyes show, so the clothes are plain and tight (no robe, coat or crown) */
+export const LEDGER_KING: CharLook = L({
+  race: 'human', height: 1.26, build: 0.72, head: 0.96, arms: 1.14, legs: 1.08, shoulders: 1.08, skin: '#141418',
+  hair: 'none', hairColor: '#141418', eyes: 'sharp', outfit: 'rags', colors: ['#141418', '#141418', '#141418'], hat: 'none', weapon: 'none',
+  extra: { personality: 'serious', fem: 0 },
+});
 export const ROOK_MARROWBY: CharLook = L({
   race: 'beastkin', height: 1.12, build: 0.82, head: 1.08, arms: 1.05, legs: 1.08, shoulders: 1.05, skin: '#2a2c3c', hair: 'none',
   eyes: 'sharp', outfit: 'captainCoat', colors: ['#1d2a4c', '#efe2b8', '#e3b23c'], hat: 'tricorn', weapon: 'cutlass',
@@ -103,6 +110,7 @@ export const ARENA_FIGHTERS: Record<string, Preset> = {
 
 export const PRESETS: Record<string, Preset> = {
   grandpa: { name: 'Grandpa Wake', title: 'the Last Saltcrown', personality: 'serious', look: GRANDPA_WAKE },
+  ledgerKing: { name: 'The Ledger King', title: 'the Ledgerstone', personality: 'serious', look: LEDGER_KING },
   rook: { name: 'Capt. Rook Marrowby', title: 'the Gilded Gull', personality: 'proud', look: ROOK_MARROWBY },
   vane: { name: 'Lt. Hesper Vane', title: 'Azure Admiralty', personality: 'guard', look: HESPER_VANE },
   marine1: { name: 'Bluecoat', personality: 'guard', look: marineGrunt(1) },

@@ -23,7 +23,7 @@ export interface HaggleProfile {
 export interface Topic {
   label: string;
   lines?: DialogueLine[];
-  /** 'shop:<id>' 'deals' 'recruit' 'fight:<foeId>' 'gift:<item>:<qty>' 'heal' 'rest:<hour>' 'save' 'sail' 'flag:<k>' */
+  /** 'shop:<id>' 'deals' 'recruit' 'fight:<foeId>' 'wit:<npc>' 'gift:<item>:<qty>' 'pay:<gold>' 'heal' 'rest:<hour>:<price>' 'save' 'sail' 'flag:<k>' */
   do?: string;
   /** shown only when: 'day' 'night' 'flag:<k>' '!flag:<k>' 'bounty>=<n>' 'gold>=<n>' 'crew:<id>' '!crew:<id>' */
   if?: string;
@@ -108,8 +108,8 @@ const GULLET: NpcDef = {
   topics: [
     { label: 'Pour me something.', do: 'shop:tavern' },
     { label: 'Anyone looking for a ship?', do: 'recruit', lines: [L('gullet', 'Always someone. The good ones sit near the window. The great ones sit near the door.', { mood: 'think' })] },
-    { label: 'Rent a room until evening.', if: 'day', do: 'rest:19', lines: [L('gullet', 'Five gold. Sheets are clean. Mostly. Shout if the bed shouts back.', { mood: 'smile' })] },
-    { label: 'Rent a room until morning.', if: 'night', do: 'rest:8', lines: [L('gullet', 'Off you go. Breakfast is whatever survives the night.', { mood: 'smile' })] },
+    { label: 'Rent a room until evening.', if: 'day', do: 'rest:19:5', lines: [L('gullet', 'Five gold. Sheets are clean. Mostly. Shout if the bed shouts back.', { mood: 'smile' })] },
+    { label: 'Rent a room until morning.', if: 'night', do: 'rest:8:5', lines: [L('gullet', 'Off you go. Breakfast is whatever survives the night.', { mood: 'smile' })] },
     { label: 'What\'s the news?', lines: [
       L('gullet', 'The Gilded Gull was in last week. Paid for every round with a speech about himself.', { mood: 'grin' }),
       L('gullet', 'Bluecoats are counting ribs again. Say the town\'s a hazard. Town says the Bluecoats are.', { mood: 'think' }),
@@ -302,6 +302,24 @@ const SOLLY: NpcDef = {
 
 export const NPCS: Record<string, NpcDef> = Object.fromEntries([WAKE, GULLET, FENNICK, DIMSY, BRASK, HADDIE, MOSS, LUCETTE, PIKE, JACK, TAMSIN, KNUCKLES, PIP, SOLLY].map((n) => [n.id, n]));
 export const NPCS_ON = (island: string) => Object.values(NPCS).filter((n) => n.island === island);
+
+// ------------------------------------------------------------------------------------------------ talking your way out
+/** 'wit:<npc>' checks: captain wit (+ the sharpest crew tongue, renown) against dc; lines for the attempt and both outcomes */
+export interface WitCheck { dc: number; try: DialogueLine[]; win: DialogueLine[]; lose: DialogueLine[] }
+export const WIT: Record<string, WitCheck> = {
+  knuckles: {
+    dc: 6,
+    try: [
+      L('cap', 'Knuckles. Can I call you Knuckles? You strike me as a man of vision. A man wasted on a toll that small.', { mood: 'grin' }),
+      L('cap', 'Twenty gold? From ME? Think bigger. Think... forty. From someone else. Someone over there.', { mood: 'smile', anim: 'point' }),
+    ],
+    win: [
+      L('knuckles', '...Vision.', { mood: 'think', wait: 1.2 }),
+      L('knuckles', 'Nobody ever said I had vision. Go on, Captain Fancy. Toll\'s waived. Tell no one I had a feeling.', { mood: 'sad', anim: 'shrug' }),
+    ],
+    lose: [L('knuckles', 'I\'ve got vision. I can see you on the ground. BRINE BOYS!', { mood: 'angry', anim: 'point' })],
+  },
+};
 
 // ------------------------------------------------------------------------------------------------ the crowd
 /** per island: how many anonymous townsfolk, where they hang about by hour, their seed range */

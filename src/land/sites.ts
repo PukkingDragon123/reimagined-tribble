@@ -5,13 +5,13 @@
 import * as THREE from 'three';
 import type { LandWorld } from './world';
 
-export interface Spot { p: THREE.Vector3; face: number; anim?: string }
+export interface Spot { p: THREE.Vector3; face: number; anim?: string; /** behind a counter / inside a prop's collider: the last steps ignore collision */ inside?: boolean }
 export interface Site { id: string; pos: THREE.Vector3; face: number; r: number; spots: Spot[]; fallback?: boolean }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const ALIAS: Record<string, string[]> = {
-  dock: ['dock', 'pier'], plaza: ['plaza', 'market', 'square'], tavern: ['tavern', 'inn', 'laughing_rib'], bar: ['bar', 'tavern_bar'],
-  board: ['board', 'bounty_board', 'deals', 'harbour_office', 'office'], shrine: ['shrine', 'save'], shipyard: ['shipyard', 'shipwright', 'slip', 'slipway'],
+  dock: ['dock', 'pier'], plaza: ['square', 'market', 'plaza'], market: ['market', 'square'], tavern: ['tavern', 'inn', 'laughing_rib'], bar: ['bar', 'tavern_bar'],
+  board: ['board', 'bounty', 'bounty_board', 'deals', 'harbour_office', 'office'], shrine: ['shrine', 'save'], shipyard: ['shipyard', 'shipwright', 'slip', 'slipway'],
   blackmarket: ['blackmarket', 'black_market', 'underbelly'], checkpoint: ['checkpoint', 'guard', 'gate'], alley: ['alley', 'lane'],
   porch: ['grandpa', 'porch', 'shack'], garden: ['garden'], well: ['well'], spawn: ['spawn'], lighthouse: ['lighthouse'], clearing: ['clearing'],
   'stall:provisions': ['food', 'provisions'], 'stall:weapons': ['weapons', 'smith', 'forge'], 'stall:animals': ['animals', 'menagerie'],
@@ -103,7 +103,7 @@ function brindle(S: Sites) {
   const plaza = P(0, 47);
   if (!S.has('plaza')) S.set('plaza', plaza, Math.PI, 6.5, [], true);
   const pc = S.get('plaza')!.pos;
-  if (own) { for (const id of need) if (!S.has(id)) S.set(id, pc.clone(), 0, 3, [], true); homes(S, []); return; }
+  if (own) { ownTown(S); for (const id of need) if (!S.has(id)) S.set(id, pc.clone(), 0, 3, [], true); homes(S, houseDoors(S)); return; }
 
   // ---- promenade: checkpoint, harbour office board, shrine, lanterns, crates
   const booth = put('guard_booth', -6.5, 63.5, 0, { seed: 4 }, 1.6);
@@ -182,4 +182,89 @@ function homes(S: Sites, doors: THREE.Vector3[]) {
     S.set('homes', ds[0], 0, 1, ds.map((p) => ({ p: p.clone().setY(w.heightAt(p.x, p.z)), face: 0 })), true);
   }
   if (!S.has('offstage')) S.set('offstage', S.get('homes')!.spots[0]?.p ?? S.get('plaza')!.pos, 0, 0.5, S.get('homes')!.spots, true);
+}
+
+// ------------------------------------------------------------------------------------------------ on a GFX-WORLD town
+// The island has its own town (anchors.shops + named anchors): work out where people stand from the props around each
+// anchor (stall counters, house doors, the board, the tavern's front), add tables on the tavern's square, find the
+// lane beside the tavern for the Brine Boys, and use the house doors as homes.
+type Col = import('../gfx/island').WorldCollider;
+const front = (c: Col) => V(Math.sin(c.rot ?? 0), 0, Math.cos(c.rot ?? 0));
+const right = (c: Col) => V(Math.cos(c.rot ?? 0), 0, -Math.sin(c.rot ?? 0));
+function nearestCol(S: Sites, p: THREE.Vector3, props: string[], maxD = 4): Col | null {
+  let best: Col | null = null, bd = maxD;
+  for (const c of S.world.island.colliders) { if (!c.prop || !props.includes(c.prop)) continue; const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < bd) { bd = d; best = c; } }
+  return best;
+}
+const ground = (S: Sites, p: THREE.Vector3) => { p.y = S.world.heightAt(p.x, p.z); return p; };
+function ownTown(S: Sites) {
+  const w = S.world;
+  // keepers: behind stall counters, in shop doorways, at the tent flap
+  for (const id of ['stall:provisions', 'stall:weapons', 'stall:animals', 'stall:tailor', 'stall:curios', 'blackmarket']) {
+    const s = S.get(id); if (!s) continue; const a = s.pos.clone();
+    const stall = nearestCol(S, a, ['market_stall'], 3);
+    if (stall) {
+      const into = V(stall.x - a.x, 0, stall.z - a.z).normalize();
+      const k = ground(S, V(stall.x + into.x * 0.35, 0, stall.z + into.z * 0.35));
+      S.set(id, a, Math.atan2(into.x, into.z), 1.2, [{ p: k, face: Math.atan2(-into.x, -into.z), inside: true }]);
+      continue;
+    }
+    const door = nearestCol(S, a, ['house', 'tent', 'warehouse'], 9);
+    const out = door ? V(a.x - door.x, 0, a.z - door.z).normalize() : V(0, 0, 1);
+    const k = ground(S, a.clone().addScaledVector(out, 0.25));
+    S.set(id, ground(S, a.clone().addScaledVector(out, 1.9)), Math.atan2(-out.x, -out.z), 1.4, [{ p: k, face: Math.atan2(out.x, out.z) }]);
+  }
+  // the harbourmaster beside the notices
+  const bs = S.get('board');
+  if (bs) {
+    const b = nearestCol(S, bs.pos, ['bounty_board'], 3);
+    if (b) { const f = front(b), r = right(b); const k = w.freeSpot(b.x + f.x * 0.9 + r.x * 2.0, b.z + f.z * 0.9 + r.z * 2.0, 0.4, 2); S.set('board', bs.pos, Math.atan2(-f.x, -f.z), 1.2, [{ p: k, face: Math.atan2(f.x, f.z) - 0.4 }]); }
+  }
+  const cp = S.get('checkpoint'); const dk = S.get('dock');
+  if (cp && dk) { cp.spots = [{ p: ground(S, cp.pos.clone()), face: yawTo(cp.pos, dk.pos) }]; }
+  // the tavern: the landlady fills the doorway, tables out front, a lane beside it
+  const tv = S.get('tavern');
+  const house = tv && nearestCol(S, tv.pos, ['house'], 9);
+  if (tv && house) {
+    const door = tv.pos.clone(); const f = front(house), r = right(house); const hw = (house.w ?? 8) / 2, hd = (house.d ?? 8) / 2;
+    const fo = f.dot(V(door.x - house.x, 0, door.z - house.z)) >= 0 ? f : f.clone().negate();
+    S.set('bar', ground(S, door.clone().addScaledVector(fo, 1.7)), Math.atan2(-fo.x, -fo.z), 1, [{ p: ground(S, door.clone().addScaledVector(fo, 0.15)), face: Math.atan2(fo.x, fo.z) }]);
+    // seats: stools already there + two tables of our own on the square in front
+    const seats: Spot[] = [];
+    const centre = door.clone().addScaledVector(fo, 4.2);
+    for (const side of [-1, 1]) {
+      const q = w.freeSpot(centre.x + r.x * side * 3.4, centre.z + r.z * side * 3.4, 1.5, 2.5);
+      if (Math.hypot(q.x - centre.x, q.z - centre.z) > 6) continue;
+      const t = w.dress('table_round', q.x, q.z, side * 0.4, {});
+      for (let i = 0; i < 3; i++) { const a = side * 0.4 + i * 2.1; const sx = q.x + Math.sin(a) * 1.05, sz = q.z + Math.cos(a) * 1.05; if (!w.free(sx, sz, 0.2)) continue; const st = w.dress('stool', sx, sz, a, { seed: i + (side > 0 ? 3 : 0) }); for (const c of st.colliders) c.h = 0.1; seats.push({ p: st.obj.position.clone(), face: a + Math.PI, anim: 'sit_idle' }); }
+      void t;
+    }
+    for (const c of S.world.island.colliders) if (c.prop === 'stool' && Math.hypot(c.x - door.x, c.z - door.z) < 9) { const tb = nearestCol(S, V(c.x, 0, c.z), ['table'], 2); seats.push({ p: ground(S, V(c.x, 0, c.z)), face: tb ? Math.atan2(tb.x - c.x, tb.z - c.z) : Math.atan2(-fo.x, -fo.z), anim: 'sit_idle' }); }
+    S.set('tavern', centre, Math.atan2(-fo.x, -fo.z), 3.2, seats);
+    // the lane: past the tavern's side wall, near its front corner, whichever side is open
+    if (!S.has('alley')) for (const side of [1, -1]) {
+      const p = V(house.x, 0, house.z).addScaledVector(r, side * (hw + 2.3)).addScaledVector(fo, hd - 1.6);
+      if (!w.walkable(p.x, p.z) || !w.free(p.x, p.z, 0.8)) continue;
+      const spots: Spot[] = [];
+      for (const [a, b2] of [[0.6, 0.4], [-0.7, 0.9], [0.2, -1.1], [-0.4, -0.2]]) { const q = w.freeSpot(p.x + r.x * side * a + fo.x * b2, p.z + r.z * side * a + fo.z * b2, 0.4, 1.5); spots.push({ p: q, face: Math.atan2(fo.x, fo.z) }); }
+      S.set('alley', p, Math.atan2(fo.x, fo.z), 1.5, spots);
+      break;
+    }
+  }
+  // the shipwright works on the hull hauled up the slip
+  const sy = S.get('shipyard');
+  if (sy) { const hull = nearestCol(S, sy.pos, ['hull'], 16); if (hull) { const to = V(sy.pos.x - hull.x, 0, sy.pos.z - hull.z).normalize(); const k = w.freeSpot(hull.x + to.x * ((hull.w ?? 3) / 2 + 0.9), hull.z + to.z * ((hull.w ?? 3) / 2 + 0.9), 0.4, 3); sy.spots = [{ p: k, face: Math.atan2(-to.x, -to.z), anim: 'repair' }]; } }
+}
+/** front doors of the town's houses that are not shops (homes / where people go at night) */
+function houseDoors(S: Sites): THREE.Vector3[] {
+  const shops = Object.values((S.world.island.anchors.shops ?? {}) as Record<string, THREE.Vector3>);
+  const out: THREE.Vector3[] = [];
+  for (const c of S.world.island.colliders) {
+    if (c.prop !== 'house') continue;
+    const f = front(c); const p = V(c.x + f.x * ((c.d ?? 6) / 2 + 0.55), 0, c.z + f.z * ((c.d ?? 6) / 2 + 0.55));
+    if (shops.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 3)) continue;
+    if (!S.world.walkable(p.x, p.z)) continue;
+    out.push(ground(S, p));
+  }
+  return out;
 }

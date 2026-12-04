@@ -44,7 +44,7 @@ export interface CardHost {
 export interface HandOpts {
   /** world camera the play transition reads the performer through (default engine.camera) */
   camera?: THREE.Camera;
-  /** DOM parent of the key tags and tooltips (default #ui) */
+  /** DOM parent of the key glyph tags (default the hud layer) */
   parent?: HTMLElement;
   /** card width in CSS px (default 13% of the screen height, 112..190) */
   size?: number;
@@ -52,8 +52,10 @@ export interface HandOpts {
   glyphs?: boolean;
   /** card sounds (default true) */
   sound?: boolean;
-  /** tooltips with the rules text on hover / focus (default true) */
+  /** dwell on a card (pad: hold focus) and it turns over to show the rules inked on its back (default true) */
   tips?: boolean;
+  /** shift of the hand's centre in CSS px (+ right), e.g. to clear a HUD panel at the bottom left */
+  offsetX?: number | (() => number);
   /** live 3D art in the windows (default true) */
   live?: boolean;
   /** a card was played (after host.play() said yes) */

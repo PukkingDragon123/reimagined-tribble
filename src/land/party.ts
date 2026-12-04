@@ -33,8 +33,8 @@ export class Party {
     this.trail.length = 0; for (let i = 0; i < 40; i++) this.trail.push(at.clone().add(_t.set(-Math.sin(yaw), 0, -Math.cos(yaw)).multiplyScalar(i * 0.4)));
     this.sync(true);
   }
-  /** match followers to the run (hired / lost crew, companions) */
-  sync(snap = false) {
+  /** match followers to the run (hired / lost crew, companions); from = where a newcomer starts (id -> point) */
+  sync(snap = false, from?: Record<string, THREE.Vector3>) {
     const want: { id: string; kind: 'crew' | 'companion' }[] = [
       ...G.crew.filter((c) => !c.dead).map((c) => ({ id: c.id, kind: 'crew' as const })),
       ...G.companions.filter((a) => a.tamed && a.role === 'companion' && a.hp > 0).map((a) => ({ id: a.uid, kind: 'companion' as const })),
@@ -48,7 +48,7 @@ export class Party {
       a.stepCb = (x) => this.step(x, 0.12);
       this.ctx.scene.add(a.root);
       const slot = this.followers.length;
-      const p = this.trailAt(1.6 + slot * 1.35, _t); const q = snap ? this.ctx.world.freeSpot(p.x, p.z, a.radius, 3) : p.clone();
+      const p = this.trailAt(1.6 + slot * 1.35, _t); const q = from?.[w.id]?.clone() ?? (snap ? this.ctx.world.freeSpot(p.x, p.z, a.radius, 3) : p.clone());
       a.place(q, this.captain.facing); a.pos.y = this.ctx.world.standY(a.pos.x, a.pos.z);
       this.followers.push({ actor: a, id: w.id, kind: w.kind, slot, idleT: 0, emote: 4 + Math.random() * 6 });
     }

@@ -1,6 +1,7 @@
 // Boot: engine, input, audio, UI root, modes. Dev deep-link: #dev=<mode>&k=v
 import './ui'; // installs theme + kit CSS, textures, transitions, toasts
 import { installPortraits } from './game/portraits';
+import { installStyle } from './gfx/style';
 import { engine } from './core/engine';
 import { input } from './core/input';
 import { audio } from './core/audio';
@@ -16,8 +17,10 @@ async function boot() {
   engine.onUpdate((dt, realDt) => { input.update(realDt); modes.update(dt, realDt); input.endFrame(); });
   (window as any).__fps = () => engine.fps;
   (window as any).__modes = modes;
+  (window as any).__engine = engine;
   registerModes();
   installPortraits();
+  installStyle(engine); // the Saltcrown look: every viewed scene is stylized (gfx/style.ts)
   await document.fonts.load('16px Alagard').catch(() => {});
   const params = new URLSearchParams(location.hash.slice(1));
   const dev = params.get('dev');

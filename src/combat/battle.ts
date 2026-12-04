@@ -152,16 +152,18 @@ export class Battle {
   private mountCards() {
     const mods = import.meta.glob('../cards/index.ts') as Record<string, () => Promise<Record<string, unknown>>>;
     const load = mods['../cards/index.ts']; if (!load || !this.hud) return;
+    this.hud.showCards = false; // no flash of the fallback slots while the hand's chunk loads
+    const fallback = () => { if (!this.disposed && this.hud && !this.hand) this.hud.showCards = true; };
     load().then((m) => {
       const make = (m.createHand ?? m.cardHand ?? m.hand) as ((host: unknown, o: unknown) => NonNullable<Battle['hand']>) | undefined;
-      if (!make || this.disposed || !this.hud) return;
+      if (!make || this.disposed || !this.hud) { fallback(); return; }
       try {
         const hand = make(this.cards, { camera: this.cam.cam }); this.hand = hand;
         this.hud.showCards = false;
         this.player.pointerBlocked = () => hand.blocksPointer; this.player.cardsBusy = () => !!hand.busy;
         this.offHand = engine.onUpdate((_dt, realDt) => hand.update(realDt));
-      } catch (e) { console.warn('[combat] card hand', e); }
-    }).catch(() => {});
+      } catch (e) { console.warn('[combat] card hand', e); this.hand = null; fallback(); }
+    }).catch(fallback);
   }
 
   private async runScript(s: BattleScript) {
@@ -184,7 +186,7 @@ export class Battle {
     this.presenter.update(dt);
     this.cam.update(realDt, this.camTarget(_t));
     this.stage.update(dt, this.cam.cam, this.cam.focus);
-    this.decals.update(dt);
+    this.decals.update(dt, this.cam.yaw);
     fx.update(dt, this.cam.cam);
     audio.listener(this.cam.focus, this.cam.cam);
     this.cards.tick(realDt);
@@ -279,7 +281,7 @@ export class Battle {
     this.offUpdate?.(); this.offUpdate = null; trackResize(this.cam, false);
     this.offHand?.(); this.offHand = null; try { this.hand?.dispose(); } catch (e) { console.warn('[combat] card hand dispose', e); } this.hand = null;
     input.padCursor = false;
-    this.hud?.dispose(); this.presenter.dispose(); this.decals.clear(); this.stage.dispose();
+    this.hud?.dispose(); this.presenter.dispose(); this.decals.dispose(); this.stage.dispose();
     clearWorldLabels(); fx.ground = null; engine.letterbox(false); engine.grading({ desat: 0 });
   }
 }

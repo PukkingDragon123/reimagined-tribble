@@ -91,6 +91,7 @@ await d.once('dodged', (e) => e.u === battle.sim.captain, 3); d.prompt(null);
 - stage: `pause(on)` · `player(on)` · `hud(on)` · `cinematic(on)` (letterbox, no HUD, no control) · `slowmo(k, s)` ·
   `shake(a, decay)` · `flash(color, alpha)`
 - camera: `shot(pos, look, { fov, t })` · `frame(units, { dist, height, yaw, t, fov })` · `freeCam()`
+  (`frame` without `yaw`: a two-unit frame goes side-on, on the side that does not look into the sun)
 - talk: `say(lines, { pause = true })` (ui dialogue; `line.anim` / `line.mood` play on the speaker) · `who(id)` (`cap`,
   crew id, foe id, `wake`, `dumpling`) · `prompt(text | null, actions)` (live KB/pad glyphs) · `bark(u, text)` · `callout(text)`
 - puppetry: `control(u, 'script'|'ai'|'player')` · `release(u)` · `moveTo(u, p, timeout)` · `attack(u, t)` · `face(u, t)` ·
@@ -122,8 +123,20 @@ B dodge · LB block · X interact/throw · Y companion · RB cycle crew · LT wh
   launch/ragdoll, overboard + swim + climb, breakables, fire spread + rain/water, kegs, throwables, ropes, planks).
   Emits `SimEvent`s; `Battle.update` forwards them to `director.dispatch`, the bus, then `presenter.drain()`.
 - `view/`: `stage` (sea/ships/island/ring + sim to bobbing-deck transform; `fade.ts` dissolves each ship's rig above head
-  height with an ordered dither on cloned materials so the deck stays readable from the high camera), `bodies` (chars rigs / creatures, ragdoll),
-  `presenter` (events to anims, VFX, SFX, hitstop, numbers, barks), `decals` (telegraphs, rings), `camera`, `player`, `hud`.
+  height with an ordered dither on cloned materials so the deck stays readable from the high camera; a warm fill light
+  follows the camera focus and fades in as the key light weakens: dusk, night, storm), `bodies` (chars rigs / creatures, ragdoll),
+  `presenter` (events to anims, VFX, SFX, hitstop, numbers, barks), `decals` (telegraphs, markers), `camera`, `player`, `hud`.
+- World markers (style correction #5: no DOM boxes or circles with text in the arena):
+  - `decals.ts`: every ground decal is pixel art (12 art px per metre, hard edges, coloured ink outline): red telegraphs,
+    gold ally previews, dotted aim beams, a red chalk X under the captain's target, dashed chalk circles (hover, pad
+    cursor, the captain's move click), a blue chalk ring for orders on a unit.
+  - `marks.ts`: `RopeRing` (selected crew: gold rope on four stakes, pops in), `FlagPin` (crew ground orders: pennant
+    drops in, wobbles, flutters), `PixelBars` (over-head HP bars, one instanced draw, pixel-exact, ghost drain, gold
+    outline when hovered / targeted), `PixelTags` (barks, skill call-outs over the caster, the hovered foe's name: pixel
+    font drawn once into a canvas, pinned to the head at an integer art-pixel scale).
+  - `presenter.say(u, text, 'bark' | 'card' | 'foe')`, `presenter.anchor(u, up)`, `presenter.tags`, `presenter.bars`.
+  - Screen-space billboards and decals carry `userData.noStyle / noInk` (gfx/style.ts opt-out); rope ring and flag pin
+    are world objects and take the stylizer.
 - Hitstop: engine dt is 0 during hitstop, so sim, bodies and FX freeze; the camera runs on real dt.
 - Headless test: `node src/combat/test/run.mjs` (bundles sim.test.ts with rolldown; runs every encounter on autoplay, a
   31-unit stress tick, and asserts battles resolve and AI never stalls).
@@ -131,5 +144,5 @@ B dodge · LB block · X interact/throw · Y companion · RB cycle crew · LT wh
 ## Known gaps
 - Rope swings and planks are sim-complete; visuals are simple rope lines / plank meshes from gfx props.
 - No per-encounter director scripts beyond `prologue_wake`; boss intros use the HUD boss bar + callouts.
-- Card hand: fallback HUD slots until `src/cards/index.ts` exports `createHand`.
+- Card hand: the 3D hand from `src/cards` (`createHand`) is mounted when it loads; the HUD card slots are only a fallback.
 

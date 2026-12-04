@@ -805,6 +805,26 @@ const photoBase = () => import.meta.env.BASE_URL + 'models/tex/';
  *  (704 px per repeat) from 1k sources in public/models/tex1k (falls back to the 512 set) */
 const BIG: Partial<Record<TexKey, 1>> = { deck: 1, wood: 1, woodDark: 1, beam: 1, hull: 1, paintWhite: 1, paintBlue: 1, plaster: 1, roof: 1 };
 const photo1kBase = () => import.meta.env.BASE_URL + 'models/tex1k/';
+/** Photo -> pixel art (the house look, same recipe as style.ts pixelMap): box-downscale to P x P, posterise luminance
+ *  into 7 hue-shifted bands (cool shade, warm light). `post` false: plain downscale (normal / ARM maps on the same grid). */
+export function pixelArt(im: CanvasImageSource, P: number, o: { tint?: string; post?: boolean } = {}): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = c.height = P; const g = c.getContext('2d', { willReadFrequently: true })!;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, P, P);
+  if (o.tint) { g.globalCompositeOperation = 'multiply'; g.fillStyle = o.tint; g.fillRect(0, 0, P, P); g.globalCompositeOperation = 'source-over'; }
+  if (o.post === false) return c;
+  const id = g.getImageData(0, 0, P, P), d = id.data; const BANDS = 7;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], gg = d[i + 1], b = d[i + 2]; const L = (r * 0.3 + gg * 0.59 + b * 0.11) / 255;
+    const q = Math.min(BANDS - 1, Math.floor(L * BANDS)); const f = (0.1 + ((q + 0.5) / BANDS) * 0.88) / Math.max(L, 1e-3);
+    const tw = (q - (BANDS - 1) / 2) / ((BANDS - 1) / 2);
+    d[i] = Math.min(255, r * f * (1 + 0.06 * tw)); d[i + 1] = Math.min(255, gg * f * (1 + 0.012 * tw)); d[i + 2] = Math.min(255, b * f * (1 - 0.08 * tw));
+  }
+  g.putImageData(id, 0, 0); return c;
+}
+/** pixel-art grid for a repeat of `m` metres drawn at `size` px: the divisor of size closest to ~44 px per metre */
+export function pixelGrid(size: number, m: number, ppm = 44): number {
+  let best = size, bd = 1e9; for (let k = 2; k <= 16; k++) { if (size % k) continue; const P = size / k; const dd = Math.abs(P - m * ppm); if (dd < bd) { bd = dd; best = P; } } return best;
+}
 /** All materials packed into the shared PBR atlas (albedo 4096 sRGB + normal / ARM 2048 linear, same layout): Poly Haven
  *  photo sets (3x3 blocks, 416 px per repeat from 512 sources; BIG hero sets 5x5 blocks, 704 px from 1k) and painted recipes
  *  (2x2 blocks). Linear + mips + anisotropy 8.
@@ -862,13 +882,15 @@ export function atlas(): Atlas {
     if (typeof Image === 'undefined') continue;
     const load = (suf: string, big = !!BIG[key]): Promise<HTMLImageElement | null> => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => (big ? load(suf, false).then(res) : res(null)); im.src = (big ? photo1kBase() : photoBase()) + ph.id + '_' + suf + '.jpg'; });
     jobs.push(Promise.all([load('diff'), load('nor'), load('arm')]).then(([d, n, a]) => {
-      const tile = (c2: CanvasRenderingContext2D, im: HTMLImageElement | null, x: number, y: number, size: number, g: number, tint?: string) => {
-        if (!im) return; c2.save(); c2.beginPath(); c2.rect(x - g, y - g, size + g * 2, size + g * 2); c2.clip(); c2.imageSmoothingQuality = 'high';
-        for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) c2.drawImage(im, x + i * size, y + j * size, size, size);
-        if (tint) { c2.globalCompositeOperation = 'multiply'; c2.fillStyle = tint; c2.fillRect(x - g, y - g, size + g * 2, size + g * 2); c2.globalCompositeOperation = 'source-over'; }
+      // pixel art: every photo set is resampled onto one pixel grid (albedo posterised), drawn back with nearest
+      const P = pixelGrid(C, ph.m);
+      const tile = (c2: CanvasRenderingContext2D, im: HTMLImageElement | null, x: number, y: number, size: number, g: number, tint?: string, post = false) => {
+        if (!im) return; const src = pixelArt(im, post ? P : Math.max(8, Math.round(P * size / C)), { tint, post });
+        c2.save(); c2.beginPath(); c2.rect(x - g, y - g, size + g * 2, size + g * 2); c2.clip(); c2.imageSmoothingEnabled = false;
+        for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) c2.drawImage(src, x + i * size, y + j * size, size, size);
         c2.restore();
       };
-      tile(ctx, d, bx, by, C, GUT, ph.tint); tile(ctn, n, bx / 2, by / 2, C / 2, GUT / 2); tile(cta, a, bx / 2, by / 2, C / 2, GUT / 2);
+      tile(ctx, d, bx, by, C, GUT, ph.tint, true); tile(ctn, n, bx / 2, by / 2, C / 2, GUT / 2); tile(cta, a, bx / 2, by / 2, C / 2, GUT / 2);
     }));
   }
   for (const key of paintKeys) {
@@ -876,7 +898,7 @@ export function atlas(): Atlas {
     const r = ALL[key]; const o = paint(key, bx, by, room);
     tiles[key] = { x: bx, y: by, w: o.clamp ? o.cw : r.w * 2, h: o.clamp ? o.chh : r.h * 2, mw: r.w / TEXEL, mh: r.h / TEXEL, clamp: o.clamp, key };
   }
-  const tex = (c: HTMLCanvasElement, srgb: boolean) => { const t = new THREE.CanvasTexture(c); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; t.flipY = false; t.generateMipmaps = true; return t; };
+  const tex = (c: HTMLCanvasElement, srgb: boolean) => { const t = new THREE.CanvasTexture(c); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.magFilter = THREE.NearestFilter; t.userData.px = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; t.flipY = false; t.generateMipmaps = true; return t; };
   const t = tex(cv, true), tn = tex(cn, false), ta = tex(ca, false);
   const ready = Promise.all(jobs).then(() => { t.needsUpdate = true; tn.needsUpdate = true; ta.needsUpdate = true; });
   _atlas = { texture: t, normal: tn, arm: ta, size: ASIZE, tiles, canvas: cv, ready };

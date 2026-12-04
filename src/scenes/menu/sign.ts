@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { model } from '../../gfx/models';
 import { audio } from '../../core/audio';
 import { input } from '../../core/input';
-import { ui, h, FocusNav, glyph } from '../../ui';
+import { ui, h, FocusNav, glyph, button, setLabel, panel } from '../../ui';
 import { paperCanvas, inkText, inkRule } from './paper';
 import { forestTex } from './forest';
 import { Rng } from '../../core/util';
@@ -322,26 +322,27 @@ export class LedgerSigning {
     h('div', 'sign-head', o, 'Sign the Ledger');
     h('div', 'sign-sub', o, 'Your name, captain. In ink.');
     h('div', 'sign-name', o, ' ');
-    const rail = h('div', 'sign-rail', o);
+    // the letter rail: UI-kit buttons on a kit panel (inherits the kit's look)
+    const railP = panel({ skin: 'wood', parent: o, flow: 'static', nav: false, parallax: 0, brackets: false, cls: 'sign-rail' });
+    const rail = railP.body;
     const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
     let upper = true;
-    const keys: HTMLButtonElement[] = [];
+    const keys: [HTMLButtonElement, string][] = [];
     for (const L of [...letters, '-', "'"]) {
-      const b = h('button', 'sign-key', rail, L) as HTMLButtonElement; b.type = 'button';
-      b.addEventListener('click', () => this.add(/[A-Z]/.test(L) ? (upper ? L : L.toLowerCase()) : L));
-      keys.push(b);
+      const b = button(L, () => this.add(/[A-Z]/.test(L) ? (upper ? L : L.toLowerCase()) : L), { style: 'paper', size: 'sm', square: true, cls: 'sign-key', parent: rail, sound: 'tick' });
+      keys.push([b, L]);
     }
-    const sp = h('button', 'sign-key wide', rail, 'Space') as HTMLButtonElement; sp.type = 'button'; sp.addEventListener('click', () => this.add(' '));
-    const bk = h('button', 'sign-key wide', rail, 'Erase') as HTMLButtonElement; bk.type = 'button'; bk.addEventListener('click', () => this.del());
-    const ok = h('button', 'sign-key wide seal', rail, 'Sign') as HTMLButtonElement; ok.type = 'button'; ok.addEventListener('click', () => this.sign());
-    const setCase = () => { upper = !upper; for (const k of keys) if (/[A-Za-z]/.test(k.textContent!)) k.textContent = upper ? k.textContent!.toUpperCase() : k.textContent!.toLowerCase(); };
+    button('Space', () => this.add(' '), { style: 'wood', size: 'sm', cls: 'sign-key', parent: rail });
+    button('Erase', () => this.del(), { style: 'wood', size: 'sm', cls: 'sign-key', parent: rail, sound: 'back' });
+    button('Sign', () => this.sign(), { style: 'red', size: 'sm', cls: 'sign-key', parent: rail });
+    const setCase = () => { upper = !upper; for (const [k, L] of keys) if (/[A-Z]/.test(L)) setLabel(k, upper ? L : L.toLowerCase()); };
     const bar = h('div', 'sign-prompts', o);
     const pad = input.device === 'pad';
     bar.append(glyph('confirm', { text: pad ? 'Letter' : 'Sign' }), glyph('cancel', { text: 'Erase / Back' }));
     if (pad) bar.append(glyph('companion', { text: 'A name from the tide' }));
     else h('span', 'sign-hint', bar, 'Type your name  ·  Tab: a name from the tide');
     this.nav = new FocusNav(o, {
-      autofocus: pad ? keys[0] : false,
+      autofocus: pad ? keys[0][0] : false,
       onBack: () => { if (this.name) this.del(); else { audio.sfx('ui_back', { vol: 0.6 }); this.finish(null); } },
       onMenu: () => this.sign(),
       onY: () => this.randomName(),

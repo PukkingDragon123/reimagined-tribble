@@ -8,6 +8,7 @@ import { createWeather, type Weather, type WeatherKind } from '../gfx/weather';
 import { buildIsland, type IslandModel } from '../gfx/island';
 import { ISLANDS, WORLD_RADIUS, type IslandDef } from '../data/islands';
 import { SEA } from '../data/sea';
+import { useFarTerrain, measureFarTerrain } from './farterrain';
 import { G } from '../core/state';
 import { clamp } from '../core/util';
 
@@ -33,6 +34,7 @@ export class SeaWorld {
   wallK = 0;
   private weatherT = 0;
   private streamT = 0;
+  private measureT = 0;
   private forced: WeatherKind | null = null;
   private baseKind: WeatherKind = 'clear';
 
@@ -53,6 +55,7 @@ export class SeaWorld {
         s.far = buildIsland(def, { detail: 'far' }); s.far.group.position.set(def.x, 0, def.z); this.scene.add(s.far.group);
         s.far.group.updateMatrixWorld(true);
         s.field = islandFromTerrain(s.far.group);
+        useFarTerrain(s.far.group);
       } catch (e) { console.warn('[sea] far island', def.id, e); }
       this.islands.push(s);
       progress?.(++i / n);
@@ -81,7 +84,7 @@ export class SeaWorld {
   }
   /** detailed models near `p` now (scene start: no pop-in) */
   streamNow(p: THREE.Vector3) {
-    for (const s of this.islands) { const d = Math.hypot(p.x - s.def.x, p.z - s.def.z) - s.def.radius; if (d < SEA.lod.island + 80) this.loadNear(s); }
+    for (const s of this.islands) { const d = Math.hypot(p.x - s.def.x, p.z - s.def.z) - s.def.radius; if (d < SEA.lod.island + 50) this.loadNear(s); }
   }
 
   /** set the clock + weather from the run */
@@ -139,12 +142,14 @@ export class SeaWorld {
     const night = this.night;
     const cp = camera.position;
     this.streamT -= dt;
+    this.measureT -= dt;
+    if (this.measureT <= 0) { this.measureT = 1.5; measureFarTerrain(); }
     let loaded = false;
     for (const s of this.islands) {
       const d = Math.hypot(cp.x - s.def.x, cp.z - s.def.z) - s.def.radius;
       s.dist = d;
       // stream: one detailed island per half second at most, well before the LOD switch
-      if (!s.near && !loaded && this.streamT <= 0 && d < SEA.lod.island + 80) { this.loadNear(s); loaded = true; this.streamT = 0.5; }
+      if (!s.near && !loaded && this.streamT <= 0 && d < SEA.lod.island + 50) { this.loadNear(s); loaded = true; this.streamT = 0.5; }
       else if (s.near && d > SEA.lod.island + 380) this.dropNear(s);
       const near = !!s.near && d < SEA.lod.island + (s.showingNear ? 30 : 0);
       if (near !== s.showingNear) {

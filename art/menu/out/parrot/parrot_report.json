@@ -10,9 +10,9 @@
     1024,
     2048
   ],
-  "atlas_fill": 0.618,
+  "atlas_fill": 0.619,
   "texel_density": 22.0,
-  "colors_used": 68,
+  "colors_used": 48,
   "palette": {
     "scarlet": [
       "#2e0405",
@@ -145,12 +145,12 @@
     "toes_b_mirror"
   ],
   "files": {
-    "parrot.glb": "art/menu/out/parrot/parrot.glb",
-    "parrot.obj": "art/menu/out/parrot/parrot.obj",
-    "parrot.mtl": "art/menu/out/parrot/parrot.mtl",
-    "parrot.bbmodel": "art/menu/out/parrot/parrot.bbmodel",
-    "parrot_texture.png": "art/menu/out/parrot/parrot_texture.png",
-    "parrot_hero.png": "art/menu/out/parrot/parrot_hero.png",
-    "parrot_sheet.png": "art/menu/out/parrot/parrot_sheet.png"
+    "parrot.glb": "../out/parrot/parrot.glb",
+    "parrot.obj": "../out/parrot/parrot.obj",
+    "parrot.mtl": "../out/parrot/parrot.mtl",
+    "parrot.bbmodel": "../out/parrot/parrot.bbmodel",
+    "parrot_texture.png": "../out/parrot/parrot_texture.png",
+    "parrot_hero.png": "../out/parrot/parrot_hero.png",
+    "parrot_sheet.png": "../out/parrot/parrot_sheet.png"
   }
 }

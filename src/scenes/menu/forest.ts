@@ -12,6 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { instanceModel, type ModelName } from '../../gfx/models';
 import { foliage, foliageDepth } from '../../gfx/props/foliage';
 import { Rng, valueNoise, TAU, clamp } from '../../core/util';
+import { celGrass, GRASS_PAL } from '../../gfx/style';
 
 const BASE = (import.meta.env?.BASE_URL ?? '/');
 const texCache = new Map<string, THREE.Texture>();
@@ -374,18 +375,21 @@ export async function buildForest(o: ForestOpts): Promise<Forest> {
     const pp = pg.attributes.position as THREE.BufferAttribute;
     for (let i = 1; i < pp.count; i++) { const a = Math.atan2(pp.getZ(i), pp.getX(i)); const k = 1 + (valueNoise(a * 2 + x, z, 6) - 0.5) * 0.5; pp.setX(i, pp.getX(i) * k); pp.setZ(i, pp.getZ(i) * k * 0.7); }
     const me = new THREE.Mesh(pg, pm); me.position.set(x, groundY(x, z) + 0.04, z); me.rotation.y = R.range(0, TAU); me.receiveShadow = true; me.renderOrder = 2;
+    me.userData.noStyle = true; me.userData.noInk = true; // water: keeps its reflections (style opt-out)
     group.add(me); disposables.push(pg);
   }
 
   // ---- ground cover
   const grass: number[][] = [], ferns: number[][] = [];
-  for (let i = 0; i < 520; i++) {
-    const [x, z] = i < 380 ? inView(3, 46, 0.75) : inView(8, 90, 1.2);
+  for (let i = 0; i < 1500; i++) { // dense: no bare floor in view
+    const [x, z] = i < 1100 ? inView(2.5, 46, 0.8) : inView(8, 90, 1.2);
     if (isClear(x, z, 0.4)) continue;
     const near = Math.min(...o.trunks.map((t) => Math.hypot(x - t.x, z - t.z) - t.r));
-    grass.push([x, groundY(x, z) - 0.02, z, R.range(0, TAU), R.range(1.8, 3.4) * (near < 3 ? 1.25 : 1), R.int(0, 16)]);
+    // smaller close to the lens (a big clump right under the camera reads as a flat card)
+    const dc = Math.hypot(x - view.x, z - view.z), closeK = clamp((dc - 4) / 6, 0.35, 1);
+    grass.push([x, groundY(x, z) - 0.02, z, R.range(0, TAU), R.range(1.8, 3.4) * (near < 3 ? 1.25 : 1) * closeK, R.int(0, 16)]);
   }
-  for (let i = 0; i < 170; i++) {
+  for (let i = 0; i < 340; i++) {
     // ferns gather round the trunks and roots
     const t = o.trunks[R.int(0, o.trunks.length - 1)];
     let x: number, z: number;
@@ -394,6 +398,19 @@ export async function buildForest(o: ForestOpts): Promise<Forest> {
     ferns.push([x, groundY(x, z) - 0.05, z, R.range(0, TAU), R.range(1.5, 2.7), R.int(0, 3)]);
   }
   const plantsP = Promise.all([plantInstances('models/menu/grass_clumps.glb', grass, false), plantInstances('models/menu/fern_02.glb', ferns, o.shadows !== false)]);
+  // the shared painted grass (gfx/style celGrass): a dense, wind-combed carpet of tufts between the clumps and ferns
+  const tufts: number[][] = [];
+  for (let i = 0; i < 5200; i++) {
+    const [x, z] = i < 2600 ? inView(4, 24, 0.85) : inView(14, 62, 1.0);
+    if (isClear(x, z, 0.1)) continue;
+    const dc = Math.hypot(x - view.x, z - view.z), closeK = clamp((dc - 4) / 5, 0.55, 1);
+    tufts.push([x, groundY(x, z) - 0.03, z, R.range(0.26, 0.56) * closeK, R.chance(0.25) ? R.next() * 0.7 : 0, R.range(0.8, 1.4)]);
+  }
+  const yawF = view.yaw;
+  const tuftG = celGrass(tufts, { pal: GRASS_PAL.forest, ground: '#4a4030', lodAt: view, lodNear: 16, fade: [40, 62], sheen: 0.24, seed: 5,
+    sun: new THREE.Vector3(Math.sin(yawF), 0.3, Math.cos(yawF)), name: 'menuGrass' }); // the dusk sun is low behind the stone
+  group.add(tuftG);
+  disposables.push({ dispose: () => tuftG.traverse((m) => { const im = m as THREE.InstancedMesh; if (im.isInstancedMesh) { im.geometry.dispose(); (im.material as THREE.Material).dispose(); im.dispose(); } }) });
 
   // shared world models (decimated Poly Haven GLBs)
   const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
@@ -403,7 +420,9 @@ export async function buildForest(o: ForestOpts): Promise<Forest> {
   };
   const L = new Map<ModelName, { m: THREE.Matrix4[]; t: (THREE.ColorRepresentation | null)[] }>();
   const FERNS: ModelName[] = ['fern_a', 'fern_b', 'fern_c', 'fern_d'];
-  for (let i = 0; i < 140; i++) { const [x, z] = inView(3, 40, 0.8); if (!isClear(x, z, 0.3)) put(L, FERNS[i % 4], x, z, R.range(0, TAU), R.range(2.4, 4.2), 0.15, '#9fae86'); }
+  for (let i = 0; i < 240; i++) { const [x, z] = inView(2.5, 40, 0.85); if (!isClear(x, z, 0.3)) put(L, FERNS[i % 4], x, z, R.range(0, TAU), R.range(2.4, 4.2), 0.15, '#9fae86'); }
+  // root arms snaking over the floor in view
+  for (let i = 0; i < 16; i++) { const [x, z] = inView(4, 34, 0.9); if (!isClear(x, z, 0.8)) put(L, 'roots', x, z, R.range(0, TAU), R.range(0.8, 1.5), 0.05, '#8f8676', -0.25); }
   const ROCKS: ModelName[] = ['rock_a', 'rock_b', 'rock_c', 'rock_d', 'rock_e', 'rock_f'];
   for (let i = 0; i < 26; i++) { const [x, z] = inView(5, 70, 0.95); if (!isClear(x, z, 1)) put(L, ROCKS[i % 6], x, z, R.range(0, TAU), R.range(0.35, 1.3), 0.3, '#8c9a80', -0.15); }
   // rocks tumbled against the stone's foot

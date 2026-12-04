@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { BattleCamera } from '../combat/view/camera';
 import { input } from '../core/input';
-import { damp, clamp } from '../core/util';
+import { damp, clamp, wrapPi } from '../core/util';
 
 export class LandCamera extends BattleCamera {
   /** target yaw (orbit input eases toward it) */
@@ -22,10 +22,30 @@ export class LandCamera extends BattleCamera {
   private onMove = (e: MouseEvent) => { if (!this.drag || !this.active) return; const dx = e.clientX - this.lastX; this.lastX = e.clientX; this.yawT -= dx * 0.0055; };
   /** input on (the mode's gameplay is live) */
   active = false;
+  /** conversation / cutscene framing: pitch + distance targets (the yaw goes through yawT); null = gameplay */
+  private tgt: { pitch: number; dist: number } | null = null;
+  private saved: { pitch: number; dist: number; yaw: number } | null = null;
+  /** frame a shot (keeps the gameplay pitch / zoom to come back to) */
+  frameOn(yaw: number, pitch: number, dist: number) {
+    if (!this.saved) this.saved = { pitch: this.tgt?.pitch ?? this.pitch, dist: this.tgt?.dist ?? this.dist, yaw: this.yawT };
+    this.yawT = this.yaw + wrapPi(yaw - this.yaw); this.tgt = { pitch, dist };
+  }
+  /** back to the gameplay framing (restoreYaw: swing back to where the player had it) */
+  frameOff(restoreYaw = false) {
+    if (!this.saved) return;
+    this.tgt = { pitch: this.saved.pitch, dist: this.saved.dist };
+    if (restoreYaw) this.yawT = this.yaw + wrapPi(this.saved.yaw - this.yaw);
+    this.saved = null;
+  }
+  get framing() { return !!this.saved; }
 
   /** per frame (real dt): orbit + zoom input, then the shared follow */
   tick(realDt: number, target: THREE.Vector3, allowInput: boolean) {
-    if (allowInput) {
+    if (this.tgt) {
+      this.pitch = damp(this.pitch, this.tgt.pitch, 3.2, realDt); this.dist = damp(this.dist, this.tgt.dist, 3.2, realDt);
+      if (!this.saved && Math.abs(this.pitch - this.tgt.pitch) < 0.003 && Math.abs(this.dist - this.tgt.dist) < 0.03) { this.pitch = this.tgt.pitch; this.dist = this.tgt.dist; this.tgt = null; }
+    }
+    if (allowInput && !this.saved) {
       const look = input.axis2('look');
       if (Math.abs(look.x) > 0.05) this.yawT -= look.x * realDt * 2.1;
       if (input.mouse.wheel && !input.mouse.overUI) this.zoom(input.mouse.wheel > 0 ? 1 : -1);

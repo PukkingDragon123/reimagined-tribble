@@ -17,6 +17,8 @@ async function prologueWake(d: Director, b: Battle): Promise<Outcome> {
   if (!cap || !wake) return 'win';
   cap.minHp = 1; wake.minHp = 1;
   d.control(wake, 'script'); d.energy(0, 0);
+  // squared up a few paces apart (spawn spots are random): the intro two-shot and the first 'walk up' beat need it
+  { const p = wake.pos.clone(); p.z -= 5.2; p.x += 0.6; if (!d.place(cap, p)) { p.x -= 1.2; d.place(cap, p); } }
   // ---- intro
   d.cinematic(true); d.frame([cap, wake], { t: 0.01, dist: 8, height: 1.6 }); await d.wait(0.8);
   d.face(wake, cap); d.face(cap, wake);

@@ -162,8 +162,6 @@ export function buildMesh(segs: Seg[], P: Props, k: number, boneIndex: (b: BoneK
   }
   // geometry
   const pos: number[] = [], nrm: number[] = [], uv: number[] = [], col: number[] = [], si: number[] = [], sw: number[] = [], idx: number[] = [], hat: number[] = [];
-  // aDet: the texel's metric surface coordinates on its face (metres along U, V): the real-fabric detail tiles on these
-  const det: number[] = [];
   const S = PAGE * k;
   const emit = (f: Face, inner: boolean) => {
     const base = pos.length / 3;
@@ -174,8 +172,8 @@ export function buildMesh(segs: Seg[], P: Props, k: number, boneIndex: (b: BoneK
     for (const p of f.pts) {
       hat.push(isHat);
       let U: number, Vv: number;
-      if (f.block) { U = block.x + (p[0] - block.x0) * block.dens; Vv = block.y + (block.y1 - p[1]) * block.dens; det.push(p[0], p[1]); }
-      else { const d = sub(p, f.o); U = f.rect.x + PADF + (dot(d, f.U) - f.s0) * f.dens; Vv = f.rect.y + PADF + (f.r1 - dot(d, f.V)) * f.dens; det.push(dot(d, f.U) + f.o[0] * 0.37 + f.o[2] * 0.21, dot(d, f.V) + f.o[1] * 0.29); }
+      if (f.block) { U = block.x + (p[0] - block.x0) * block.dens; Vv = block.y + (block.y1 - p[1]) * block.dens; }
+      else { const d = sub(p, f.o); U = f.rect.x + PADF + (dot(d, f.U) - f.s0) * f.dens; Vv = f.rect.y + PADF + (f.r1 - dot(d, f.V)) * f.dens; }
       pos.push(p[0], p[1], p[2]);
       if (inner) nrm.push(-f.N[0], -f.N[1], -f.N[2]); else nrm.push(f.N[0], f.N[1], f.N[2]);
       uv.push(U / S, 1 - Vv / S);
@@ -200,7 +198,6 @@ export function buildMesh(segs: Seg[], P: Props, k: number, boneIndex: (b: BoneK
   for (let i = 0; i < nv; i++) { atl[i * 4 + 2] = 1; atl[i * 4 + 3] = 1; }
   g.setAttribute('aAtlas', new THREE.BufferAttribute(atl, 4));
   g.setAttribute('aFx', new THREE.BufferAttribute(new Float32Array(nv * 2), 2));
-  g.setAttribute('aDet', new THREE.Float32BufferAttribute(det, 2));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
   g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
   g.setIndex(idx);

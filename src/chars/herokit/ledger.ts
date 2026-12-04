@@ -1,6 +1,7 @@
-// The Ledger King on the Ledgerstone (main-menu set piece): hand-authored lowpix models (art/lowpix/herokit/
-// ledgerstone*.json, ledger_king.json; kitbashed from the monolith_* and withered_commander examples) baked to lit
-// PBR GLBs, with triplanar Poly Haven photo detail on the stone (rock_face), roots (bark_brown_01) for close-ups.
+// The Ledger King on the Ledgerstone (main-menu set piece). The stone, roots and dressing are HEROKIT's hand-authored
+// lowpix models (art/lowpix/herokit/ledgerstone*.json) baked to GLBs, with triplanar Poly Haven detail on the stone
+// (rock_face) and roots (bark_brown_01). The King is CHARS' void entity (src/chars/voidKing.ts, style correction #5):
+// a human-shaped hole in the world seated on the throne, fraying like ink in water, two flat pale eyes.
 //
 //   const set = await buildLedgerSet();  scene.add(set.root);
 //   set.play('rewind');                  // idle | write | gaze_down | rewind | tear_page (one-shots return to idle)
@@ -8,19 +9,16 @@
 import * as THREE from 'three';
 import { loadLowpix, instanceLowpix, type LowpixInstance, type LitOpts } from '../../gfx/lowpix';
 import { addDetail } from './detail';
+import { buildVoidKing, type VoidKing } from '../voidKing';
 
 export const LEDGER_URLS = {
   stone: 'models/herokit/ledgerstone.glb',
   roots: 'models/herokit/ledgerstone_roots.glb',
   dressing: 'models/herokit/ledgerstone_dressing.glb',
-  king: 'models/herokit/ledger_king.glb',
 };
-/** King clips: idle (pages flutter, slow breath), write, gaze_down, rewind (arms rise, pages lift), tear_page */
+/** King clips (seated): idle (slow breath, finger tap), write (pale glints at the fingertips), gaze_down (leans over
+ * the edge, holds), rewind (rises, raises a hand, sits again), tear_page (rips the air apart in a burst of ink) */
 export const KING_CLIPS = ['idle', 'write', 'gaze_down', 'rewind', 'tear_page'];
-const LOOPING = new Set(['idle', 'write']);
-/** eye point in the King's head frame (lowpix units): just in front of the two flames, inside the hood */
-const EYE_LOCAL = new THREE.Vector3(0, 2.2, 6.2);
-const HOLDING = new Set(['gaze_down']);
 
 export interface LedgerSet {
   root: THREE.Group;
@@ -28,10 +26,11 @@ export interface LedgerSet {
   roots: LowpixInstance | null;
   /** ivy curtains + the King's candles */
   dressing: LowpixInstance | null;
-  king: LowpixInstance | null;
+  /** the void King (src/chars/voidKing.ts) */
+  king: VoidKing | null;
   /** world-space seat point (where the King sits) at build time */
   seat: THREE.Vector3;
-  /** pale candle light inside the King's hood (follows the head) */
+  /** a faint pale light at the King's eyes (follows the head) */
   eyeLight: THREE.PointLight;
   update(dt: number): void;
   /** play a King clip; one-shots (rewind, tear_page) fall back to idle, gaze_down holds until the next play */
@@ -52,13 +51,15 @@ const ROOT_OPTS: LitOpts = {
   filter: 'smooth',
   tweak: (m) => { addDetail(m, { set: 'models/tex/bark_brown_01', tile: 1 / (16 * 1.4), bump: 1.0, albedo: 0.5, rough: 0.2, fade: 70 }); },
 };
-const KING_OPTS: LitOpts = { filter: 'smooth' };
 
 async function tryLoad(url: string, o: LitOpts) {
   try { return instanceLowpix(await loadLowpix(url, o)); } catch (e) { console.warn('[herokit] missing', url, e); return null; }
 }
 
-export async function loadLedgerKing(): Promise<LowpixInstance | null> { return tryLoad(LEDGER_URLS.king, KING_OPTS); }
+/** the void King alone (null if it failed to build) */
+export async function loadLedgerKing(): Promise<VoidKing | null> {
+  try { return await buildVoidKing(); } catch (e) { console.warn('[ledger] void king', e); return null; }
+}
 
 export async function buildLedgerSet(o: { detail?: boolean } = {}): Promise<LedgerSet> {
   const det = o.detail !== false;
@@ -77,18 +78,15 @@ export async function buildLedgerSet(o: { detail?: boolean } = {}): Promise<Ledg
   const seat = new THREE.Vector3(0, 17.6, -2.5);
   const anchor = stone?.part('seat_anchor');
   if (anchor) anchor.getWorldPosition(seat);
-  const eyeLight = new THREE.PointLight(0xe6e2d6, 0, 5, 2);
+  const eyeLight = new THREE.PointLight(0xdfe8f0, 0, 3, 2);
   if (king) {
-    king.root.scale.setScalar(1 / 16);
+    // the King faces the stone's front (+Z); his seated hips on the seat
     king.root.position.copy(seat);
     root.add(king.root);
-    king.play('idle', { fade: 0 });
-    const head = king.part('head');
-    if (head) { eyeLight.position.copy(EYE_LOCAL); head.add(eyeLight); eyeLight.intensity = 0.7; }
-    king.mixer.addEventListener('finished', (e) => {
-      const name = (e as unknown as { action: THREE.AnimationAction }).action.getClip().name;
-      if (!LOOPING.has(name) && !HOLDING.has(name)) king.play('idle', { fade: 0.6 });
-    });
+    king.seat(seat.y);
+    eyeLight.position.set(0, 0, 0.12);
+    king.head.add(eyeLight);
+    eyeLight.intensity = 0.25;
   }
   for (const i of [dressing, roots]) if (i?.actions.has('idle')) i.play('idle', { fade: 0 });
   const _v = new THREE.Vector3();
@@ -97,15 +95,11 @@ export async function buildLedgerSet(o: { detail?: boolean } = {}): Promise<Ledg
     root, stone, roots, dressing, king, seat, eyeLight,
     update(dt) {
       t += dt;
-      king?.mixer.update(dt); dressing?.mixer.update(dt); roots?.mixer.update(dt);
-      // candle flicker
-      if (king) eyeLight.intensity = 0.7 + Math.sin(t * 11.3) * 0.07 + Math.sin(t * 23.7 + 1.3) * 0.04;
+      king?.update(dt); dressing?.mixer.update(dt); roots?.mixer.update(dt);
+      if (king) eyeLight.intensity = 0.25 + Math.sin(t * 0.7) * 0.04;
     },
-    play(clip, po = {}) {
-      if (!king) return;
-      king.play(clip, { loop: LOOPING.has(clip), fade: po.fade ?? 0.5, speed: po.speed, clamp: !LOOPING.has(clip) });
-    },
-    eyes(out = _v) { const h = king?.part('head'); if (h) h.localToWorld(out.copy(EYE_LOCAL)); else out.copy(seat).y += 5; return out; },
+    play(clip, po = {}) { king?.play(clip, { speed: po.speed }); },
+    eyes(out = _v) { if (king) king.eyes(out); else out.copy(seat).y += 1.5; return out; },
     dispose() { for (const i of [stone, roots, dressing, king]) i?.dispose(); root.removeFromParent(); },
   };
 }

@@ -21,7 +21,7 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { engine } from '../core/engine';
-import { ENV } from './sky';
+import { ENV, paintRadiance } from './sky';
 import { clamp } from '../core/util';
 
 // ================================================================================================ waves
@@ -398,6 +398,7 @@ uniform sampler2D uFoamTex, uSandTex, uCoralTex; uniform float uTexOn;
 uniform samplerCube uSkyCube; uniform float uCubeOn;
 uniform sampler2D uRefl; uniform mat4 uReflMat; uniform float uReflOn;
 uniform vec3 uLightDir, uKeyCol, uAmbCol, uFogCol, uSigma, uScat, uSand, uFoamCol, uSssCol;
+uniform vec3 uLagoon, uShallow, uMid, uDeepC, uOpen, uSkyZen, uSkyMid, uSkyHor;
 uniform float uDay, uWindK, uFoamK, uStorm, uRain, uFar, uLightning, uSssK, uDbg;
 uniform vec2 uWindDir;
 varying vec3 vWp; varying vec2 vRest; varying float vSD; varying float vShelf; varying float vWaveY;
@@ -557,6 +558,7 @@ void main() {
     surf = max(wash * 0.95, band * (0.75 + uStorm * 0.3));
   }
   float cov = clamp(max(max(cap, surf), max(foamCov, (1.0 - exp(-wk.r * 1.5)) * 0.74)), 0.0, 1.0);
+#ifdef SEA_PBR
   float foam = 0.0, foamDet = 1.0;
   if (cov > 0.004) {
     // the foam texture rides the water (rest space); coverage dissolves it from solid to lace to nothing
@@ -653,6 +655,120 @@ void main() {
     vec3 Tu = exp(-uSigma * min(dist, 60.0) * 0.6);
     col = c2 * Tu + deep * (1.0 - Tu);
   }
+#else
+  // ================================================================ STYLIZED (the Lerfolese celWater look)
+  // depth-coloured bands, a stepped painted-sky reflection, crisp foam shapes with a light ring, cel swell shading,
+  // stepped sun glints and pixel sparkles. Matte: nothing here is specular except the glint steps.
+  vec3 L = normalize(uLightDir);
+  float sunUp = smoothstep(-0.03, 0.05, L.y);
+  float sh = getShadowMask();
+  float shT = mix(0.6, 1.0, smoothstep(0.4, 0.6, sh));                  // cast shadows: one clean step
+  vec3 Ekey = uKeyCol * sunUp;
+  vec3 Eamb = uAmbCol + vec3(0.6, 0.66, 0.85) * uLightning * 2.5;
+  vec3 Em = (Ekey * max(L.y, 0.0) * shT + Eamb) * (1.0 / PI);          // what a matte surface here receives
+  // pixel grid: near the camera the patterns snap to 6 cm cells (pixel-art texture); once a cell is under a pixel they flow
+  float gq = 0.06;
+  vec2 pq = fwp < gq ? floor(rq / gq + 0.5) * gq : rq;
+  vec2 sw = vec2(dot(pq, wd), dot(pq, vec2(-wd.y, wd.x)));                // wind space (along, across)
+  // ---- foam: crisp shapes (hard edges, anti-aliased only), a thin pale ring round every patch
+  vec2 fq0 = vec2(dot(rq, wd), dot(rq, vec2(-wd.y, wd.x))) * vec2(0.062, 0.082) - vec2(t * 0.004, 0.0);
+  vec2 fgx = dFdx(fq0), fgy = dFdy(fq0);
+  float foam = 0.0, ring = 0.0;
+  if (cov > 0.004) {
+    vec2 fq = sw * vec2(0.062, 0.082) - vec2(t * 0.004, 0.0);
+    float f1 = textureGrad(uFoamTex, fq, fgx, fgy).r, f2 = textureGrad(uFoamTex, fq * 2.71 + vec2(0.37, 0.11), fgx * 2.71, fgy * 2.71).r;
+    float pat = clamp((f1 * 0.6 + f2 * 0.4 - 0.23) * 1.95, 0.0, 1.0);
+    float thrF = 1.0 - cov, aw = clamp(fwp * 0.3, 0.006, 0.09);
+    foam = smoothstep(thrF - aw, thrF + aw, pat);
+    ring = smoothstep(thrF - 0.1 - aw, thrF - 0.1 + aw, pat) * (1.0 - foam) * smoothstep(0.02, 0.12, cov);
+  }
+  vec3 col;
+  if (gl_FrontFacing) {
+    // ---- the body: clean depth bands (lagoon over sand, turquoise, teal, blue, open sea), contours wobbled organic
+    float wob = (vn(rq * 0.045) - 0.5) * 0.4 + (vn(rq * 0.23 + 9.0) - 0.5) * 0.14;
+    float dz = log2(1.0 + max(depth, 0.0)) + wob;                       // 1 at 1 m, 2.3 at 4 m, 3.9 at 14 m, 5.3 at 38 m
+    float bw = 0.05 + clamp(fwp * 0.02, 0.0, 0.2);
+    vec3 alb = uLagoon;
+    alb = mix(alb, uShallow, smoothstep(1.15 - bw, 1.15 + bw, dz));
+    alb = mix(alb, uMid, smoothstep(2.5 - bw, 2.5 + bw, dz));
+    alb = mix(alb, uDeepC, smoothstep(3.8 - bw, 3.8 + bw, dz));
+    alb = mix(alb, uOpen, smoothstep(5.2 - bw, 5.2 + bw, dz));
+    // the bed through clear water: coral / weed patches, sand ripple lines, stepped caustic nets
+    float shallowK = 1.0 - smoothstep(2.3, 3.0, dz);
+    if (shallowK > 0.0) {
+      float pn = vn(pq * 0.19) * 0.6 + vn(pq * 0.9 + 4.0) * 0.4;
+      float coral = step(0.62, pn) * smoothstep(0.5, 1.0, dz) * shallowK;
+      alb = mix(alb, alb * vec3(0.52, 0.7, 0.6), coral * 0.7);
+      float rip = step(0.86, sin(dot(pq, vec2(0.83, 0.55)) * 4.6 + vn(pq * 0.6) * 4.0)) * (1.0 - smoothstep(0.6, 1.6, dz));
+      alb = mix(alb, uLagoon * 1.18, rip * 0.35 * (1.0 - coral));
+      if (sunUp > 0.0) {
+        vec2 cq = pq * 0.11;
+        float c1 = texture2D(uFoamTex, cq + vec2(t * 0.012, t * 0.007)).b, c2 = texture2D(uFoamTex, cq * 1.31 + vec2(-t * 0.009, t * 0.011) + 0.31).a;
+        float cau = smoothstep(0.52, 0.56, min(c1, c2)) * shallowK * sunUp * step(0.5, sh);
+        alb = mix(alb, uLagoon * 1.35, cau * 0.4);
+      }
+    }
+    // weather greys the sea
+    alb = mix(alb, vec3(dot(alb, vec3(0.3, 0.55, 0.15))) * vec3(0.8, 0.9, 0.95), uStorm * 0.45);
+    // ---- the swell, cel-shaded: faces turned to the light one step brighter, away one step darker; crests light up
+    vec3 Ns = normalize(vec3(Nm.x / Nm.y, 1.0, Nm.z / Nm.y));
+    float lam = dot(Ns, L) - L.y;
+    alb *= 1.0 + (step(0.03, lam) * 0.1 - step(lam, -0.03) * 0.12) * sunUp;
+    float crest = clamp(vWaveY / max(uSwellH * 0.45, 0.15) + 0.25, 0.0, 1.6);
+    float back = clamp(dot(V, -L) * 0.5 + 0.5, 0.0, 1.0);
+    alb = mix(alb, uShallow * 1.1, step(0.9, crest) * (0.22 + 0.4 * back * back) * uSssK * (1.0 - uStorm * 0.6));
+    vec3 body = alb * Em;
+    // churned / aerated water: a clean lighter teal round wakes and breaking water
+    float aer = clamp(max(max(foamCov * 0.85, surf * 0.4), max(cap * 0.55, min(wk.r, 1.0) * 0.5)), 0.0, 1.0);
+    body = mix(body, uShallow * 1.15 * Em, smoothstep(0.22, 0.3, aer) * 0.5);
+    // ---- the sky in it: a painted gradient, fresnel in four steps (ripples read as patches of sky)
+    float NdV = max(dot(N, V), 0.0);
+    vec3 R = reflect(-V, N);
+    R = normalize(vec3(R.x, max(R.y, 0.02), R.z));
+    vec3 sky = mix(uSkyHor, uSkyMid, smoothstep(0.02, 0.3, R.y));
+    sky = mix(sky, uSkyZen, smoothstep(0.25, 0.85, R.y));
+    if (uReflOn > 0.5) {
+      vec4 rc = uReflMat * vec4(vWp.x, uLevel, vWp.z, 1.0);
+      rc.xy += (N.xz - Nm.xz / Nm.y * 0.5) * 0.06 * rc.w;
+      vec4 pr = textureProj(uRefl, rc);
+      sky = mix(sky, pr.rgb, clamp(pr.a, 0.0, 1.0) * 0.85);
+    }
+    float F = 0.02 + 0.98 * pow(1.0 - NdV, 5.0);
+    F = floor(F * 4.0 + 0.5) / 4.0;
+    col = mix(body, sky, clamp(0.08 + F * 0.8, 0.0, 0.78));
+    // ---- wind lines: thin streaks of sky along the wind, close in (the painted 'crest lines')
+    float nearL = 1.0 - smoothstep(50.0, 160.0, dist);
+    if (nearL > 0.0) {
+      float streak = step(0.972, sin(sw.y * 0.9 + sin(sw.x * 0.11) * 1.6 + t * 0.25) * sin(sw.x * 0.3 - t * 0.45 + sw.y * 0.05));
+      col = mix(col, sky, streak * 0.4 * nearL * (1.0 - calm) * (1.0 - foam));
+    }
+    // ---- the sun (moon) on the water: a stepped path, flat glints, pixel sparkles
+    float rl = max(dot(R, L), 0.0);
+    float path = step(0.3, pow(rl, 12.0)) * 0.1;
+    float glint = step(0.42, pow(rl, 90.0));
+    float spark = step(0.93, h2(floor(pq * 8.0) + floor(t * 2.5))) * step(0.1, pow(rl, 20.0));
+    float gk = sunUp * step(0.5, sh) * (1.0 - foam) * (1.0 - uStorm * 0.8);
+    col += uKeyCol * path * gk * 0.12;
+    col = mix(col, uKeyCol * 0.55 + uSkyHor * 0.2, max(glint, spark) * gk);
+    // ---- foam on top: flat lit white with a cel shade on the lee side, the ring a pale wash
+    vec3 foamC = uFoamCol * (Ekey * max(L.y, 0.0) * shT * mix(0.8, 1.0, step(-0.03, lam)) + Eamb * 1.1) * (1.0 / PI) * 1.05;
+    col = mix(col, mix(col, foamC, 0.5), ring);
+    col = mix(col, foamC, foam);
+  } else {
+    // ---- seen from below: Snell's window, total internal reflection outside it
+    vec3 deep = uScat * (Ekey * max(L.y, 0.0) * mix(0.45, 1.0, sh) + Eamb);
+    vec3 Nd = -N;
+    vec3 Tr = refract(-V, Nd, 1.333);
+    vec3 c2 = deep * 1.4;
+    if (dot(Tr, Tr) > 0.01) {
+      vec3 sky = uCubeOn > 0.5 ? textureLod(uSkyCube, Tr, 1.5).rgb : uFogCol;
+      c2 = mix(deep, sky, 0.75) + Ekey * pow(max(dot(Tr, L), 0.0), 400.0) * 3.0;
+    }
+    c2 = mix(c2, uFoamCol * Eamb * 0.2, foam * 0.8);
+    vec3 Tu = exp(-uSigma * min(dist, 60.0) * 0.6);
+    col = c2 * Tu + deep * (1.0 - Tu);
+  }
+#endif
   gl_FragColor = vec4(col, 1.0);
   // debug views (ocean.debug): 1 foam coverage (r whitecaps, g wakes/splashes/surf, b final foam), 2 specular + sky only
   if (uDbg > 0.5 && uDbg < 1.5) { gl_FragColor = vec4(cap, max(max(foamCov, surf), wk.r), foam, 1.0); gl_FragColor.a = 0.0; return; }
@@ -1053,6 +1169,8 @@ export interface OceanOpts {
   wakeSize?: number; wakeSpan?: number;
   /** planar mirror of islands / ships (default true) and its resolution scale (default 0.5) */
   reflections?: boolean; reflectScale?: number;
+  /** the old physically based shading instead of the stylized sea (default false) */
+  pbr?: boolean;
 }
 export interface SeaWeather { wind?: THREE.Vector2; storm?: number; rain?: number }
 export interface BuoyancyResult {
@@ -1081,7 +1199,13 @@ export interface SeaPalette {
   foam: THREE.Color;
   /** light through thin crests */
   sss: THREE.Color;
+  /** stylized sea (default): the depth bands' albedo, linear (ocean.paint() sets them from on-screen colours) */
+  lagoon: THREE.Color; shallow: THREE.Color; mid: THREE.Color; deep: THREE.Color; open: THREE.Color;
 }
+/** On-screen colours of the stylized sea's depth bands at noon (any CSS hex). */
+export interface SeaPaint { lagoon?: string; shallow?: string; mid?: string; deep?: string; open?: string; foam?: string }
+/** the Cradle Shoals: pale aqua over sand, turquoise, teal, blue-teal, the open blue */
+export const SEA_PAINT: Required<SeaPaint> = { lagoon: '#8edcc6', shallow: '#3fc0b4', mid: '#1d9cac', deep: '#1876a4', open: '#155c94', foam: '#f4fbf4' };
 
 function radialGrid(spokes: number, step0: number, inner: number, far: number) {
   const radii = [0];
@@ -1196,6 +1320,7 @@ export class Ocean {
       sigma: new THREE.Vector3(0.42, 0.083, 0.05),
       scatter: new THREE.Color().setRGB(0.0024, 0.0145, 0.036),
       sand: C('#e8dcc0'), foam: C('#f1f3ef'), sss: new THREE.Color().setRGB(0.05, 0.42, 0.34),
+      lagoon: new THREE.Color(), shallow: new THREE.Color(), mid: new THREE.Color(), deep: new THREE.Color(), open: new THREE.Color(),
     };
     const P = this.palette;
     this.U = {
@@ -1221,12 +1346,18 @@ export class Ocean {
       uWindK: { value: 0.3 }, uFoamK: { value: 0.1 }, uWindDir: { value: new THREE.Vector2(1, 0) }, uStorm: { value: 0 }, uRain: { value: 0 },
       uFar: { value: 4000 }, uSssK: { value: 1 }, uDbg: { value: 0 },
       uSigma: { value: P.sigma }, uScat: { value: P.scatter }, uSand: { value: P.sand }, uFoamCol: { value: P.foam }, uSssCol: { value: P.sss },
+      uLagoon: { value: P.lagoon }, uShallow: { value: P.shallow }, uMid: { value: P.mid }, uDeepC: { value: P.deep }, uOpen: { value: P.open },
+      uSkyZen: ENV.uSkyZen, uSkyMid: ENV.uSkyMid, uSkyHor: ENV.uSkyHor,
     };
+    if (!o.pbr) this.paint(SEA_PAINT);
     this.wake.link(this.U);
     const uniforms = { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog, THREE.UniformsLib.lights]), ...this.U };
     this.material = new THREE.ShaderMaterial({ uniforms, vertexShader: OCEAN_VS, fragmentShader: OCEAN_FS, lights: true, fog: true, side: THREE.DoubleSide });
+    if (o.pbr) this.material.defines.SEA_PBR = '';
     this.mesh = new THREE.Mesh(radialGrid(o.spokes ?? 192, 0.4, 14, o.far ?? 6000), this.material);
     this.mesh.name = 'ocean';
+    // the sea is styled here: the engine's toon / ink layer leaves it alone
+    this.mesh.userData.noStyle = true; this.mesh.userData.noInk = true;
     this.mesh.frustumCulled = false;
     this.mesh.receiveShadow = true; this.mesh.castShadow = false;
     this.mesh.renderOrder = 1;
@@ -1239,12 +1370,25 @@ export class Ocean {
     this.underU = { uTime: { value: 0 }, uK: { value: 0 }, uDepth: { value: 0 }, uAsp: { value: 16 / 9 }, uDeep: { value: C('#05222e') }, uShallow: { value: C('#16707a') }, uShaft: { value: C('#bfeee0') } };
     this.under = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: this.underU, vertexShader: QUAD_VS, fragmentShader: UNDER_FS, transparent: true, depthTest: false, depthWrite: false, fog: false }));
     this.under.frustumCulled = false; this.under.renderOrder = 10000; this.under.visible = false;
+    this.under.userData.noStyle = true; this.under.userData.noInk = true;
     scene.add(this.under);
     this.selfHide = [this.mesh, this.under];
     ENV.ocean = this;
   }
 
   // ------------------------------------------------------------------------------------------------ setup
+  /** Restyle the stylized sea: each band as it should look on screen at noon (the foam too). */
+  paint(p: SeaPaint) {
+    const P = this.palette;
+    // a matte surface under the noon sun + sky receives ~1.1 (engine units) and keeps ~0.9 of it past the sky's sheen
+    const k = 1 / 1.02;
+    if (p.lagoon) paintRadiance(p.lagoon, 1, 1.04, P.lagoon).multiplyScalar(k);
+    if (p.shallow) paintRadiance(p.shallow, 1, 1.04, P.shallow).multiplyScalar(k);
+    if (p.mid) paintRadiance(p.mid, 1, 1.04, P.mid).multiplyScalar(k);
+    if (p.deep) paintRadiance(p.deep, 1, 1.04, P.deep).multiplyScalar(k);
+    if (p.open) paintRadiance(p.open, 1, 1.04, P.open).multiplyScalar(k);
+    if (p.foam) paintRadiance(p.foam, 1, 1.04, P.foam).multiplyScalar(k);
+  }
   /** Islands the sea shallows round (depth, sand, caustics, surf). Up to 16 nearest the camera are drawn. */
   setIslands(list: Island[]) { this.islands = list.slice(); this.islandsDirty = true; }
   /** Target weather; the sea eases toward it (swell height, steepness, whitecaps, rain rings). wind in m/s (xz). */

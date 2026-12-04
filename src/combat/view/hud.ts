@@ -22,7 +22,6 @@ import { ORDER_ICON } from './player';
 
 const TYPE_ICON: Record<string, string> = { sword: 'sword', gun: 'pistols', fist: 'fist', animal: 'paw', ship: 'anchor', fire: 'fire', water: 'waves', support: 'heart' };
 const STATUS_ICON: Record<string, string> = { burn: 'burn', bleed: 'bleed', stun: 'stun', soak: 'water', blind: 'eye', rally: 'morale', fear: 'skull', slow: 'hourglass', armorBreak: 'injury', guard: 'shield', taunt: 'bell', daze: 'stun', enrage: 'fire' };
-const _s = { x: 0, y: 0, on: false }, _p = new THREE.Vector3();
 
 // ------------------------------------------------------------------ portraits
 const creatureShots = new Map<string, Promise<HTMLCanvasElement | null>>();
@@ -55,32 +54,29 @@ function unitPortrait(u: Unit, tok: CrewToken) {
 
 interface CrewRow { u: Unit; tok: CrewToken; el: HTMLElement; order: HTMLElement; hp: number; ko: boolean; ord: string; st: string }
 interface Slot { id: string; el: HTMLElement; cd: ReturnType<typeof cooldownOverlay>; cost: HTMLElement; why: string }
-interface HpTag { el: HTMLElement; fill: HTMLElement; u: Unit | null }
 
 export class BattleHud {
   root: HTMLElement;
   /** set false when the 3D card hand (src/cards) draws the cards */
-  private _showCards = true; private slowT = 0; private lastRk = -1; private targetOn = false;
+  private _showCards = true; private slowT = 0; private lastRk = -1;
   private capTok: CrewToken | null = null; private hpBar: Bar | null = null; private stBar: Bar | null = null; private enBar: Bar | null = null;
   private capHp = -1; private capSt = -1; private capEn = -1;
   private crew: CrewRow[] = [];
   private slots: Slot[] = [];
   private cardsEl: HTMLElement; private crewEl: HTMLElement; private calloutEl: HTMLElement; private tutEl: HTMLElement; private bannerEl: HTMLElement;
   private bossEl: HTMLElement; private bossBar: Bar | null = null; private boss: Unit | null = null; private bossName: HTMLElement;
-  private targetEl: HTMLElement; private targetBar: Bar; private targetName: HTMLElement; private target: Unit | null = null;
+  private target: Unit | null = null; private hidden = false;
+  private nameAnchor: (() => THREE.Vector3 | null) | null = null;
   private waveEl: HTMLElement; private retreatEl: HTMLElement; private hintEl: HTMLElement;
-  private tags: HpTag[] = []; private tagsEl: HTMLElement;
   private offCards: () => void;
   private t = 0;
 
   constructor(private sim: Sim, private cards: CardHand, private cam: BattleCamera, private pres: Presenter, private player: PlayerControl) {
     const R = (this.root = h('div', 'cb-hud', ui.layer('hud')));
-    this.tagsEl = h('div', 'cb-tags', R);
-    // ---- top: encounter plate + wave, boss bar, target
+    // ---- top: encounter plate + wave, boss bar (the target / hovered foe is marked in the world: chalk X, name, bar)
     const top = h('div', 'cb-top', R);
     const plate = h('div', 'cb-plate', top); h('span', 'cb-plate-name', plate, sim.def.name); this.waveEl = h('span', 'cb-plate-sub', plate, '');
     this.bossEl = h('div', 'cb-boss', top); this.bossName = h('div', 'cb-boss-name', this.bossEl, '');
-    this.targetEl = h('div', 'cb-target', top); this.targetName = h('div', 'cb-target-name', this.targetEl, ''); this.targetBar = bar('enemy', { width: 240, size: 'sm', parent: this.targetEl });
     this.calloutEl = h('div', 'cb-callouts', R);
     this.tutEl = h('div', 'cb-tut', R);
     this.bannerEl = h('div', 'cb-banner', R);
@@ -112,7 +108,8 @@ export class BattleHud {
     const hints: [Action, string][] = [['dodge', 'Dodge'], ['block', 'Block'], ['interact', 'Lift / throw'], ['wheel', 'Orders'], ['companion', 'Big Belch'], ['tactical', 'Tactical']];
     for (const [a, t] of hints) this.hintEl.appendChild(glyph(a, { text: t }));
     setTimeout(() => this.hintEl.classList.add('dim'), 14000);
-    pres.onCallout = (text, u, kind) => this.callout(text, kind, u);
+    // skill call-outs ride over the caster's head as pixel text; waves / info stay on screen
+    pres.onCallout = (text, u, kind) => { if (u && (kind === 'card' || kind === 'foe')) pres.say(u, text, kind); else this.callout(text, kind, u); };
   }
 
   get showCards() { return this._showCards; }
@@ -179,7 +176,7 @@ export class BattleHud {
   banner(outcome: Outcome, loot: { gold: number; bounty: number; xp: number }, sub = ''): Promise<void> {
     const B = this.bannerEl; B.replaceChildren(); B.className = 'cb-banner on ' + outcome;
     // the board owns the screen: no stray damage numbers / health tags over it
-    fx.numbers.clear(); document.body.classList.add('cb-banner-on');
+    fx.numbers.clear(); document.body.classList.add('cb-banner-on'); this.hidden = true; this.pres.tags.clear();
     const board = h('div', 'cb-banner-board ui-block', B);
     h('div', 'cb-banner-title', board, outcome === 'win' ? 'Victory' : outcome === 'lose' ? 'Defeated' : 'Escaped');
     h('div', 'cb-banner-sub', board, sub || (outcome === 'win' ? 'The deck is yours.' : outcome === 'lose' ? 'The Ledger King turns the page...' : 'Live to fight another tide.'));
@@ -227,13 +224,15 @@ export class BattleHud {
     // wave / timer
     if (slow) this.slowUpdate();
     if (this.boss && this.bossBar && Math.abs(this.bossBar.value - Math.max(this.boss.hp, 0)) >= 0.5) this.bossBar.set(Math.max(0, this.boss.hp), this.boss.maxHp);
-    // target frame (hovered or attacked foe, not the boss)
-    const tg = (this.player.hover && this.player.hover.team === 1 ? this.player.hover : cap?.intent.target) ?? null;
-    const showT = !!tg && tg.alive && tg !== this.boss;
-    if (tg !== this.target) { this.target = tg; if (tg) { this.targetName.textContent = tg.title ? `${tg.name} - ${tg.title}` : tg.name; this.targetBar.set(tg.hp, tg.maxHp, true); } }
-    if (showT && tg) this.targetBar.set(Math.max(0, tg.hp), tg.maxHp);
-    if (showT !== this.targetOn) { this.targetOn = showT; this.targetEl.classList.toggle('on', showT); }
-    this.updateTags();
+    // the hovered / attacked foe (not the boss: it has the big bar) gets its name in pixel text over its bar
+    const tg0 = (this.player.hover && this.player.hover.team === 1 ? this.player.hover : cap?.intent.target) ?? null;
+    const tg = tg0 && tg0.alive && tg0 !== this.boss && !this.hidden ? tg0 : null;
+    if (tg !== this.target) {
+      this.target = tg;
+      if (tg) { const u = tg; this.nameAnchor = () => this.pres.anchor(u, 0.32); this.pres.tags.name(this.nameAnchor, u.title ? `${u.name}, ${u.title}` : u.name, u); }
+      else this.pres.tags.name(null);
+    }
+    this.updateTags(dt);
   }
 
   private slowUpdate() {
@@ -254,25 +253,19 @@ export class BattleHud {
     }
   }
 
-  /** small HP bars over heads: foes that were hit lately or are hovered, hurt crew */
-  private updateTags() {
-    const W = innerWidth, H = innerHeight; const sim = this.sim; let n = 0;
-    for (const u of sim.units) {
+  /** small pixel HP bars over heads (in the world, one instanced draw): hurt units and the hovered / targeted one */
+  private updateTags(dt: number) {
+    const sim = this.sim; const B = this.pres.bars; B.begin();
+    if (!this.hidden) for (const u of sim.units) {
       if (!u.alive || u.out || u === sim.captain || u.boss) continue;
       const hurt = u.hp < u.maxHp - 0.5; const hot = u === this.player.hover || u === sim.captain?.intent.target;
       if (!hurt && !hot) continue;
-      const b = this.pres.bodies.get(u.id); if (!b) continue;
-      _p.copy(b.head); _p.y += 0.32; this.cam.toScreen(_p, W, H, _s); if (!_s.on) continue;
-      let T = this.tags[n]; if (!T) { const el = h('div', 'cb-tag', this.tagsEl); const fill = h('span', 'cb-tag-fill', el); T = { el, fill, u: null }; this.tags.push(T); }
-      if (T.u !== u) { T.u = u; T.el.className = 'cb-tag ' + (u.team === 0 ? 'ally' : 'foe'); }
-      T.el.style.transform = `translate(${_s.x.toFixed(1)}px, ${_s.y.toFixed(1)}px)`; T.el.style.display = '';
-      T.fill.style.width = ((Math.max(0, u.hp) / u.maxHp) * 100).toFixed(1) + '%';
-      T.el.classList.toggle('hot', hot);
-      n++;
+      const a = this.pres.anchor(u, 0.3); if (!a) continue;
+      B.push(u.id, a, Math.max(0, u.hp) / u.maxHp, u.team === 1, hot, dt);
     }
-    for (let i = n; i < this.tags.length; i++) if (this.tags[i].el.style.display !== 'none') { this.tags[i].el.style.display = 'none'; this.tags[i].u = null; }
+    B.end();
   }
 
-  hide(on: boolean) { this.root.classList.toggle('hidden', on); }
+  hide(on: boolean) { this.root.classList.toggle('hidden', on); this.hidden = on; if (on) { this.pres.tags.name(null); this.target = null; } }
   dispose() { this.offCards(); this.root.remove(); document.body.classList.remove('cb-banner-on'); }
 }

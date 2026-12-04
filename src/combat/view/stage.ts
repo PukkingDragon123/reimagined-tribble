@@ -45,11 +45,14 @@ export class Stage {
   bobScale = 0.32;
   private t = 0;
   private fadeMats: THREE.Material[] = []; private ropeFade = fadeUniforms();
+  /** warm lantern fill over the brawl when the key light is weak (dusk, night, storm): the fight must stay readable */
+  private fill = new THREE.PointLight(0xffc38a, 0, 34, 1.5);
 
   /** sky / sea / weather / island: before the sim (island arenas need the ground) */
   prepare(def: EncounterDef) {
     const A = def.arena;
     this.sky = createSky(this.scene, { time: def.time ?? 10.5 });
+    this.fill.castShadow = false; this.scene.add(this.fill);
     if (A.kind !== 'ring') this.ocean = createOcean(this.scene);
     this.weather = createWeather(this.scene, { sky: this.sky, ocean: this.ocean ?? undefined });
     const wk = (def.weather ?? (A.kind === 'ships' || A.kind === 'deck' ? 'breezy' : 'clear')) as WeatherKind;
@@ -174,6 +177,10 @@ export class Stage {
     this.weather.update(dt, camera);
     this.sky.update(dt, camera);
     const night = 1 - (ENV.uDay?.value ?? 1);
+    { const k = ENV.uKeyCol?.value; const keyL = k ? k.r * 0.2126 + k.g * 0.7152 + k.b * 0.0722 : 3;
+      const dark = THREE.MathUtils.clamp(1 - keyL / 1.3, 0, 1);
+      this.fill.intensity = this.t < 0.5 ? dark * 20 : damp(this.fill.intensity, dark * 20, 2, dt); // never toggles visible: a light count change recompiles every lit shader
+      this.fill.position.set(focus.x, focus.y + 6.5, focus.z); }
     for (const v of this.ships) {
       const s = v.slot; const m = v.model;
       if (this.ocean) {

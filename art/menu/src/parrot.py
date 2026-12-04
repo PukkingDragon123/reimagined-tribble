@@ -1,8 +1,8 @@
 """Cradle macaw (menu forest parrot). A big scarlet macaw-type parrot in realistic colours: scarlet body, a yellow
 band across the wing coverts, deep blue flight feathers and tail tip, bare white face skin with fine feather lines,
-a massive ivory hooked upper bill over a black lower mandible, pale yellow eyes. Kitbashed from the owner's lowpix
+a massive ivory hooked upper bill over a black lower mandible, flat pale-gold eye plates. Kitbashed from the owner's lowpix
 bird specs (art/lowpix/creatures/src/gulliath.py, which kitbashed ibis_scribe.json + voltwing_wyvern.json):
-  * the tilted body loft, head loft + ridged bill lofts, eye cards (lpkit.add_eyes)
+  * the tilted body loft, head loft + ridged bill lofts, flat painted 2D eye plates (flat_eyes: no eyeballs)
   * two wing rigs: sculpted folded wing (perched) and the chain flight wing wing_0..4 driven by a lagged `wave`
 Photobash: Poly Haven wool_boucle (down), leather_white (skin / bill).
 
@@ -28,10 +28,49 @@ K.PUBLIC = os.path.join(REPO, "public", "models", "menu")
 
 CID = "parrot"
 DENSITY = 22.0
-EYE = dict(skin="#efebe4", skin_dark="#c9c2b6", iris="#f0e2a0", iris_dark="#b89a3c", pupil_kind="round", pupil=0.34,
-           iris_r=1.15, up=0.18, lo=0.1, look_l=(0.05, 0.0), look_r=(0.05, 0.0), sclera="#e6d590", rim=0.3, lash="#3a3632",
-           tilt=0.0, fibres=13)
-EYE_SIZE = (1.5, 1.3)
+EYE_SIZE = (1.8, 1.6)
+
+
+def flat_eye_art(cols, rows, side):
+    """OddWorld-style flat pupil plate (no eyeball, no lids, no shading): a bare-skin ring, a flat pale-gold iris
+    disc with a thin dark rim, a flat black pupil and one square catch-light. Transparent outside the ring."""
+    pal = {"s": "#e9e2d6", "k": "#bdb2a2", "r": "#4a3a20", "i": "#efd77c", "p": "#0b0a09", "w": "#fbf8ef"}
+    cx, cy = (cols - 1) / 2.0, (rows - 1) / 2.0
+    rx, ry = cols / 2.0, rows / 2.0
+    out = []
+    for y in range(rows):
+        row = ""
+        for x in range(cols):
+            u, v = (x - cx) / rx, (y - cy) / ry
+            d = (u * u + v * v) ** 0.5
+            if d > 1.0:
+                row += "."
+            elif d > 0.9:
+                row += "k"
+            elif d > 0.66:
+                row += "s"
+            elif d > 0.58:
+                row += "r"
+            elif d > 0.28:
+                row += "i"
+            else:
+                row += "p"
+        out.append(row)
+    # one catch-light up-front (mirrored per side so both face the same light)
+    hx = int(round(cx - side * rx * 0.16)); hy = int(round(cy - ry * 0.2))
+    for yy in (hy, hy + 1):
+        r = list(out[yy]); r[hx] = "w"; out[yy] = "".join(r)
+    return out, pal
+
+
+def flat_eyes(P, parent, pos, yaw, size, density, pitch=0.0):
+    """eye_l / eye_r flat painted cards (2D eyes, laid proud of the face patch)."""
+    cols, rows = max(6, round(size[0] * density)), max(5, round(size[1] * density))
+    for s, sx in (("l", 1), ("r", -1)):
+        art, key = flat_eye_art(cols, rows, sx)
+        P.append(part(f"eye_{s}", "card", parent=parent, pivot=[pos[0] * sx, pos[1], pos[2]], plane="xy",
+                      rotation=[pitch, yaw * sx, 0], art=art,
+                      paint={"art_key": key, "light": 0.0, "brush": {"off": True}}))
 
 PALETTE = {
     "scarlet": ["#2e0405", "#4c0808", "#6d0d0c", "#8e1410", "#ad1d16", "#c92a1e", "#df402c", "#ee6448"],
@@ -120,7 +159,7 @@ def make_spec(density=DENSITY):
     P.append(loft("jaw", [R([0, 0, 0], [3.2, 1.8]), R([0, 0.2, 1.4], [2.6, 2.0]), R([0, 0.7, 2.4], [1.6, 1.2]),
                           R([0, 1.0, 2.8], [0.6, 0.5])],
                   parent="head", pivot=[0, -1.9, 3.2], sides=7, subdiv=1, style="jaw"))
-    K.add_eyes(P, "head", [3.44, 0.72, 1.75], 72, EYE_SIZE, EYE, density)
+    flat_eyes(P, "head", [3.62, 0.3, 2.15], 74, EYE_SIZE, density)
     # folded wing (perched rig)
     P.append(loft("fold", [R([0, 0, 0], [2.0, 5.8]), R([0.5, -0.2, -3.6], [2.2, 6.6]), R([0.5, 0.2, -7.6], [1.6, 5.2]),
                            R([0.2, 0.8, -11.6], [0.9, 3.2]), R([-0.4, 1.4, -15.0], [0.3, 1.0])],
@@ -203,10 +242,8 @@ def animations():
 
 
 if __name__ == "__main__":
-    from eyes import eye_strip
     quick = "--quick" in sys.argv
     dens = DENSITY / 4 if quick else DENSITY
     spec = make_spec(dens)
-    eyes = eye_strip(EYE, 96, round(96 * EYE_SIZE[1] / EYE_SIZE[0]))
-    K.build(spec, CID, quick=quick, strips=["fly"] if "--strips" in sys.argv else [], publish=not quick, eyes=eyes, nstrength=1.4,
+    K.build(spec, CID, quick=quick, strips=["fly"] if "--strips" in sys.argv else [], publish=not quick, nstrength=1.4,
             orm=dict(rough=ROUGH), views=[("iso", dict(yaw=40, pitch=25)), ("side", dict(yaw=90, pitch=5)), ("head", dict(yaw=55, pitch=8, target=(0, 18, 8), radius=9))])

@@ -21,6 +21,11 @@ export const POSTU = {
   uSunCol: { value: new THREE.Color(3, 2.9, 2.7) },
   uSunDir: { value: new THREE.Vector3(0.3, 0.8, 0.4).normalize() },
   uSeaLevel: { value: 0 },
+  /** coloured ink outline (gfx/style.ts look): strength 0..1, thickness in px, fade-out distance [start, end] m */
+  uInk: { value: 1.0 },
+  uInkPx: { value: 1.0 },
+  uInkFade: { value: new THREE.Vector2(45, 150) },
+  uInkCol: { value: new THREE.Color(0.05, 0.03, 0.07) },
 };
 
 const VS = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
@@ -82,14 +87,34 @@ uniform sampler2D tColor, tDepth, tAO, tShaft;
 uniform mat4 uProjInv, uViewInv; uniform vec3 uCam; uniform vec2 uRes;
 uniform float uAO, uShafts, uShaftVis, uMistDen, uMistH, uMist, uSeaLevel;
 uniform vec3 uMistCol, uSunCol, uSunDir;
+uniform float uInk, uInkPx; uniform vec2 uInkFade; uniform vec3 uInkCol;
 varying vec2 vUv;
 vec3 vpos(vec2 uv, float d) { vec4 p = uProjInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
+float vz(vec2 uv) { float d = texture2D(tDepth, uv).r; return d >= 0.99999 ? 1e5 : -vpos(uv, d).z; }
 void main() {
   vec4 src = texture2D(tColor, vUv);
   vec3 c = src.rgb;
   float d = texture2D(tDepth, vUv).r;
   bool sky = d >= 0.99999;
   vec3 P = vpos(vUv, sky ? 0.9999 : d);
+  // ---- coloured ink (gfx/style.ts): silhouettes drawn on the NEARER side (one pixel, sits on the object) plus
+  // creases from the depth Laplacian; only on pixels whose alpha is exactly 1 (styled, inkable). The ink is a deep,
+  // saturated shade of what it outlines, never flat black, and fades out with distance.
+  if (!sky && uInk > 0.0 && src.a > 0.9975) {
+    vec2 px = uInkPx / uRes; float z0 = -P.z;
+    float zl = vz(vUv - vec2(px.x, 0.0)), zr = vz(vUv + vec2(px.x, 0.0)), zd = vz(vUv - vec2(0.0, px.y)), zu = vz(vUv + vec2(0.0, px.y));
+    float k0 = max(z0, 0.5);
+    // diagonals too: silhouettes stay unbroken on slanted edges
+    float za = vz(vUv + px * vec2(0.7071, 0.7071)), zb = vz(vUv + px * vec2(-0.7071, 0.7071)), zc = vz(vUv + px * vec2(0.7071, -0.7071)), ze = vz(vUv - px * 0.7071);
+    float jump = max(max(max(zl, zr), max(zd, zu)), max(max(za, zb), max(zc, ze))) - z0;
+    float eD = smoothstep(0.035, 0.08, jump / k0);
+    float near = min(min(zl, zr), min(zd, zu));
+    float lap = (abs(zl + zr - 2.0 * z0) + abs(zu + zd - 2.0 * z0)) / k0;
+    float eC = smoothstep(0.05, 0.11, lap) * step(z0 - near, 0.03 * k0) * (1.0 - eD) * 0.7;
+    float e = max(eD, eC) * (1.0 - smoothstep(uInkFade.x, uInkFade.y, z0)) * uInk;
+    vec3 dk = c * 0.26; float dl = dot(dk, vec3(0.333)); dk = max(mix(vec3(dl), dk, 1.7), 0.0);
+    c = mix(c, mix(uInkCol, dk * vec3(0.92, 0.86, 1.08), 0.45), clamp(e * 1.15, 0.0, 1.0));
+  }
   // ---- SSAO, depth-aware 3x3 blur of the half-res term; none on water (alpha 0) or sky
   if (!sky && uAO > 0.0) {
     vec2 tx = 2.0 / uRes; float sum = 0.0, wsum = 0.0;
@@ -100,7 +125,7 @@ void main() {
       sum += texture2D(tAO, vUv + o).r * w; wsum += w;
     }
     float ao = sum / wsum;
-    c *= mix(1.0, ao, uAO * clamp(src.a, 0.0, 1.0));
+    c *= mix(1.0, ao, uAO * (src.a > 0.9975 ? 1.0 : src.a > 0.99 ? 0.4 : clamp(src.a, 0.0, 1.0))); // grass and leaves: light AO
   }
   // ---- height mist: optical depth of an exponential layer along the view ray
   vec3 wp = (uViewInv * vec4(P, 1.0)).xyz;
@@ -146,6 +171,7 @@ export class AtmoPass extends Pass {
       uProjInv: this.aoU.uProjInv, uViewInv: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uRes: { value: new THREE.Vector2(1, 1) },
       uAO: POSTU.uAO, uShafts: POSTU.uShafts, uShaftVis: { value: 0 }, uMistDen: POSTU.uMistDen, uMistH: POSTU.uMistH, uMist: POSTU.uMist, uSeaLevel: POSTU.uSeaLevel,
       uMistCol: POSTU.uMistCol, uSunCol: POSTU.uSunCol, uSunDir: POSTU.uSunDir,
+      uInk: POSTU.uInk, uInkPx: POSTU.uInkPx, uInkFade: POSTU.uInkFade, uInkCol: POSTU.uInkCol,
     };
     this.comp = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: this.compU, vertexShader: VS, fragmentShader: COMP_FS, depthTest: false, depthWrite: false }));
   }
@@ -195,9 +221,9 @@ export class AtmoPass extends Pass {
   private copyThrough(r: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
     // no depth: nothing but the grade-ready copy (no AO from a stale target, no mist)
     this.compU.tColor.value = readBuffer.texture; this.compU.uShaftVis.value = 0;
-    const m = this.compU.uMist.value, ao = this.compU.uAO.value; this.compU.uMist.value = 0; this.compU.uAO.value = 0;
+    const m = this.compU.uMist.value, ao = this.compU.uAO.value, ink = this.compU.uInk.value; this.compU.uMist.value = 0; this.compU.uAO.value = 0; this.compU.uInk.value = 0;
     r.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.comp.render(r);
-    this.compU.uMist.value = m; this.compU.uAO.value = ao;
+    this.compU.uMist.value = m; this.compU.uAO.value = ao; this.compU.uInk.value = ink;
   }
   dispose() { this.aoRT.dispose(); this.maskRT.dispose(); this.shaftRT.dispose(); this.ao.dispose(); this.mask.dispose(); this.blur.dispose(); this.comp.dispose(); }
 }

@@ -18,9 +18,9 @@ huge battles). Never copy names/designs from existing works. Everything here is 
 - Real sounds only (files copied from the owner's projects, CC0/licensed). Never synthesize music/SFX. See `src/core/audio.ts`.
 - Own only the files/dirs assigned to you. Shared files (`src/core/*`, `src/data/types.ts`, `src/main.ts`) — read-only
   unless your brief says otherwise; if you need a change, add it in your own file or note it in your report.
-- NEVER lazy primitive shapes (raw boxes/cylinders/spheres stuck together) as final art. Models are professional: custom geometry,
-  lofted/lathed/extruded forms, bevels, trims, wear, detailed textures. Water is realistic (PBR reflection, depth absorption,
-  refraction, SSS crests, foam breakup). Benchmark: Sea of Thieves / AC Black Flag.
+- NEVER lazy primitive shapes (raw boxes/cylinders/spheres stuck together) as final art, never shiny surfaces. Models are
+  crafted: custom geometry, lofted/lathed/extruded forms, bevels, trims, wear, pixel-art textures. Water: our wave sim,
+  stylized (saturated tropical bands, crisp foam, stepped glints). See "Art direction" — it is FINAL.
 - Asset pipeline: real CC0 assets first (Poly Haven API: api.polyhaven.com) converted to the house style with the owner's tool
   lowpix (repo PukkingDragon123/symmetrical-goggles). No asset? Author a detailed lowpix JSON spec. Credit everything in CREDITS.md.
 - No `any`-soup: types are loose (strict off) but keep public APIs typed.
@@ -37,45 +37,45 @@ huge battles). Never copy names/designs from existing works. Everything here is 
 - `core/save.ts` posters: `makePoster(label)`, `list()`, `rewindTo(id)`, `repair(id)`; tear rules.
 - `core/util.ts`: rng (seeded), lerp, damp, clamp, easing, `tween()` timeline helper.
 - `data/*`: content (types.ts, races, crew, skills/cards, animals, items, islands, story/dialogue). Content lives in data, not in scenes.
-- `gfx/*`: ocean, sky/weather, realistic PBR materials (materials.ts), pixel particles, textures, props, island terrain, ship model.
-  (gfx/toon.ts is DEPRECATED: do not use toonMat/addOutline in new code.)
+- `gfx/*`: style.ts (THE LOOK: stylize, pixelMap, celGrass), ocean, sky/weather, materials, pixel particles, textures, props,
+  island terrain, ship model. (gfx/toon.ts: only WIND/windTick are live; toonMat/addOutline are legacy no-ops.)
 - `chars/*`: Limbo Phobia HumanRig port (6 races), anims, ragdoll, creatures, portrait renders.
 - `ui/*`: theme.css, procedural UI textures, components (panel, scroll, poster, button, dialogue, radial, toast, glyphs), cards, transitions.
 - `scenes/*`: one file (or folder) per Mode: menu, codex, prologue, sail, island(town/ruins/wild/arena), combat, blueprint, training, rewind.
 - `combat/*`: real-time crew battle sim (used by prologue, sail boarding, island fights, arena).
 
-## Art direction (OWNER-CORRECTED — overrides anything else)
-- Target look = the owner's 3D games **Lerfolese** and **Limbo Phobia** (LATEST commits): **realistic and detailed**. Steal their
-  assets, materials and code first (scratchpad clones). **NO anime, NO cel/toon shading, NO ink outlines.**
-- Models: game-ready mid/low poly with baked detail (normal maps carry the fine detail). Budgets: small prop 800–3k tris ·
-  large prop/tree 2–8k · characters as Limbo Phobia · ship 15–40k · hero set piece ≤60k. Sources: Lerfolese `assets/models`
-  (Poly Haven GLBs + `lab/` conversions), Limbo, Poly Haven; decimate with lowpix
-  `python -m lowpix convert <glb|polyhaven:id> --style realistic --tris <budget> --atlas 1024` (or `pixel-hd` at ≥1024 atlas
-  for the "realistic pixel" look, like Lerfolese `lab/Barrel_01.glb`: 2k tris, 512×1024 detailed atlas). Never chunky.
-- Textures: HIGH-RES realistic PBR sets (albedo + normal + roughness + AO): 1k standard, 2k hero/ship/terrain, 512 only for
-  tiny props. Linear filtering + mips + anisotropy 8 (NearestFilter only on pixel-hd atlases). NEVER 128 px maps or chunky
-  low-density pixel art (owner rejected that barrel). Painted wear/grime/moss is fine on top of real photo detail.
-- Materials: lit MeshStandardMaterial/Physical with the full map set; metal only on brass/iron; wet/clearcoat where it fits.
-- UI (OWNER CORRECTION #4): **pixel-art UI like OddWorld's UI kit** (automatic-disco `src/ui/kit/*`: px.ts, panel.ts, style.ts,
-  model3d.ts, floatIcon.ts, pixelart.ts), NOT photoreal. Icons and UI objects are real 3D models rendered INTO the UI as crafted
-  pixel art (OddWorld model3d pixel pass, crisp, integer-scaled); live physics objects (anchor on a chain, lantern, compass) stay,
-  drawn as pixel art. Alagard for titles/dialogue, pixel fonts for small labels. Never generic or AI-looking.
-- Eyes: ALL eyes are 2D (flat painted pupils/whites on the face, OddWorld-style flat pupil plates). No realistic or cartoony 3D eyeballs.
-- Creatures: OddWorld's creature engine (automatic-disco `src/life/*`: sculpt kit, anatomy, forms, procedural anim) with
-  hand-designed species data. Buildings: handcrafted like Lerfolese `src/models/village.js` (rubble plinths, tiled roofs, planked
-  doors, chimneys, hand-placed clutter, asymmetry, sag, weathering), lit realistically. No generic kit boxes.
-- Lighting: physical sun + sky/HDRI env (PMREM), soft shadows, SSAO/GTAO, fog/mist, volumetric shafts, subtle bloom, ACES, filmic grade.
-- Characters: ported from Limbo Phobia's HumanRig (humanRig/humanLooks/humanAnim/humanRagdoll). Races vary in proportion
-  (giants, tiny round cook, winged skyborn, finned gillfolk, brass cogborn) but are rendered realistically.
-- Source repos: ALWAYS the latest commit/branch (scratchpad clones updated). Plants/props: borrow from Lerfolese first.
-- 2D pixel particles are allowed for VFX, coloured/lit to read as real smoke, fire, water.
-- Palette: natural; tropical sea blues, sand, weathered wood, brass; storms slate; night moonlit with warm lantern light.
-- Mood: handcrafted, cinematic, strange, funny, dangerous. Comedy in animation timing and writing; danger in lighting and sound.
-- UI is physical and realistic: real wood grain, worn brass, stitched leather, aged parchment, bounty posters, blueprint tables,
-  compass parts. Real shadows, depth/parallax, buttons press down, paper unrolls. Context-specific UI per activity.
-  Never flat default HTML. Never emoji. UI surfaces are crafted pixel art (see UI rule above). Item icons = 3D renders of
-  real models (pre-rendered to public/icons). Glyph icons = game-icons.net (CC BY, credited) rendered embossed/stamped with real lighting.
-  Nothing may look AI-generated or programmer-drawn.
+## Art direction (OWNER CORRECTION #5, FINAL — overrides every earlier art rule, briefs and READMEs)
+- Look: **detailed + stylized, "PS2–PS3 era", fantasy and colourful, beautiful**. In between: NOT photoreal, NOT cartoon/anime.
+  References = the owner's own games, LATEST commits: **Lerfolese** (look: painted light, pixel-art textures, coloured ink) and
+  **Limbo Phobia** (pipeline/quality: HumanRig, pixel texture pages, bright light, rich materials). Learn their techniques;
+  do NOT clone them 1:1 — Saltcrown has its own pirate-fantasy identity and must look BETTER than both.
+- Shared look layer (lead): `src/gfx/style.ts` — the engine auto-stylizes every viewed scene (`installStyle` in main.ts):
+  painted terminator on direct light (shade / half-tone / light), matte floor (no gloss, no clearcoat), saturation lift,
+  clean sky rim, cool shade side, **pixel-art albedo** (`pixelMap`: posterised hue-shifted bands, no orphan pixels,
+  ~72 texels/m, NearestFilter). Coloured **ink outline** in the post composite (thin, a deep shade of what it outlines).
+  Opt-outs: `userData.noStyle` (water, sky, VFX), `userData.noInk`, `material.userData.noPixel`. Don't hand-tune PBR.
+- Models: low/mid-poly, faceted, strong silhouettes, real structure (lofted/lathed/extruded, bevels, trims, sag, wear).
+  Budgets: small prop 800–3k tris · large prop/tree 2–8k · characters as Limbo HumanRig · ship 15–40k · set piece ≤60k.
+  NEVER lazy primitive stacks, NEVER shiny/glossy surfaces (metal = brass/iron only, rough). CC0 sources (Poly Haven,
+  Lerfolese `assets/models`) are fine as a BASE: the style layer converts them; reshape/repaint so they fit.
+- Textures: pixel-art (hand-painted pixel pages, lowpix `pixel-hd`, or photo albedo through `pixelMap`). Never 128 px mush,
+  never smooth photoreal skin/stone. Ramps: cool violet shadows, warm gold lights, rich natural colour.
+- Grass/flora: dense and alive (style.ts `celGrass` + GFX-WORLD flora: branch structure + pixel leaf-spray cards, flowers,
+  reeds, palms). Ground colour = grass root colour. No empty ground anywhere.
+- Characters: Limbo Phobia HumanRig with its low-poly head + PIXEL-ART painted face page. Races vary in proportion.
+  **No realistic heads, no sculpted pores, no 3D eyeballs.** ALL eyes are 2D (painted / flat plates), creatures too.
+- Creatures: OddWorld's creature engine (automatic-disco `src/life/*`) with hand-designed species; pixel-painted, matte.
+- Buildings: handcrafted (Lerfolese `village.js` approach: plinths, tiled roofs, planked doors, chimneys, clutter, asymmetry,
+  sag, weathering), pirate-tropical. No generic kit boxes.
+- Lighting: bright sun + colourful sky light, soft shadows, light AO, mist, sun shafts, subtle bloom; vivid grade (no
+  desaturating "realism" grade). Water: our wave sim, styled — saturated tropical bands, crisp foam shapes, stepped glints.
+- UI (OWNER, FINAL): **mostly 3D OBJECTS from the pirate world** (Lerfolese `src/ui3d/*` + OddWorld/Limbo UI philosophy):
+  plaques, signboards on rope, bottles, pouches, chests, logbooks, wax seals, chains; pixel-art textured, matte, inked, lit,
+  physics motion (springs, hinges, chains). Text is crisp Alagard carved/painted/forged INTO objects, few words.
+  NEVER DOM boxes with text, never circles/round widgets, never photoreal UI, never emoji, never flat default HTML.
+- 2D pixel particles allowed for VFX (smoke, fire, water), coloured and lit to sit in the scene.
+- Mood: handcrafted, strange, funny, dangerous. Comedy in animation timing and writing; danger in lighting and sound.
+  Nothing may look AI-generated, empty, or programmer-drawn.
 
 ## World canon (keep consistent)
 - Sea: **the Wide Brine**, ringed by the **Wall of Weather**. Slice region: **the Cradle Shoals**.
@@ -84,8 +84,10 @@ huge battles). Never copy names/designs from existing works. Everything here is 
   calls everyone "sprout"), terrifying when serious (sky dims, sea goes still). Power: *Tidefist* — punches carry the weight of the sea.
 - **Dumpling** — a Woolwyrm (fat sheep-dragon: tiny wings, stubby legs, huge belly, dumb face). Attack: *Big Belch* — one huge fireball
   that splits into 5 near the target. Commands: attack, follow, defend, distract, move-to, protect captain, retreat.
-- **The Ledger King** — a dark, gaunt HUMAN figure (no robe, no paper; original design: tailored dark coat, iron crown, ink-black hands, 2D pale eyes) — god-like ruler atop the **Ledgerstone** (giant cubic root-wrapped stone, main menu). Rewinds time after death;
-  saves are his ledger pages = bounty posters. "Every debt is paid. Every page can be torn."
+- **The Ledger King** — a VOID ENTITY: a human-shaped hole in the world (light-drinking black, edges fraying like ink in water,
+  faint deep-blue depth with drifting pale ledger-line glints, two flat pale 2D eyes). NO robe, NO crown, NO coat, NO paper —
+  nothing like any existing "hidden king". God-like, atop the **Ledgerstone** (giant cubic root-wrapped stone, main menu).
+  Rewinds time after death; saves are his ledger pages = bounty posters. "Every debt is paid. Every page can be torn."
 - Races: Humans, **Gillfolk** (fish-folk), **Beastkin**, **Giants**, **Skyborn** (winged), **Cogborn** (robots).
 - Islands: **Mercy Rock** (tutorial, lighthouse), **Port Brindle** (town inside a sea-giant's ribcage), **Clawhold** (arena in a
   giant crab shell), **Mossjaw Ruins** (skyborn ruins, shrine), **Furrowback Key** (wild animals), **Bluecoat Watch** (marine fort).

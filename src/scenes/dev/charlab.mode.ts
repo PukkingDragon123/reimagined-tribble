@@ -1,11 +1,12 @@
 // Dev stage for characters (CHARS): line-ups on a sunlit ship's deck (the game's sky, sun, shadows and IBL).
-//   #dev=charlab&show=crew|races|npcs|town|creatures|anims|idles|weapons|portraits|one
+//   #dev=charlab&show=crew|races|npcs|town|creatures|anims|idles|weapons|portraits|one|king
+//   show=king: the Ledger King's void entity seated in the air (&clip=idle|write|gaze_down|rewind|tear_page)
 //   extra: &anim=<id> (play on everyone) &char=<crewId|preset> (show=one / anims / weapons) &t=<sec> (freeze time)
 //          &cam=yaw,pitch,dist[,tx,ty,tz] &walk=<m/s> (walk on the spot) &expr=<expression> &spin=1 &time=<hour>
 //          &atlas=1 (the first character's painted page) &detail=1|2 (texture page) &list=a,b,c (show=anims)
 //          &pers=<personality> (everyone) &weapon=<id|none> (everyone) &frame=head (show=one: head close-up)
 //          &portraits=1 (a strip of portrait() renders) &psize=<px> &ppose=head|bust|full|<anim> &pexpr=<expression>
-//          &hd=auto|on|off (HD heads) &hat=<id|none> &hair=<style> &beard=<style> (look overrides, everyone)
+//          &hat=<id|none> &hair=<style> &beard=<style> (look overrides, everyone)
 // Mouse: LMB drag orbit, wheel zoom. Keys: 1-9 play anims on all, Space cycles every anim, P portraits strip.
 // Pad: RS orbit, LT/RT zoom, A next anim.
 import * as THREE from 'three';
@@ -21,6 +22,7 @@ import { WEAPON_IDS } from '../../chars/weapons';
 import { PRESETS, randomTownsfolk, raceLineup } from '../../chars/presets';
 import { buildCreature, CREATURE_IDS, type Creature } from '../../chars/creatures';
 import { portrait } from '../../chars/portrait';
+import { buildVoidKing, type VoidKing } from '../../chars/voidKing';
 
 export const MODE_ID = 'charlab';
 
@@ -93,7 +95,7 @@ class CharLab implements Mode {
     const grid = show === 'anims' || show === 'town' || show === 'weapons' || show === 'idles';
     const spacing = show === 'creatures' ? 3.2 : grid ? 2.1 : 1.6;
     const cols = grid ? Math.ceil(Math.sqrt(n * 1.8)) : n;
-    const detail = (p.detail ? +p.detail : show === 'town' ? 1 : 2) as 1 | 2 | 4;
+    const detail = (p.detail ? +p.detail : show === 'town' ? 1 : 2) as 1 | 2;
     let x = 0;
     list.forEach((it, i) => {
       let obj: Character | Creature;
@@ -103,8 +105,7 @@ class CharLab implements Mode {
         if (p.hat) lk.hat = p.hat;
         if (p.hair) lk.hair = p.hair;
         if (p.beard) lk.beard = p.beard;
-        const hd = p.hd === 'on' || p.hd === 'off' ? p.hd : 'auto';
-        obj = new Character(lk, { personality: p.pers != null ? p.pers : it.personality, seed: i * 31 + 7, detail, hd, weapon: p.weapon != null ? (p.weapon === 'none' ? null : p.weapon) : it.weapon });
+        obj = new Character(lk, { personality: p.pers != null ? p.pers : it.personality, seed: i * 31 + 7, detail, weapon: p.weapon != null ? (p.weapon === 'none' ? null : p.weapon) : it.weapon });
       }
       const col = i % cols, row = Math.floor(i / cols);
       const r = (obj as Character).radius ?? 0.5;
@@ -134,6 +135,16 @@ class CharLab implements Mode {
     if (p.cam) { const [y, pi, d, tx, ty, tz] = p.cam.split(',').map(Number); this.yaw = y; this.pitch = pi; this.dist = d; if (tx != null && !isNaN(tx)) this.target.set(tx, ty, tz); }
     this.sky.setFocus(this.target, Math.max(12, span * 0.8));
     if (show === 'portraits' || p.portraits === '1') this.portraits(p);
+    if (show === 'king') {
+      this.target.set(0, 1.45, 0); this.dist = 5.2;
+      if (p.cam) { const [y, pi, d, tx, ty, tz] = p.cam.split(',').map(Number); this.yaw = y; this.pitch = pi; this.dist = d; if (tx != null && !isNaN(tx)) this.target.set(tx, ty, tz); }
+      buildVoidKing().then((k) => {
+        this.king = k; this.scene.add(k.root); k.seat(0.62);
+        if (p.clip) k.play(p.clip);
+        // &t=<sec>: run the clip that far
+        if (this.freeze > 0) for (let t = 0; t < this.freeze; t += 1 / 30) k.update(1 / 30);
+      });
+    }
     if (p.atlas === '1' && this.actors[0]) this.showAtlas(this.actors[0].obj as Character, +(p.atlas_px || 512));
     (window as unknown as Record<string, unknown>).__charlab = this;
   }
@@ -178,11 +189,14 @@ class CharLab implements Mode {
   exit() {
     removeEventListener('mousedown', this.onDown); removeEventListener('mouseup', this.onUp); removeEventListener('mousemove', this.onMove); removeEventListener('wheel', this.onWheel); removeEventListener('keydown', this.onKey);
     for (const a of this.actors) a.obj.dispose();
+    this.king?.dispose(); this.king = null;
     this.actors = []; this.root?.remove();
     this.sky?.dispose();
   }
 
+  king: VoidKing | null = null;
   update(dt: number) {
+    this.king?.update(this.freeze >= 0 ? 0 : dt);
     const vel = this.walk ? _vel.set(0, 0, this.walk) : null;
     if (this.freeze >= 0) { if (this.t < this.freeze) { const step = 1 / 30; while (this.t < this.freeze) { this.t += step; for (const a of this.actors) a.obj.update(step, vel ? { velocity: vel } : {}); } } }
     else { this.t += dt; for (const a of this.actors) a.obj.update(dt, vel ? { velocity: vel } : {}); }

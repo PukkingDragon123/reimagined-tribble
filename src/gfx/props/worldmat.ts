@@ -15,7 +15,7 @@ export const WORLD = {
   lamps: { value: 0 },
   emitBoost: { value: 2.6 },
   /** normal-map strength on world surfaces */
-  normalK: { value: 1.0 },
+  normalK: { value: 0.7 },
   /** ink outlines are off in the realistic look (kept for opt-in use) */
   ink: false,
 };
@@ -118,7 +118,7 @@ function patchFragment(sh: { fragmentShader: string; uniforms: Record<string, TH
       #else
         totalEmissiveRadiance += tcol.rgb * emitK * uEmitBoost;
       #endif`)
-    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(roughness * armS.g, 0.04, 1.0);')
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = armS.b > 0.5 ? max(armS.g, 0.45) : max(armS.g, 0.8);' /* matte (owner: never shiny); metal keeps a soft glint */)
     .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * armS.b;')
     .replace('#include <normal_fragment_maps>', `
       {

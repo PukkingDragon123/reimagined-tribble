@@ -16,7 +16,6 @@ import { bodySpec, type BodySpec } from './looks';
 import { ANIMS, LOCO, LIMBO_WEAPON, PERSONALITY_IDLE, type AnimDef, type AnimStep, type WeaponClass } from './anims';
 import { WEAPONS, isWeapon, loadWeapon, seatWeapon, weaponClass, type WeaponId } from './weapons';
 import { attachRaceParts, racePartsForLook, RACE_PARTS, type RaceKit } from './herokit/raceparts';
-import { buildHD, type HDHead } from './hd/hd';
 
 export type AnimEvent = 'hit' | 'release' | 'step' | 'land' | 'end' | string;
 export interface PlayOpts {
@@ -47,21 +46,15 @@ export interface CharOpts {
   shadows?: boolean;
   /** override look.weapon (null: unarmed) */
   weapon?: string | null;
-  /** texture page: 1 = Limbo's in-world page (256 px; crowds), 2 = named characters / close-ups: a 1024 page under the
-   * real-fabric layers when lod is 0 and hd is not 'off' (else Limbo's 512 hd page), 4 = the 1024 page always */
-  detail?: 1 | 2 | 4;
+  /** pixel-art texture page: 1 = Limbo's in-world page (256 px; crowds), 2 = Limbo's 512 page (named characters,
+   * close-ups, portraits) */
+  detail?: 1 | 2;
   /** body mesh LOD: 0 full, 1 coarse (no thumbs / ears detail: far crowds) */
   lod?: number;
   /** HEROKIT race parts (default true) */
   raceParts?: boolean;
   /** secondary bones (coat tails, long hair); default true */
   secondary?: boolean;
-  /** HD head + hands (src/chars/hd: sculpted head, photo skin, eyes, hair cards, five-finger hands): 'auto' (default)
-   * swaps them in within `hdNear` metres of the camera and back to the painted Limbo head (the LOD1) beyond; 'on' always,
-   * 'off' never */
-  hd?: 'auto' | 'on' | 'off';
-  /** HD swap distance in metres (default 16; 9 for lod 1 crowds), scaled by the character's size */
-  hdNear?: number;
   /** deprecated (toon era): ignored */
   outline?: boolean; inkColor?: number;
 }
@@ -94,7 +87,6 @@ interface Playing {
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
 const _e = new THREE.Euler();
-const _cd = new THREE.Vector3(), _cd2 = new THREE.Vector3();
 
 export class Character {
   /** world placement (the scene positions / turns this) */
@@ -112,11 +104,6 @@ export class Character {
   /** called for every event (hit / release / step / land / end) of every play */
   onEvent: ((e: AnimEvent, anim: string) => void) | null = null;
   personality: string;
-  /** the HD head / hands once loaded (null: none for this race, or opts.hd 'off') */
-  hd: HDHead | null = null;
-  private hdMode: 'auto' | 'on' | 'off';
-  private hdNear: number;
-  private camDist = 0;
   /** HEROKIT race parts once loaded */
   raceKit: RaceKit | null = null;
   /** resolves when the weapon and race parts are on */
@@ -152,11 +139,7 @@ export class Character {
     const wid = opts.weapon === undefined ? S.weapon : opts.weapon;
     this.weapon = isWeapon(wid) && wid !== 'fists' ? wid : null;
     this.weaponClass = weaponClass(wid);
-    // named / close-up characters (detail 2, lod 0, HD not off) paint a 1024 page, smooth-filtered under the real-fabric
-    // layers (fabric.ts); crowds (detail 1) keep Limbo's 256 page
-    const d0 = opts.detail ?? 1;
-    const page = d0 >= 2 && !opts.lod && opts.hd !== 'off' ? 4 : d0;
-    this.rig = new HumanRig(S.app, { paint: page, proportions: S.prop, lod: opts.lod ?? 0, secondary: opts.secondary !== false, outfit: S.outfit });
+    this.rig = new HumanRig(S.app, { paint: opts.detail ?? 1, proportions: S.prop, lod: opts.lod ?? 0, secondary: opts.secondary !== false, outfit: S.outfit });
     this.rig.root.scale.setScalar(S.scale);
     this.root.add(this.rig.root);
     this.root.name = 'char';
@@ -176,17 +159,8 @@ export class Character {
     const self = this;
     this.ragWorld = { ground(x: number, z: number) { return self.groundFn ? self.groundFn(x, z) : self.root.getWorldPosition(_v3).y; } };
     this.rig.ragWorld = this.ragWorld;
-    this.hdMode = opts.hd ?? 'auto';
-    this.hdNear = (opts.hdNear ?? (opts.lod ? 9 : 16)) * Math.max(1, S.scale);
     const rp = opts.raceParts === false ? Promise.resolve() : this.addRaceParts(sh);
-    this.ready = Promise.all([this.equip(sh), rp, this.hdMode === 'off' ? null : rp.then(() => this.addHD(sh))]).then(() => undefined);
-    // the camera distance for the HD swap (any perspective camera that draws the body; shadow passes are orthographic)
-    this.rig.mesh.onBeforeRender = (_r, _s, cam) => {
-      if (!(cam as THREE.PerspectiveCamera).isPerspectiveCamera) return;
-      _cd.setFromMatrixPosition(cam.matrixWorld);
-      _cd2.setFromMatrixPosition(this.root.matrixWorld);
-      this.camDist = _cd.distanceTo(_cd2);
-    };
+    this.ready = Promise.all([this.equip(sh), rp]).then(() => undefined);
   }
 
   // ================================================================== equipment
@@ -230,16 +204,6 @@ export class Character {
       this.rig.setOutfit({ ...this.rig.outfit, race });
     }
     if (kit.parts.some((p) => p.def.replacesHead)) this.rig.setHeadHidden(true, true);
-  }
-  private async addHD(shadows: boolean) {
-    const beastHead = !!this.raceKit?.parts.some((p) => p.def.replacesHead);
-    const hd = await buildHD(this.rig, this.look, this.spec, shadows, !beastHead);
-    if (!hd || this.disposed) { hd?.dispose(); return; }
-    this.hd = hd;
-    (this.rig.mesh.parent ?? this.rig.root).add(hd.mesh);
-    this.rig.setHatFit(hd.hatFit);
-    this.rig.setHDParts(hd.head, hd.hands);
-    this.rig.hdActive = true;
   }
   /** race part ids HEROKIT defines for this look (whether or not their models exist yet) */
   get racePartIds() { return racePartsForLook(this.look).filter((id) => RACE_PARTS.some((p) => p.id === id)); }
@@ -520,13 +484,6 @@ export class Character {
     if (talk !== this.rig.talking) this.rig.talking = talk;
     this.rig.animate(dt, I);
     this.raceKit?.update(dt);
-    // ---------------- HD head / hands near the camera, the painted Limbo head (LOD1) beyond
-    const hd = this.hd;
-    if (hd) {
-      const on = this.hdMode === 'on' || (this.hdMode === 'auto' && this.camDist < this.hdNear * (this.rig.hdActive ? 1.2 : 1));
-      if (on !== this.rig.hdActive) { this.rig.hdActive = on; hd.mesh.visible = on; }
-      if (on) hd.update(dt);
-    }
     // ---------------- footsteps
     const n = this.rig.anim.steps;
     if (n !== this.steps) { this.steps = n; if (!action || speed > 0.3) this.fire('step', this.cur); }
@@ -545,8 +502,6 @@ export class Character {
 
   dispose() {
     this.disposed = true;
-    this.hd?.dispose();
-    this.hd = null;
     this.raceKit?.dispose();
     this.raceKit = null;
     this.rig.hold('R', null); this.rig.hold('L', null);

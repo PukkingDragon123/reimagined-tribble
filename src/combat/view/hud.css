@@ -22,9 +22,6 @@
   box-shadow: inset 0 0 0 2px #2a1810, inset 0 2px 1px rgba(255, 200, 160, .12), 0 4px 1px rgba(0, 0, 0, .45), 0 10px 18px rgba(0, 0, 0, .4); animation: cb-drop .5s var(--ease-drop) both; }
 .cb-boss.on { display: flex; }
 .cb-boss-name { font-family: var(--font-title); font-size: 32px; line-height: 32px; color: #ff9a80; text-shadow: 0 2px 1px #3a0608, 0 3px 5px rgba(0, 0, 0, .85); white-space: nowrap; }
-.cb-target { display: flex; flex-direction: column; align-items: center; gap: 2px; opacity: 0; transform: translateY(-6px); transition: opacity .15s, transform .2s var(--ease-pop); }
-.cb-target.on { opacity: 1; transform: none; }
-.cb-target-name { font-family: var(--font-title); font-size: 16px; line-height: 16px; color: var(--cream); text-shadow: 0 1px 1px var(--ink), 0 2px 4px rgba(0, 0, 0, .8); white-space: nowrap; }
 
 /* ------------------------------------------------------------------ callouts (skill names, waves, parries) */
 .cb-callouts { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
@@ -106,13 +103,7 @@
 .cb-tut-text { font-family: var(--font-title); font-size: 32px; line-height: 32px; color: var(--cream); text-shadow: 0 2px 1px var(--ink), 0 3px 6px rgba(0, 0, 0, .7); white-space: nowrap; }
 
 /* ------------------------------------------------------------------ over-head HP tags */
-.cb-tags { position: absolute; inset: 0; }
-.cb-tag { position: absolute; left: -26px; top: -4px; width: 52px; height: 8px; padding: 2px; will-change: transform;
   background: linear-gradient(#1a0c08, #2a1810); box-shadow: inset 0 0 0 1px #000, 0 0 0 1px rgba(173, 120, 38, .7), 0 2px 2px rgba(0, 0, 0, .55); }
-.cb-tag-fill { display: block; height: 100%; width: 100%; transition: width .12s; }
-.cb-tag.foe .cb-tag-fill { background: linear-gradient(#ff9a80 0 1px, #c8302a 1px 60%, #6a0e12 60%); }
-.cb-tag.ally .cb-tag-fill { background: linear-gradient(#d4f8a0 0 1px, #6cbc4a 1px 60%, #226a2a 60%); }
-.cb-tag.hot { box-shadow: inset 0 0 0 1px #000, 0 0 0 2px #ffd44a, 0 2px 2px rgba(0, 0, 0, .55); }
 
 /* ------------------------------------------------------------------ victory / defeat board */
 .cb-banner { position: absolute; inset: 0; display: none; place-items: center; background: radial-gradient(ellipse at center, rgba(0, 0, 0, .15), rgba(0, 0, 0, .55)); }
@@ -146,4 +137,13 @@
 }
 
 /* while the victory / defeat board is up (fx numbers live in their own layer above the HUD) */
-.cb-banner-on .fx-nums, .cb-banner-on .cb-tags, .cb-banner-on .cb-callouts, .cb-banner-on .cb-target { visibility: hidden; }
+.cb-banner-on .fx-nums, .cb-banner-on .cb-callouts { visibility: hidden; }
+
+/* owner correction #5: no boxes behind text in combat. Titles float over the scene as Alagard with a hard pixel
+   outline; markers, names, barks and HP bars live in the world (marks.ts / decals.ts). */
+.cb-plate, .cb-boss, .cb-callout, .cb-callout.wave, .cb-callout.info, .cb-tut-card {
+  background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; -webkit-mask-box-image: none !important; filter: none !important; }
+.cb-plate::before, .cb-plate::after, .cb-callout::before, .cb-callout::after, .cb-boss::before, .cb-boss::after { display: none !important; }
+.cb-plate-name, .cb-plate-sub, .cb-boss-name, .cb-callout-text, .cb-callout-who, .cb-tut-text {
+  text-shadow: 2px 0 0 #1a0e06, -2px 0 0 #1a0e06, 0 2px 0 #1a0e06, 0 -2px 0 #1a0e06, 2px 2px 0 #1a0e06, -2px 2px 0 #1a0e06, 2px -2px 0 #1a0e06, -2px -2px 0 #1a0e06, 0 4px 0 rgba(0, 0, 0, .45) !important; }
+.cb-callout-text { color: #ffe6b0; } .cb-callout.foe .cb-callout-text { color: #ff8a6a; } .cb-callout-who { color: #e8d8b8; }

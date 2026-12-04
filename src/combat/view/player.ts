@@ -45,7 +45,8 @@ export class PlayerControl {
   onRetreat: () => void = () => {};
   onOrder: (kind: OrderKind, who: Unit[]) => void = () => {};
   /** order marker (point or unit) for a short while */
-  mark: { kind: OrderKind; unit: Unit | null; point: THREE.Vector3 | null; t: number } | null = null;
+  /** order feedback: crew orders plant a flag pin (ground) or chalk a ring (unit); the captain's own move click (cap) a chalk circle */
+  mark: { kind: OrderKind; unit: Unit | null; point: THREE.Vector3 | null; t: number; cap?: boolean } | null = null;
   private padIdle = 0; private lmbHeld = false; private ackT = 0;
 
   constructor(private sim: Sim, private cam: BattleCamera, private stage: Stage, private decals: Decals, private pres: Presenter, private cards: CardHand) {}
@@ -90,7 +91,7 @@ export class PlayerControl {
       if (h && h.team !== cap.team && h.alive) { I.target = h; I.point = null; }
       else if (h && h.team === cap.team && h !== cap) { this.selected = this.selected === h ? null : h; this.pres.bark(h, this.selected ? 'Cap\'n?' : ''); }
       else if (moving || this.nearFoe(cap)) { this.faceCursor(cap); I.attack = true; }
-      else if (this.hasGround) { I.point = this.ground.clone(); I.target = null; this.mark = { kind: 'move', unit: null, point: I.point.clone(), t: 0.6 }; }
+      else if (this.hasGround) { I.point = this.ground.clone(); I.target = null; this.mark = { kind: 'move', unit: null, point: I.point.clone(), t: 0.6, cap: true }; }
     }
     if (input.mouse.released[0]) this.lmbHeld = false;
     if (this.lmbHeld && input.mouse.down[0] && !overUI) {
@@ -147,7 +148,7 @@ export class PlayerControl {
       if ((kind === 'attack' || kind === 'distract') && !t) t = this.foeNear(p ?? (this.hasGround ? this.ground : u.pos));
       this.sim.command(u, kind, t, p ? p.clone() : null);
     }
-    this.mark = { kind, unit: target ?? (kind === 'follow' ? cap : null), point: point ? point.clone() : null, t: 1.4 };
+    this.mark = { kind, unit: target ?? (kind === 'follow' ? cap : null), point: point ? point.clone() : null, t: 2.2 };
     if (this.sim.t - this.ackT > 0.8) { this.ackT = this.sim.t; const u = who[Math.floor(Math.random() * who.length)]; const a = ACK[kind]; if (a) this.pres.bark(u, a[Math.floor(Math.random() * a.length)]); }
     this.onOrder(kind, who);
   }
@@ -230,7 +231,9 @@ export class PlayerControl {
     D.ring('target', tgt, 'target');
     D.ring('select', this.selected, 'select');
     if (this.mark) { this.mark.t -= dt; if (this.mark.t <= 0 || (this.mark.unit && !this.mark.unit.alive)) this.mark = null; }
-    if (this.mark && (this.mark.unit || this.mark.point)) D.ring('order', this.mark.unit, 'order', this.mark.point ?? undefined); else D.ring('order', null, 'order');
+    const mk = this.mark && (this.mark.unit || this.mark.point) ? this.mark : null;
+    if (mk && !mk.cap) D.ring('order', mk.unit, 'order', mk.point ?? undefined); else D.ring('order', null, 'order');
+    D.ring('step', null, 'hover', mk?.cap && mk.point ? mk.point : undefined);
     D.ring('cursor', null, 'hover', input.device === 'pad' && this.hasGround && !this.hover && this.enabled ? this.ground : undefined);
   }
 }

@@ -29,6 +29,8 @@ export class NpcActor {
   actor: Actor; key = ''; site = ''; mode: 'idle' | 'travel' | 'off' = 'idle';
   barkCd = 8 + Math.random() * 20; wanderT = 4 + Math.random() * 8; step: RoutineStep | null = null;
   pending = false;
+  /** queued route (one path per frame): destination, arrival callback, inside spot (ghosted last step) and its facing */
+  dest: THREE.Vector3 | null = null; arrive: (() => void) | null = null; inside = false; insideFace = 0;
   constructor(public id: string, public def: NpcDef | null, public idx: number, look: CharLook, o: { personality?: string; crowd?: boolean; recruit?: string } = {}) {
     this.actor = new Actor({ look, personality: o.personality ?? def?.personality ?? '', detail: def?.id === 'wake' ? 2 : 1, name: def?.name, weapon: look.weapon === 'none' ? null : undefined });
     this.actor.speed = def?.role === 'kid' ? 2.3 : 1.25 + (idx % 5) * 0.08;
@@ -86,6 +88,7 @@ export class Town {
     const ctx = this.ctx; const st = this.stepFor(n, G.hour);
     const key = st.at + ':' + st.from;
     if (!snap && key === n.key) return;
+    if (!snap && n.actor.engaged) return; // mid-conversation: re-think next quarter hour
     n.key = key; n.step = st;
     let site = st.at; if (!ctx.sites.has(site)) site = ctx.sites.has('plaza') ? 'plaza' : 'spawn';
     n.site = site;
@@ -114,11 +117,21 @@ export class Town {
       n.actor.place(door, 0); n.actor.pos.y = ctx.world.standY(door.x, door.z); n.actor.setVisible(true);
     }
     n.actor.setState(''); n.mode = 'travel';
-    this.route(n, useDest, arrive);
+    this.route(n, useDest, arrive, !!(spot?.inside && useDest === dest), spot?.face ?? 0);
   }
-  private route(n: NpcActor, dest: THREE.Vector3, arrive: () => void) {
-    n.pending = true; (n as unknown as { _dest: THREE.Vector3 })._dest = dest.clone(); (n as unknown as { _arrive: () => void })._arrive = arrive;
+  private route(n: NpcActor, dest: THREE.Vector3, arrive: () => void, inside = false, face = 0) {
+    n.pending = true; n.dest = dest.clone(); n.arrive = arrive; n.inside = inside; n.insideFace = face;
     if (!this.q.includes(n)) this.q.push(n);
+  }
+  /** a free, walkable point near an inside spot (behind the counter first): where the last, ghosted step starts */
+  private approach(p: THREE.Vector3, face: number, out: THREE.Vector3) {
+    const w = this.ctx.world;
+    for (const r of [1.1, 1.6, 2.2, 3]) for (let k = 0; k < 12; k++) {
+      const a = face + Math.PI + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 6);
+      const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
+      if (w.walkable(x, z) && w.free(x, z, 0.4)) return out.set(x, w.heightAt(x, z), z);
+    }
+    return null;
   }
   private chat(n: NpcActor) {
     const h = G.hour; const night = !inHours(h, 7, 20);
@@ -134,11 +147,14 @@ export class Town {
     if (hr !== this.hourSeen) { this.hourSeen = hr; for (const n of this.npcs) this.think(n); }
     // one path per frame
     const n0 = this.q.shift();
-    if (n0) {
-      const d = (n0 as unknown as { _dest: THREE.Vector3 })._dest; const arr = (n0 as unknown as { _arrive: () => void })._arrive;
-      const nav = ctx.world.island.navGrid; const path = nav ? nav.path(n0.actor.pos, d) : [];
-      if (!path.length) path.push(d.clone()); path[path.length - 1] = d.clone();
-      n0.pending = false; n0.actor.walk(path, arr);
+    if (n0 && n0.dest) {
+      const d = n0.dest, arr = n0.arrive; const nav = ctx.world.island.navGrid;
+      const via = n0.inside ? this.approach(d, n0.insideFace, _v) : null;
+      const goal = via ?? d;
+      const path = nav ? nav.path(n0.actor.pos, goal) : [];
+      if (!path.length) path.push(goal.clone()); path[path.length - 1] = goal.clone();
+      if (via) path.push(d.clone());
+      n0.pending = false; n0.actor.walk(path, arr, n0.inside);
     }
     const walkers = this.npcs.map((n) => n.actor).concat(ctx.party.all());
     const busy = ctx.busy > 0;
@@ -146,6 +162,7 @@ export class Town {
       const a = n.actor; if (n.mode === 'off') continue;
       a.camDist = a.pos.distanceTo(camPos);
       // wander around the site a little
+      if (a.engaged) { a.drive(dt, ctx.world, 0, 0); continue; } // in a conversation: stand and talk
       if (n.mode === 'idle' && n.step?.wander && !a.moving && !n.pending && !a.talking) {
         n.wanderT -= dt;
         if (n.wanderT <= 0) { n.wanderT = 6 + Math.random() * 10; const s = ctx.sites.get(n.site); if (s) { _v.set(s.pos.x + (Math.random() - 0.5) * 2 * n.step.wander, 0, s.pos.z + (Math.random() - 0.5) * 2 * n.step.wander); if (ctx.world.walkable(_v.x, _v.z) && ctx.world.free(_v.x, _v.z, a.radius)) { a.setState(''); a.walk([_v.clone()], () => { a.setState(n.step?.anim && n.step.anim !== 'sit_idle' ? n.step.anim : ''); }); } } }

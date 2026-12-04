@@ -3,8 +3,11 @@
 // the finished frame) yet are never graded, fogged or letterboxed with it.
 //   - units are CSS px at z = 0, origin at the screen centre, +y up, +z toward the viewer (a slightly perspective
 //     camera, so tilts and flips read as real depth)
-//   - cards render into a 4x MSAA half-float target (smooth edges, HDR highlights), then one premultiplied composite
-//     pass tone-maps (ACES) and blends them over the frame
+//   - INK PASS (default; owner style #5: thin coloured ink): the layer renders at overlay.pixel CSS px per art px (a
+//     whole number of device px; 1 = full res), then one composite pass inks it: a 1-art-px outline round every solid
+//     silhouette (cards, shards) in a deep shade of the colour it outlines, contour lines where a nearer part steps over
+//     a farther one, a lit upper-left lip, ACES + ordered-dither quantising, nearest upscale. Materials: assets.stylize
+//     (matte, soft toon bands, pixel-art maps). overlay.pixel = 0: the smooth path (4x MSAA, no ink)
 //   - meshes on PORTAL_LAYER show the finished frame itself (screen-space): drawn straight onto the screen before the
 //     composite, under the cards (the play transition's "the card's picture IS the world view"); needScreen() per frame
 //   - costs nothing while no layer is active (overlay.retain() / release())
@@ -35,6 +38,67 @@ void main(){
   gl_FragColor = vec4(c * a, a);
 }`;
 
+// the pixel pass composite: one full-screen pass, each screen px reads its art px (nearest) and its neighbours
+const PIX_FS = /* glsl */`
+uniform sampler2D tSrc; uniform sampler2D tDepth; uniform vec2 uArt; uniform float uKd; uniform float uExposure;
+uniform float uInk; uniform float uRim; uniform float uEdge; uniform float uNear; uniform float uFar; uniform float uLevels;
+vec3 rrt(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
+vec3 aces(vec3 c){
+  const mat3 I = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));
+  const mat3 O = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));
+  c *= uExposure / 0.6; return clamp(O * rrt(I * c), 0.0, 1.0);
+}
+vec3 srgb(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+float bay(vec2 p) {
+  vec2 q = mod(p, 4.0); float x = q.x, y = q.y;
+  float v = mod(x, 2.0) * 2.0 + mod(y, 2.0) * 3.0 - mod(x, 2.0) * mod(y, 2.0) * 4.0;
+  float w = floor(x / 2.0) * 2.0 + floor(y / 2.0) * 3.0 - floor(x / 2.0) * floor(y / 2.0) * 4.0;
+  return (v * 4.0 + w) / 16.0;
+}
+vec2 P;
+vec2 at(vec2 o) { return (P + o + 0.5) / uArt; }
+// solid = drawn by something that writes depth (cards, shards), weighted by its coverage
+float solid(vec2 o) { vec2 uv = at(o); return texture2D(tDepth, uv).x < 0.99999 ? texture2D(tSrc, uv).a : 0.0; }
+vec4 nb(vec2 o) { vec2 uv = at(o); vec4 s = texture2D(tSrc, uv); return vec4(s.rgb / max(s.a, 0.002), texture2D(tDepth, uv).x < 0.99999 ? s.a : 0.0); }
+float dist(vec2 o) { float z = texture2D(tDepth, at(o)).x; return z < 0.99999 ? (uNear * uFar) / (uFar - z * (uFar - uNear)) : 1e6; }
+vec3 tone(vec4 s) { return srgb(aces(max(s.rgb, 0.0) / max(s.a, 0.002))); }
+const vec3 INK = vec3(0.07, 0.04, 0.063);
+void main(){
+  P = floor(gl_FragCoord.xy / uKd);
+  vec4 s = texture2D(tSrc, at(vec2(0.0)));
+  float so = solid(vec2(0.0));
+  float a = min(s.a, 1.0);
+  float dth = bay(P) - 0.5;
+  if (so < 0.4) {
+    // outside every silhouette: the ink ring (4-way, one art px; COLOURED: a deep shade of what it outlines), else the
+    // layer as it is (shadows, sparks, arcs)
+    vec4 n0 = nb(vec2(1.0, 0.0)), n1 = nb(vec2(-1.0, 0.0)), n2 = nb(vec2(0.0, 1.0)), n3 = nb(vec2(0.0, -1.0));
+    float n = max(max(n0.a, n1.a), max(n2.a, n3.a)) * uInk;
+    if (n < 0.4 && a < 0.002) discard;
+    vec3 c = a > 0.002 ? floor(tone(s) * uLevels + 0.5 + dth * 0.85) / uLevels : vec3(0.0);
+    float k = n > 0.4 ? min(1.0, n) : 0.0;
+    vec3 nc = (n0.rgb * n0.a + n1.rgb * n1.a + n2.rgb * n2.a + n3.rgb * n3.a) / max(n0.a + n1.a + n2.a + n3.a, 0.001);
+    vec3 ink = mix(INK, srgb(aces(max(nc, 0.0))) * 0.34, 0.5);
+    gl_FragColor = vec4(ink * k + c * a * (1.0 - k), k + a * (1.0 - k));
+    return;
+  }
+  vec3 col = tone(s);
+  // contours: a nearer part's edge over a farther one (a depth step, not a slope)
+  float d0 = dist(vec2(0.0)), dl = dist(vec2(-1.0, 0.0)), dr = dist(vec2(1.0, 0.0)), dd = dist(vec2(0.0, -1.0)), du = dist(vec2(0.0, 1.0));
+  float nearer = d0 - min(min(dl, dr), min(dd, du));
+  float lap = max(abs(min(dl, d0 + 1e3) + min(dr, d0 + 1e3) - 2.0 * d0), abs(min(dd, d0 + 1e3) + min(du, d0 + 1e3) - 2.0 * d0));
+  if (uInk > 0.0 && nearer > uEdge && lap > uEdge * 0.8) col = mix(col, mix(INK, col * 0.34, 0.5), 0.85 * uInk);
+  else {
+    // the lip: upper-left silhouette pixels catch the light, lower-right ones drop into shade
+    float ul = min(solid(vec2(-1.0, 1.0)), min(solid(vec2(0.0, 1.0)), solid(vec2(-1.0, 0.0))));
+    float lr = min(solid(vec2(1.0, -1.0)), min(solid(vec2(0.0, -1.0)), solid(vec2(1.0, 0.0))));
+    if (ul < 0.4) col = col * (1.0 + 0.24 * uRim) + vec3(0.1, 0.08, 0.04) * uRim;
+    else if (lr < 0.4) col *= 1.0 - 0.24 * uRim;
+  }
+  col = floor(clamp(col, 0.0, 1.0) * uLevels + 0.5 + dth * 0.85) / uLevels;
+  gl_FragColor = vec4(col * a, a);
+}`;
+
 class CardOverlay {
   /** cards, shards, arcs: lit HDR, tone-mapped by the composite */
   readonly scene = new THREE.Scene();
@@ -48,10 +112,18 @@ class CardOverlay {
   readonly screenRes = new THREE.Vector2(1, 1);
   /** composite exposure (the studio rig's ACES look) */
   exposure = 1.0;
+  /** ink pass: CSS px per art px (snapped to whole device px: 1 = crisp full-res ink, 2+ = chunky pixel art);
+   *  0 = smooth MSAA rendering without ink */
+  pixel = 1;
+  /** ink (outline + contours, 0..1) and lit/shaded silhouette lip (0..1) */
+  ink = 1; rim = 0.35;
+  /** colour levels per channel (ordered dither between them) */
+  levels = 40;
   time = 0;
   readonly lights: { key: THREE.DirectionalLight; fill: THREE.DirectionalLight; rim: THREE.DirectionalLight; kick: THREE.DirectionalLight; hemi: THREE.HemisphereLight };
   private rt: THREE.WebGLRenderTarget | null = null;
-  private quad: THREE.Mesh; private quadScene = new THREE.Scene(); private quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private prt: THREE.WebGLRenderTarget | null = null;
+  private quad: THREE.Mesh; private pquad: THREE.Mesh; private quadScene = new THREE.Scene(); private quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private prep: Prep[] = [];
   private holds = 0;
   private wantScreen = 0;
@@ -73,7 +145,15 @@ class CardOverlay {
     const m = new THREE.ShaderMaterial({ uniforms: { tSrc: { value: null }, uExposure: { value: 1 } }, vertexShader: COMP_VS, fragmentShader: COMP_FS, depthTest: false, depthWrite: false, transparent: true,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); this.quad.frustumCulled = false; this.quadScene.add(this.quad);
+    const pm = new THREE.ShaderMaterial({
+      uniforms: { tSrc: { value: null }, tDepth: { value: null }, uArt: { value: new THREE.Vector2(1, 1) }, uKd: { value: 2 }, uExposure: { value: 1 },
+        uInk: { value: 1 }, uRim: { value: 0.7 }, uEdge: { value: 3 }, uNear: { value: 1 }, uFar: { value: 2 }, uLevels: { value: 30 } },
+      vertexShader: COMP_VS, fragmentShader: PIX_FS, depthTest: false, depthWrite: false, transparent: true,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
+    this.pquad = new THREE.Mesh(this.quad.geometry, pm); this.pquad.frustumCulled = false; this.pquad.visible = false; this.quadScene.add(this.pquad);
   }
+  /** device px per art px of the pixel pass (0 = off) */
+  get pixelK() { return this.pixel > 0 ? Math.max(1, Math.round(this.pixel * this.pxRatio)) : 0; }
 
   /** hook into the engine (idempotent; call after engine.init) */
   install() {
@@ -114,12 +194,22 @@ class CardOverlay {
     const cam = this.camera; cam.aspect = w / h;
     const d = (h / 2) / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     cam.position.set(0, 0, d); cam.near = d * 0.08; cam.far = d * 6; cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
-    if (changed || !this.rt) {
-      const bw = Math.max(1, this._bs.x | 0), bh = Math.max(1, this._bs.y | 0);
-      if (!this.rt) this.rt = new THREE.WebGLRenderTarget(bw, bh, { type: THREE.HalfFloatType, samples: 4, depthBuffer: true });
-      else this.rt.setSize(bw, bh);
-      this.screenTex?.dispose(); this.screenTex = null;
+    if (changed) { this.screenTex?.dispose(); this.screenTex = null; }
+  }
+  /** the target of the current mode, (re)sized to the drawing buffer */
+  private target(): THREE.WebGLRenderTarget {
+    const bw = Math.max(1, this.screenRes.x | 0), bh = Math.max(1, this.screenRes.y | 0), k = this.pixelK;
+    if (k) {
+      const aw = Math.ceil(bw / k), ah = Math.ceil(bh / k);
+      if (!this.prt) {
+        this.prt = new THREE.WebGLRenderTarget(aw, ah, { type: THREE.HalfFloatType, samples: 0, depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+        this.prt.depthTexture = new THREE.DepthTexture(aw, ah); this.prt.depthTexture.minFilter = this.prt.depthTexture.magFilter = THREE.NearestFilter;
+      } else if (this.prt.width !== aw || this.prt.height !== ah) this.prt.setSize(aw, ah);
+      return this.prt;
     }
+    if (!this.rt) this.rt = new THREE.WebGLRenderTarget(bw, bh, { type: THREE.HalfFloatType, samples: 4, depthBuffer: true });
+    else if (this.rt.width !== bw || this.rt.height !== bh) this.rt.setSize(bw, bh);
+    return this.rt;
   }
 
   private ensureEnv(r: THREE.WebGLRenderer) {
@@ -150,12 +240,27 @@ class CardOverlay {
         this.wantScreen--;
         r.autoClear = false; this.camera.layers.set(PORTAL_LAYER); r.render(this.scene, this.camera); this.camera.layers.set(0);
       }
-      // 2) the cards: MSAA HDR target
-      r.setRenderTarget(this.rt); r.setClearColor(0x000000, 0); r.autoClear = true; r.clear(true, true, false);
-      r.autoClear = false; r.render(this.scene, this.camera);
-      // 3) composite (premultiplied, ACES, sRGB)
+      // 2) the cards: HDR target (art resolution for the pixel pass, else full-res MSAA)
+      const k = this.pixelK, t = this.target(), cam = this.camera;
+      if (k) {
+        // render exactly aw x ah art px anchored bottom-left (art px (0,0) = device px (0..k-1, 0..k-1))
+        const kc = k / this.pxRatio, W = this.width, H = this.height;
+        cam.setViewOffset(W, H, 0, H - t.height * kc, t.width * kc, t.height * kc);
+      }
+      r.setRenderTarget(t); r.setClearColor(0x000000, 0); r.autoClear = true; r.clear(true, true, false);
+      r.autoClear = false; r.render(this.scene, cam);
+      if (k) { cam.clearViewOffset(); cam.aspect = this.width / this.height; cam.updateProjectionMatrix(); }
+      // 3) composite (premultiplied, ACES, sRGB; the pixel pass inks, lips and dithers)
       r.setRenderTarget(null);
-      const qm = this.quad.material as THREE.ShaderMaterial; qm.uniforms.tSrc.value = this.rt!.texture; qm.uniforms.uExposure.value = this.exposure;
+      this.quad.visible = !k; this.pquad.visible = !!k;
+      if (k) {
+        const u = (this.pquad.material as THREE.ShaderMaterial).uniforms;
+        u.tSrc.value = t.texture; u.tDepth.value = t.depthTexture; (u.uArt.value as THREE.Vector2).set(t.width, t.height); u.uKd.value = k;
+        u.uExposure.value = this.exposure; u.uInk.value = this.ink; u.uRim.value = this.rim; u.uLevels.value = this.levels;
+        u.uNear.value = cam.near; u.uFar.value = cam.far; u.uEdge.value = 2.5 * k / this.pxRatio;
+      } else {
+        const qm = this.quad.material as THREE.ShaderMaterial; qm.uniforms.tSrc.value = t.texture; qm.uniforms.uExposure.value = this.exposure;
+      }
       r.render(this.quadScene, this.quadCam);
     } finally {
       r.setRenderTarget(prevTarget); r.autoClear = prevAuto; r.toneMapping = prevTone; r.toneMappingExposure = prevExp; r.setClearColor(prevCol, prevAlpha); r.shadowMap.enabled = prevShadow;

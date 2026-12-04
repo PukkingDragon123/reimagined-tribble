@@ -13,15 +13,6 @@ import { TATTOOS, TATTOO_SPOTS, TEXT_TATTOOS, SCAR_SPOTS, KNUCKLES, NAILS } from
 
 const WHITE = [244, 242, 236], INK = [28, 22, 22], GOLD = [214, 170, 70], SILVER = [190, 190, 196], BLOOD = [96, 10, 12], BLOOD_D = [52, 6, 8];
 
-/**
- * The fabric under the texel being painted (SALTCROWN fidelity pass): painters set FAB.id, the page walk stores it in
- * the texel's alpha (255 - id * FAB_STEP, see skin.ts) and the body material picks that layer of the real-fabric
- * detail array (src/chars/limbo/fabric.ts). 0 = skin / no fabric.
- */
-export const FABRIC = { none: 0, linen: 1, wool: 2, leather: 3, canvas: 4, brocade: 5, felt: 6, straw: 7, metal: 8 } as const;
-export const FAB = { id: 0 };
-export const FAB_STEP = 12;
-const FAB_OF: Record<string, number> = { cotton: 1, knit: 2, wool: 2, fleece: 2, leather: 3, rubber: 3, canvas: 4, denim: 4, nylon: 4 };
 
 export interface Ctx {
   x: number; y: number; z: number; i: number; j: number; f: Face; part: string; mat: string; bone: string;
@@ -115,7 +106,6 @@ export function makePainters(sp: GGSpec, P: Props, app: Appearance, cond: RigCon
     return 1 - amp * Math.max(0, v) ** 3;
   }
   function fabricK(c: Ctx, kind: string) {
-    FAB.id = FAB_OF[kind] ?? FABRIC.linen;
     const n = h2(c.i, c.j, 11) - 0.5;
     switch (kind) {
       case 'knit': return (c.i % 2 ? 0.93 : 1.04) * (1 + n * 0.06) * (c.j % 3 === 0 ? 0.98 : 1);
@@ -133,7 +123,6 @@ export function makePainters(sp: GGSpec, P: Props, app: Appearance, cond: RigCon
   function button(c: Ctx, o: O4, bx: number, by: number, r: number, col: C3) {
     const dx = c.x - bx, dy = c.y - by, d = Math.sqrt(dx * dx + dy * dy);
     if (d > r + c.px * 0.6) return false;
-    FAB.id = FABRIC.metal;
     if (d > r - c.px * 0.4) over(o, mixc(col, INK, 0.6), 0.9);
     else { o[0] = col[0]; o[1] = col[1]; o[2] = col[2]; if (dx < 0 && dy > 0) over(o, [255, 255, 255], 0.35); }
     return true;
@@ -148,7 +137,6 @@ export function makePainters(sp: GGSpec, P: Props, app: Appearance, cond: RigCon
 
   // ---------------------------------------------------------------- skin
   function skinPx(c: Ctx, o: O4, k = 1) {
-    FAB.id = FABRIC.none;
     let kk = k * bodyK(c) * (1 + (h2(c.i, c.j, 21) - 0.5) * 0.035);
     shadeInto(o, skinC, kk, 0.25);
     if (c.part === 'thigh' || c.part === 'calf') {
@@ -1196,14 +1184,12 @@ export function makePainters(sp: GGSpec, P: Props, app: Appearance, cond: RigCon
   function btnAt(c: Ctx, o: O4, du: number, dv: number, r: number, col: C3) {
     const d = Math.hypot(du, dv);
     if (d > r + c.px * 0.6) return false;
-    FAB.id = FABRIC.metal;
     if (d > r - c.px * 0.5) over(o, mixc(col, INK, 0.6), 0.9);
     else { shadeInto(o, col, 0.92 + 0.3 * clamp01((dv - du) / r * 0.5 + 0.2)); if (d < r * 0.35 && du < 0 && dv > 0) over(o, [255, 248, 224], 0.45); }
     return true;
   }
   /** gold braid / lace: a twisted cord pattern; t = 0..1 across the braid */
   function braidPx(c: Ctx, o: O4, g: Garm, t: number) {
-    FAB.id = FABRIC.brocade;
     const tw = (c.i + c.j) % 3;
     shadeInto(o, g.col2 ?? GOLD, (tw === 0 ? 0.68 : tw === 1 ? 0.94 : 1.14) * (0.82 + 0.3 * Math.sin(clamp01(t) * Math.PI)));
   }
@@ -1212,12 +1198,11 @@ export function makePainters(sp: GGSpec, P: Props, app: Appearance, cond: RigCon
     const au = Math.abs(u), av = Math.abs(v), t = Math.max(c.px * 1.5, 0.003 * H);
     if (au > hw || av > hh) return false;
     if (au > hw - t || av > hh - t) {
-      FAB.id = FABRIC.metal;
       shadeInto(o, BRASS, 0.9 + 0.32 * clamp01((v / hh - u / hw) * 0.35 + 0.45));
       if (au > hw - c.px * 0.8 || av > hh - c.px * 0.8) over(o, BRASS_D, 0.6);
       return true;
     }
-    if (Math.abs(u + hw * 0.12) < t * 0.42) { FAB.id = FABRIC.metal; shadeInto(o, [186, 182, 172], 1.05); return true; }
+    if (Math.abs(u + hw * 0.12) < t * 0.42) { shadeInto(o, [186, 182, 172], 1.05); return true; }
     return false;
   }
   /** a stitched leather strap: d = distance from its centre line, w = half-width */
@@ -1269,7 +1254,6 @@ export function makePainters(sp: GGSpec, P: Props, app: Appearance, cond: RigCon
 
   /** riveted metal: the cogborn's brass plating ('plates') and a fighter's steel breastplate ('cuirass') */
   function platePx(c: Ctx, o: O4, g: Garm, where: 'torso' | 'arm' | 'leg' | 'neck' | 'foot' | 'shin' | 'pauldron') {
-    FAB.id = g.kind === 'cuirass' ? FABRIC.leather : FABRIC.metal;
     const brass = g.kind === 'plates', ax = Math.abs(c.x), fr = front(c), bk = back(c), sx = Math.sign(c.x) || 1;
     let s0 = 99, s1 = 99, s2 = 99, s3 = 99;
     if (where === 'torso') { if (brass) { s0 = yB - 0.05 * H; s1 = P.waistY + 0.006 * H; s2 = P.pelvisY - 0.016 * H; s3 = P.hipY - 0.01 * H; } else { s0 = P.pelvisY + 0.002 * H; s1 = P.pelvisY - 0.014 * H; } }
@@ -1355,7 +1339,6 @@ export function makePainters(sp: GGSpec, P: Props, app: Appearance, cond: RigCon
     const cuff = isOuter ? outCuff : topCuff, hem = isOuter ? outerHem : topHem;
     const wool = k === 'frock' || k === 'navy' || k === 'robe', loose = k === 'smock' || k === 'robe' || k === 'rags';
     let kk = bodyK(c) * fabricK(c, wool ? 'wool' : k === 'apron' || k === 'rags' ? 'canvas' : 'cotton');
-    if (k === 'waistcoat' || g.item.includes('brocade')) FAB.id = FABRIC.brocade;
     if (arm) {
       kk *= fold(loose ? 0.24 : 0.15, loose ? 210 : 300, 1.3 + seedK * 0.01, c.y + c.z * 0.3);
       if (Math.abs(c.y - P.elbowY) < 0.035 * H) kk *= 0.93 + 0.07 * Math.sin(c.y * 820 + c.x * 300);
@@ -1772,7 +1755,6 @@ export function makePainters(sp: GGSpec, P: Props, app: Appearance, cond: RigCon
   }
   function scHatPx(c: Ctx, o: O4, Hh: Garm) {
     const k = Hh.kind, p = c.part, col = Hh.col, bot = c.kind === 'bot';
-    FAB.id = Hh.tex === 'sc_felt' ? FABRIC.felt : Hh.tex === 'sc_straw' ? FABRIC.straw : Hh.tex === 'sc_tweed' || Hh.tex === 'sc_hood' ? FABRIC.wool : Hh.tex === 'sc_helmet' ? FABRIC.metal : FABRIC.linen;
     if (k === 'helmet' || Hh.tex === 'sc_helmet') { helmetPx(c, o, Hh); return; }
     const ang = Math.atan2(c.x, c.z - P.hcz);
     if (k === 'tricorn' || k === 'bicorne') {

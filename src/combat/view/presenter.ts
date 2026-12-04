@@ -8,7 +8,7 @@ import { input } from '../../core/input';
 import { fx, type FxEmitter } from '../../gfx/fx';
 import { prop } from '../../gfx/props';
 import { loadWeapon } from '../../chars/weapons';
-import { worldLabel, type WorldLabel } from '../../ui/worldlabel';
+import { PixelTags, PixelBars, type TagStyle } from './marks';
 import { SKILLS } from '../../data/skills';
 import { FOE_SKILLS } from '../../data/encounters';
 import type { Sim } from '../sim/sim';
@@ -44,7 +44,9 @@ export class Presenter {
   private fires = new Map<number, { fire: FxEmitter; smoke: FxEmitter; scorch: THREE.Mesh }>();
   private scorches: { m: THREE.Mesh; t: number }[] = [];
   private burning = new Map<number, FxEmitter>();
-  private labels: { l: WorldLabel; t: number }[] = [];
+  /** in-world pixel text over heads (barks, skill call-outs, the hovered foe's name) and HP bars: no DOM in the arena */
+  readonly tags: PixelTags; readonly bars: PixelBars;
+  private _anc = new THREE.Vector3();
   private streakMat = new THREE.LineBasicMaterial({ color: 0xffd890, transparent: true, opacity: 0.95, toneMapped: false });
   private knifeMat = new THREE.LineBasicMaterial({ color: 0xdfe6ee, transparent: true, opacity: 0.85, toneMapped: false });
   private ropeMat = new THREE.LineBasicMaterial({ color: 0x8a7350 });
@@ -57,6 +59,7 @@ export class Presenter {
   t = 0;
 
   constructor(private sim: Sim, private stage: Stage, private decals: Decals) {
+    this.tags = new PixelTags(stage.scene); this.bars = new PixelBars(stage.scene);
     loadWeapon('pan').then((m) => { this.panMesh = m; }).catch(() => {});
   }
 
@@ -243,11 +246,16 @@ export class Presenter {
     if (id === 'soak') { const em = this.burning.get(u.id); if (em) { em.stop(); this.burning.delete(u.id); } }
   }
 
-  bark(u: Unit, text: string) {
-    if (!text) return; const b = this.body(u);
-    const l = worldLabel(b.root, text, { kind: 'tag', offset: [0, (u.height + 0.5) / Math.max(0.01, u.scale), 0] });
-    this.labels.push({ l, t: 2.2 + text.length * 0.035 });
-    while (this.labels.length > 6) { const o = this.labels.shift()!; o.l.remove(); }
+  bark(u: Unit, text: string) { this.say(u, text, 'bark'); }
+  /** pixel text over a unit's head: 'bark' (speech) or 'card' / 'foe' (skill call-out) */
+  say(u: Unit, text: string, style: TagStyle) {
+    if (!text) return; this.body(u);
+    this.tags.say(() => this.anchor(u, 0.55), text, style, style === 'bark' ? u : null);
+  }
+  /** a point over the head (body head bone) for in-world labels; null once the body is gone */
+  anchor(u: Unit, up: number): THREE.Vector3 | null {
+    const b = this.bodies.get(u.id); if (!b || u.out) return null;
+    return this._anc.set(b.head.x, b.head.y + up, b.head.z);
   }
 
   private onShot(u: Unit, from: THREE.Vector3, to: THREE.Vector3, kind: string) {
@@ -265,7 +273,7 @@ export class Presenter {
     let s = this.streaks.find((x) => !x.proj);
     if (!s) {
       const arr = new Float32Array(6); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
-      const line = new THREE.Line(g, this.streakMat); line.frustumCulled = false; line.renderOrder = 4; this.stage.scene.add(line);
+      const line = new THREE.Line(g, this.streakMat); line.frustumCulled = false; line.renderOrder = 4; line.userData.noStyle = line.userData.noInk = true; this.stage.scene.add(line);
       s = { line, arr, proj: null, len: 2 }; this.streaks.push(s);
     }
     s.proj = p; s.len = knife ? 0.7 : 2.4; s.line.material = knife ? this.knifeMat : this.streakMat; s.line.visible = false;
@@ -337,7 +345,7 @@ export class Presenter {
     const f = this.fires.get(c.key);
     if (on && !f) {
       const p = this.stage.toVisual(c.region, _v.set(c.x, c.y, c.z), V());
-      const scorch = new THREE.Mesh(this.scorchG, this.scorchMat); scorch.position.set(p.x, p.y + 0.03, p.z); scorch.rotation.y = Math.random() * 6; scorch.scale.setScalar(0.8 + Math.random() * 0.5); scorch.renderOrder = 1; this.stage.scene.add(scorch);
+      const scorch = new THREE.Mesh(this.scorchG, this.scorchMat); scorch.position.set(p.x, p.y + 0.03, p.z); scorch.rotation.y = Math.random() * 6; scorch.scale.setScalar(0.8 + Math.random() * 0.5); scorch.renderOrder = 1; scorch.userData.noInk = true; this.stage.scene.add(scorch);
       this.fires.set(c.key, { fire: fx.emitter('fire', p.clone(), { rate: 0.7, scale: 0.7 }), smoke: fx.emitter('smoke', p.clone().setY(p.y + 0.8), { rate: 0.25, scale: 0.6 }), scorch });
       if (Math.random() < 0.3) this.sfx('fire_ignite', p, 0.5);
     } else if (!on && f) {
@@ -437,7 +445,7 @@ export class Presenter {
       s.arr[0] = head.x; s.arr[1] = head.y; s.arr[2] = head.z; s.arr[3] = head.x - d.x * back; s.arr[4] = head.y - d.y * back; s.arr[5] = head.z - d.z * back;
       (s.line.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true; s.line.visible = true;
     }
-    for (let i = this.labels.length - 1; i >= 0; i--) { const L = this.labels[i]; L.t -= dt; if (L.t <= 0) { L.l.remove(); this.labels.splice(i, 1); } }
+    this.tags.update(dt);
     for (let i = this.scorches.length - 1; i >= 0; i--) { const S = this.scorches[i]; S.t -= dt; if (S.t <= 0) { S.m.removeFromParent(); this.scorches.splice(i, 1); } }
     // burning bodies stop when the status ends
     for (const [id, em] of this.burning) { const u = this.bodies.get(id)?.u; if (!u || u.status.burn <= 0 || !u.alive) { em.stop(); this.burning.delete(id); } }
@@ -448,7 +456,7 @@ export class Presenter {
     for (const o of this.propObjs.values()) o.removeFromParent(); this.propObjs.clear();
     for (const f of this.fires.values()) { f.fire.stop(); f.smoke.stop(); f.scorch.removeFromParent(); } this.fires.clear();
     for (const e of this.burning.values()) e.stop(); this.burning.clear();
-    for (const L of this.labels) L.l.remove(); this.labels.length = 0;
+    this.tags.dispose(); this.bars.dispose();
     for (const f of this.flyers) { f.emitter?.stop(); f.obj.removeFromParent(); f.rope?.removeFromParent(); } this.flyers.length = 0;
     for (const s of this.streaks) { s.line.geometry.dispose(); s.line.removeFromParent(); } this.streaks.length = 0;
     this.scorchG.dispose(); this.scorchMat.dispose(); this.streakMat.dispose(); this.knifeMat.dispose(); this.ropeMat.dispose();

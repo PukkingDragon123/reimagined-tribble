@@ -84,7 +84,7 @@ async function buildTemplate(): Promise<Template | null> {
   geo.computeBoundingSphere();
   prep(atlas, true); if (nrm) prep(nrm, false); if (orm) prep(orm, false);
   // rain-wet plumage: a soft feather sheen over the baked per-texel roughness
-  const bright = new THREE.MeshPhysicalMaterial({ map: atlas, roughness: 0.82, metalness: 0, alphaTest: 0.5, sheen: 0.55, sheenRoughness: 0.45, sheenColor: new THREE.Color('#ffd8c4') });
+  const bright = new THREE.MeshPhysicalMaterial({ map: atlas, roughness: 0.82, metalness: 0, alphaTest: 0.5, sheen: 0.2, sheenRoughness: 0.7, sheenColor: new THREE.Color('#ffd8c4') });
   // the high wheel: dark crow-like silhouettes against the dusk
   const dark = new THREE.MeshStandardMaterial({ map: atlas, color: new THREE.Color(0.075, 0.075, 0.085), roughness: 0.9, metalness: 0, alphaTest: 0.5 });
   for (const m of [bright, dark]) {

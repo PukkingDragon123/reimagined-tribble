@@ -42,6 +42,14 @@ export class LandWorld {
     this.extras.name = 'land-dressing'; s.add(this.extras);
     for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffb060, 0, 9, 2); l.visible = false; this.extras.add(l); this.pool.push(l); }
     fx.ground = (x, z) => this.heightAt(x, z);
+    this.skyCube = ENV.skyCube; this.skyCubeU = ENV.uSkyCube.value;
+  }
+  private skyCube: typeof ENV.skyCube; private skyCubeU: typeof ENV.uSkyCube.value;
+  /** after another scene (a battle) owned the globals: sky env cube, fx ground, re-capture the sky */
+  reassert() {
+    ENV.skyCube = this.skyCube; ENV.uSkyCube.value = this.skyCubeU;
+    fx.ground = (x, z) => this.heightAt(x, z);
+    this.sky.setTime(G?.hour ?? (this.sky as unknown as { time: number }).time);
   }
 
   // ---------------------------------------------------------------- ground
@@ -60,7 +68,7 @@ export class LandWorld {
     obj.position.set(x, gy, z); obj.rotation.y = ry;
     obj.traverse((m) => { const mm = m as THREE.Mesh; if (mm.isMesh) { mm.castShadow = true; mm.receiveShadow = true; } });
     this.extras.add(obj);
-    const u = obj.userData as { colliders?: { type: 'circle' | 'box'; r?: number; w?: number; d?: number; h?: number; x?: number; z?: number; rot?: number }[]; lights?: typeof this.lamps; points?: Record<string, THREE.Vector3>; tick?: (dt: number, n: number) => void };
+    const u = obj.userData as { colliders?: { type: 'circle' | 'box'; r?: number; w?: number; d?: number; h?: number; x?: number; z?: number; rot?: number }[]; lights?: { x: number; y: number; z: number; color: number; intensity: number; dist: number; night?: boolean }[]; points?: Record<string, THREE.Vector3>; tick?: (dt: number, n: number) => void };
     const c = Math.cos(ry), s = Math.sin(ry); const tx = (lx: number, lz: number): [number, number] => [x + lx * c + lz * s, z - lx * s + lz * c];
     const cols: WorldCollider[] = [];
     for (const col of u.colliders ?? []) { const [wx, wz] = tx(col.x ?? 0, col.z ?? 0); const wc = { ...col, x: wx, z: wz, y: gy, rot: (col.rot ?? 0) + ry, prop: name, ref: obj } as WorldCollider; cols.push(wc); this.extraCols.push(wc); this.blockNav(wc); }

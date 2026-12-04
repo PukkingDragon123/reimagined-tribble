@@ -103,7 +103,6 @@ function wrapLines(g: CanvasRenderingContext2D, text: string, maxW: number): str
   if (line) out.push(line); return out;
 }
 const TARGET_LABEL: Record<string, string> = { enemy: 'One foe', area: 'Area', self: 'Self', ally: 'One ally', line: 'Line', cone: 'Cone' };
-const OWNER_LABEL: Record<string, string> = { captain: 'Captain', crew: 'Crew', companion: 'Companion' };
 
 /** the card back: rules text, flavour and numbers, printed on aged parchment (512 x 716) */
 export async function backTexture(def: SkillDef): Promise<THREE.CanvasTexture> {
@@ -118,34 +117,36 @@ export async function backTexture(def: SkillDef): Promise<THREE.CanvasTexture> {
   const ink = st.backInk;
   g.strokeStyle = ink; g.globalAlpha = 0.8; g.lineWidth = 4; g.strokeRect(22, 22, W - 44, H - 44); g.lineWidth = 1.5; g.strokeRect(32, 32, W - 64, H - 64); g.globalAlpha = 1;
   g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  // title
-  let fs = 46; g.font = `${fs}px Alagard`; while (g.measureText(def.name).width > W - 100 && fs > 20) { fs -= 2; g.font = `${fs}px Alagard`; }
-  g.fillText(def.name, W / 2, 92);
-  g.font = '16px RoyaltyMono'; g.globalAlpha = 0.75;
-  g.fillText(`${st.label.toUpperCase()}  ·  ${(OWNER_LABEL[def.owner] ?? def.owner).toUpperCase()}  ·  ${(TARGET_LABEL[def.target] ?? def.target).toUpperCase()}`, W / 2, 124);
+  // title (read in the hand at ~170 px wide: everything is big, Alagard for the words, NanoPlus for the numbers)
+  let fs = 56; g.font = `${fs}px Alagard`; while (g.measureText(def.name).width > W - 90 && fs > 24) { fs -= 2; g.font = `${fs}px Alagard`; }
+  g.fillText(def.name, W / 2, 96);
+  g.font = '20px RoyaltyMono'; g.globalAlpha = 0.75;
+  g.fillText(`${st.label.toUpperCase()} · ${(TARGET_LABEL[def.target] ?? def.target).toUpperCase()}`, W / 2, 130);
   g.globalAlpha = 1;
   // rule
-  g.fillRect(70, 142, W - 140, 2); g.beginPath(); g.arc(W / 2, 143, 5, 0, Math.PI * 2); g.fill();
+  g.fillRect(70, 148, W - 140, 3); g.beginPath(); g.arc(W / 2, 149.5, 6, 0, Math.PI * 2); g.fill();
   // rules text
-  g.font = '24px QuestSquare'; g.textAlign = 'left';
-  let y = 190;
-  for (const ln of wrapLines(g, def.desc, W - 110)) { g.fillText(ln, 55, y); y += 30; }
-  // numbers
-  y = Math.max(y + 20, 380);
-  const stats: [string, string][] = [['Power', String(def.power)], ['Energy', String(def.energy)], ['Cooldown', def.cooldown + 's'], ['Range', def.range ? def.range + 'm' : '-']];
+  let rs = 40; g.font = `${rs}px Alagard`; g.textAlign = 'center';
+  let lines = wrapLines(g, def.desc, W - 96);
+  while (lines.length > 4 && rs > 28) { rs -= 4; g.font = `${rs}px Alagard`; lines = wrapLines(g, def.desc, W - 96); }
+  let y = 160 + rs * 1.15;
+  for (const ln of lines) { g.fillText(ln, W / 2, y); y += rs * 1.15; }
+  // numbers: label above, big number below, three columns
+  y = Math.max(y + 18, 400);
+  const stats: [string, string][] = [['Power', String(def.power)], ['Cooldown', def.cooldown + 's'], ['Range', def.range ? def.range + 'm' : '-']];
   if (def.radius) stats.push(['Radius', def.radius + 'm']);
-  g.font = '16px RoyaltyMono';
+  const cols = stats.length, cw = (W - 100) / cols;
   stats.forEach(([k, v], i) => {
-    const col = i % 2, row = Math.floor(i / 2), x = col ? W / 2 + 18 : 55, yy = y + row * 34;
-    g.textAlign = 'left'; g.globalAlpha = 0.7; g.fillText(k.toUpperCase(), x, yy); g.globalAlpha = 1;
-    g.textAlign = 'right'; g.font = '32px NanoPlus'; g.fillText(v, x + (W / 2 - 75), yy + 4); g.font = '16px RoyaltyMono';
+    const x = 50 + cw * (i + 0.5);
+    g.textAlign = 'center'; g.font = '20px RoyaltyMono'; g.globalAlpha = 0.7; g.fillText(k.toUpperCase(), x, y); g.globalAlpha = 1;
+    g.font = '48px NanoPlus'; g.fillText(v, x, y + 46);
   });
-  y += Math.ceil(stats.length / 2) * 34 + 24;
+  y += 84;
   // flavour
   if (def.flavor) {
-    g.globalAlpha = 0.85; g.fillRect(110, y - 6, W - 220, 1.5); g.globalAlpha = 1; y += 34;
-    g.font = '24px ScrollPixel'; g.textAlign = 'center';
-    for (const ln of wrapLines(g, def.flavor, W - 120)) { g.fillText(ln, W / 2, y); y += 28; }
+    g.globalAlpha = 0.85; g.fillRect(110, y, W - 220, 2); g.globalAlpha = 1; y += 40;
+    g.font = '32px ScrollPixel'; g.textAlign = 'center';
+    for (const ln of wrapLines(g, def.flavor, W - 110).slice(0, 3)) { g.fillText(ln, W / 2, y); y += 32; }
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;

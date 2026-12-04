@@ -1,8 +1,10 @@
 // MAIN MENU: an ancient mossy forest at dusk, rain hissing through the canopy. The root-bound Ledgerstone rises in
 // its clearing with the Ledger King writing on top; lightning behind the stone throws him black against the sky.
-// The menu is physical: ledger pages and a WANTED poster nailed to a giant trunk under a hanging lantern. They lift
-// on hover, turn (Continue / Codex / Settings) or tear (New Voyage / Quit) when chosen. New Voyage: sign the ledger
-// with a quill. KBM: mouse / arrows / Enter / Esc. Pad: d-pad / A / B.
+// The menu is physical: forged Alagard words hung on iron pins in a giant trunk under a hanging lantern (the run's
+// WANTED poster nailed above them when there is one to Continue); the title is cut into the Ledgerstone's face and
+// holds a pale light. Words lift and shimmer on hover, spin away (Continue / Codex / Settings) or drop off their pins
+// (New Voyage / Quit) when chosen. New Voyage: sign the ledger with a quill. KBM: mouse / arrows / Enter / Esc.
+// Pad: d-pad / A / B. The King is a hole in the world: light bends toward him and rims the dark around him.
 import * as THREE from 'three';
 import type { Mode } from '../core/modes';
 import { modes } from '../core/modes';
@@ -10,7 +12,6 @@ import { engine } from '../core/engine';
 import { input } from '../core/input';
 import { audio } from '../core/audio';
 import { save } from '../core/save';
-import { meta } from '../core/state';
 import { clamp, damp } from '../core/util';
 import { createSky, ENV, type Sky } from '../gfx/sky';
 import { createWeather, type Weather } from '../gfx/weather';
@@ -20,7 +21,9 @@ import { model } from '../gfx/models';
 import { buildLedgerSet, type LedgerSet } from '../chars/herokit/ledger';
 import { ui, h, FocusNav, glyph, confirm } from '../ui';
 import { PaperProp } from './menu/paper';
-import { stripArt, wantedArt } from './menu/pages';
+import { wantedArt, fontsReady } from './menu/pages';
+import { WordProp, type MenuProp } from './menu/word';
+import { cineText } from './menu/cinetext';
 import { buildForest, WET, type Forest, type TrunkSpec } from './menu/forest';
 import { Fireflies, MistSheets, Shafts, Lightning, LitterFx } from './menu/atmos';
 import { LedgerSigning } from './menu/sign';
@@ -49,7 +52,7 @@ const SIGN_AT = at(7.2, 2.3);
 const SKY_TIME = 18.05;
 
 type PageId = 'continue' | 'new' | 'codex' | 'settings' | 'quit';
-interface Page { id: PageId; prop: PaperProp; btn: HTMLButtonElement; label: string; desc: string; rect: { x: number; y: number; w: number; h: number; z: number } }
+interface Page { id: PageId; prop: MenuProp; btn: HTMLButtonElement; label: string; desc: string; rect: { x: number; y: number; w: number; h: number; z: number } }
 const ITEMS: { id: PageId; label: string; desc: string }[] = [
   { id: 'new', label: 'New Voyage', desc: 'Sign a new captain into the Ledger' },
   { id: 'codex', label: 'Codex', desc: 'What the ink remembers of the Wide Brine' },
@@ -68,7 +71,8 @@ class MenuMode implements Mode {
   private signing!: LedgerSigning;
   private lantern = new THREE.Group(); private lanternSpot!: THREE.SpotLight; private lanternGlow!: THREE.PointLight; private lanternFlame!: THREE.Mesh;
   private pages: Page[] = [];
-  private root: HTMLElement | null = null; private nav: FocusNav | null = null; private caption: HTMLElement | null = null;
+  private root: HTMLElement | null = null; private nav: FocusNav | null = null;
+  private poster: PaperProp | null = null; private title: THREE.Group | null = null; private halo: THREE.Mesh | null = null; private rimSpot: THREE.SpotLight | null = null;
   private focused: Page | null = null;
   private busy = false; private t = 0; private intro = 0;
   private camPos = new THREE.Vector3(); private camLook = new THREE.Vector3();
@@ -171,6 +175,7 @@ class MenuMode implements Mode {
     const lc = CAM0.clone().addScaledVector(FWD, 7);
     this.litter = new LitterFx(lc, 12, gy);
     this.buildLantern();
+    if (this.set) { await fontsReady; this.carveTitle(this.set); this.stageKing(); }
     S.updateMatrixWorld(true);
   }
 
@@ -179,13 +184,13 @@ class MenuMode implements Mode {
     const hook = this.surface(3.8, -0.1);
     // an iron hook driven into the bark, an arm out, the lantern on a short loop
     const arm = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, -0.12), new THREE.Vector3(0, 0.02, 0.18), new THREE.Vector3(0, 0.08, 0.42), new THREE.Vector3(0, 0.0, 0.52)]), 16, 0.014, 6, false),
-      new THREE.MeshStandardMaterial({ color: 0x2c2724, metalness: 0.85, roughness: 0.55 }));
+      new THREE.MeshStandardMaterial({ color: 0x2c2724, metalness: 0.5, roughness: 0.78 }));
     arm.castShadow = true;
     const base = new THREE.Group(); base.position.copy(hook.p); base.lookAt(hook.p.clone().add(hook.n)); base.add(arm); this.scene.add(base);
     const pivot = new THREE.Vector3(0, 0, 0.52).applyMatrix4(base.matrixWorld.compose(base.position, base.quaternion, base.scale));
     L.position.copy(pivot);
     const lamp = model('lantern', { h: 0.46 }); lamp.position.y = -0.5; L.add(lamp);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.005, 6, 16), new THREE.MeshStandardMaterial({ color: 0x2c2724, metalness: 0.85, roughness: 0.5 }));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.005, 6, 16), new THREE.MeshStandardMaterial({ color: 0x2c2724, metalness: 0.5, roughness: 0.75 }));
     ring.position.y = -0.02; L.add(ring);
     const flameM = new THREE.ShaderMaterial({
       uniforms: { uTime: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
@@ -225,41 +230,90 @@ class MenuMode implements Mode {
 
   // ------------------------------------------------------------------------------------------------ pages
   private async makePages() {
-    // (re)made on each entry: the Continue poster depends on the suspended run
+    // (re)made on each entry: Continue (and its poster) depend on the suspended run
     for (const p of this.pages) p.prop.dispose();
     this.pages = [];
+    this.poster?.dispose(); this.poster = null;
+    await fontsReady;
     const run = save.hasSuspended() ? peekSuspended() : null;
     this.hadSuspended = !!run;
     const list: { id: PageId; label: string; desc: string }[] = [];
     if (run) list.push({ id: 'continue', label: 'Continue', desc: `Captain ${run.captain?.name ?? '?'}, day ${run.day ?? 1}` });
     list.push(...ITEMS);
-    // pin heights / angles on the trunk (the poster first, then the strips below it)
-    let y = run ? 3.0 : 2.62;
+    let y = 2.62;
+    if (run) {
+      // the run's WANTED poster, nailed above the words
+      const art = await wantedArt({ name: run.captain?.name ?? 'Unknown', bounty: run.bounty ?? 0, look: run.captain?.look ?? null, line: `Day ${run.day ?? 1}  ·  ${locName(run)}`, stamp: 'AT LARGE', seed: 31 });
+      const pp = new PaperProp({ w: 0.44, h: 0.587, art, nail: true, seed: 3.1, tearAt: 0.12 });
+      const s = this.surface(3.42, 0.14);
+      pp.group.position.copy(s.p).addScaledVector(s.n, 0.03); pp.group.lookAt(s.p.clone().addScaledVector(s.n, 2)); pp.group.rotateZ(-0.035);
+      this.fitToBark(pp); pp.windK = 0.5; this.scene.add(pp.group); this.poster = pp;
+      y = 2.7;
+    }
     let n = 1;
     for (const it of list) {
-      const poster = it.id === 'continue';
-      const w = poster ? 0.44 : 0.74, hh = poster ? 0.587 : 0.19;
-      const art = poster
-        ? await wantedArt({ name: run!.captain?.name ?? 'Unknown', bounty: run!.bounty ?? 0, look: run!.captain?.look ?? null, line: `Day ${run!.day ?? 1}  ·  ${locName(run!)}`, stamp: 'AT LARGE', seed: 31 })
-        : await stripArt(it.label, 50 + n * 7, n + (run ? 1 : 0));
-      const prop = new PaperProp({ w, h: hh, art, nail: true, seed: n * 3.3, tearAt: poster ? 0.12 : 0.3 });
-      const a = (poster ? 0.2 : 0.3) + ((n * 37) % 7) * 0.018 - 0.05;
-      const s = this.surface(y, a);
-      prop.group.position.copy(s.p).addScaledVector(s.n, 0.03);
-      prop.group.lookAt(s.p.clone().addScaledVector(s.n, 2));
-      prop.group.rotateZ((((n * 53) % 9) - 4) * 0.012);
+      const prop = new WordProp(it.label, { height: 0.17, maxW: 0.98, desc: it.desc, seed: n });
+      const a = 0.27 + ((n * 37) % 7) * 0.012 - 0.03;
+      const s = this.surface(y - prop.h * 0.5, a);
+      prop.group.position.copy(s.p).addScaledVector(s.n, 0.03).setY(y);
+      prop.group.lookAt(this._v.copy(prop.group.position).addScaledVector(s.n, 2));
+      prop.group.rotateZ((((n * 53) % 9) - 4) * 0.008);
       this.fitToBark(prop);
       prop.windK = 0.5;
       this.scene.add(prop.group);
       const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'menu-hit ui-block'; btn.setAttribute('aria-label', it.label);
       this.pages.push({ id: it.id, prop, btn, label: it.label, desc: it.desc, rect: { x: 0, y: 0, w: 0, h: 0, z: 0 } });
-      y -= hh + (poster ? 0.12 : 0.085);
+      y -= prop.h + 0.075;
       n++;
     }
   }
 
+  /** SALTCROWN cut into the Ledgerstone's face, the motto under it; the cuts hold a pale old light */
+  private carveTitle(set: LedgerSet) {
+    const stone = set.stone?.root ?? set.root;
+    const box = new THREE.Box3().setFromObject(stone);
+    if (box.isEmpty()) return;
+    const g = new THREE.Group(); g.name = 'menuTitle';
+    const wide = box.max.z - box.min.z;
+    const t = cineText('SALTCROWN', { height: 1.5, maxW: wide * 0.64, style: 'carved', depth: 3, bevel: 0.4, glow: 0.42 });
+    const sub = cineText('Every debt is paid. Every page can be torn.', { height: 0.36, maxW: wide * 0.66, style: 'carved', depth: 2, bevel: 0.25, glow: 0.3 });
+    const [, th] = t.userData.size as [number, number];
+    sub.position.y = -th * 0.5 - 0.62;
+    g.add(t, sub);
+    g.position.set(box.max.x + 0.4, box.min.y + (box.max.y - box.min.y) * 0.6, (box.min.z + box.max.z) / 2).addScaledVector(RIGHT, wide * 0.08); // clear of the hero trunk
+    g.rotation.y = Math.PI / 2; // facing +x, toward us
+    this.scene.add(g); this.title = g;
+  }
+
+  /** the King drinks the light: a pale bloom of sky behind him, a rim on the dark round him, shafts bent toward him */
+  private stageKing() {
+    const seat = this.seat;
+    const haloM = new THREE.ShaderMaterial({
+      uniforms: { uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: /* glsl */`uniform float uK; varying vec2 vUv;
+        void main(){ vec2 q = (vUv - 0.5) * vec2(1.0, 1.25); float r = length(q);
+          float a = exp(-r * r * 9.0) * 0.55 + exp(-r * r * 40.0) * 0.35;
+          gl_FragColor = vec4(vec3(1.0, 0.86, 0.7) * a * uK, a * uK); }`,
+    });
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(14, 16), haloM);
+    halo.position.copy(seat).addScaledVector(FWD, 4).add(new THREE.Vector3(0, 3.2, 0));
+    halo.lookAt(CAM0); halo.renderOrder = 5; halo.frustumCulled = false;
+    ENV.noReflect.add(halo);
+    this.scene.add(halo); this.halo = halo;
+    const rim = new THREE.SpotLight(0xffd6a8, 520, 46, 0.42, 0.85, 1.3);
+    rim.position.copy(seat).addScaledVector(FWD, 16).add(new THREE.Vector3(0, 9, 0)); rim.target.position.copy(seat).add(new THREE.Vector3(0, 1.5, 0));
+    this.scene.add(rim, rim.target); this.rimSpot = rim;
+    // the canopy's light leans in toward him (shafts slant at the seat from wherever they fall)
+    for (const m of this.shafts.group.children) {
+      const top = m.position, dxr = this._v.copy(seat).sub(top).dot(RIGHT), dy = seat.y + 2 - top.y;
+      m.rotation.set(0, Math.atan2(FWD.x, FWD.z), Math.atan2(-dxr, -dy), 'YXZ');
+      m.scale.y = Math.hypot(dxr, dy) * 0.95;
+    }
+  }
+
   /** push a page out along its normal until no part of it sinks into the bark (ridges, buttress lobes) */
-  private fitToBark(prop: PaperProp) {
+  private fitToBark(prop: MenuProp) {
     const trunk = this.forest?.trunks[0];
     if (!trunk) return;
     const g = prop.group; g.updateMatrixWorld(true);
@@ -277,10 +331,6 @@ class MenuMode implements Mode {
   private buildDom() {
     this.root?.remove(); this.nav?.destroy();
     const root = (this.root = h('div', 'menu-root', ui.layer('mode')));
-    const title = h('div', 'menu-title', root);
-    h('div', 't-main', title, 'SALTCROWN');
-    h('div', 't-sub', title, 'Every debt is paid. Every page can be torn.');
-    this.caption = h('div', 'menu-caption', root);
     for (const p of this.pages) {
       root.appendChild(p.btn);
       p.btn.onclick = () => this.select(p);
@@ -289,7 +339,6 @@ class MenuMode implements Mode {
     }
     const prompts = h('div', 'menu-prompts', root);
     prompts.append(glyph('confirm', { text: 'Choose' }), glyph('up', { text: 'Browse' }));
-    h('div', 'menu-foot', root, `the Wide Brine  ·  voyages ${meta.runs}  ·  pages torn ${meta.rewinds}`);
     this.nav = new FocusNav(root, {
       autofocus: input.device === 'pad' ? this.pages[0]?.btn : false,
       onBack: () => { const q = this.pages.find((p) => p.id === 'quit'); if (q && this.focused !== q) q.btn.focus(); },
@@ -303,21 +352,21 @@ class MenuMode implements Mode {
     if (p && !this.busy) {
       p.prop.hover(true);
       this.lanternKick(0.25);
-      if (this.caption) { this.caption.replaceChildren(document.createTextNode(p.label)); h('small', '', this.caption, p.desc); this.caption.classList.add('on'); }
-    } else this.caption?.classList.remove('on');
+      if (p.id === 'continue') this.poster?.kick(1.2);
+    }
   }
 
   private async select(p: Page) {
     if (this.busy || !this.ready || modes.busy) return;
     this.busy = true;
-    this.caption?.classList.remove('on');
     p.prop.press(); ui.sfx('click', 0.7);
     try {
       if (p.id === 'continue') {
         this.king('gaze_down', 3);
+        void this.poster?.turn();
         await p.prop.turn();
         if (save.resume()) { await resumeRun('ink'); return; }
-        ui.sfx('error'); p.prop.reset();
+        ui.sfx('error'); p.prop.reset(); this.poster?.reset();
       } else if (p.id === 'new') {
         await this.newVoyage(p);
         return;
@@ -392,8 +441,8 @@ class MenuMode implements Mode {
     const s = this.saved;
     s.fogK = ENV.fogK; s.mistDen = POSTU.uMistDen.value; s.mistH = POSTU.uMistH.value; s.mist = POSTU.uMist.value; s.mistCol.copy(POSTU.uMistCol.value); s.shafts = POSTU.uShafts.value; s.wet = WET.value; s.sea = POSTU.uSeaLevel.value;
     WET.value = 0.65;
-    // rain-dark, glossy stone
-    for (const x of this.stoneMats) { x.m.roughness = x.r * 0.6; x.m.color.copy(x.c).multiplyScalar(0.78); }
+    // rain-dark stone (matte: darker, never glossy)
+    for (const x of this.stoneMats) { x.m.roughness = Math.max(x.r, 0.8); x.m.color.copy(x.c).multiplyScalar(0.78); }
     this.sky.setTime(SKY_TIME);
     this.weather.set('rain', 0);
   }
@@ -474,10 +523,8 @@ class MenuMode implements Mode {
       const L = `${((r.x - pad) / z).toFixed(0)}px`, T = `${((r.y - pad) / z).toFixed(0)}px`, W = `${((r.w + pad * 2) / z).toFixed(0)}px`, H = `${((r.h + pad * 2) / z).toFixed(0)}px`;
       if (s.left !== L) s.left = L; if (s.top !== T) s.top = T; if (s.width !== W) s.width = W; if (s.height !== H) s.height = H;
     }
-    if (this.caption && this.focused) {
-      const r = this.focused.rect;
-      this.caption.style.left = `${((r.x + r.w + 26) / z).toFixed(0)}px`; this.caption.style.top = `${((r.y + r.h * 0.5 - 22) / z).toFixed(0)}px`;
-    }
+    this.poster?.update(realDt);
+    if (this.halo) (this.halo.material as THREE.ShaderMaterial).uniforms.uK.value = 0.9 + Math.sin(t * 0.4) * 0.08 + ENV.uLightning.value * 1.5;
     audio.listener(this.camera.position, this.camera);
     audio.ambience('forest', 0.55); audio.ambience('rain', 0.75); audio.ambience('birds', 0.18);
     fx.update(dt, this.camera);
@@ -515,7 +562,7 @@ class MenuMode implements Mode {
   exit() {
     this.ready = false;
     this.nav?.destroy(); this.nav = null;
-    this.root?.remove(); this.root = null; this.caption = null; this.focused = null;
+    this.root?.remove(); this.root = null; this.focused = null;
     this.restoreLook();
     fx.clear();
   }

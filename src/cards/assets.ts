@@ -43,7 +43,7 @@ export interface TypeStyle {
 }
 
 export const STYLE: Record<SkillType, TypeStyle> = {
-  sword: { label: 'Steel', glyph: 'sword', accent: [0.55, 0.75, 1.6], text: { fill: '#e2c47a', mode: 'engrave', metal: 1, rough: 0.35 }, shatter: 'splinter', edge: 0xc8d4e8, sfx: ['blade_cut', 'sword_hit'], backTint: '#e6d2c2', backInk: '#3a1012', stat: '#e6cc8a', enamel: 0x0e1a34 },
+  sword: { label: 'Steel', glyph: 'sword', accent: [0.55, 0.75, 1.6], text: { fill: '#1a2030', mode: 'engrave', rough: 0.8 }, shatter: 'splinter', edge: 0xc8d4e8, sfx: ['blade_cut', 'sword_hit'], backTint: '#e6d2c2', backInk: '#3a1012', stat: '#e6cc8a', enamel: 0x0e1a34 },
   gun: { label: 'Powder', glyph: 'gun', accent: [1.6, 1.15, 0.45], text: { fill: '#2a1a0c', mode: 'engrave', rough: 0.8 }, shatter: 'powder', edge: 0x6a4424, sfx: ['wood_hit', 'gun_shot'], backTint: '#e8d8b8', backInk: '#2a1a0c', stat: '#f0d08a', enamel: 0x10241a },
   fist: { label: 'Brawl', glyph: 'fist', accent: [1.6, 0.8, 0.4], text: { fill: '#f0dcb0', mode: 'emboss', rough: 0.7 }, shatter: 'burst', edge: 0x5a3822, sfx: ['punch', 'leather'], backTint: '#ead8c0', backInk: '#3a2414', stat: '#f4e0b8', enamel: 0x3a0e0a },
   animal: { label: 'Beast', glyph: 'paw', accent: [1.2, 1.3, 0.45], text: { fill: '#f2e4c4', mode: 'emboss', rough: 0.6 }, shatter: 'claw', edge: 0x7a5434, sfx: ['blade_cut', 'growl'], backTint: '#e8dcc0', backInk: '#33240f', stat: '#2c1a0c', enamel: 0x2a1c0c },
@@ -64,13 +64,66 @@ export function tex(path: string, srgb: boolean, rep = 1): THREE.Texture {
   if (!t) {
     let done: (v?: unknown) => void = () => {};
     pending.push(new Promise((res) => { done = res; }));
-    t = loader.load(url(path), () => done(), undefined, () => { console.warn('[cards] texture', path); done(); });
+    const tt: THREE.Texture = t = loader.load(url(path), () => { pixelize(tt, srgb); done(); }, undefined, () => { console.warn('[cards] texture', path); done(); });
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+    t.magFilter = THREE.NearestFilter;
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     texCache.set(key, t);
   }
   if (rep === 1) return t;
-  const c = t.clone(); c.repeat.set(rep, rep); return c;
+  const c = t.clone(); c.repeat.set(rep, rep); return c; // clones share the source: the pixel art reaches them too
+}
+
+// ------------------------------------------------------------------------------------------------ house style
+// OWNER STYLE #5 (Lerfolese's "PS2-3 era detailed"): pixel-art textures, soft toon light, thin coloured ink, vivid
+// natural colour, MATTE. Every photo map is drawn down to a small crisp texel grid (colour: a vivid posterised ramp,
+// shadows drifting cool, lights warm), shown NEAREST when magnified; stylize() makes a lit material matte and bands
+// its direct light softly; the ink is the overlay's pass (overlay.ts).
+const PIX = 128;
+function pixelize(t: THREE.Texture, srgb: boolean) {
+  const img = t.image as CanvasImageSource & { width: number; height: number };
+  if (!img || !img.width) return;
+  const c = canvas(PIX, PIX), g = c.getContext('2d', { willReadFrequently: true })!;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, PIX, PIX);
+  if (srgb) {
+    const d = g.getImageData(0, 0, PIX, PIX), a = d.data, STEPS = 9;
+    // the texel pattern must read at a glance (pixel art): stretch the luminance about its mean, then posterise
+    let mean = 0; for (let i = 0; i < a.length; i += 4) mean += 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2]; mean /= a.length / 4;
+    for (let i = 0; i < a.length; i += 4) {
+      const r = a[i], gg = a[i + 1], b = a[i + 2], l = 0.299 * r + 0.587 * gg + 0.114 * b + 0.001;
+      const ls = Math.min(255, Math.max(4, mean + (l - mean) * 1.7));
+      const q = Math.round((ls / 255) * STEPS) / STEPS * 255, k = Math.max(q, 6) / l;
+      const shade = q / 255 - 0.5; // hue shift: darks cooler, lights warmer
+      const sat = 1.22;
+      a[i] = Math.min(255, (l + (r - l) * sat) * k + shade * 10);
+      a[i + 1] = Math.min(255, (l + (gg - l) * sat) * k + shade * 3);
+      a[i + 2] = Math.min(255, (l + (b - l) * sat) * k - shade * 12);
+    }
+    g.putImageData(d, 0, 0);
+  }
+  t.image = c; t.needsUpdate = true;
+}
+
+// soft toon light: the direct light's N.L in three soft bands (patched into three's physical lighting chunk)
+const TOON_NL = `float dotNL = saturate( dot( geometryNormal, directLight.direction ) );
+	dotNL = 0.34 * smoothstep( 0.0, 0.1, dotNL ) + 0.36 * smoothstep( 0.3, 0.42, dotNL ) + 0.3 * smoothstep( 0.66, 0.78, dotNL );`;
+let toonChunk = '';
+const styled = new WeakSet<THREE.Material>();
+/** the house look on a lit material (idempotent; clone() drops it: call again on clones) */
+export function stylize<T extends THREE.Material>(m: T): T {
+  const s = m as unknown as THREE.MeshPhysicalMaterial;
+  if (!s.isMeshStandardMaterial || styled.has(m) || m.userData.noStyle) return m;
+  styled.add(m);
+  if (!toonChunk) toonChunk = THREE.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', TOON_NL);
+  s.roughnessMap = null; s.roughness = Math.min(1, Math.max(0.74, s.roughness * 0.45)); s.metalness = Math.min(s.metalness, 0.32);
+  if (s.isMeshPhysicalMaterial) { s.clearcoat = 0; s.iridescence = 0; s.sheen = 0; s.specularIntensity = 0.6; }
+  s.envMapIntensity = 0.7;
+  if (s.normalMap) s.normalScale.multiplyScalar(0.75);
+  const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (sh, r) => { prev.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', toonChunk); };
+  m.customProgramCacheKey = () => key + '|toon';
+  m.needsUpdate = true;
+  return m;
 }
 /** resolves once every texture requested so far has loaded (or failed) */
 export function texturesReady(): Promise<void> { return Promise.all(pending.slice()).then(() => undefined); }
@@ -241,7 +294,7 @@ export function typeKit(t: SkillType): TypeKit {
   switch (t) {
     case 'sword': {
       const steel = pbr('iron', { rep: 1.6, color: 0x6c7e9c, metal: 1, rough: 1.7, normal: 0.6, physical: { iridescence: 0.3, iridescenceIOR: 1.8, iridescenceThicknessRange: [380, 460], clearcoat: 0.25, clearcoatRoughness: 0.2 } });
-      k = { body: pbr('leatherred', { rep: 1.3, color: 0x9a6a62, rough: 1, normal: 1.1 }), trim: steel, plaque: steel, detail: pbr('iron', { rep: 0.8, color: 0xb4bcc8, metal: 1, rough: 1.9 }), extra: null };
+      k = { body: pbr('leatherred', { rep: 1.3, color: 0x9a6a62, rough: 1, normal: 1.1 }), trim: steel, plaque: pbr('iron', { rep: 1.2, color: 0xc4cedc, metal: 0, rough: 1, normal: 0.5 }), detail: pbr('iron', { rep: 0.8, color: 0xb4bcc8, metal: 1, rough: 1.9 }), extra: null };
       break;
     }
     case 'gun': {

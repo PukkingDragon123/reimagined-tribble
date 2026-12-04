@@ -3,8 +3,7 @@
 // demand, the day's drift, saturation from your own trading, today's haggle). Every trade clinks.
 import { G, addGold, invAdd, toast } from '../core/state';
 import { audio } from '../core/audio';
-import { input } from '../core/input';
-import { panel, button, h, icon, itemIcon, chip, tip, type Panel } from '../ui';
+import { panel, button, h, icon, itemIcon, chip, tip, glyph, keyGlyph, type Panel } from '../ui';
 import { portrait } from '../chars/portrait';
 import { ITEMS } from '../data/items';
 import { ANIMALS } from '../data/animals';
@@ -17,6 +16,7 @@ import { stockLeft, satOf, addSat, haggleState, saveLand } from './state';
 import { npcLook } from './npcs';
 import { openHaggle } from './haggle';
 import type { LandCtx } from './ctx';
+import { fmtH, hints } from './bits';
 
 const QUIPS = {
   buy: ['Pleasure.', 'Spend it wisely. Or don\'t, I\'m not your mum.', 'Good choice.', 'Mind how you carry that.', 'Ha! Sold.'],
@@ -60,8 +60,7 @@ export async function openShop(ctx: LandCtx, shopId: string): Promise<void> {
   const buyList = h('div', 'list ls-list', left), sellList = h('div', 'list ls-list', right);
   const det = h('div', 'ls-detail', B);
   const rows: Row[] = [];
-  const hint = h('div', 'ls-hint', B);
-  hint.append(h('span', '', undefined, 'Buy / sell one'), glyphText('confirm'), h('span', '', undefined, '  Five'), glyphText('interact', 'Shift'), h('span', '', undefined, '  Haggle'), glyphText('companion', 'H'));
+  hints(B, [[[glyph('confirm')], 'Buy / sell one'], [[keyGlyph('Shift', { cls: 'kbm-only' }), glyph('interact', { cls: 'pad-only' })], 'Five at once'], [[keyGlyph('H', { cls: 'kbm-only' }), glyph('companion', { cls: 'pad-only' })], 'Haggle'], [[glyph('cancel')], 'Leave']]);
 
   const pc = () => ({ island: ctx.id, day: G.day, haggle: haggleState(shop.id).amount, markup: shop.markup });
   const setMood = (t: string) => { mood.textContent = '"' + t + '"'; mood.classList.remove('pop'); void mood.offsetWidth; mood.classList.add('pop'); };
@@ -103,9 +102,6 @@ export async function openShop(ctx: LandCtx, shopId: string): Promise<void> {
   async function close() { removeEventListener('keydown', offKeys); saveLand(); await P.close(); ctx.hold(false); resolve(); }
   return done;
 }
-
-const fmtH = (h: number) => `${String(h % 24).padStart(2, '0')}:00`;
-function glyphText(_a: string, key?: string) { const s = h('span', 'ls-key', undefined, key ?? (_a === 'confirm' ? 'Click' : _a)); return s; }
 
 function rowShell(parent: HTMLElement, ic: HTMLElement, label: string): { el: HTMLButtonElement; sub: HTMLElement; val: HTMLElement; tag: HTMLElement } {
   const el = h('button', 'row focusable ls-row', parent) as HTMLButtonElement; el.type = 'button';
@@ -244,7 +240,7 @@ function applyService(ctx: LandCtx, sv: ServiceDef, mood: (t: string) => void) {
   if ((m = /^animal:(\w+):(\w+)/.exec(e))) {
     const d = ANIMALS[m[1]]; const uid = m[1] + Date.now().toString(36);
     G.companions.push({ uid, def: m[1], name: m[2], level: 1, hp: d?.hp ?? 60, maxHp: d?.hp ?? 60, loyalty: 45, tamed: true, role: 'companion', injuries: [] });
-    ctx.party.sync(); audio.sfx(d?.sound && d.sound in {} ? d.sound : 'beast', { vol: 0.6 }); toast(`${m[2]} the ${d?.name ?? m[1]} joins the crew!`, 'good'); return;
+    ctx.party.sync(); audio.sfx(d?.sound || 'beast', { vol: 0.6 }); toast(`${m[2]} the ${d?.name ?? m[1]} joins the crew!`, 'good'); return;
   }
   if (e === 'round') {
     for (const c of G.crew) c.morale = Math.min(100, c.morale + 6); G.renown += 1; G.relations.brindle = Math.min(100, (G.relations.brindle ?? 0) + 2);
@@ -255,4 +251,3 @@ function applyService(ctx: LandCtx, sv: ServiceDef, mood: (t: string) => void) {
   if (e === 'heal') { for (const c of [G.captain, ...G.crew]) if (!c.dead) c.hp = c.maxHp; audio.sfx('eat', { vol: 0.6 }); toast('The crew eat. Everyone feels better. Mostly.', 'good'); return; }
   if (e.startsWith('flag:')) { G.flags[e.slice(5)] = true; audio.sfx('paper_rustle', { vol: 0.7 }); toast(sv.label + ' acquired', 'good'); return; }
 }
-void input;

@@ -12,6 +12,7 @@ import { instanceModel, MODELS, type ModelName } from '../models';
 import { floraGroup, type FloraPlacement } from '../props/flora';
 import { putModel } from '../props/glb';
 import { setpiece, dockAlong, SETPIECES, type SetpieceOpts } from '../setpieces';
+import { celGrass, GRASS_PAL } from '../style';
 
 /** collider in island space: y = base height (top = y + h), prop = prop / set piece name, ref = its object (dynamic props, pieces) */
 export interface WorldCollider extends PropCollider { x: number; z: number; y?: number; rot?: number; prop?: string; ref?: THREE.Object3D }
@@ -168,6 +169,21 @@ export class IslandBuilder {
   anchor(name: string, x: number, z: number, y?: number) { const v = new THREE.Vector3(x, y ?? this.heightAt(x, z), z); (this.anchors as Record<string, unknown>)[name] = v; return v; }
   shop(service: string, p: THREE.Vector3 | { x: number; z: number }) { this.anchors.shops[service] = p instanceof THREE.Vector3 ? p.clone() : new THREE.Vector3(p.x, this.heightAt(p.x, p.z), p.z); }
   /** is (x, z) inside any collider (inflated by pad)? */
+  /** grass carpet (style.ts celGrass): finish() grows tufts on every soft (grass-layer) ground; tune per island */
+  grass: { pal?: keyof typeof GRASS_PAL; spacing?: number; h?: [number, number]; min?: number; off?: boolean } = {};
+  /** celGrass spots [x, y, z, height, dry, width] (carpet + scatter('grass') clumps) */
+  readonly grassSpots: number[][] = [];
+  /** fill the carpet: jittered grid over the island, kept on grass ground off paths, rock, props and walkways */
+  carpet() {
+    const sp = this.grass.spacing ?? 0.72, b = this.T.coast.bounds(), min = this.grass.min ?? 0.42; const [h0, h1] = this.grass.h ?? [0.26, 0.5];
+    for (let z = b.z0; z < b.z1; z += sp) for (let x = b.x0; x < b.x1; x += sp) {
+      const px = x + (this.r() - 0.5) * sp, pz = z + (this.r() - 0.5) * sp; const h = this.T.heightAt(px, pz); if (h < 0.4) continue;
+      const gw = this.T.weight('grass', px, pz); if (gw < min) continue;
+      if (this.T.weight('path', px, pz) > 0.3 || this.T.weight('rock', px, pz) > 0.35 || this.T.slopeAt(px, pz) > 0.9) continue;
+      if (this.blocked(px, pz, 0.08) || this.onWalk(px, pz)) continue;
+      this.grassSpots.push([px, h - 0.03, pz, (h0 + this.r() * (h1 - h0)) * (0.55 + 0.45 * gw), Math.min(1, this.T.weight('sand', px, pz) * 1.6), 0.85 + this.r() * 0.45]);
+    }
+  }
   blocked(x: number, z: number, pad = 0) {
     for (const c of this.colliders) {
       const dx = x - c.x, dz = z - c.z;
@@ -195,6 +211,7 @@ export class IslandBuilder {
       if (this.blocked(x, z, o.pad ?? 0.2)) continue;
       if (this.onWalk(x, z)) continue;
       const s = o.s ? this.rr(o.s[0], o.s[1]) : 0.8 + this.r() * 0.5;
+      if (name === 'grass') { this.grassSpots.push([x, h - 0.03, z, 0.42 + this.r() * 0.3, 0, 1.15]); n++; continue; }   // taller clumps in the carpet
       entry.pts.push({ x, y: h - 0.02, z, ry: this.r() * Math.PI * 2, s, tint: o.tints ? o.tints[Math.floor(this.r() * o.tints.length)] : undefined });
       n++;
     }
@@ -272,6 +289,7 @@ export class IslandBuilder {
   onWalk(x: number, z: number) { for (const w of this.walks) if (walkTop(w, x, z) != null) return true; return false; }
   // ------------------------------------------------------------ finish
   finish(): { group: THREE.Group; nav: NavGrid | null; ticks: THREE.Object3D[]; drawEstimate: number } {
+    if (this.layers && !this.layers.grassCol) { const pal = GRASS_PAL[this.grass.pal ?? 'tropic']; this.layers.grassCol = '#' + new THREE.Color(pal[0]).lerp(new THREE.Color(pal[1]), 0.55).getHexString(); }
     const terrain = this.T.mesh(this.layers, { chunk: this.far ? 1e4 : 64, cutoff: this.far ? -2 : -4.5, shadows: !this.far });
     this.group.add(terrain);
     let draws = terrain.children.length;
@@ -282,6 +300,11 @@ export class IslandBuilder {
     const sc = new THREE.Group(); sc.name = 'scatter';
     for (const [key, { pts, o }] of this.scatterPts) { if (!pts.length) continue; const name = key.slice(0, key.indexOf('{')); const g = scatter(name, pts, o); sc.add(g); draws += g.children.length; }
     this.group.add(sc);
+    if (!this.far && !this.dry && !this.grass.off) this.carpet();
+    if (this.grassSpots.length) {
+      const sp = this.anchors.spawn; const g = celGrass(this.grassSpots, { pal: GRASS_PAL[this.grass.pal ?? 'tropic'], lodAt: { x: sp.x, z: sp.z }, lodNear: 34, blades: 9, seed: 5 });
+      this.group.add(g); draws += g.children.length;
+    }
     const mg = new THREE.Group(); mg.name = 'models';
     for (const [name, e] of this.models) { mg.add(instanceModel(name, e.m, { tints: e.tint, shadows: !this.far })); draws += MODELS[name] ? 1 : 0; }
     this.group.add(mg);

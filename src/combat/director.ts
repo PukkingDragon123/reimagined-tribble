@@ -10,6 +10,7 @@ import { dialogue, type DialogueResult } from '../ui';
 import type { DialogueLine } from '../data/types';
 import type { FoeSpec } from '../data/encounters';
 import type { Battle } from './battle';
+import { ENV } from '../gfx/sky';
 import type { Unit, SimEvent, Outcome, OrderKind } from './sim/types';
 import { castSkill, foeSkill } from './sim/skills';
 import { SKILLS } from '../data/skills';
@@ -76,12 +77,48 @@ export class Director {
   // ---------------------------------------------------------------- camera
   /** scripted camera: blend to pos looking at look over t seconds */
   shot(pos: THREE.Vector3, look: THREE.Vector3, o: { fov?: number; t?: number } = {}) { this.b.cam.setShot({ pos: pos.clone(), look: look.clone(), fov: o.fov, t: o.t ?? 1.2 }); }
-  /** frame one or more units (3/4 close-up): side = +1 / -1 picks the side of the line between them */
+  /** frame one or more units. Without a yaw: a two-shot goes side-on; the side (and a 3/4 nudge) is picked so the
+   *  camera does not stare into a low sun (a wall of glowing fog) and no tree, hut or mast stands in between. The
+   *  distance backs off until everyone fits across the frame. */
   frame(units: Unit | Unit[], o: { dist?: number; height?: number; yaw?: number; t?: number; fov?: number } = {}) {
     const list = Array.isArray(units) ? units : [units]; if (!list.length) return;
-    const c = V(); for (const u of list) c.add(this.b.stage.toVisual(u.region, u.pos, V())); c.divideScalar(list.length); c.y += 1.2;
-    const yaw = o.yaw ?? this.b.cam.yaw; const d = o.dist ?? (list.length > 1 ? 7.5 : 5); const hgt = o.height ?? 2.2;
-    this.shot(V(c.x + Math.sin(yaw) * d, c.y + hgt, c.z + Math.cos(yaw) * d), c, { t: o.t ?? 1.2, fov: o.fov ?? 34 });
+    const pts = list.map((u) => this.b.stage.toVisual(u.region, u.pos, V()));
+    const c = V(); for (const p of pts) c.add(p); c.divideScalar(list.length); c.y += 1.2;
+    const fov = o.fov ?? 34; let d = o.dist ?? (list.length > 1 ? 7.5 : 5); const hgt = o.height ?? 2.2;
+    if (pts.length > 1) {
+      let half = 0; for (const p of pts) half = Math.max(half, Math.hypot(p.x - c.x, p.z - c.z));
+      const tanH = Math.tan(THREE.MathUtils.degToRad(fov) / 2) * Math.max(1, this.b.cam.cam.aspect || 16 / 9);
+      d = Math.max(d, (half + 1.3) / tanH);
+    }
+    let yaw = o.yaw ?? this.b.cam.yaw;
+    if (o.yaw == null) {
+      const L = ENV.uLightDir.value; const glare = (y: number) => -(Math.sin(y) * L.x + Math.cos(y) * L.z);
+      const sim = this.b.sim; const cs = V(); for (const u of list) cs.add(u.pos); cs.divideScalar(list.length);
+      const blocked = (y: number) => { // tall obstacles between the subjects and the camera (sim space)
+        let n = 0; const sx = Math.sin(y), sz = Math.cos(y);
+        for (const ob of sim.arena.obstacles) {
+          if (ob.h < 1.4) continue;
+          const ox = ob.x - cs.x, oz = ob.z - cs.z; const t = ox * sx + oz * sz; if (t < 0.8 || t > d + 0.6) continue;
+          const rr = (ob.box ? Math.max(ob.hx, ob.hz) : ob.r) + 0.45; const px = ox - sx * t, pz = oz - sz * t;
+          if (px * px + pz * pz < rr * rr) n++;
+        }
+        return n;
+      };
+      const base = pts.length === 2 ? Math.atan2(pts[1].x - pts[0].x, pts[1].z - pts[0].z) + Math.PI / 2 : yaw;
+      const offs = pts.length === 2 ? [0, Math.PI, 0.45, -0.45, Math.PI + 0.45, Math.PI - 0.45] : [0, 0.6, -0.6, 1.2, -1.2, Math.PI];
+      let best = Infinity;
+      for (const k of offs) {
+        const y = base + k; const g = glare(y);
+        const score = Math.max(0, g) * 2.5 + g * 0.3 + blocked(y) * 1.6 + (pts.length === 2 ? (k % Math.PI !== 0 ? 0.2 : 0) : Math.abs(k) * 0.12);
+        if (score < best) { best = score; yaw = y; }
+      }
+    }
+    this.shot(V(c.x + Math.sin(yaw) * d, c.y + hgt, c.z + Math.cos(yaw) * d), c, { t: o.t ?? 1.2, fov });
+  }
+  /** teleport a unit (set-up beats before the first shot): position, region, ground height; false over water */
+  place(u: Unit, p: THREE.Vector3): boolean {
+    const A = this.b.sim.arena; const r = A.regionAt(p.x, p.z); if (r < 0) return false;
+    u.pos.set(p.x, A.heightAt(r, p.x, p.z), p.z); u.region = r; u.vel.set(0, 0, 0); u.home.copy(u.pos); return true;
   }
   /** back to the gameplay camera (it eases home) */
   freeCam() { this.b.cam.setShot(null); }

@@ -127,10 +127,10 @@ export const FOES: Record<string, FoeDef> = {
   // ---- arena (Clawhold)
   twinfin: { id: 'twinfin', name: 'Twinfin Sal', title: 'the Undertow', body: { preset: 'twinfin' }, race: 'gillfolk', role: 'skirmisher', hp: 160, dmg: 8, speed: 4.8, skills: ['lunge'], bounty: 150, gold: 60, xp: 40, morale: 90, barks: { aggro: ['Fresh fish!', 'Slippery, aren\'t I?'], down: ['Gah... dried out...'] } },
   snoutbros: { id: 'snoutbros', name: 'Gristle Snout', title: 'the elder brother', body: { preset: 'snoutbros' }, race: 'beastkin', role: 'brawler', hp: 210, dmg: 12, skills: ['charge'], bounty: 150, gold: 60, xp: 40, morale: 90, barks: { aggro: ['SNOUT BROTHERS!', 'Smells like winning!'], down: ['Tell my brother... he owes me...'] } },
-  rustbucket: { id: 'rustbucket', name: 'Rustbucket', title: 'the Boiler', body: { preset: 'rustbucket' }, race: 'cogborn', role: 'brute', hp: 300, dmg: 16, armor: 0.25, skills: ['slam'], bounty: 200, gold: 80, xp: 50, morale: 100, barks: { aggro: ['PRESSURE: RISING.', 'COMMENCING: VIOLENCE.'], down: ['STEAM... LOW...'] } },
+  rustbucket: { id: 'rustbucket', name: 'Rustbucket', title: 'the Boiler', body: { preset: 'rustbucket' }, race: 'cogborn', role: 'brute', hp: 240, dmg: 12, armor: 0.25, skills: ['slam'], bounty: 200, gold: 80, xp: 50, morale: 100, barks: { aggro: ['PRESSURE: RISING.', 'COMMENCING: VIOLENCE.'], down: ['STEAM... LOW...'] } },
   talon: { id: 'talon', name: 'Madame Talon', title: 'the Plummet', body: { preset: 'talon' }, race: 'skyborn', role: 'skirmisher', hp: 170, dmg: 12, speed: 4.6, skills: ['lunge', 'feather_knives'], bounty: 200, gold: 80, xp: 50, morale: 100, barks: { aggro: ['Look up, darlings.'], down: ['Grounded... how vulgar.'] } },
   brakka: {
-    id: 'brakka', name: 'Brakka the Wall', title: 'Clawhold champion', body: { preset: 'brakka' }, race: 'giant', role: 'boss', hp: 900, dmg: 26, armor: 0.2, knockResist: 1,
+    id: 'brakka', name: 'Brakka the Wall', title: 'Clawhold champion', body: { preset: 'brakka' }, race: 'giant', role: 'boss', hp: 600, dmg: 18, armor: 0.2, knockResist: 1,
     skills: ['slam', 'cleave', 'charge'], bounty: 1000, gold: 300, xp: 160, boss: true, morale: 100,
     barks: { aggro: ['BRAKKA IS THE WALL!', 'You will make a lovely doormat.'], hurt: ['Hmph.'], down: ['The wall... has... a door...'] },
   },
@@ -197,7 +197,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
   prologue_wake: {
     id: 'prologue_wake', name: 'One Honest Hit', blurb: 'Grandpa Wake, Mercy Rock. Land one hit before sunset.',
     arena: { kind: 'island', island: 'mercy_rock', anchor: 'garden', radius: 11 },
-    allies: 'captain', foes: [{ foe: 'grandpa_wake', side: 'enemy', at: [0, 4] }],
+    allies: 'captain', foes: [{ foe: 'grandpa_wake', side: 'enemy', at: [0, 1.5] }],
     props: [{ kind: 'powder_keg', side: 'center', at: [[-4.5, 1.5]] }, { kind: 'barrel', side: 'center', at: [[4.8, -2.4], [5.6, -1.6]] }, { kind: 'crate', side: 'center', at: [[-5.2, -3.6]] }],
     music: 'training', ambience: ['birds', 'waves_shore'], weather: 'clear', time: 16.5,
     canRetreat: true, win: 'script', lose: 'never', scripted: true, rewards: { gold: 0, bounty: 0, xp: 40 },
@@ -247,12 +247,12 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
     canRetreat: false, lose: 'party', rewards: { gold: 600, bounty: 900, xp: 160 },
   },
   rook_boss: {
-    id: 'rook_boss', name: 'The Gilded Gull', blurb: 'The Magpie\'s Due, Rook Marrowby and every shiny thing he ever stole.',
+    id: 'rook_boss', name: 'The Magpie\'s Due', blurb: 'Rook Marrowby, his ship and every shiny thing he ever stole.',
     arena: { kind: 'ships', ally: 'player', enemy: 'magpie', gap: 2.4, planks: 2, ropes: 2 },
     foes: [{ foe: 'rook', side: 'enemy' }, { foe: 'pirate_brawler', n: 2, side: 'enemy' }, { foe: 'pirate_gunner', n: 2, side: 'enemy' }],
     waves: [{ after: 30, foes: [{ foe: 'pirate_knives', n: 2, side: 'enemy' }], bark: 'Magpies! To me!' }],
     props: [{ kind: 'powder_keg', side: 'enemy', n: 3 }, { kind: 'crate', side: 'enemy', n: 2 }, { kind: 'barrel', side: 'ally', n: 1 }],
-    music: 'boss', ambience: ['ocean', 'storm', 'ship_creak'], weather: 'storm', time: 18.5, win: 'boss',
+    music: 'boss', ambience: ['ocean', 'storm', 'ship_creak'], weather: 'storm', time: 16, win: 'boss',
     canRetreat: true, rewards: { gold: 800, bounty: 1800, xp: 220 },
   },
   hesper_duel: {

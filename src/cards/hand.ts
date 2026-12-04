@@ -4,7 +4,8 @@
 //   - KBM: 1-4 or click plays; targeted cards arm (a flowing arc to the aimed point + a ground ring for areas):
 //     LMB confirms, the same key again quick-casts at the host's aim, RMB / Esc cancels
 //   - pad: D-pad plays slot 1-4 (left, up, right, down) with the same arming (A confirms, B cancels); hold RT to focus
-//     the hand: D-pad / stick left-right moves, A plays, the rules tip sits beside the card
+//     the hand: D-pad / stick left-right moves, A plays; a card dwelt on (pointer ~0.85 s, focus 0.6 s) turns over in
+//     the hand to show the rules inked on its back (no DOM tooltip)
 //   - states: cooldown sweep + count, can't-afford dim (the gem dulls, the number turns red), a shake and a red
 //     flush when pressed anyway; external plays (the host or the AI played a card) still run the transition
 //   - play: host.play(id, aim) fires the skill at once; the card runs the "became the move" transition (play.ts) and
@@ -16,7 +17,6 @@ import { input, type Action } from '../core/input';
 import { audio } from '../core/audio';
 import { SKILLS } from '../data/skills';
 import { glyph } from '../ui/glyph';
-import { showTip, hideTip } from '../ui/tooltip';
 import { ui } from '../ui/ui';
 import { uiBlocked } from '../ui/nav';
 import { overlay } from './overlay';
@@ -35,6 +35,8 @@ interface Slot {
   tx: number; ty: number; vtx: number; vty: number;
   hover: number; shake: number; enter: number; delay: number; dim: number;
   tag: HTMLElement | null; tagX: number; tagY: number; tagA: number;
+  /** turned over to read (pointer dwell / pad focus): angle, velocity, dwell time, latched */
+  turn: number; vturn: number; dwell: number; turned: boolean;
   cdWas: number; mine: number;
 }
 
@@ -47,7 +49,7 @@ class Hand implements CardHand {
   private arc = new TargetArc();
   private ray = new THREE.Raycaster(); private ndc = new THREE.Vector2();
   private hovered = -1; private focus = -1; private focusMode = false; private focusHeld = 0; private stickLatch = 0;
-  private armedSlot = -1; private tipFor = -1; private tipT = 0;
+  private armedSlot = -1;
   private tags: HTMLElement | null = null;
   private t = 0; private shown = true; private disposed = false; private off: () => void;
   private ring: THREE.Vector2[] = Array.from({ length: 40 }, () => new THREE.Vector2());
@@ -69,7 +71,7 @@ class Hand implements CardHand {
   get busy() { return this.armedSlot >= 0 || this.focusMode || this.flying.some((f) => !f.broken); }
   get armed() { return this.armedSlot >= 0 ? this.slots[this.armedSlot]?.id ?? null : null; }
   get visible() { return this.shown; }
-  set visible(v: boolean) { this.shown = v; if (!v) { this.cancel(); hideTip(); this.tipFor = -1; } }
+  set visible(v: boolean) { this.shown = v; if (!v) this.cancel(); }
 
   setCards(ids: string[]) {
     const next: Slot[] = [];
@@ -101,7 +103,7 @@ class Hand implements CardHand {
 
   dispose() {
     if (this.disposed) return; this.disposed = true;
-    this.off?.(); hideTip();
+    this.off?.();
     for (const f of this.flying) f.finish(); this.flying = [];
     for (const s of this.slots) this.killSlot(s); this.slots = [];
     this.arc.dispose(); this.tags?.remove();
@@ -125,12 +127,13 @@ class Hand implements CardHand {
     const f = (z: number) => (overlay.depth - z) / overlay.depth;
     const peekY = -H / 2 + S * 1.4 * 0.5 - S * 1.4 * 0.17, liftY = (-H / 2 + 10) * f(HZ) + S * 1.4 * 0.5 * HS;
     const hov = this.focusMode ? this.focus : this.hovered;
+    const ox = typeof this.o.offsetX === 'function' ? this.o.offsetX() : this.o.offsetX ?? 0;
     for (const s of this.slots) {
       const c = s.card, d = s.i - mid;
       const armed = this.armedSlot === s.i, hot = hov === s.i || armed;
       s.hover += ((hot ? 1 : 0) - s.hover) * Math.min(1, dt * 14);
       s.delay = Math.max(0, s.delay - dt); if (s.delay <= 0) s.enter = Math.min(1, s.enter + dt * 3.2);
-      let tx = d * spacing, ty = peekY - d * d * S * 0.03 + Math.sin(this.t * 1.3 + s.i * 1.7) * 1.6, tz = s.i * 6, trot = -d * 0.045, tsc = 1;
+      let tx = d * spacing + ox, ty = peekY - d * d * S * 0.03 + Math.sin(this.t * 1.3 + s.i * 1.7) * 1.6, tz = s.i * 6, trot = -d * 0.045, tsc = 1;
       if (this.focusMode) ty += S * 0.16;
       if (hov >= 0 && hov !== s.i) tx += Math.sign(s.i - hov) * S * 0.3;
       if (hot) { ty = liftY + (armed ? S * 0.06 : 0); tz = HZ; trot = 0; tsc = HS; tx *= f(HZ); }
@@ -154,8 +157,15 @@ class Hand implements CardHand {
         s.vtx += ((ttx - s.tx) * K - s.vtx * DAMP) * hdt; s.tx += s.vtx * hdt;
         s.vty += ((tty - s.ty) * K - s.vty * DAMP) * hdt; s.ty += s.vty * hdt;
       }
+      // dwell on a card (or hold pad focus on it) and it turns over in the hand: the rules are inked on its back
+      const reading = this.o.tips !== false && this.shown && !armed && (this.focusMode ? this.focus === s.i : this.hovered === s.i);
+      s.dwell = reading ? s.dwell + dt : 0;
+      const turn = s.dwell > (this.focusMode ? 0.6 : 0.85);
+      if (turn !== s.turned) { s.turned = turn; this.sfx('card_draw', turn ? 0.5 : 0.35, turn ? 1.1 : 1.25); }
+      const tturn = turn ? Math.PI : 0;
+      for (let k = 0; k < steps; k++) { s.vturn += ((tturn - s.turn) * K * 0.6 - s.vturn * DAMP * 0.8) * hdt; s.turn += s.vturn * hdt; }
       c.root.position.copy(s.pos); c.root.rotation.set(0, 0, s.rot); c.root.scale.setScalar(S * s.sc);
-      c.tilt.rotation.set(s.tx, s.ty, 0);
+      c.tilt.rotation.set(s.tx, s.ty + s.turn, 0);
       // states from the host
       const cost = h.cost(s.id), why = h.why(s.id), cd = h.cooldown(s.id), cdm = Math.max(0.001, h.cooldownMax(s.id));
       c.setCost(cost, h.energy >= cost);
@@ -163,10 +173,13 @@ class Hand implements CardHand {
       const tdim = why === 'energy' ? 0.72 : why === 'unit' || why === 'locked' ? 0.85 : why === 'cooldown' ? 0.25 : 0;
       s.dim += (tdim - s.dim) * Math.min(1, dt * 8); c.dim = s.dim; c.hover = s.hover;
       // somebody else played it (fallback keys, the tutorial, autoplay): the card still becomes the move
-      if (s.cdWas <= 0.05 && cd > 0.3 && s.mine <= 0 && s.enter >= 1) this.launch(s, null, false);
+      // a cooldown that starts without our own play = played elsewhere (combat keys, wheel, scripts): the card still
+      // becomes the move. Our own play holds `mine` until its cooldown starts (combat queues a card whose performer
+      // must walk into range first: the cooldown then starts seconds later)
+      if (s.cdWas <= 0.05 && cd > 0.3) { if (s.mine > 0) s.mine = 0; else if (s.enter >= 1) this.launch(s, null, false); }
       s.cdWas = cd; s.mine = Math.max(0, s.mine - dt);
       // live art only while on screen
-      if (c.live) c.live.visible = this.shown || s.pos.y > -H / 2 - S * 0.7;
+      if (c.live) c.live.visible = (this.shown || s.pos.y > -H / 2 - S * 0.7) && Math.abs(s.turn) < 1.65;
       c.update(dt);
       // drop shadow on the screen below
       const sh = c.shadow, lift = (s.pos.y - peekY) / S;
@@ -186,8 +199,6 @@ class Hand implements CardHand {
       if (!h.canPlay(s.id)) this.cancel();
     } else this.arc.shown = false;
     this.arc.update(dt);
-    // tooltip
-    this.tip(dt, S);
     // transitions in flight (the key tags step aside: they are DOM, above every card)
     if (this.flying.length) this.flying = this.flying.filter((f) => f.update(dt));
     this.inFlight = this.flying.some((f) => !f.broken);
@@ -211,11 +222,12 @@ class Hand implements CardHand {
     // pointer over a card (front-most wins)
     this.hovered = -1;
     if (input.device !== 'pad' || input.padCursor) {
-      if (!input.mouse.overUI) {
-        this.ndc.set(input.mouse.ndcX, input.mouse.ndcY); this.ray.setFromCamera(this.ndc, overlay.camera);
-        let best = Infinity;
-        for (const s of this.slots) { if (s.enter < 0.6) continue; const d = s.card.hit(this.ray.ray); if (d >= 0 && d < best) { best = d; this.hovered = s.i; } }
-      }
+      this.ndc.set(input.mouse.ndcX, input.mouse.ndcY); this.ray.setFromCamera(this.ndc, overlay.camera);
+      let best = Infinity, hit = -1;
+      for (const s of this.slots) { if (s.enter < 0.6) continue; const d = s.card.hit(this.ray.ray); if (d >= 0 && d < best) { best = d; hit = s.i; } }
+      // a real control under the pointer wins (input.mouse.overUI is the LAST mousemove's target: stale over a HUD
+      // that moved or hid, so ask the DOM what is under the pointer now, only when a card is actually hit)
+      if (hit >= 0 && !this.controlAt(input.mouse.x, input.mouse.y)) this.hovered = hit;
     }
     if (this.forceHover >= 0 && this.slots[this.forceHover]) this.hovered = this.forceHover;
     if (this.hovered >= 0 && this.hovered !== this.lastHover) this.sfx('card_hover', 0.7);
@@ -234,12 +246,16 @@ class Hand implements CardHand {
     void S;
   }
   private lastHover = -1; private inFlight = false;
+  private controlAt(x: number, y: number) {
+    const el = document.elementFromPoint(x, y) as HTMLElement | null;
+    return !!el && el.tagName !== 'CANVAS' && !!el.closest('.ui-block');
+  }
 
   private play(s: Slot, target: CardTarget) {
     const h = this.host, id = s.id;
     this.cancel();
     if (!h.canPlay(id)) { this.deny(s); return; }
-    s.mine = 0.6;
+    s.mine = 6;
     const ok = h.play(id, target ?? undefined);
     if (!ok) { s.mine = 0; this.deny(s); return; }
     this.o.onPlay?.(id, target);
@@ -251,11 +267,10 @@ class Hand implements CardHand {
     const unit = this.host.unitFor(s.id);
     if (mine || this.o.sound !== false) this.sfx('card_play', 0.9);
     const old = s.card;
-    if (this.tipFor === s.i) { hideTip(); this.tipFor = -1; }
     this.flying.push(new PlayTransition(old, { camera: this.o.camera ?? engine.camera, unit, scale: this.o.transitionScale ?? 1, sound: this.o.sound }));
     // the replacement: built now (shares the live stage), rises after the break
     const c = this.newCard(s.id);
-    s.card = c; s.enter = 0; s.delay = 0.62 / Math.max(0.05, this.o.transitionScale ?? 1); s.pos.y -= 0; s.vel.set(0, 0, 0); s.hover = 0;
+    s.card = c; s.enter = 0; s.delay = 0.62 / Math.max(0.05, this.o.transitionScale ?? 1); s.vel.set(0, 0, 0); s.hover = 0; s.turn = s.vturn = s.dwell = 0; s.turned = false;
     setTimeout(() => { if (!this.disposed && s.card === c) this.sfx('card_draw', 0.7); }, s.delay * 1000);
   }
 
@@ -272,7 +287,7 @@ class Hand implements CardHand {
     const H = overlay.height || engine.height, S = this.size(H);
     const c = this.newCard(id);
     const s: Slot = { id, card: c, i, pos: new THREE.Vector3((i - 1.5) * S * 0.9, -H / 2 - S * 1.4, 0), vel: new THREE.Vector3(), rot: 0, vrot: 0, sc: 1, vsc: 0, tx: 0, ty: 0, vtx: 0, vty: 0,
-      hover: 0, shake: 0, enter: 0, delay, dim: 0, tag: null, tagX: -1, tagY: -1, tagA: -1, cdWas: this.host.cooldown(id), mine: 0 };
+      hover: 0, shake: 0, enter: 0, delay, dim: 0, tag: null, tagX: -1, tagY: -1, tagA: -1, turn: 0, vturn: 0, dwell: 0, turned: false, cdWas: this.host.cooldown(id), mine: 0 };
     c.root.position.copy(s.pos);
     return s;
   }
@@ -290,19 +305,6 @@ class Hand implements CardHand {
     const a = !this.shown || s.enter < 0.9 || this.focusMode || this.inFlight ? 0 : s.dim > 0.5 ? 0.55 : 1;
     if (x !== s.tagX || y !== s.tagY) { t.style.left = x + 'px'; t.style.top = y + 'px'; s.tagX = x; s.tagY = y; }
     if (a !== s.tagA) { t.style.opacity = String(a); s.tagA = a; }
-  }
-  private tip(dt: number, S: number) {
-    if (this.o.tips === false) return;
-    const i = this.focusMode ? this.focus : this.armedSlot >= 0 ? -1 : this.hovered;
-    if (i !== this.tipFor) { this.tipT = 0; if (this.tipFor >= 0) hideTip(); this.tipFor = -1; }
-    if (i < 0) return;
-    this.tipT += dt; if (this.tipT < (this.focusMode ? 0.15 : 0.45) || this.tipFor === i) return;
-    const s = this.slots[i]; if (!s) return;
-    const def = SKILLS[s.id], st = STYLE[s.card.type];
-    _a.set(s.pos.x + S * 1.2 * 0.5, s.pos.y + S * 1.2 * 0.7, s.pos.z); const p = overlay.toScreen(_a, _sp);
-    showTip({ title: def.name, kind: `${st.label} card · ${def.target === 'self' ? 'self' : def.target}${def.range ? ' · range ' + def.range : ''}`, body: def.desc,
-      stats: [{ text: `${this.host.cost(s.id)} energy` }, { text: `${def.cooldown}s cooldown` }, { text: `${def.power} power` }], flavor: def.flavor }, { x: p.x, y: p.y - 40 });
-    this.tipFor = i;
   }
   /** a target's screen position in overlay units (null: nothing to aim at / off screen) */
   private screenOf(t: CardTarget | null): THREE.Vector2 | null {
