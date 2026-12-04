@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { loadLowpix, instanceLowpix, type LowpixInstance } from '../../gfx/lowpix';
 import type { CharLook } from '../../data/types';
-import { mergeRigid, disposeMerged, atlasMaterial, atlasesUsed } from './merge';
+import { mergeRigid, disposeMerged, atlasMaterial, atlasesUsed, tintedMaterial } from './merge';
 
 export type V3 = [number, number, number];
 
@@ -36,17 +36,19 @@ export interface RacePart {
   /** also wear a mirrored copy on the opposite side's bone (L <-> R) */
   mirror?: boolean;
   /** what the part scales with: head size, arm thickness / length, trunk girth (default 'head' on head bones) */
-  fit?: 'head' | 'arm' | 'body' | 'none';
+  fit?: 'head' | 'arm' | 'body' | 'back' | 'none';
   /** beastkin heads etc.: one of several alternatives for the race */
   variant?: string;
   /** clip started on attach (looping) */
   idle?: string;
+  /** attachRaceParts({ tint }) recolours it (two-tone feathers) */
+  tintable?: boolean;
   /**
    * measured fit: the body section the part was authored on (metres, bone frame, y range relative to the joint).
    * With x/z0/z1 the part is stretched from it onto the wearer's measured torso; with r (limb radius) and len (bone
    * length) onto the wearer's limb. Without it the part scales with s and the proportion pass only.
    */
-  ref?: { y0: number; y1: number; x?: number; z0?: number; z1?: number; r?: number; len?: number };
+  ref?: { y0: number; y1: number; x?: number; z0?: number; z1?: number; r?: number; len?: number; /** fit 'back': x of the anchor (shoulder blade) */ ax?: number };
 }
 
 const U = 1 / 16;
@@ -55,6 +57,8 @@ const M = 'models/herokit/';
 const REF_CHEST = { y0: -0.01, y1: 0.22, x: 0.19, z0: -0.117, z1: 0.141 };
 const REF_UARM = { y0: -0.12, y1: -0.02, r: 0.0585, len: 0.285 };
 const REF_FARM = { y0: -0.1, y1: 0.02, r: 0.0445, len: 0.25 };
+/** wings hang from the shoulder blades (x = 1.15 units) on the back plane of the reference chest */
+const REF_BACK = { ...REF_CHEST, ax: 1.15 / 16 };
 
 export const RACE_PARTS: RacePart[] = [
   // ---- gillfolk (bases: lionfish, anglerfish)
@@ -62,7 +66,9 @@ export const RACE_PARTS: RacePart[] = [
   { id: 'gill_cheeks', race: 'gillfolk', url: M + 'gill_cheeks.glb', bone: 'head', offset: [0, 0, 0], rot: [0, 0, 0], scale: U, fit: 'head', idle: 'idle' },
   { id: 'gill_forearm_fin', race: 'gillfolk', url: M + 'gill_forearm_fin.glb', bone: 'farmL', offset: [0, 0, 0], rot: [0, 0, 0], scale: U, fit: 'arm', mirror: true, idle: 'idle' },
   // ---- skyborn (bases: duskmoth_griffin, voltwing_wyvern)
-  { id: 'sky_wings', race: 'skyborn', url: M + 'sky_wings.glb', bone: 'chest', offset: [0, 0, 0], rot: [0, 0, 0], scale: U, fit: 'body', idle: 'folded' },
+  // one wing authored (the left), worn mirrored: both share one atlas and merge into one draw call
+  { id: 'sky_wings', race: 'skyborn', url: M + 'sky_wings.glb', bone: 'chest', offset: [0, 0, 0], rot: [0, 0, 0], scale: U, fit: 'back', mirror: true,
+    idle: 'folded', ref: REF_BACK, tintable: true },
   // ---- cogborn brass set (bases: robot, pot_golem)
   { id: 'cog_head', race: 'cogborn', url: M + 'cog_head.glb', bone: 'head', offset: [0, 0, 0], rot: [0, 0, 0], scale: U, fit: 'head', replacesHead: true, idle: 'idle' },
   { id: 'cog_boiler', race: 'cogborn', url: M + 'cog_boiler.glb', bone: 'chest', offset: [0, 0, 0], rot: [0, 0, 0], scale: U, fit: 'body', idle: 'idle',
@@ -224,7 +230,9 @@ function fitScale(def: RacePart, f: RaceFit, side: 1 | -1): THREE.Vector3 {
  * or any Object3D with named bones. `what`: a race id ('gillfolk' | 'skyborn' | 'cogborn' | 'beastkin') or part ids.
  */
 export async function attachRaceParts(character: Boned, what: string | string[],
-  o: RaceFit & { variant?: string; shadows?: boolean; /** default true: one draw call per atlas */ merge?: boolean } = {}): Promise<RaceKit> {
+  o: RaceFit & { variant?: string; shadows?: boolean; /** default true: one draw call per atlas */ merge?: boolean;
+    /** recolour tintable parts (skyborn wings): cream feathers -> feather, slate tips -> tip (looks.ts wings.col / .tip) */
+    tint?: { feather: THREE.ColorRepresentation; tip: THREE.ColorRepresentation } } = {}): Promise<RaceKit> {
   let defs: RacePart[];
   if (Array.isArray(what)) defs = what.map((id) => RACE_PARTS.find((p) => p.id === id)).filter((p): p is RacePart => !!p);
   else {
@@ -275,7 +283,13 @@ export async function attachRaceParts(character: Boned, what: string | string[],
       const hb = def.bone === 'head' && !def.replacesHead && (def.fit ?? 'head') === 'head' ? measureHead(character) : null;
       const rf = def.ref;
       const mb = rf ? measureBone(character, side === 1 ? def.bone : OTHER(def.bone), rf.y0 * fit.s!, rf.y1 * fit.s!) : null;
-      if (rf && mb) {
+      if (rf && mb && def.fit === 'back') {
+        // wings keep their own size (s) and move onto the wearer's back plane and shoulder-blade spacing
+        const k = fit.s!;
+        holder.scale.set(side * def.scale * k, def.scale * k, def.scale * k);
+        holder.position.z += mb.z0 - (rf.z0 ?? 0) * k;
+        if (rf.ax && rf.x) holder.position.x += side * rf.ax * (mb.x / rf.x - k);
+      } else if (rf && mb) {
         if (rf.x && rf.z0 !== undefined && rf.z1 !== undefined) {
           // torso: stretch from the reference chest onto the measured one, front and back faces matched
           const sx = mb.x / rf.x, sz = (mb.z1 - mb.z0) / (rf.z1 - rf.z0), sy = fit.s! * (fit.prop?.torso ?? 1);
@@ -292,6 +306,10 @@ export async function attachRaceParts(character: Boned, what: string | string[],
         holder.scale.set(side * def.scale * sx, def.scale * sy, def.scale * sz);
         holder.position.set(def.offset[0] * side, def.offset[1] + hb.y0 - R.y0 * sy, def.offset[2] + hb.z0 - R.z0 * sz);
       }
+      if (o.tint && def.tintable) inst.root.traverse((ob) => {
+        const me = ob as THREE.Mesh;
+        if (me.isMesh) me.material = tintedMaterial(me.material as THREE.MeshStandardMaterial, o.tint!.feather, o.tint!.tip);
+      });
       holder.add(inst.root);
       parent.add(holder);
       if (def.idle && inst.actions.has(def.idle)) {

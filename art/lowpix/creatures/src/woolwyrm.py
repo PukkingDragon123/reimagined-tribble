@@ -16,6 +16,7 @@ from eyes import eye_art, eye_strip
 from lpkit import R, arc, keys, loft, osc, part, timeline, wave
 
 CID = "woolwyrm"
+TAIL = [f"tail_{i}" for i in range(7)]          # chain segments driven by the tail waves (tail_7 = the tip, rides along)
 DENSITY = 17.0
 DRAGON = K.base("dragonling_baby")
 BEAR = K.base("polar_bear_cub")
@@ -24,7 +25,7 @@ BEAR = K.base("polar_bear_cub")
 EYE = dict(skin="#4a3424", skin_dark="#1d140e", iris="#8a5a2e", iris_dark="#2e1a0c", pupil_kind="round", pupil=0.52,
            iris_r=0.5, up=0.38, lo=0.07, look_l=(0.55, -0.2), look_r=(-0.4, 0.38), sclera="#f1e8d6", rim=0.22,
            open_h=0.66)
-EYE_SIZE = (3.5, 2.7)
+EYE_SIZE = (3.7, 2.85)
 FLEECE_PHOTO = "polyhaven:curly_teddy_natural"
 LEATHER = "polyhaven:brown_leather"
 PORES = "polyhaven:leather_white"
@@ -165,7 +166,7 @@ def fin_art(w, h):
     return ["".join(("s" if spine[y, x] else "f") if m[y, x] else "." for x in range(w)) for y in range(h)]
 
 
-def ram_horn(turns=1.12, n=19, r0=3.3, r1=1.15, drift=3.4, s0=2.7, s1=0.45, a0=0.24):
+def ram_horn(turns=1.12, n=17, r0=3.3, r1=1.15, drift=3.4, s0=2.7, s1=0.45, a0=0.24):
     """Ram's horn: a tapering logarithmic-ish spiral (curl axis = local +X, it drifts outward as it curls),
     rings alternately fat/thin = ridged growth rings in the silhouette. Starts at the pivot heading up + back."""
     rings = []
@@ -270,7 +271,8 @@ def make_spec(density=DENSITY):
     # one blunt buck tooth jutting up over the lip (underbite)
     P.append(part("tooth", "prism", parent="jaw", pivot=[0.5, 0.95, 6.85], sides=8, size=[1.0, 0.6, 1.05],
                   front_scale=[0.86, 0.8], offset=[0, 0, 0.58], rotation=[-100, 0, -7], style="tooth"))
-    P.append(loft("maw", [R([0, 0, -2.2], [2.6, 0.9]), R([0, 0.05, 1.4], [2.8, 1.2]), R([0, 0.1, 3.2], [2.0, 0.9])],
+    P.append(loft("maw", [R([0, 0, -2.2], [2.6, 0.9]), R([0, 0.05, 1.4], [2.8, 1.2]), R([0, 0.1, 3.4], [2.3, 1.05]),
+                          R([0, 0.15, 4.3], [1.6, 0.7])],
                   parent="head", pivot=[0, -2.05, 4.0], sides=8, subdiv=1, style="ember"))
     # cheeks: flush jowls that balloon when Dumpling holds a belch
     P.append(loft("cheek", [R([0, 0, 0], [2.6, 2.4]), R([0.55, 0.05, 0], [2.7, 2.5]), R([1.0, 0.05, 0], [1.9, 1.8]),
@@ -279,14 +281,14 @@ def make_spec(density=DENSITY):
     ew, eh = EYE_SIZE
     cols, rows = max(4, round(ew * density)), max(3, round(eh * density))
     # eyes set wide on the skull, one a touch higher + rolled (the gormless look), heavy hooded lids
-    for s, x, side, y, roll in (("l", 3.0, +1, 2.35, 7), ("r", -3.0, -1, 1.95, -3)):
+    for s, x, side, y, roll in (("l", 2.78, +1, 2.75, 7), ("r", -2.9, -1, 2.4, -3)):
         art, key = eye_art(EYE, side, cols, rows)
-        P.append(part(f"eye_{s}", "card", parent="head", pivot=[x, y, 3.0], plane="xy",
-                      rotation=[4, 36 if x > 0 else -36, roll], art=art, paint={"art_key": key, "light": 0.0, "brush": {"off": True}}))
+        P.append(part(f"eye_{s}", "card", parent="head", pivot=[x, y, 3.1], plane="xy",
+                      rotation=[-14, 36 if x > 0 else -36, roll], art=art, paint={"art_key": key, "light": 0.0, "brush": {"off": True}}))
         P.append(loft(f"lid_{s}", [R([0, 0, -1.55], [0.5, 0.4]), R([0, 0.15, -0.6], [1.5, 1.1]), R([0, 0.2, 0.5], [1.6, 1.15]),
                                    R([0, 0.0, 1.35], [0.5, 0.45])],
-                      parent="head", pivot=[x * 1.0, y + 1.15, 2.95], sides=8, subdiv=1, style="face",
-                      rotation=[0, 36 if x > 0 else -36, roll]))
+                      parent="head", pivot=[x * 0.97, y + 1.2, 2.85], sides=8, subdiv=1, style="face",
+                      rotation=[-14, 36 if x > 0 else -36, roll]))
     # long droopy Suffolk ears straight out sideways, pink-grey inside
     P.append(loft("ear", [R([0, 0, 0], [1.7, 0.75], roll=-18), R([1.6, -0.45, -0.2], [2.7, 0.7], roll=-26),
                           R([3.3, -1.15, -0.25], [2.9, 0.6], roll=-30), R([4.8, -1.9, -0.1], [2.3, 0.5], roll=-32),
@@ -338,17 +340,18 @@ def make_spec(density=DENSITY):
     P.append(loft("wing_thumb", [R([0, 0, 0], [0.5 * rk, 0.46 * rk]), R([0.3, 0.12, 0.55 * WS], [0.3 * rk, 0.28 * rk]),
                                  R([0.1, 0.06, 1.1 * WS], [0.06, 0.06])],
                   parent="wing_tip", pivot=[0, 0.05, 0.1], sides=5, subdiv=0, style="claw"))
-    # ---------------------------------------------------------------- tail: dragon tail curled round to lie beside the flank
-    P.append(loft("tail", [R([0, 0, 0], [5.2, 4.6]), R([-1.5, -2.7, -2.5], [4.0, 3.5]), R([-5.2, -4.9, -3.3], [3.1, 2.7]),
-                           R([-9.2, -5.9, -0.8], [2.4, 2.1]), R([-11.2, -5.6, 3.6], [1.8, 1.6]), R([-11.9, -3.4, 7.0], [1.2, 1.1]),
-                           R([-11.6, -0.6, 8.6], [0.2, 0.2])],
-                  parent="body", pivot=[0, -1.0, -8.6], sides=9, subdiv=2, chain=True, style="belly",
+    # ---------------------------------------------------------------- tail: dragon tail, out behind then a perky curl up the
+    # back-left flank (reads over the wool from most angles), sail fin on the outside of the curl
+    P.append(loft("tail", [R([0, 0, 0], [5.4, 4.8]), R([-0.5, -2.3, -2.7], [4.4, 3.9]), R([-2.3, -4.0, -4.7], [3.7, 3.2]),
+                           R([-5.6, -4.3, -5.4], [3.1, 2.7]), R([-9.0, -3.0, -4.0], [2.6, 2.3]), R([-11.0, 0.0, -2.0], [2.1, 1.9]),
+                           R([-11.3, 3.8, -0.9], [1.6, 1.45]), R([-10.3, 7.3, -1.0], [1.05, 0.95]), R([-8.8, 9.2, -2.4], [0.25, 0.25])],
+                  parent="body", pivot=[0, -1.0, -8.6], sides=8, subdiv=2, chain=True, style="belly",
                   paint={"layers": [{"op": "band", "id": "dorsal", "axis": "around", "from": 0.8, "to": 1.0,
                                      "ramp": "membrane", "tone": 2.6, "wobble": 0.05},
                                     {"op": "band", "id": "dorsal2", "axis": "around", "from": 0.0, "to": 0.2,
                                      "ramp": "membrane", "tone": 2.6, "wobble": 0.05}]}))
-    P.append(part("tail_fin", "card", parent="tail", plane="yz", attach={"t": 0.8, "around": 0.05, "offset": 1.25, "align": "surface"},
-                  art=fin_art(round(5.6 * density), round(3.0 * density)), style="fin",
+    P.append(part("tail_fin", "card", parent="tail", plane="yz", attach={"t": 0.74, "around": 0.225, "offset": 1.4, "align": "surface"},
+                  art=fin_art(round(6.6 * density), round(3.4 * density)), style="fin",
                   paint={"art_key": {"f": "fin:4", "s": "fin:1"}}, rotation=[0, 0, 0]))
     spec = {
         "name": "Woolwyrm",
@@ -386,7 +389,7 @@ def animations():
                       [2.2, 0], [2.26, 30], [2.32, -6], [2.38, 30], [2.44, -6], [2.5, 28], [2.56, -6], [2.62, 24], [2.7, -2],
                       [2.82, 0], [3.2, 0]], axis="z"),
         keys("wing_tip", [[0, 0], [2.2, 0], [2.29, -24], [2.41, -24], [2.53, -20], [2.7, 0], [3.2, 0]], axis="z"),
-        wave(["tail_0", "tail_1", "tail_2", "tail_3", "tail_4"], "y", 5, 1, lag=0.12, growth=1.25),
+        wave(TAIL, "y", 5, 1, lag=0.12, growth=1.1),
     ])
     # walk: waddle. diagonal pairs, body roll + belly jiggle that lags the steps
     L = 0.92
@@ -399,7 +402,7 @@ def animations():
         osc("head", "x", 4, 2, phase=0.15), osc("head", "z", -4, 1, phase=0.05, raw=True),
         osc("ear", "z", 12, 2, phase=0.3),
         osc("wing", "z", 12, 6, phase=0.35, bias=6),
-        wave(["tail_0", "tail_1", "tail_2", "tail_3", "tail_4"], "y", 9, 1, lag=0.14, growth=1.2),
+        wave(TAIL, "y", 9, 1, lag=0.14, growth=1.08),
     ])
     # run: bounding gallop (front pair together, back pair together), wings flapping uselessly
     L = 0.5
@@ -411,7 +414,7 @@ def animations():
         osc("belly", None, [0.06, -0.08, 0.02], 1, ch="scale", phase=0.45),
         osc("head", "x", -7, 1, phase=0.3, bias=-4), osc("ear", "z", 28, 1, phase=0.4, bias=-10),
         osc("wing", "z", 38, 3, phase=0.0, bias=10), osc("wing_tip", "z", 20, 3, phase=0.12),
-        wave(["tail_0", "tail_1", "tail_2", "tail_3", "tail_4"], "x", 14, 1, lag=0.12, growth=1.2),
+        wave(TAIL, "x", 12, 1, lag=0.12, growth=1.06),
     ])
     # attack: wind-up (rear back), lunge headbutt + bite, overshoot, settle. event hit @ 0.40
     A["attack"] = timeline(0.85, [
@@ -467,13 +470,13 @@ def animations():
         (1.2, {}, "ease"),
     ], loop=True, lift=[[0, 0], [0.1, 0], [0.3, 3.4], [0.5, 0], [0.7, 3.4], [0.9, 0], [1.2, 0]], extra=[
         osc("wing", "z", 34, 8, bias=14), osc("wing_tip", "z", 16, 8, phase=0.15),
-        wave(["tail_0", "tail_1", "tail_2", "tail_3", "tail_4"], "y", 22, 4, lag=0.1, growth=1.15),
+        wave(TAIL, "y", 18, 4, lag=0.1, growth=1.06),
         osc("jaw", "x", 8, 2, bias=8),
     ])
     # belch_charge: belly balloons, cheeks puff, head pulls back, braced legs, a building tremble. hold last frame
-    swell = {"belly": {"s": [0.24, 0.3, 0.16]}, "body": {"s": [0.06, 0.08, 0.04], "r": [-8, 0, 0]},
-             "head": {"r": [-14, 0, 0], "s": [0.06, 0.03, 0]}, "cheek": {"s": [0.85, 0.7, 0.6]},
-             "neck": {"r": [-10, 0, 0]}, "leg_f": {"r": [-8, 0, 0]}, "leg_b": {"r": [14, 0, 0]}, "jaw": {"r": [9, 0, 0]},
+    swell = {"belly": {"s": [0.24, 0.3, 0.16]}, "body": {"s": [0.06, 0.08, 0.04], "r": [-5, 0, 0]},
+             "head": {"r": [-7, 0, 0], "s": [0.06, 0.03, 0]}, "cheek": {"s": [0.85, 0.7, 0.6]},
+             "neck": {"r": [-6, 0, 0]}, "leg_f": {"r": [-8, 0, 0]}, "leg_b": {"r": [14, 0, 0]}, "jaw": {"r": [15, 0, 0]},
              "ear": {"r": [0, 0, 22]}, "wing": {"r": [0, 0, 26]}, "wing_tip": {"r": [0, 0, 14]}, "tail_0": {"r": [-14, 0, 0]}}
     A["belch_charge"] = timeline(1.2, [
         (0.0, {}, None),
@@ -504,13 +507,13 @@ def animations():
             "ear": {"r": [0, 0, 18]}, "wing": {"r": [0, 0, -12]}, "jaw": {"r": [2, 0, 0]}}
     A["sleep"] = timeline(3.6, [(0, tuck, None), (3.6, tuck, None)], loop=True, extra=[
         osc("belly", None, [0.05, 0.07, 0.02], 1, ch="scale"), osc("head", "x", 2.5, 1, phase=0.2),
-        wave(["tail_0", "tail_1", "tail_2", "tail_3", "tail_4"], "y", 3, 1, lag=0.2)])
+        wave(TAIL, "y", 3, 1, lag=0.2)])
     # eat: head down to the ground, chewing
     down = {"neck": {"r": [28, 0, 0]}, "head": {"r": [34, 0, 0]}, "leg_f": {"r": [-6, 0, 0]}}
     A["eat"] = timeline(1.4, [(0, down, None), (1.4, down, None)], loop=True, extra=[
         osc("jaw", "x", 9, 4, bias=9), osc("head", "y", 4, 2), osc("ear", "z", 6, 2),
         osc("cheek", None, [0.16, 0.12, 0.1], 4, ch="scale", phase=0.2),
-        wave(["tail_0", "tail_1", "tail_2", "tail_3", "tail_4"], "y", 8, 2, lag=0.12)])
+        wave(TAIL, "y", 8, 2, lag=0.12)])
     return A
 
 

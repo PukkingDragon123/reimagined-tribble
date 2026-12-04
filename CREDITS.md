@@ -69,10 +69,30 @@ in `tools/world/phlod.mjs`, original PBR maps kept (1k; 2k for cliffs), manifest
 | `land_rocks_b.glb` | [Coast Land Rocks 02](https://polyhaven.com/a/coast_land_rocks_02) | Rob Tuytel, Rico Cilliers | 4000 / 1291146 |
 | `land_rocks_c.glb` | [Coast Land Rocks 03](https://polyhaven.com/a/coast_land_rocks_03) | Rob Tuytel, Rico Cilliers | 4000 / 1096655 |
 | `rocks_moss.glb (rock_a, rock_b, rock_c, rock_d, rock_e, rock_f)` | [Rock Moss Set 01](https://polyhaven.com/a/rock_moss_set_01) | Kless Gyzen | 12000 / 63127 |
+| `bushes.glb` (bush_a..d, + `bushes_far`) | [Shrub 02](https://polyhaven.com/a/shrub_02) | Rico Cilliers | 2400 (far 580) / 27254 |
+| `shrubs.glb` (shrub_a..d, + `_far`) | [Shrub 03](https://polyhaven.com/a/shrub_03) | Rico Cilliers | 1200 (far 300) / 8287 |
+| `shrub_low.glb` (+ `_far`) | [Shrub 04](https://polyhaven.com/a/shrub_04) | Rico Cilliers | 1976 (far 481) / 27327 |
+| `ferns.glb` (fern_a..d, + `_far`) | [Fern 02](https://polyhaven.com/a/fern_02) | Rob Tuytel, Rico Cilliers | 1200 (far 320) / 6232 |
+| `tree_wide.glb` (+ `_far`) | [Island Tree 02](https://polyhaven.com/a/island_tree_02), via the owner's Lerfolese conversion `assets/models/olive_tree_wide.glb` | Rob Tuytel, Rico Cilliers | 7992 (far 2703) / 111218 |
+| `tree_tall.glb` (+ `_far`) | [Island Tree 01](https://polyhaven.com/a/island_tree_01), via Lerfolese `assets/models/olive_tree_tall.glb` | Rob Tuytel, Rico Cilliers | 7967 (far 3816) / 148285 |
+| `anthuriums.glb` (anthurium_a..f, + `_far`) | [Anthurium Botany 01](https://polyhaven.com/a/anthurium_botany_01) | Rob Tuytel, Rico Cilliers | 900 (far 330-540) / 67152 |
+| `calatheas.glb` (calathea_a..e, + `_far`) | [Calathea Orbifolia 01](https://polyhaven.com/a/calathea_orbifolia_01) | Rob Tuytel, Rico Cilliers | 1400 (far 350) / 16688 |
+| `pachiras.glb` (pachira_a..d, + `_far`) | [Pachira Aquatica 01](https://polyhaven.com/a/pachira_aquatica_01) | Rob Tuytel, Rico Cilliers | 3200 (far 900) / 76914 |
+
+Plants: leaf cards decimated as cards (UV-weighted simplify, then whole cards thinned and grown to keep the canopy), the
+Poly Haven "Alpha" maps merged into RGBA leaf textures, two LODs each (`_far`). Wind, translucency and swaying cut-out
+shadows are added at runtime (`src/gfx/props/foliage.ts`).
 
 ### 3D models: CC BY 4.0
 
 - `anchor.glb`: "Old Anchor" by marvelmaster (https://sketchfab.com/3d-models/old-anchor-826db1334b3243f48b39b0415ed9a0be), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Taken from the owner's gacha project (`public/models/lowpix/world/anchor.glb`), unchanged.
+
+### Foliage cards: ambientCG (CC0 1.0, https://ambientcg.com)
+
+- [Foliage008](https://ambientcg.com/view?id=Foliage008) (long blades) cut into leaflets and composed into the palm frond
+  cards, [Foliage006](https://ambientcg.com/view?id=Foliage006) (grass strands) composed into the grass tuft cards:
+  `public/models/flora/{frond,grass}.png` + derived normal maps, by `tools/world/flora_tex.py`.
+- Palm trunks: Poly Haven Palm Bark (below), 2k in `public/models/flora/`.
 
 ### PBR textures: Poly Haven (CC0 1.0)
 

@@ -152,3 +152,58 @@ dumpling.update(dt, { velocity, lookAt: captain.position });
 
 Dev viewer: `#dev=bestiary[&c=<id>][&clip=<clip>][&cam=close|combat|lineup][&t=<hour>][&yaw=&pitch=&dist=][&at=<s>]`.
 Rebuild a model: `cd art/lowpix/creatures/src && python3 <id>.py` (`--quick` preview, needs the lowpix repo; see lpkit.py).
+
+## Hero kit (`src/chars/herokit/*`, HEROKIT)
+
+Hand-authored lowpix models (specs + generators in `art/lowpix/herokit/`, credits in `art/lowpix/herokit/CREDITS.md`),
+post-baked to lit PBR GLBs in `public/models/herokit/` (base + normal + metal-rough + emissive maps).
+
+### Race parts (`raceparts.ts`)
+```ts
+RACE_PARTS: RacePart[]          // manifest: id, race, url, bone, offset/rot/scale, fit, mirror, replacesHead, variant, idle, ref
+attachRaceParts(character, race | partIds, { variant?, s?, headS?, prop?, shadows?, merge? = true, tint? }): Promise<RaceKit>
+  // tint: { feather, tip } recolours tintable parts (skyborn wings: cream -> feather, slate tips -> tip); pass
+  //       looks.ts raceDress wings.col / wings.tip (Madame Talon: 0x4a3a5a / 0xc23b2e). Still one draw call.
+  // RaceKit: { parts: {def, inst, holder}[], merged: SkinnedMesh[], update(dt), play(clip, {loop, fade, speed}) -> n,
+  //            clips(), dispose() }
+racePartsForLook(look): string[]  // part ids for a CharLook (beastkin variant crow | boar | raccoon, skyborn wings...)
+measureHead(rig) / measureBone(rig, bone, y0, y1)   // fit measurements (metres, bone frame)
+preloadRaceParts(ids?)
+```
+- Parts hang on the rig's bone Object3D directly (a holder Group per part; `def.mirror` adds an L/R mirrored copy).
+  `replacesHead` parts collapse the rig head (bone scale 1e-3 + compensating group): face, hair and lids vanish, the
+  bone keeps turning the new head. CHARS' `Character` wraps this through its proxy head and `setHeadHidden`.
+- Draw calls: every part mesh is baked by `merge.ts mergeRigid()` into ONE rigidly skinned mesh per texture atlas on
+  the character root (the lowpix part nodes become its bones and keep animating, hidden). Race sets share one atlas
+  (`bake.py --set`: `cog_body` = boiler + pauldrons + pistons, `gill_set` = crest + cheeks + fins), carried by
+  `models/herokit/<set>.glb`. Extra draw calls per character: gillfolk 1, beastkin 1, skyborn 1, cogborn 2.
+- Parts: `gill_crest`, `gill_cheeks`, `gill_forearm_fin` (mirror) · `sky_wings` (one wing, worn mirrored; clips
+  `folded` (idle) | `open` | `flap` | `glide`; fit 'back' = own size, moved onto the measured back) · `cog_head`
+  (replaces head), `cog_boiler`, `cog_pauldron` (mirror), `cog_piston` (mirror) · `beast_crow` (Rook Marrowby),
+  `beast_boar` (Bristlebarr), `beast_raccoon` (Mags): replace the head, clips `idle` | `flare`.
+
+```ts
+import { attachRaceParts } from '../chars/herokit/raceparts';
+const kit = await attachRaceParts(rig, 'skyborn');          // or ['beast_crow'], or 'beastkin' + { variant: 'boar' }
+kit.play('open', { loop: false, fade: 0.6 });               // per frame: kit.update(dt); on removal: kit.dispose()
+```
+
+### Merge helpers (`merge.ts`)
+`mergeRigid(owner, meshes, { shadows }) -> SkinnedMesh[]` · `disposeMerged(list)` · `unifiedMaterial(mat)` (one DoubleSide
+alpha-tested material per atlas) · `tintedMaterial(mat, feather, tip)` (cached two-tone variant) · `atlasMaterial(setName)`
+(loads a race-set carrier) · `atlasesUsed(root)`.
+
+### The Ledger King on the Ledgerstone (`ledger.ts`, `detail.ts`)
+```ts
+import { buildLedgerSet, KING_CLIPS, LEDGER_URLS, loadLedgerKing } from '../chars/herokit/ledger';
+const set = await buildLedgerSet({ detail: true });   // stone + roots + ivy/candles + the King seated on top
+scene.add(set.root);  set.play('rewind');             // KING_CLIPS: idle | write | gaze_down | rewind | tear_page
+set.update(dt);       set.eyes(v3);  set.seat;  set.dispose();
+```
+`addDetail(material, { set: 'models/tex/<polyhaven id>', tile, bump, albedo, rough, fade })` adds triplanar Poly Haven
+photo detail (albedo / normal / roughness) to a lit material for close-ups.
+
+Dev lab: `#dev=herokit` (lineup of every race + the Ledgerstone; V views, C King clips, 1-6 part clips, T turntable;
+console `__herokit.retint('Skyborn', 0x4a3a5a, 0xc23b2e)` tries a wing tint).
+Rebuild: `cd art/lowpix/herokit/src && python3 <beast|skyborn|cogborn|gillfolk|king|ledgerstone>.py && python3 bake.py <slug...>`
+(then `python3 bake.py --set cog_body cog_boiler cog_pauldron cog_piston` / `--set gill_set gill_crest gill_cheeks gill_forearm_fin`).

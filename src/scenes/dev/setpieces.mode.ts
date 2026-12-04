@@ -56,11 +56,12 @@ class SetpiecesLab implements Mode {
     this.sky = createSky(this.scene, { shadows: true, fog: true, time: this.night > 0.5 ? 22 : this.hours, environment: true });
     if (p.sea !== '0') this.ocean = createOcean(this.scene);
     (window as unknown as { __setpieces: unknown }).__setpieces = this;
-    if (p.glb) { await this.glbSheet(p.glb); await texturesReady(); this.ready = true; return; }
+    const cam = () => { if (p.cam) { const [y, pi, d, tx, ty, tz] = p.cam.split(',').map(Number); this.yaw = this.yawT = y; this.pitch = this.pitchT = pi; this.dist = this.distT = d; if (tx != null && !isNaN(tx)) { this.target.set(tx, ty, tz); this.targetT.copy(this.target); } } };
+    if (p.glb) { await this.glbSheet(p.glb, p.nodes ? p.nodes.split(',') : null); cam(); await texturesReady(); (window as unknown as { __setpieces: unknown }).__setpieces = this; this.ready = true; return; }
     const name = p.piece && p.piece in SETPIECES ? p.piece : SETPIECE_NAMES[0];
     this.idx = SETPIECE_NAMES.indexOf(name as never);
     await this.show(name, true);
-    if (p.cam) { const [y, pi, d, tx, ty, tz] = p.cam.split(',').map(Number); this.yaw = this.yawT = y; this.pitch = this.pitchT = pi; this.dist = this.distT = d; if (tx != null && !isNaN(tx)) { this.target.set(tx, ty, tz); this.targetT.copy(this.target); } }
+    cam();
     (window as unknown as { __setpieces: unknown }).__setpieces = this;
   }
 
@@ -120,9 +121,10 @@ class SetpiecesLab implements Mode {
     this.busy = false; this.ready = true;
   }
   /** every node of a setpieces GLB in a row (dev: judge sources) */
-  async glbSheet(file: string) {
+  async glbSheet(file: string, only: string[] | null = null) {
     await loadGlb(file); let x = 0; const g = new THREE.Group();
     for (const n of glbNodeNames(file)) {
+      if (only && !only.includes(n)) continue;
       const node = glbNode(file, n)!; const c = node.box.getCenter(new THREE.Vector3()); const sz = node.box.getSize(new THREE.Vector3());
       for (const part of node.parts) {
         const m = new THREE.Mesh(part.geo, spMat({ maps: part.maps, uvScale: 1, macro: 0 })); m.position.set(x + sz.x / 2 - c.x, -node.box.min.y, -c.z); m.castShadow = m.receiveShadow = true; g.add(m);

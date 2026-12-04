@@ -389,6 +389,40 @@ export class HumanRig {
   /** the bone a skin index follows for the proportion pass */
   private boneOfIndex = (i: number): BoneName | undefined => (i < BONES.length ? BONES[i] : SEC_PARENT[SEC_BONES[i - BONES.length]]);
 
+  // ---------------- SALTCROWN: an HD head / hands (src/chars/hd) cover the painted ones; their triangles leave the index
+  private hdWant = { head: false, hands: false };
+  private hdOn = false;
+  private idxFull: THREE.BufferAttribute | null = null;
+  private idxHD: THREE.BufferAttribute | null = null;
+  /** skeleton index of a bone name (rig bones, fingers, lids, secondary bones) */
+  boneIdx(b: string): number { return this.boneIndex(b as BoneKey); }
+  /** the bone a skeleton index follows for the proportion pass */
+  get boneOf(): (i: number) => BoneName | undefined { return this.boneOfIndex; }
+  /** the shared skeleton (other skinned meshes bind to it) */
+  get skel(): THREE.Skeleton { return this.skeleton; }
+  /** the proportion pass this body was built with */
+  get proportions(): Proportions | undefined { return this.o.proportions; }
+  /** which painted parts an HD head replaces while `hdActive` */
+  setHDParts(head: boolean, hands: boolean) { this.hdWant = { head, hands }; this.idxHD = null; this.applyHD(); }
+  /** swap the painted head / hands out (HD near) or back in (HD far / off) */
+  set hdActive(v: boolean) { if (v === this.hdOn) return; this.hdOn = v; this.applyHD(); }
+  get hdActive() { return this.hdOn; }
+  private applyHD() {
+    const geo = this.mesh.geometry;
+    if (!this.idxFull) return;
+    const on = this.hdOn && (this.hdWant.head || this.hdWant.hands);
+    if (on && !this.idxHD) {
+      const bones = new Set<number>();
+      if (this.hdWant.head) { bones.add(BI.head); bones.add(BI.lids); if (this.sec) bones.add(BONES.length + SEC_BONES.indexOf('hair')); }
+      if (this.hdWant.hands) for (const sd of ['L', 'R']) for (const b of ['hand', 'fing1', 'fing2', 'thumb']) bones.add(BI[(b + sd) as BoneName]);
+      this.idxHD = hiddenIndex(geo, this.idxFull, bones, this.hdWant.head ? this.gg.hatV : null);
+    }
+    geo.setIndex(on ? this.idxHD : this.idxFull);
+    const paint = !(on && this.hdWant.head);
+    if (paint && !this.gg.paintFaces) this.gg.invalidateFace();
+    this.gg.paintFaces = paint;
+  }
+
   /** Change the body / face (rebuilds the mesh and texture). */
   setAppearance(app: Appearance) {
     this.app = normalizeAppearance(app);
@@ -437,6 +471,8 @@ export class HumanRig {
       const old = this.mesh.geometry;
       this.mesh.geometry = geo;
       old.dispose();
+      this.idxFull = geo.getIndex() as THREE.BufferAttribute; this.idxHD = null;
+      if (this.hdOn) this.applyHD();
       this.tris = this.gg.tris;
       this.sole = spec.sole;
       this.anim.dims = legDimsFrom(this.dims, this.sole);
@@ -698,6 +734,19 @@ export class HumanRig {
 }
 const _rv = new THREE.Vector3();
 const _rq = new THREE.Quaternion();
+
+/** the index without the triangles mostly skinned to `bones` (keep: per-vertex flags that survive, the hat) */
+function hiddenIndex(geo: THREE.BufferGeometry, base: THREE.BufferAttribute, bones: Set<number>, keep: Uint8Array | null): THREE.BufferAttribute {
+  const SI = geo.getAttribute('skinIndex'), SW = geo.getAttribute('skinWeight');
+  const on = (v: number) => { let w = 0; for (let k = 0; k < 4; k++) if (bones.has(SI.getComponent(v, k))) w += SW.getComponent(v, k); return w > 0.5; };
+  const out: number[] = [];
+  for (let t = 0; t < base.count; t += 3) {
+    const a = base.getX(t), b = base.getX(t + 1), c = base.getX(t + 2);
+    if ((keep && keep[a] && keep[b] && keep[c]) || (!on(a) && !on(b) && !on(c))) out.push(a, b, c);
+  }
+  const n = geo.getAttribute('position').count;
+  return new THREE.BufferAttribute(n > 65535 ? new Uint32Array(out) : new Uint16Array(out), 1);
+}
 
 /** drop every triangle with a vertex mostly skinned to one of `bones` (the head-hide hook) */
 function hideBones(geo: THREE.BufferGeometry, bones: Set<number>, keep: Uint8Array | null = null) {

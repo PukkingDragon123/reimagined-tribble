@@ -21,6 +21,7 @@ function texKey(m: THREE.MeshStandardMaterial) {
 
 /** The shared double-sided material for a part material's atlas (cards and solids drawn together). */
 export function unifiedMaterial(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  if (m.userData?.herokitUnified) return m;   // already one (or a tinted variant of one)
   const atlas = m.userData?.herokitAtlas as string | undefined;
   const key = atlas ? 'set:' + atlas : texKey(m);
   let u = unified.get(key);
@@ -30,9 +31,41 @@ export function unifiedMaterial(m: THREE.MeshStandardMaterial): THREE.MeshStanda
     u.side = THREE.DoubleSide;
     u.alphaTest = Math.max(u.alphaTest, 0.5);
     u.transparent = false;
+    u.userData.herokitUnified = true;
     unified.set(key, u);
   }
   return u;
+}
+
+// ---- two-tone recolour (skyborn feathers): the cream ramp -> `feather`, the slate tip ramp -> `tip`, shading kept
+const TINT_FRAG = `
+{
+  float hkL = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  float hkK = smoothstep(-0.05, 0.25, (diffuseColor.b - diffuseColor.r) / (hkL + 0.02));
+  diffuseColor.rgb = mix(hkFeather * min(hkL / 0.72, 1.25), hkTip * min(hkL / 0.09, 1.6), hkK);
+}`;
+const tints = new Map<string, THREE.MeshStandardMaterial>();
+
+/** A recoloured variant of a unified part material (cached per colour pair; still one draw call per character). */
+export function tintedMaterial(base: THREE.MeshStandardMaterial, feather: THREE.ColorRepresentation, tip: THREE.ColorRepresentation) {
+  const cf = new THREE.Color(feather), ct = new THREE.Color(tip);
+  const u = unifiedMaterial(base);
+  const key = u.uuid + ':' + cf.getHexString() + ':' + ct.getHexString();
+  let m = tints.get(key);
+  if (!m) {
+    m = u.clone();
+    m.name = u.name + ':tint';
+    m.userData = { ...u.userData, herokitUnified: true };
+    const uf = { value: cf }, ut = { value: ct };
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.hkFeather = uf; sh.uniforms.hkTip = ut;
+      sh.fragmentShader = 'uniform vec3 hkFeather;\nuniform vec3 hkTip;\n'
+        + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + TINT_FRAG);
+    };
+    m.customProgramCacheKey = () => 'herokit-tint';
+    tints.set(key, m);
+  }
+  return m;
 }
 
 // ---- race-set atlases: parts of one race share a texture set (bake.py --set), carried by models/herokit/<set>.glb

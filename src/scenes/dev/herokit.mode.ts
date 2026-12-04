@@ -195,6 +195,16 @@ class HerokitLab implements Mode {
     }));
   }
 
+  /** dev: re-hang an actor's race parts with a two-tone feather tint (e.g. __herokit.retint('Skyborn', 0x4a3a5a, 0xc23b2e)) */
+  async retint(name: string, feather: number, tip: number) {
+    const a = this.actors.find((x) => x.name === name);
+    if (!a?.kit) return 'no actor';
+    const ids = [...new Set(a.kit.parts.map((p) => p.def.id))];
+    a.kit.dispose();
+    a.kit = await attachRaceParts(a.rig, ids, { tint: { feather, tip } });
+    return 'retinted';
+  }
+
   pan(dx: number, dy: number) {
     const r = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     this.targetT.addScaledVector(r, dx); this.targetT.y = Math.max(0.3, this.targetT.y + dy);

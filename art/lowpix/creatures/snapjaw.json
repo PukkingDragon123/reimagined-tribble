@@ -27,29 +27,39 @@
  "palette": {
   "ramps": {
    "skin": [
-    "#0e0f07",
-    "#17190b",
-    "#22240f",
-    "#2e3114",
-    "#3b3f19",
-    "#4a4f1f",
-    "#5b6026",
-    "#6e722e"
+    "#110d07",
+    "#1b150c",
+    "#272011",
+    "#342a17",
+    "#42361d",
+    "#514224",
+    "#614f2c",
+    "#725e35",
+    "#846d3f"
    ],
-   "net": [
-    "#4d4a22",
-    "#6b672e",
-    "#8a853b",
-    "#a7a14a",
-    "#c1ba5c",
-    "#d6cf74"
+   "ochre": [
+    "#3e2f12",
+    "#574219",
+    "#715621",
+    "#8a6a2a",
+    "#a27f35",
+    "#b89443",
+    "#cba855"
+   ],
+   "spot": [
+    "#070504",
+    "#0e0a07",
+    "#16100a",
+    "#1f170e"
    ],
    "belly": [
-    "#3c3a1e",
-    "#57532a",
-    "#736e38",
-    "#8f8947",
-    "#a9a259"
+    "#4f4630",
+    "#6b6044",
+    "#877b5a",
+    "#a29571",
+    "#bbae8a",
+    "#d0c4a2",
+    "#e0d6b8"
    ],
    "maw": [
     "#1a0606",
@@ -69,63 +79,73 @@
     "#efece0"
    ],
    "fin": [
-    "#121309",
-    "#1d1f0e",
-    "#2a2d13",
-    "#383c19",
-    "#474c1f"
+    "#100c07",
+    "#1a140b",
+    "#261e11",
+    "#332817",
+    "#41341e",
+    "#9a8a62"
    ]
   }
  },
  "styles": {
   "skin": {
    "ramp": "skin",
-   "tone": 4.0,
+   "tone": 4.6,
    "dither": 0.3,
    "layers": [
     {
      "op": "patches",
-     "scale": 2.2,
-     "threshold": 0.58,
-     "shift": -1.2,
+     "id": "marble",
+     "scale": 1.3,
+     "threshold": 0.64,
+     "ramp": "ochre",
+     "tone": 2.6,
      "seed": 3
     },
     {
+     "op": "patches",
+     "id": "marble2",
+     "scale": 0.55,
+     "threshold": 0.7,
+     "ramp": "ochre",
+     "tone": 2.2,
+     "seed": 6
+    },
+    {
      "op": "spots",
-     "count": 170,
+     "id": "spots",
+     "count": 240,
      "radius": [
-      0.22,
-      0.5
+      0.1,
+      0.24
      ],
-     "ramp": "net",
-     "tone": 3.0,
-     "roughness": 0.45,
+     "ramp": "spot",
+     "tone": 2.0,
+     "roughness": 0.5,
      "seed": 5
     },
     {
      "op": "band",
+     "id": "belly",
      "axis": "y",
      "from": -1.0,
-     "to": -0.45,
+     "to": -0.42,
      "ramp": "belly",
-     "tone": 3.2,
-     "wobble": 0.15
+     "tone": 3.8,
+     "wobble": 0.12
     },
     {
      "op": "photo",
      "src": "polyhaven:leather_white",
      "scale": 4,
-     "amount": 1.4
+     "amount": 1.2
     },
     {
-     "op": "photo",
-     "src": "polyhaven:coral_ground_02",
-     "scale": 8,
-     "amount": 0.5,
-     "ramps": [
-      "skin",
-      "net"
-     ]
+     "op": "noise",
+     "scale": 0.9,
+     "amount": 0.35,
+     "seed": 7
     },
     {
      "op": "gloss",
@@ -173,7 +193,7 @@
   },
   "fin": {
    "ramp": "fin",
-   "tone": 3.0,
+   "tone": 3.2,
    "dither": 0.2,
    "layers": [
     {
@@ -189,18 +209,29 @@
      "amount": 1.0
     },
     {
+     "op": "spots",
+     "count": 40,
+     "radius": [
+      0.1,
+      0.25
+     ],
+     "ramp": "spot",
+     "tone": 1.5,
+     "seed": 9
+    },
+    {
      "op": "band",
      "axis": "y",
-     "from": 0.6,
+     "from": 0.75,
      "to": 1.0,
-     "ramp": "net",
-     "tone": 2.4
+     "ramp": "fin",
+     "tone": 5.0
     }
    ]
   },
   "nostril": {
    "ramp": "skin",
-   "tone": 3.0,
+   "tone": 3.6,
    "layers": [
     {
      "op": "band",
@@ -1212,32 +1243,32 @@
     "..............................................",
     "..............................................",
     ".....................lllllllll................",
-    "..................llllaaaalllllll.............",
-    "...............llllabnggggnbballlmll..........",
-    ".............llllbngggnnnnbbbbbaallmll........",
-    "............llabnnnnnkhhhhkgnbaaaaallml.......",
-    "..........lllbnnnnkccccccchhkkknaaaaalll......",
-    ".........llannnghccccccccchhkkgggnbaaaala.....",
-    "........llbnnghccccccccccchhkkggggggbaaalk....",
-    ".......llbnnkcccccccccccchhhkkggnnggggaaanh...",
-    "......llbbncccccccckblmmmffffffmmmmlbkkbbnhh..",
-    ".....albbghccccglmfffffffmmmmmffffffffmabnkk..",
-    "....glaaghhcgmfffffffffffgeeeeeeeedklfffmbnn..",
-    "...hblankklfffffffffffffffmjejjjeeeeeedmflaaa.",
-    "...hbannmffflieffffffffffffdjjeeeeeeeeeddaab..",
-    "..hknbmffmdeeekfffffffffffffejjjjjeeeeeeibnn..",
-    "..ggbmfmdeejjjlfffffffffffffejjjjjjjjeeibgkk..",
-    "..bblfdeeejjjjgfffffffffffffejeeejjjjihbbhh...",
-    ".abaaejjjjjjjjeffffffffffffmjjjjeeeicgabkh....",
-    "..bbniejeeeejjjdfffffffffffjjejjeihknabgh.....",
-    "..kkgbcieejjjjjedffffffffmejjeichkgbangk......",
-    "...hhnanhciiiejjjenlmmmaciiichkkgbabgkh.......",
-    "...hhkbaabnggkhhhciiiccchhkhhkgbbbgkhh........",
-    ".....hgnbaaabngggggkkkkkkhkgnbbngkhh..........",
-    "......kknbaaalaabbnggggnnbbbngkhhc............",
-    "........kgnnbbaaaaaaaabbbnngkhcc..............",
-    "..........kkkggnnnnnnnngkkhcc.................",
-    "..............kkkkkkkkhhhc....................",
+    "..................lllllaallllmmmm.............",
+    "...............lmmlabnggggnbballmmml..........",
+    ".............llmlbnggggnnnbbbbbaalmmml........",
+    "............lmlbnnnnnkkccckgnaaaaaalmml.......",
+    "..........lllbnnnnkcdddddccckkknallaalml......",
+    ".........llannngcddddddddccckkkgggbllalma.....",
+    "........llbnngcddddddddddccckkggggggbaaamk....",
+    ".......llbnnkdddddddddddccckkkggggggggaalnc...",
+    "......llbbncdddddddkblmmfffffffmmmmlbkkbbncc..",
+    ".....amabgccdddklmfffffffalmalmfffffffmabgkk..",
+    "....gmaagcccgmfffffffffffieeeeeeeeiihmfffbnn..",
+    "...kblagkklfffmmffffffffffbjjjjjjjjjeeibflaaa.",
+    "...cbannmffmheeffffffffffffijjjeeeeeeeeiinaa..",
+    "..cknbmffaieejifffffffffffffjjjjjjjeeeeeibng..",
+    "..kgbfflieejjjhfffffffffffffejjjjjjjjeeibgkk..",
+    "..bblfieejjjjjifffffffffffffjjjjjjjjjedabkc...",
+    ".aaanejjjjjjjjeffffffffffffgjjjjjeeidkabkc....",
+    "..bbnijjjjjjjjjifffffffffffjjjjjeidcbabgk.....",
+    "..gkgbdieejjjjjjiffffffffmjjjeidckgbankk......",
+    "...ccnanddieeejjjedhmmldieiidckkkbabgkc.......",
+    "...cckbaabggccddddiiiddddckcckgbbbgkcc........",
+    ".....cknaalabgggggkkkkkkkkkgnbbngkcc..........",
+    "......kkgbaalllabbggggggnbabngkkcc............",
+    "........gggnbbaaaaaaaaabbngkkcdc..............",
+    "..........ggkgggnnnnnnggkkccd.................",
+    "..............kkkkkkkkcccc....................",
     "..............................................",
     "..............................................",
     "..............................................",
@@ -1246,20 +1277,20 @@
    ],
    "paint": {
     "art_key": {
-     "a": "#36351b",
-     "b": "#39391d",
-     "c": "#4c4b27",
-     "d": "#594e17",
-     "e": "#897827",
-     "f": "#090805",
-     "g": "#403f20",
-     "h": "#474624",
-     "i": "#66522f",
-     "j": "#b29e32",
-     "k": "#434322",
-     "l": "#2e2e17",
-     "m": "#232110",
-     "n": "#3d3c1f"
+     "a": "#2a2011",
+     "b": "#2d2212",
+     "c": "#382a17",
+     "d": "#3d2d1a",
+     "e": "#7f6d46",
+     "f": "#080705",
+     "g": "#312514",
+     "h": "#342c1d",
+     "i": "#57462e",
+     "j": "#a99760",
+     "k": "#342815",
+     "l": "#251c0f",
+     "m": "#1f170d",
+     "n": "#2f2313"
     },
     "light": 0.0,
     "brush": {
@@ -1286,33 +1317,33 @@
     "..............................................",
     "..............................................",
     "..............................................",
-    "................bbmmmmmmb.....................",
+    "................bbmmmmmmm.....................",
     ".............bbmmbbbbbbbmmmm..................",
-    "..........bbmbblleeeeeellbbmmmm...............",
-    "........bbmbleeeeeeeelllllllbmmmm.............",
-    ".......bmbleeeeeegnnnnngelllllbmmm............",
-    "......bmbeeeegcddddddcccccnelbbbbmmm..........",
-    ".....lmleeendddddddddccccccnnglbbbbmm.........",
-    "....nbleenddddddddddddcccccnnnnelbbbmm........",
-    "...cebeecdddddddddddddcccccnnnnnnebbbmm.......",
-    "..cdeegddnlmmmmiiiiiiimmmbgcnnnnnnglbbmm......",
-    "..ncgelmiiiiiiimbbbbbiiiiiiimmlnnnnnlbbmb.....",
-    "..egeiiiimbaaaakjjjjjaiiiiiiiiiimlnnnebbme....",
-    ".lllbibakkkkffffffjamiiiiiiiiiiiiiimgnebbln...",
-    "..lelakkfffkkffjjjhiiiiiiiiiiiikabiiimelbln...",
-    "..nggakkffffffffffiiiiiiiiiiiiihfkahmiimllgg..",
-    "..ddcgaakkffffjjjfiiiiiiiiiiiiibjjjfkamiilee..",
-    "...ddngdakkkkffffkiiiiiiiiiiiiieffffjffaibll..",
-    "....ddngddaffjjjjjbiiiiiiiiiiiikjffkfffkabbbb.",
-    ".....ddnenddakkfffkiiiiiiiiiiihffjjfffkkalll..",
-    "......ddneecdddakffkiiiiiiiiihjjjffffkadlgge..",
-    ".......ddngeencccddakdlmmmmhkjjjjkaaddglecc...",
-    "........ddcgellgnnnnncdddaaaadddddddneegndc...",
-    "..........ccngellegnnnnnccccdddddcgeegncd.....",
-    "............cngeellllegnnnnnnngeeeggncdd......",
-    "..............nnngeeeelllleeeeggnnccdd........",
-    ".................ncnnnnnnnnnnncccddd..........",
-    "....................cddddddddddd..............",
+    "..........bbmbbblleeeelllbbmmmm...............",
+    "........bbmblleeeelllllllllbbmmmm.............",
+    ".......bmbleeellenngcccnelbblbbmmm............",
+    "......bmbeeeenchhhhhhhhhccgebbbbbmmm..........",
+    ".....lmlelechhhhhhhhhhhhccccgnbbbbbmm.........",
+    "....cblelghhhhhhhhhhhhhhccccgggebbbbmm........",
+    "...hebeechhhhhhhhhhhhhhhcccccggggebbbmm.......",
+    "..chelnhhglbmmmiiiiiimmmmbncccggggnbbbmm......",
+    "..gcneemiiiiiiimcccccmiiiiiimblggggglbbmb.....",
+    "..eeemiimbhakkkkjjjjjkiiiiiiiiiimlgggebbme....",
+    ".lllbihakkkkfjffffjkbiiiiiiiiimmiiimngebbln...",
+    "..llnakffjffffjjjjaiiiiiiiiiiiikacmiimelblg...",
+    "..nnnakkffjjffffffiiiiiiiiiiiiidfkkdmiimllng..",
+    "..hhcgakkkffjjjjjfiiiiiiiiiiiiihjjjfkalimlee..",
+    "...hhgndakffffffffiiiiiiiiiiiiidfffjjjfaibbl..",
+    "....hhgehdkfjjjjjjhiiiiiiiiiiiifjjffffffklbbb.",
+    ".....hhgeghdakffffkmiiiiiiiiiiaffjjjffkkalll..",
+    "......hhgeechhdakfjfmiiiiiiiiajjjfffffadlene..",
+    ".......hhcnlechchhdakadbmmcdkjjjjkaaddnlecc...",
+    "........hhcnellncccgchdddaaadddddhhhcllnchh...",
+    "..........hcgellllegccccccchhhhhhcneengch.....",
+    "............cgneellblengggccggnelenngchh......",
+    "..............gggneeellllllleeenggchhh........",
+    ".................gccggggggggggcchhhh..........",
+    "....................hhhhhhhhhhhh..............",
     "..............................................",
     "..............................................",
     "..............................................",
@@ -1321,20 +1352,20 @@
    ],
    "paint": {
     "art_key": {
-     "a": "#67572a",
-     "b": "#313019",
-     "c": "#464623",
-     "d": "#4c4a26",
-     "e": "#3b3b1e",
-     "f": "#a2902c",
-     "g": "#3e3e20",
-     "h": "#4c4217",
-     "i": "#090806",
-     "j": "#c3b258",
-     "k": "#867427",
-     "l": "#38371c",
-     "m": "#272614",
-     "n": "#424221"
+     "a": "#5d4830",
+     "b": "#271d10",
+     "c": "#352817",
+     "d": "#463421",
+     "e": "#2e2313",
+     "f": "#9a8957",
+     "g": "#332715",
+     "h": "#392b18",
+     "i": "#080605",
+     "j": "#c0af7b",
+     "k": "#776744",
+     "l": "#2c2112",
+     "m": "#1d160d",
+     "n": "#312514"
     },
     "light": 0.0,
     "brush": {

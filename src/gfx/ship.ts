@@ -1,18 +1,21 @@
 // Ships: buildShip(design | presetId) -> ShipModel. A lofted hull (sheer, tumblehome, raked stem, transom, keel, stem
 // and stern posts, two wales, gunports) in 2k Poly Haven plank PBR, a planked deck aligned to design.grid, breakable
-// bulwark segments, masts / yards / gaffs with billowing canvas sails (damage holes), tube rigging + ratlines,
-// figurehead, anchor, lanterns, and the placed parts (procedural naval guns, helm, galley, hammocks... + GLB props).
+// bulwark segments with framed gun ports, masts / yards / gaffs with billowing linen sails (sewn cloths, tablings,
+// reef bands + reef points, patches, stains, damage holes), standing rigging set up on deadeye pairs with chain plates,
+// ratlines, running rigging through blocks to pin / fife rails, stern windows + lanterns, rudder, a figurehead slot
+// (GLB statue or the carved gull), anchor, and the placed parts (procedural naval guns, helm, galley... + GLB props).
 //
 // Ship-local frame: origin on the waterline amidships, +y up, +z = bow (forward), +x = port. Grid cell (gx, gy):
 // gx across the beam (0..w-1, 0 = starboard side), gy along the length (0 = bow). 1 cell = 1 m.
 //   const ship = buildShip('starter'); scene.add(ship.group);
 //   ship.cellToLocal(1, 3)  -> deck point (local)       ship.localToCell(p) -> { x, y } | null
 //   ship.rails[4].break();  ship.setDamage(0.4);  ship.setWind(new THREE.Vector2(0.3, 1), 0.8);  ship.update(dt, night)
+//   ship.figurehead.add(myCarving)   // slot at the stem head (+z forward); buildShip(d, { figurehead: false }) leaves it empty
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ShipDesign, PlacedPart } from '../data/types';
 import { PARTS } from '../data/shipparts';
-import { Kit } from './props/kit';
+import { Kit, prim, mat4 } from './props/kit';
 import { KitSet, newInfo, type PropLight } from './props/core';
 import { BUILDERS } from './props';
 import { instanceModel, type ModelName } from './models';
@@ -33,6 +36,7 @@ export interface ShipModel {
   /** lantern light spots (local) */ lanterns: PropLight[];
   /** fx points (local): fires from damage.fire, galley smoke */ fx: { kind: 'fire' | 'smoke'; x: number; y: number; z: number }[];
   masts: THREE.Vector3[];
+  /** figurehead slot at the stem head: +z forward (leaning out over the water), +y up; userData.size = suggested size (m) */ figurehead: THREE.Object3D;
   /** 0..1 overall wear, or a design.damage record (rails, sails, floors, fire) */ setDamage(d: number | ShipDesign['damage']): void;
   /** wind in ship-local x/z (direction it blows toward), strength 0..1 */ setWind(dir: THREE.Vector2, strength: number): void;
   update(dt: number, night?: number): void;
@@ -117,7 +121,7 @@ class Acc { // positions / uv (metres) / optional uv1 + belly attributes
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 function hullGeometry(S: Shape, far: boolean) {
-  const A = new Acc(); const N = far ? 14 : Math.round(Math.min(40, 18 + S.l * 1.1)), M = far ? 6 : 12;
+  const A = new Acc(); const N = far ? 14 : Math.round(Math.min(48, 26 + S.l * 1.2)), M = far ? 6 : 16;
   const st = (i: number) => { const t = i / N; return t < 0.5 ? t : 0.5 + (1 - Math.pow(1 - (t - 0.5) * 2, 1.35)) * 0.5; }; // denser at the bow
   for (const side of [1, -1]) {
     const base = A.n; const P = V3(), Q = V3();
@@ -186,6 +190,37 @@ function helm(k: Kit) {
   k.cyl(0.08, 0.08, 0.1, 10, { t: 'brass' }, 0, 1.0, 0.24, Math.PI / 2, 0, 0);
 }
 
+// ---------------------------------------------------------------- rigging hardware + carving (atlas kit)
+const UPV = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1);
+/** rigging block: oval elm shell (flattened cheeks), rope strop with an iron eye toward `toward` (what it hangs from),
+ *  sheave pin through the cheeks; double blocks are fatter */
+function rigBlock(k: Kit, p: THREE.Vector3, toward: THREE.Vector3, size: number, dbl = false) {
+  k.with(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(UPV, toward), ONE), () => {
+    const hw = size * (dbl ? 0.34 : 0.27), hl = size * 0.5, ht = size * (dbl ? 0.28 : 0.2);
+    k.add(prim.sphere(8, 6), { t: 'woodDark', c: '#8a6e58' }, mat4(0, 0, 0, 0, 0, 0, hw, hl, ht));
+    const ring: THREE.Vector3[] = []; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; ring.push(new THREE.Vector3(Math.cos(a) * hw * 1.03, Math.sin(a) * hl * 1.03, 0)); }
+    k.tube(ring, size * 0.055, { t: 'rope', c: '#5a4a38' }, 3, true);
+    k.tube([new THREE.Vector3(0, hl * 1.0, 0), new THREE.Vector3(size * 0.11, hl * 1.28, 0), new THREE.Vector3(0, hl * 1.56, 0), new THREE.Vector3(-size * 0.11, hl * 1.28, 0)], size * 0.04, { t: 'iron' }, 3, true);
+    k.cyl(size * 0.085, size * 0.085, ht * 2.3, 6, { t: 'iron' }, 0, -hl * 0.12, 0, Math.PI / 2, 0, 0);
+  });
+}
+/** deadeye: a grooved elm disc (lathe profile around y) */
+const deadeyeProfile = (r: number) => { const t = r * 0.62; return [[0.001, -t / 2], [r * 0.8, -t / 2], [r, -t * 0.22], [r * 0.87, 0], [r, t * 0.22], [r * 0.8, t / 2], [0.001, t / 2]]; };
+/** carved figurehead: a gull leaning out over the water, painted and weathered (slot space: +z forward, s = size m) */
+function gullFigure(k: Kit, s: number) {
+  const P = (x: number, y: number, z: number) => new THREE.Vector3(x * s, y * s, z * s);
+  const white = { t: 'paintWhite' as TexKey, c: '#f2eee6' }, grey = { t: 'paintWhite' as TexKey, c: '#a9aaa6' }, ochre = { t: 'paintWhite' as TexKey, c: '#e2a446' };
+  const body = (t: number) => s * (t < 0.22 ? 0.11 + 0.065 * Math.sin((t / 0.22) * Math.PI / 2) : t < 0.6 ? 0.175 - 0.105 * ((t - 0.22) / 0.38) : t < 0.8 ? 0.07 + 0.022 * Math.sin(((t - 0.6) / 0.2) * Math.PI / 2) : 0.092 - 0.07 * ((t - 0.8) / 0.2));
+  k.sweep([P(0, -0.08, -0.1), P(0, -0.01, 0.06), P(0, 0.04, 0.25), P(0, 0.1, 0.42), P(0, 0.19, 0.54), P(0, 0.25, 0.64), P(0, 0.262, 0.75)], body, white, { radial: 10, seg: 16, cap: true });
+  k.sweep([P(0, 0.258, 0.74), P(0, 0.246, 0.84), P(0, 0.214, 0.91), P(0, 0.186, 0.93)], [0.034 * s, 0.022 * s, 0.012 * s, 0.003 * s], ochre, { radial: 6, seg: 6, squash: 0.65, cap: true });
+  for (const sx of [-1, 1]) k.sphere(0.016 * s, 6, 4, { t: 'ironDark' }, sx * 0.052 * s, 0.282 * s, 0.705 * s);
+  // wings folded back along the bows, primaries fanned at the trailing edge
+  const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(0.36 * s, 0.11 * s, 0.8 * s, 0.05 * s);
+  for (const [x, y] of [[0.7, -0.02], [0.76, -0.06], [0.6, -0.07], [0.66, -0.11], [0.5, -0.12], [0.55, -0.16], [0.38, -0.16], [0.42, -0.2], [0.18, -0.2]]) sh.lineTo(x * s, y * s);
+  sh.quadraticCurveTo(0.02 * s, -0.19 * s, 0, 0);
+  for (const sx of [-1, 1]) k.at(sx * 0.125 * s, 0.07 * s, 0.13 * s, 0, () => k.extrude(sh, 0.04 * s, grey, 0, 0, 0, 0, Math.PI / 2, 0.32, 0.01 * s), 0, -sx * 0.18, 1);
+}
+
 /** weathered canvas tint: sun-bleached toward oat, and dyed (dark) canvas never below a faded charcoal */
 function sailTint(c: THREE.ColorRepresentation) {
   const t = new THREE.Color(c).multiply(new THREE.Color(0.86, 0.83, 0.76)); const h = t.getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace);
@@ -193,7 +228,7 @@ function sailTint(c: THREE.ColorRepresentation) {
   return t;
 }
 
-export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | 'far' } = {}): ShipModel {
+export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | 'far'; /** false: leave the figurehead slot empty */ figurehead?: boolean } = {}): ShipModel {
   const D: ShipDesign = typeof d === 'string' ? (SHIP_PRESETS[d] as ShipDesign) : d; const far = o.detail === 'far';
   const F = FORMS[D.hull] ?? FORMS.sloop; const { w, l } = D.grid; const S = new Shape(w, l, F); const deckY = F.fb;
   const group = new THREE.Group(); group.name = 'ship:' + D.id;
@@ -218,8 +253,28 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
   const dmgMats = [hullMat, trimMat, waleMat, deckMat, innerMat];
   // ---- hull, wales, deck
   add(hullGeometry(S, far), hullMat, 'hull');
-  if (!far) { add(mergeGeometries([bandGeometry(S, 0.74, 0.2, 0.06), bandGeometry(S, 0.88, 0.16, 0.05)])!, waleMat, 'wales'); add(bandGeometry(S, 0.995, 0.12, 0.07, 0.0, 0.985), trimMat, 'rubrail'); }
+  if (!far) {
+    // wales (thick black strakes), a third low wale on the big hulls, the rub rail, and a painted strake: the sheer
+    // strake on small hulls, the gun-deck band on the galleon (its lower ports sit on it)
+    const wl = D.hull === 'galleon' ? [0.66, 0.93] : [0.74, 0.88]; const big = D.hull === 'brig' || D.hull === 'galleon';
+    const wales = [bandGeometry(S, wl[0], 0.2, 0.06), bandGeometry(S, wl[1], 0.16, 0.05)]; if (big) wales.push(bandGeometry(S, 0.55, 0.13, 0.045, 0.07, 0.93));
+    add(mergeGeometries(wales)!, waleMat, 'wales'); add(bandGeometry(S, 0.995, 0.12, 0.07, 0.0, 0.985), trimMat, 'rubrail');
+    add(D.hull === 'galleon' ? bandGeometry(S, 0.8, 0.34, 0.014, 0.08, 0.93) : bandGeometry(S, 0.948, 0.1, 0.014, 0.02, 0.975), trimMat, 'strake');
+  }
   add(deckGeometry(S, deckY), deckMat, 'deck', false);
+  if (!far && D.hull === 'galleon') { // the lower gun deck: closed port lids (proud, framed) along the painted band
+    const A = new Acc(); const nP = Math.floor(((S.zB - S.zS) * 0.54) / 1.9); const up = V3(0, 1, 0);
+    for (const side of [-1, 1]) for (let i = 0; i < nP; i++) {
+      const s0 = 0.23 + (i + 0.5) * (0.54 / nP); const P = S.pt(s0, 0.8, side); const t = S.pt(s0 + 0.004, 0.8, side).sub(S.pt(s0 - 0.004, 0.8, side)).normalize(); const n = V3(side * t.z, 0, -side * t.x).normalize();
+      for (const [ww, hh, dd] of [[0.6, 0.52, 0.03], [0.48, 0.4, 0.06]]) {
+        const c = (a: number, b: number, d: number) => P.clone().addScaledVector(t, a * ww / 2).addScaledVector(up, b * hh / 2).addScaledVector(n, d);
+        const f = [c(-1, -1, dd), c(1, -1, dd), c(1, 1, dd), c(-1, 1, dd)], bk = [c(-1, -1, 0), c(1, -1, 0), c(1, 1, 0), c(-1, 1, 0)];
+        const q = (Q: THREE.Vector3[], h: THREE.Vector3) => { const id = Q.map((v) => A.v(v, v.z + v.x, v.y)); const nn = V3().subVectors(Q[1], Q[0]).cross(V3().subVectors(Q[2], Q[0])); if (nn.dot(h) >= 0) A.q(id[0], id[1], id[2], id[3]); else A.q(id[0], id[3], id[2], id[1]); };
+        q(f, n); q([bk[0], bk[1], f[1], f[0]], up.clone().negate()); q([bk[3], bk[2], f[2], f[3]], up); q([bk[0], bk[3], f[3], f[0]], t.clone().negate()); q([bk[1], bk[2], f[2], f[1]], t);
+      }
+    }
+    add(A.geo(), waleMat, 'ports');
+  }
   // ---- kit (atlas): keel + posts, bulwark ends, masts, spars, rigging, parts
   const K = new KitSet(7); const k = K.solid; const cloth = K.cloth;
   const keel: THREE.Vector3[] = []; for (let i = 0; i <= 12; i++) { const s = 0.01 + (i / 12) * 0.97; const p = S.pt(s, 0, 1); keel.push(V3(0, p.y - 0.06, p.z)); }
@@ -230,11 +285,30 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
   const sternTop = S.sheer(0), tw = S.hb(0);
   k.box(tw * 2 + 0.1, 0.12, 0.16, { t: 'beam' }, 0, sternTop + F.bul, S.zS + 0.2);
   k.box(tw * 2, F.bul, 0.06, { t: 'paintWhite', c: D.trimColor }, 0, sternTop + F.bul / 2, S.zS + 0.24);
-  if (!far && w >= 5) { const n = Math.floor(tw * 2 / 0.9); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 0.9; k.plane(0.5, 0.55, { t: 'window', e: 1 }, x, sternTop - 0.45, S.zS + 0.08, 0, Math.PI, 0); k.box(0.62, 0.08, 0.05, { t: 'gilt' }, x, sternTop - 0.13, S.zS + 0.06); } }
-  if (!far) k.plane(Math.min(2.4, tw * 1.6), 0.3, { t: 'paintWhite', c: '#e8dcc0' }, 0, sternTop - (w >= 5 ? 1.0 : 0.35), S.zS + 0.05, 0, Math.PI, 0);
+  /** transom surface z at height y (it rakes aft toward the sheer) */
+  const zT = (y: number) => { const k0 = S.keel(0); return S.zS - 0.22 * Math.min(1, Math.max(0, (y + k0) / (S.sheer(0) + k0))); };
+  const trimS = { t: (gilt ? 'gilt' : 'paintWhite') as TexKey, c: gilt ? undefined : D.trimColor };
+  if (!far) { // stern windows on every hull: glazed lights in moulded frames, a sill and cornice across the row, name board
+    const big = w >= 5; const nW = big ? Math.max(3, Math.floor((tw * 2) / 0.95)) : 2; const wh = big ? 0.56 : Math.min(0.34, (sternTop - 0.3) * 0.5), ww = wh * (big ? 0.86 : 0.82);
+    const yC = sternTop - (big ? 0.62 : 0.2) - wh / 2; const pitch = (tw * (big ? 1.55 : 1.2)) / nW;
+    k.box(pitch * nW + 0.2, 0.08, 0.09, trimS, 0, yC + wh / 2 + 0.1, zT(yC + wh / 2 + 0.1) - 0.03);
+    k.box(pitch * nW + 0.24, 0.09, 0.12, trimS, 0, yC - wh / 2 - 0.1, zT(yC - wh / 2 - 0.1) - 0.04);
+    for (let i = 0; i < nW; i++) {
+      const x = (i - (nW - 1) / 2) * pitch, z = zT(yC) - 0.015;
+      k.plane(ww, wh, { t: 'window', e: 1 }, x, yC, z - 0.004, 0, Math.PI, 0);
+      for (const sx of [-1, 1]) k.box(0.055, wh + 0.11, 0.05, trimS, x + sx * (ww / 2 + 0.027), yC, z - 0.02);
+      for (const sy of [-1, 1]) k.box(ww + 0.11, 0.055, 0.05, trimS, x, yC + sy * (wh / 2 + 0.027), z - 0.02);
+    }
+    if (big) k.plane(Math.min(2.6, tw * 1.5), 0.3, { t: 'paintWhite', c: '#e8dcc0' }, 0, yC - wh / 2 - 0.42, zT(yC - wh / 2 - 0.42) - 0.02, 0, Math.PI, 0);
+    // rudder on the stern post: tapered blade raked with the post, iron pintle straps
+    const yR0 = -S.keel(0) + 0.08, yR1 = sternTop - 0.02, hR = yR1 - yR0, rake = zT(yR0) - zT(yR1), cw = 0.32 + w * 0.06;
+    const rs = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(cw * 0.6, 0), new THREE.Vector2(cw, hR * 0.07), new THREE.Vector2(cw * 0.72 + rake, hR * 0.72), new THREE.Vector2(rake + 0.14, hR), new THREE.Vector2(rake, hR)]);
+    k.extrude(rs, 0.08 + w * 0.012, { t: 'beam', c: '#7c6656' }, 0, yR0, zT(yR0) - 0.14, 0, Math.PI / 2, 0);
+    for (const t of [0.22, 0.5, 0.78]) { const y = yR0 + hR * t; k.box(0.11 + w * 0.012, 0.05, 0.42, { t: 'ironDark' }, 0, y, zT(y) - 0.2); }
+  }
   // ---- bulwarks: the hull planking carried up above the sheer (same PBR set, so the strakes run on), painted inner
   // face, a dark cap rail. Breakable 1 m segments over the grid (one per row per side), fixed runs forward / aft.
-  const gunCells = new Set<string>(); for (const p of D.parts) { const pd = PARTS[p.part]; if (!pd?.edge) continue; const sy = pd.size[1]; const side = p.x === 0 ? -1 : 1; for (let j = 0; j < sy; j++) gunCells.add(side + ':' + (p.y + j)); }
+  const gunCells = new Set<string>(); for (const p of D.parts) { const pd = PARTS[p.part]; if (!pd?.edge || (p.part !== 'cannon' && p.part !== 'long_nine')) continue; // ports are cut for the great guns only const sy = pd.size[1]; const side = p.x === 0 ? -1 : 1; for (let j = 0; j < sy; j++) gunCells.add(side + ':' + (p.y + j)); }
   const zOfRow = (gy: number) => l / 2 - (gy + 0.5);
   const bOut = new Acc(), bIn = new Acc(), bCap = new Acc(); const T = 0.09; const nrm = V3(), e1 = V3(), e2 = V3();
   /** quad with its face normal turned toward `hint` */
@@ -243,6 +317,14 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
     if (nrm.dot(hint) >= 0) A.q(id[0], id[1], id[2], id[3]); else A.q(id[0], id[3], id[2], id[1]);
   };
   const uvSide = (q: THREE.Vector3): [number, number] => [q.z, q.y], uvTop = (q: THREE.Vector3): [number, number] => [q.z, q.x];
+  /** axis-aligned box (no bottom) into an accumulator */
+  const boxA = (A: Acc, c: THREE.Vector3, sx: number, sy: number, sz: number) => {
+    const x0 = c.x - sx / 2, x1 = c.x + sx / 2, y0 = c.y - sy / 2, y1 = c.y + sy / 2, z0 = c.z - sz / 2, z1 = c.z + sz / 2;
+    const uZ = (q: THREE.Vector3): [number, number] => [q.x, q.y], uX = (q: THREE.Vector3): [number, number] => [q.z, q.y];
+    quadTo(A, [V3(x0, y0, z1), V3(x1, y0, z1), V3(x1, y1, z1), V3(x0, y1, z1)], uZ, V3(0, 0, 1)); quadTo(A, [V3(x0, y0, z0), V3(x1, y0, z0), V3(x1, y1, z0), V3(x0, y1, z0)], uZ, V3(0, 0, -1));
+    quadTo(A, [V3(x1, y0, z0), V3(x1, y0, z1), V3(x1, y1, z1), V3(x1, y1, z0)], uX, V3(1, 0, 0)); quadTo(A, [V3(x0, y0, z0), V3(x0, y0, z1), V3(x0, y1, z1), V3(x0, y1, z0)], uX, V3(-1, 0, 0));
+    quadTo(A, [V3(x0, y1, z0), V3(x1, y1, z0), V3(x1, y1, z1), V3(x0, y1, z1)], uvTop, V3(0, 1, 0));
+  };
   const segment = (z0: number, z1: number, side: number, port: boolean) => {
     const n = 3; const out: THREE.Vector3[] = [], top: THREE.Vector3[] = [], inB: THREE.Vector3[] = [], inT: THREE.Vector3[] = [];
     const hgt = F.bul * (port ? 0.32 : 1);
@@ -260,8 +342,10 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
       quadTo(bCap, [o0.clone().setY(o0.y - 0.07), o1.clone().setY(o1.y - 0.07), o1, o0], uvSide, sideV);
       quadTo(bCap, [i0.clone().setY(i0.y - 0.07), i1.clone().setY(i1.y - 0.07), i1, i0], uvSide, inV);
     }
-    if (port) { // gunport lid, hinged open above the port
-      const zc = (z0 + z1) / 2, p = S.pt(S.sAt(zc), 1, side); const y0 = p.y + hgt + 0.1, h = 0.48, ww = 0.56;
+    if (port) { // framed port: cheeks + lintel at full bulwark height (dark), the lid hinged open above the lintel
+      const zc = (z0 + z1) / 2, p = S.pt(S.sAt(zc), 1, side); const yS = p.y + hgt, yL = p.y + F.bul, xm = p.x - side * T * 0.5, dz = Math.sign(z0 - z1) * 0.06;
+      if (!far) { boxA(bCap, V3(xm, (yS + yL) / 2, z0 - dz), T + 0.07, yL - yS, 0.12); boxA(bCap, V3(xm, (yS + yL) / 2, z1 + dz), T + 0.07, yL - yS, 0.12); boxA(bCap, V3(xm, yL - 0.04, zc), T + 0.08, 0.11, Math.abs(z1 - z0)); }
+      const y0 = yL + 0.04, h = Math.min(0.5, yL - yS + 0.05), ww = 0.56;
       const q = [V3(p.x + side * 0.06, y0, zc + ww / 2), V3(p.x + side * 0.06, y0, zc - ww / 2), V3(p.x + side * 0.3, y0 + h * 0.9, zc - ww / 2), V3(p.x + side * 0.3, y0 + h * 0.9, zc + ww / 2)];
       quadTo(bIn, q, uvSide, V3(side, -0.6, 0)); quadTo(bOut, q.map((v) => v.clone().add(V3(-side * 0.03, 0.02, 0))), uvSide, V3(-side, 0.6, 0));
     }
@@ -329,99 +413,267 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
   if (!masts.length) masts.push(V3(0, deckY, l * 0.1));
   masts.sort((a, b) => b.z - a.z); // fore first
   const square = D.hull === 'brig' || D.hull === 'galleon';
-  const sails = new Acc(); let sailN = 0; const ropes: [THREE.Vector3, THREE.Vector3, number][] = []; const lines: number[] = [];
-  const sail = (corners: THREE.Vector3[], belly: THREE.Vector3, depth: number, fore = false) => { // corners: foot0, foot1, head1, head0 (quad) or 3 for a triangle
-    const nx = 10, ny = 10; const base = sails.n; const cx = sailN % 4, cy = Math.floor(sailN / 4); sailN++;
-    const tri = corners.length === 3; const [a, b, c2, d2] = tri ? [corners[0], corners[1], corners[2], corners[2]] : corners;
-    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
-      const u = i / nx, v = j / ny; const P = a.clone().lerp(b, u).lerp(d2.clone().lerp(c2, u), v);
-      const wgt = fore ? Math.sin(Math.PI * Math.min(1, u * 1.15)) * (0.55 + 0.45 * Math.sin(Math.PI * v)) : Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 0.85 + 0.15));
-      P.addScaledVector(belly, depth * wgt * 0.8);
-      sails.v(P, (P.x + P.z) * 1, P.y, (cx + 0.02 + u * 0.96) / 4, (cy + 0.02 + v * 0.96) / 4, belly, depth * wgt);
-    }
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const q = base + j * (nx + 1) + i; sails.q(q, q + 1, q + nx + 2, q + nx + 1); }
+  const sails = new Acc(); let sailN = 0; const sailInfo = Array.from({ length: 16 }, () => new THREE.Vector4());
+  const ropes: { pts: THREE.Vector3[]; r: number; dark: boolean }[] = [];
+  /** rope a -> b with a little sag: standing rigging is tarred dark, running rigging pale hemp */
+  const rope = (a: THREE.Vector3, b: THREE.Vector3, r: number, dark = r >= 0.016, sag = 0.012) => { ropes.push({ pts: sag > 0 ? [a, a.clone().lerp(b, 0.5).add(V3(0, -a.distanceTo(b) * sag, 0)), b] : [a, b], r, dark }); };
+  const blocks: [THREE.Vector3, THREE.Vector3, number, boolean][] = [];
+  /** a block at p whose strop points `toward` what it hangs from; returns p (ropes lead from it) */
+  const blk = (p: THREE.Vector3, toward: THREE.Vector3, size = 0.1 + w * 0.012, dbl = false) => { if (!far) blocks.push([p, toward.clone().normalize(), size, dbl]); return p; };
+  /** a belaying point on the cap rail */
+  const railPt = (side: number, z: number) => { const p = S.pt(S.sAt(z), 1, side); return V3(p.x - side * 0.06, p.y + F.bul + 0.08, p.z); };
+  const pins: [THREE.Vector3, number][] = []; // belaying pin foot + coil plane (0: fife rail, +-1: bulwark side)
+  /** a pair of deadeyes (lower on the channel, upper on the shroud) set up with a three-part lanyard */
+  const deadeyes = (lo: THREE.Vector3, up: THREE.Vector3, dir: THREE.Vector3, r: number) => {
+    if (far) return;
+    const ax = V3().crossVectors(dir, V3(0, 0, 1)).normalize(); const q = new THREE.Quaternion().setFromUnitVectors(UPV, ax);
+    for (const c of [lo, up]) k.with(new THREE.Matrix4().compose(c, q, ONE), () => k.lathe(deadeyeProfile(r), 10, { t: 'woodDark', c: '#5e4c3e' }));
+    for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + Math.PI / 2; const off = V3(0, 0, Math.cos(a) * r * 0.5).addScaledVector(dir, Math.sin(a) * r * 0.5); rope(lo.clone().add(off), up.clone().add(off), 0.0065, true, 0); }
   };
-  const B = S.B; const sprTip = V3(0, S.sheer(1) + 0.4 + F.sprit * 0.35, S.zB + F.sprit * 0.92);
-  if (!far) { k.rod(V3(0, S.sheer(0.97) + 0.1, S.zB - 0.9), sprTip, 0.09 + w * 0.012, 8, { t: 'beam' }, 0.05); }
+  /** ratline: tarred line seized across a set of shrouds at height y */
+  const ratline = (ups: THREE.Vector3[], head: THREE.Vector3, y: number) => { const pts = ups.map((u) => u.clone().lerp(head, (y - u.y) / (head.y - u.y))); for (let i = 0; i < pts.length - 1; i++) rope(pts[i], pts[i + 1], 0.0075, true, 0); };
+  const sail = (corners: THREE.Vector3[], belly: THREE.Vector3, depth: number, fore = false, reef: 0 | 1 | 2 = 0) => { // corners: foot0, foot1, head1, head0 (quad) or 3 for a triangle
+    const nx = far ? 6 : 14, ny = far ? 5 : 12; const base = sails.n; const id = sailN++; const cx = id % 4, cy = Math.floor(id / 4);
+    sailInfo[id]?.set(reef, ((id * 0.618 + 0.13) % 1) * 10, 0, 0);
+    const tri = corners.length === 3; const [a, b, c2, d2] = tri ? [corners[0], corners[1], corners[2], corners[2]] : corners;
+    const wgt = (u: number, v: number) => fore ? Math.sin(Math.PI * Math.min(1, u * 1.15)) * (0.55 + 0.45 * Math.sin(Math.PI * v)) : Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 0.85 + 0.15));
+    const at = (u: number, v: number) => a.clone().lerp(b, u).lerp(d2.clone().lerp(c2, u), v).addScaledVector(belly, depth * wgt(u, v) * 0.8);
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, v = j / ny; const P = at(u, v); sails.v(P, (P.x + P.z) * 1, P.y, (cx + 0.02 + u * 0.96) / 4, (cy + 0.02 + v * 0.96) / 4, belly, depth * wgt(u, v)); }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const q = base + j * (nx + 1) + i; sails.q(q, q + 1, q + nx + 2, q + nx + 1); }
+    if (far || !reef) return;
+    // reef points: short tie lines hanging from each reef band on both faces (uv1 < 0 marks them rope); they billow with the cloth
+    const nrm = V3().subVectors(b, a).cross(V3().subVectors(d2, a)).normalize(); const al = V3().subVectors(b, a).normalize().multiplyScalar(0.008);
+    for (const vb of reef === 1 ? [0.86, 0.72] : [0.135, 0.27]) {
+      const n = Math.max(3, Math.floor(at(0, vb).distanceTo(at(1, vb)) / 0.42));
+      for (let i = 0; i < n; i++) { const u = (i + 0.5) / n; const P = at(u, vb), bw = depth * wgt(u, vb);
+        for (const sd of [1, -1]) { const t0 = P.clone().addScaledVector(nrm, sd * 0.014), e = t0.clone().add(V3(0, -0.19 - (i % 3) * 0.025, 0)).addScaledVector(nrm, sd * 0.022);
+          const q = [t0.clone().sub(al), t0.clone().add(al), e.clone().add(al), e.clone().sub(al)].map((v) => sails.v(v, 0, 0, -1, -1, belly, bw)); sails.q(q[0], q[1], q[2], q[3]); } }
+    }
+  };
+  /** yard: spar, sling cleats, lifts, footropes on stirrups, brace pendant blocks + braces aft, tie to a block above */
+  const yard = (y: number, half: number, mz: number, r0: number, top: number) => {
+    const zy = mz + r0 * 1.2, yr = 0.05 + w * 0.006;
+    k.rod(V3(-half, y, zy), V3(half, y, zy), yr, 6, { t: 'beam' }, 0.03 + w * 0.004);
+    if (far) return;
+    k.cyl(yr * 1.5, yr * 1.5, 0.5, 8, { t: 'woodDark' }, 0, y, zy, 0, 0, Math.PI / 2);
+    for (const sx of [-1, 1]) {
+      rope(V3(sx * half * 0.97, y + yr, zy), V3(sx * r0 * 0.7, Math.min(top - 0.3, y + 1.5), mz + r0 * 0.6), 0.011, false, 0.004);
+      ropes.push({ pts: [V3(sx * half * 0.96, y - 0.06, zy + 0.06), V3(sx * half * 0.62, y - 0.7, zy + 0.14), V3(sx * half * 0.28, y - 0.68, zy + 0.12), V3(sx * 0.3, y - 0.4, zy + 0.08)], r: 0.011, dark: true });
+      for (const t of [0.36, 0.7]) rope(V3(sx * half * t, y - yr, zy + 0.03), V3(sx * half * t, y - 0.69, zy + 0.13), 0.008, true, 0);
+      const bp = blk(V3(sx * half * 1.0, y - 0.17, zy - 0.06), V3(0, 1, 0)); rope(bp, railPt(sx, Math.max(S.zS + 0.6, mz - 2.4 - (y - deckY) * 0.3)), 0.01, false, 0.015);
+    }
+    rope(V3(0, y + yr, zy), blk(V3(0, y + 0.55, mz + r0 * 1.1), V3(0, 1, 0)), 0.014, false, 0);
+  };
+  /** gaff gear: jaws, mast hoops on the luff, throat + peak halyards through masthead blocks to the fife rail,
+   *  topping lift, mainsheet (double block under the boom, three parts to a traveller on the taffrail or the deck) */
+  const gaffGear = (mz: number, r0: number, yB: number, yT: number, bEnd: THREE.Vector3, gEnd: THREE.Vector3, top: number, mastR: (y: number) => number) => {
+    if (far) return;
+    for (const [y, end] of [[yB, bEnd], [yT, gEnd]] as const) { const d = V3().subVectors(end, V3(0, y, mz - r0)).normalize(); for (const sx of [-1, 1]) k.beam(V3(sx * r0 * 0.85, y, mz - r0 * 0.15), V3(sx * r0 * 0.55, y + d.y * 0.45, mz - r0 - 0.42), 0.045, 0.1, { t: 'woodDark' }); }
+    for (let y = yB + 0.42; y < yT - 0.12; y += 0.46) { const r = mastR(y) + 0.028; const ring: THREE.Vector3[] = []; for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; ring.push(V3(Math.cos(a) * r, y, mz + Math.sin(a) * r)); } k.tube(ring, 0.013, { t: 'beam' }, 3, true); }
+    const hb1 = blk(V3(0, top - 0.75, mz - r0 * 0.9), V3(0, 1, 0)), hb2 = blk(V3(0, top - 0.45, mz - r0 * 0.8), V3(0, 1, 0.3));
+    rope(V3(0, yT + 0.06, mz - r0 * 1.3), hb1, 0.012, false, 0);
+    const throat = V3(0, yT, mz - r0); const pk1 = gEnd.clone().lerp(throat, 0.55), pk2 = gEnd.clone().lerp(throat, 0.12);
+    const gb = blk(pk1.clone().lerp(pk2, 0.5).add(V3(0, 0.75, 0.25)), V3().subVectors(hb2, pk1));
+    rope(pk1, gb, 0.01, false, 0); rope(pk2, gb, 0.01, false, 0); rope(gb, hb2, 0.012, false, 0.003);
+    rope(hb1, V3(-0.24, deckY + 0.6, mz - 0.42), 0.011, false, 0); rope(hb2, V3(0.24, deckY + 0.6, mz - 0.42), 0.011, false, 0);
+    rope(bEnd, V3(0, top - 0.2, mz - r0 * 0.5), 0.01, false, 0.003);
+    const toStern = bEnd.z < S.zS + 0.9; const st = toStern ? V3(0, S.sheer(0) + F.bul + 0.2, S.zS + 0.3) : V3(0, deckY + 0.12, bEnd.z + 0.2);
+    const sb = blk(bEnd.clone().add(V3(0, -0.28, 0.2)), V3(0, 1, 0), 0.15, true), tb = blk(st.clone().add(V3(0, 0.16, 0)), V3(0, -1, 0), 0.13);
+    for (const dx of [-0.035, 0, 0.035]) rope(sb.clone().add(V3(dx, -0.06, 0)), tb.clone().add(V3(dx, 0.06, 0)), 0.009, false, 0);
+    if (toStern) { const tw0 = S.hb(0) * 0.7; k.rod(V3(-tw0, st.y, st.z), V3(tw0, st.y, st.z), 0.02, 6, { t: 'ironDark' }); for (const sx of [-1, 1]) k.rod(V3(sx * tw0, st.y, st.z), V3(sx * tw0, st.y - 0.24, st.z), 0.02, 6, { t: 'ironDark' }); }
+  };
+  const B = S.B; const sprTip = V3(0, S.sheer(1) + 0.4 + F.sprit * 0.35, S.zB + F.sprit * 0.92), sprRoot = V3(0, S.sheer(0.97) + 0.1, S.zB - 0.9);
+  if (!far) {
+    k.rod(sprRoot, sprTip, 0.09 + w * 0.012, 8, { t: 'beam' }, 0.05);
+    k.rod(sprTip.clone().lerp(sprRoot, 0.03), sprTip.clone().lerp(sprRoot, 0.075), 0.065 + w * 0.006, 8, { t: 'ironDark' });               // cap band
+    rope(sprTip.clone().lerp(sprRoot, 0.1), S.pt(1, 0.28, 1).add(V3(0, 0, 0.04)), 0.02, true, 0.004);                                     // bobstay
+    for (const side of [-1, 1]) { const p = S.pt(0.94, 1, side); rope(sprTip.clone().lerp(sprRoot, 0.3), V3(p.x + side * 0.05, p.y, p.z), 0.016, true, 0.006); } // bowsprit shrouds
+  }
   masts.forEach((m0, mi) => {
-    const main = masts.length === 1 || mi === 1; const H = F.mastH * (main ? 1 : mi === 0 ? 0.92 : 0.8); const r0 = 0.1 + w * 0.022; const top = deckY + H;
-    k.cyl(r0 * 0.55, r0, H * 0.66, 10, { t: 'beam', rot: true }, 0, deckY + H * 0.33, m0.z);
-    k.cyl(r0 * 0.3, r0 * 0.5, H * 0.38, 8, { t: 'beam', rot: true }, 0, deckY + H * 0.81, m0.z);
-    k.cyl(r0 * 0.9, r0 * 1.1, 0.25, 10, { t: 'woodDark' }, 0, deckY + 0.12, m0.z); // partners
-    if (!far) k.box(r0 * 6, 0.1, r0 * 5, { t: 'woodDark' }, 0, deckY + H * 0.64, m0.z); // top / crosstrees
-    k.sphere(r0 * 0.45, 8, 6, { t: 'woodDark' }, 0, top + 0.08, m0.z);
-    const yard = (y: number, half: number) => { k.rod(V3(-half, y, m0.z + r0 * 1.2), V3(half, y, m0.z + r0 * 1.2), 0.05 + w * 0.006, 6, { t: 'beam' }, 0.03 + w * 0.004); ropes.push([V3(-half, y, m0.z + r0), V3(0, y + 1.0, m0.z), 0.012]); ropes.push([V3(half, y, m0.z + r0), V3(0, y + 1.0, m0.z), 0.012]); };
-    if (square && !(masts.length === 3 && mi === 2)) {
-      const levels = [[deckY + 1.6, deckY + H * 0.42, B * 1.25], [deckY + H * 0.42, deckY + H * 0.68, B * 1.0], [deckY + H * 0.68, deckY + H * 0.88, B * 0.7]];
-      levels.forEach(([y0, y1, hw], li) => { yard(y1, hw); const hw0 = li ? levels[li - 1][2] : hw * 1.05; sail([V3(-hw0 * 0.98, y0 + (li ? 0.1 : 0), m0.z + r0 * 1.6), V3(hw0 * 0.98, y0 + (li ? 0.1 : 0), m0.z + r0 * 1.6), V3(hw * 0.97, y1 - 0.1, m0.z + r0 * 1.6), V3(-hw * 0.97, y1 - 0.1, m0.z + r0 * 1.6)], V3(0, 0, 1), 0.9 + li * -0.2); });
-      yard(deckY + 1.6, B * 1.3);
-    } else { // gaff rig: boom + gaff + mainsail (aft of the mast)
+    const main = masts.length === 1 || mi === 1; const mizzen = masts.length === 3 && mi === 2; const H = F.mastH * (main ? 1 : mi === 0 ? 0.92 : 0.8); const r0 = 0.1 + w * 0.022; const top = deckY + H; const mz = m0.z;
+    const dbl = square ? 0.64 : 0.76; const yd = deckY + H * dbl; // doubling: lower masthead / topmast heel
+    k.cyl(r0 * 0.55, r0, H * (dbl + 0.02), 10, { t: 'beam', rot: true }, 0, deckY + (H * (dbl + 0.02)) / 2, mz);
+    k.cyl(r0 * 0.3, r0 * 0.5, H * (1.02 - dbl), 8, { t: 'beam', rot: true }, 0, deckY + H * (dbl - 0.02) + (H * (1.02 - dbl)) / 2, mz);
+    k.cyl(r0 * 0.9, r0 * 1.1, 0.25, 10, { t: 'woodDark' }, 0, deckY + 0.12, mz); // partners
+    k.sphere(r0 * 0.45, 8, 6, { t: 'woodDark' }, 0, top + 0.08, mz);         // truck
+    const mastR = (y: number) => (y < yd ? r0 - r0 * 0.45 * ((y - deckY) / (H * (dbl + 0.02))) : r0 * 0.5 - r0 * 0.2 * ((y - yd) / Math.max(0.1, top - yd)));
+    if (!far) {
+      for (let y = deckY + 0.9; y < yd - 1.2; y += 1.1) { const r = mastR(y) + 0.01; k.cyl(r, r, 0.05, 10, { t: 'ironDark' }, 0, y, mz); } // iron bands
+      k.box(r0 * 1.7, 0.15, r0 * 2.2, { t: 'woodDark' }, 0, deckY + H * (dbl + 0.02) + 0.07, mz);                                         // cap
+      for (const sx of [-1, 1]) k.box(0.05 + w * 0.006, 0.1, r0 * 4.4, { t: 'beam' }, sx * r0 * 0.62, yd - 0.06, mz);                  // trestle trees
+      for (const sz of [-1, 1]) k.box(r0 * (square ? 6.4 : 5.4) + 0.2, 0.07, 0.07 + w * 0.006, { t: 'beam' }, 0, yd, mz + sz * r0 * 0.75); // crosstrees
+      if (square) { // the top: a D-shaped platform on the crosstrees
+        const tw2 = r0 * 3.3, td = r0 * 3.0; const sh = new THREE.Shape(); sh.moveTo(-tw2, td * 0.45); sh.lineTo(tw2, td * 0.45); sh.lineTo(tw2, -td * 0.15); sh.quadraticCurveTo(tw2 * 0.92, -td, 0, -td * 1.05); sh.quadraticCurveTo(-tw2 * 0.92, -td, -tw2, -td * 0.15); sh.closePath();
+        k.extrude(sh, 0.08, { t: 'deck' }, 0, yd + 0.08, mz, -Math.PI / 2, 0, 0, 0.012);
+      }
+      // fife rail aft of the mast: turned posts and a pinned rail (the halyard falls come down here)
+      for (const sx of [-1, 1]) k.cyl(0.035, 0.045, 0.55, 8, W, sx * 0.4, deckY + 0.275, mz - 0.42);
+      k.box(0.96, 0.06, 0.1, W, 0, deckY + 0.55, mz - 0.42); for (let i = 0; i < 5; i++) pins.push([V3(-0.32 + i * 0.16, deckY + 0.55, mz - 0.42), 0]);
+    }
+    if (square && !mizzen) {
+      const levels = [[deckY + 1.6, deckY + H * 0.42, B * 1.25], [deckY + H * 0.42, deckY + H * 0.68, B * 1.0], [deckY + H * 0.68, deckY + H * 0.88, B * 0.7]]; const zs = mz + r0 * 1.6;
+      levels.forEach(([y0, y1, hw], li) => { yard(y1, hw, mz, r0, top); const hw0 = li ? levels[li - 1][2] : hw * 1.05; sail([V3(-hw0 * 0.98, y0 + (li ? 0.1 : 0), zs), V3(hw0 * 0.98, y0 + (li ? 0.1 : 0), zs), V3(hw * 0.97, y1 - 0.1, zs), V3(-hw * 0.97, y1 - 0.1, zs)], V3(0, 0, 1), 0.9 + li * -0.2, false, 1); });
+      if (!far) {
+        // course clews: sheets aft and tacks forward to the rail, clewlines up to the yard
+        const hc = levels[0][2] * 1.05 * 0.98, yc = levels[0][0];
+        for (const sx of [-1, 1]) { const cl = V3(sx * hc, yc, zs); blk(cl.clone().add(V3(0, -0.12, 0)), V3(0, 1, 0)); rope(cl, railPt(sx, mz - 2.8), 0.012, false, 0.03); rope(cl, railPt(sx, Math.min(S.zB - 1, mz + 2.2)), 0.012, false, 0.03); rope(cl, V3(sx * hc * 0.55, levels[0][1], zs), 0.009, false, 0.01); }
+        // topmast shrouds from the rim of the top (small deadeyes), futtock shrouds under it, their ratlines
+        const tw2 = r0 * 3.3, yT2 = deckY + H * 0.86;
+        for (const side of [-1, 1]) { const hd = V3(side * r0 * 0.35, yT2, mz); const ups: THREE.Vector3[] = [];
+          for (let j = 0; j < 3; j++) { const lo = V3(side * tw2 * 0.95, yd + 0.15, mz - r0 * 0.9 + j * r0 * 0.9); const dir = V3().subVectors(hd, lo).normalize(); const up = lo.clone().addScaledVector(dir, 0.3); deadeyes(lo, up, dir, 0.045 + w * 0.004); rope(up, hd, 0.013 + w * 0.0012, true, 0.002); ups.push(up); rope(lo, V3(side * r0 * 0.75, yd - 1.1, mz - r0 * 0.4 + j * r0 * 0.4), 0.012, true, 0); }
+          for (let y = ups[0].y + 0.38; y < yT2 - 0.6; y += 0.38) ratline(ups, hd, y); }
+      }
+    } else if (!mizzen) { // gaff rig: boom + gaff + mainsail (aft of the mast)
       const boomL = Math.min(l * 0.55, H * 0.55), gaffL = boomL * 0.7; const yB = deckY + 1.25, yT = deckY + H * 0.72;
-      const bEnd = V3(0, yB + 0.25, m0.z - boomL), gEnd = V3(0, yT + gaffL * 0.5, m0.z - gaffL * 0.88);
-      k.rod(V3(0, yB, m0.z - r0), bEnd, 0.06 + w * 0.008, 6, { t: 'beam' }, 0.045); k.rod(V3(0, yT, m0.z - r0), gEnd, 0.05 + w * 0.006, 6, { t: 'beam' }, 0.035);
-      sail([V3(0, yB + 0.08, m0.z - r0 * 1.5), bEnd.clone().add(V3(0, 0.08, 0.1)), gEnd.clone().add(V3(0, -0.08, 0.1)), V3(0, yT - 0.05, m0.z - r0 * 1.5)], V3(1, 0, 0), 0.7, true);
-      ropes.push([gEnd, V3(0, top - 0.3, m0.z), 0.012]); ropes.push([bEnd, V3(0, deckY + 0.05, m0.z - boomL - 0.4).setY(Math.max(deckY + 0.6, S.sheer(0.02))), 0.012]);
+      const bEnd = V3(0, yB + 0.25, mz - boomL), gEnd = V3(0, yT + gaffL * 0.5, mz - gaffL * 0.88);
+      k.rod(V3(0, yB, mz - r0), bEnd, 0.06 + w * 0.008, 6, { t: 'beam' }, 0.045); k.rod(V3(0, yT, mz - r0), gEnd, 0.05 + w * 0.006, 6, { t: 'beam' }, 0.035);
+      sail([V3(0, yB + 0.08, mz - r0 * 1.5), bEnd.clone().add(V3(0, 0.08, 0.1)), gEnd.clone().add(V3(0, -0.08, 0.1)), V3(0, yT - 0.05, mz - r0 * 1.5)], V3(1, 0, 0), 0.7, true, 2);
+      gaffGear(mz, r0, yB, yT, bEnd, gEnd, top, mastR);
     }
-    if (masts.length === 3 && mi === 2) { // mizzen: gaff spanker
-      const boomL = Math.min(l * 0.3, 5), yB = deckY + 1.4, yT = deckY + H * 0.68; const bEnd = V3(0, yB + 0.2, m0.z - boomL), gEnd = V3(0, yT + 1.6, m0.z - boomL * 0.8);
-      k.rod(V3(0, yB, m0.z - r0), bEnd, 0.06, 6, { t: 'beam' }, 0.045); k.rod(V3(0, yT, m0.z - r0), gEnd, 0.05, 6, { t: 'beam' }, 0.035);
-      sail([V3(0, yB + 0.1, m0.z - r0 * 1.5), bEnd, gEnd, V3(0, yT, m0.z - r0 * 1.5)], V3(1, 0, 0), 0.6, true);
+    if (mizzen) { // mizzen: gaff spanker
+      const boomL = Math.min(l * 0.3, 5), yB = deckY + 1.4, yT = deckY + H * 0.68; const bEnd = V3(0, yB + 0.2, mz - boomL), gEnd = V3(0, yT + 1.6, mz - boomL * 0.8);
+      k.rod(V3(0, yB, mz - r0), bEnd, 0.06, 6, { t: 'beam' }, 0.045); k.rod(V3(0, yT, mz - r0), gEnd, 0.05, 6, { t: 'beam' }, 0.035);
+      sail([V3(0, yB + 0.1, mz - r0 * 1.5), bEnd, gEnd, V3(0, yT, mz - r0 * 1.5)], V3(1, 0, 0), 0.6, true, 2);
+      gaffGear(mz, r0, yB, yT, bEnd, gEnd, top, mastR);
     }
-    // shrouds (3 a side) + ratlines; stays
-    const sAt = S.sAt(m0.z); const yTop = deckY + H * (square ? 0.64 : 0.86);
+    // shrouds set up on deadeyes over the channels (chain plates down the topsides), ratlines, backstays, pin rails
+    const yTop = yd - 0.05; const nS = square && w >= 7 ? 4 : 3; const rd = 0.055 + w * 0.008;
     for (const side of [-1, 1]) {
-      const feet: THREE.Vector3[] = []; for (let j = 0; j < 3; j++) { const z = m0.z - 0.25 - j * 0.45; const p = S.pt(S.sAt(z), 1, side); feet.push(V3(p.x + side * 0.08, p.y + 0.1, z)); }
-      const head = V3(side * r0, yTop, m0.z);
-      for (const f of feet) { ropes.push([f, head, 0.022 + w * 0.002]); if (!far) { k.cyl(0.065, 0.065, 0.05, 8, { t: 'woodDark' }, f.x, f.y + 0.12, f.z, 0, 0, Math.PI / 2); k.box(0.03, 0.5, 0.045, { t: 'ironDark' }, f.x + side * 0.02, f.y - 0.18, f.z); } }
-      if (!far) { const p0 = S.pt(S.sAt(m0.z - 0.7), 1, side); k.box(0.2, 0.06, 1.5, W, p0.x + side * 0.08, p0.y + 0.02, m0.z - 0.7); } // channel
-      if (!far) for (let y = feet[0].y + 0.45; y < yTop - 0.4; y += 0.42) { const t = (y - feet[0].y) / (yTop - feet[0].y); const a = feet[0].clone().lerp(head, t), b = feet[2].clone().lerp(head, t); lines.push(a.x, a.y, a.z, b.x, b.y, b.z); }
-      void sAt;
+      const head = V3(side * r0 * 0.7, yTop, mz); const ups: THREE.Vector3[] = [];
+      const zc = mz - 0.25 - (nS - 1) * 0.275; const pc = S.pt(S.sAt(zc), 1, side);
+      if (!far) k.box(0.32, 0.07, 0.55 * nS + 0.45, { t: 'woodDark', c: '#4e4038' }, pc.x + side * 0.15, pc.y + 0.02, zc); // channel (chain wale), tarred
+      for (let j = 0; j < nS; j++) {
+        const z = mz - 0.25 - j * 0.55; const p = S.pt(S.sAt(z), 1, side);
+        const lo = V3(p.x + side * 0.27, p.y + 0.06 + rd, z); const dir = V3().subVectors(head, lo).normalize(); const up = lo.clone().addScaledVector(dir, 0.34 + rd * 2);
+        ups.push(up); rope(up, head, 0.02 + w * 0.002, true, 0.002); deadeyes(lo, up, dir, rd);
+        if (!far) { const pl = S.pt(S.sAt(z), 0.8, side); k.rod(lo.clone().add(V3(0, -rd * 0.9, 0)), V3(pl.x + side * 0.035, pl.y, z), 0.014, 4, { t: 'ironDark' }); }
+      }
+      if (!far) for (let y = ups[0].y + 0.42; y < yTop - 0.45; y += 0.4) ratline(ups, head, y);
+      for (let j = 0; j < (square ? 2 : 1); j++) { // backstays aft of the channel
+        const z = mz - 0.25 - nS * 0.55 - 0.25 - j * 0.6; if (z < S.zS + 0.7) break;
+        const p = S.pt(S.sAt(z), 1, side); const lo = V3(p.x + side * 0.16, p.y + 0.06 + rd, z); const hd = V3(side * r0 * 0.35, square ? deckY + H * 0.86 : top - 0.4, mz);
+        const dir = V3().subVectors(hd, lo).normalize(); const up = lo.clone().addScaledVector(dir, 0.3 + rd * 2); rope(up, hd, 0.017 + w * 0.0015, true, 0.002); deadeyes(lo, up, dir, rd * 0.85);
+      }
+      if (!far && F.bul >= 0.6) { // pin rail inside the bulwark by the shrouds (not across a gun port)
+        const zr = mz - 0.55; if (!gunCells.has(side + ':' + Math.floor(l / 2 - zr))) { const yR = deckY + F.bul * 0.62; const xr = side * (S.halfAt(S.sAt(zr), yR) - T - 0.07);
+          k.box(0.09, 0.06, 1.2, W, xr, yR, zr); for (let i = 0; i < 5; i++) pins.push([V3(xr, yR, zr - 0.44 + i * 0.22), side]); }
+      }
     }
-    const fwd = mi === 0 ? sprTip : V3(0, deckY + masts[mi - 1].y * 0 + F.mastH * 0.6, masts[mi - 1].z);
-    ropes.push([V3(0, top - 0.2, m0.z), fwd, 0.022]);
-    if (mi === 0 && !square) sail([sprTip.clone().add(V3(0, -0.1, -0.2)), V3(0, deckY + 1.2, m0.z + 1.2), V3(0, top - 0.6, m0.z + 0.2)], V3(1, 0, 0), 0.55, true); // jib
-    if (mi === 0 && square) sail([sprTip.clone().lerp(V3(0, S.sheer(0.97), S.zB), 0.28), V3(0, S.sheer(0.9) + 0.9, S.zB - 1.4), V3(0, deckY + H * 0.5, m0.z + 0.4)], V3(1, 0, 0), 0.5, true);
-    if (mi === masts.length - 1) for (const side of [-1, 1]) ropes.push([V3(0, top - 0.3, m0.z), V3(side * S.hb(0.02) * 0.8, S.sheer(0.02) + 0.3, S.zS + 0.4), 0.016]);
+    const fwd = mi === 0 ? sprTip : V3(0, deckY + F.mastH * 0.6, masts[mi - 1].z);
+    rope(V3(0, top - 0.2, mz), fwd, 0.022, true, 0.004);
+    if (square && !far) rope(V3(0, yd + 0.1, mz + r0), mi === 0 ? sprTip.clone().lerp(sprRoot, 0.45) : V3(0, deckY + 0.35, masts[mi - 1].z - 0.3), 0.026, true, 0.003); // the heavy lower stay
+    if (mi === 0 && !square) { // jib on the forestay: halyard to a masthead block, sheets to both rails
+      const tack = sprTip.clone().add(V3(0, -0.1, -0.2)), clew = V3(0, deckY + 1.2, mz + 1.2), head = V3(0, top - 0.6, mz + 0.2);
+      sail([tack, clew, head], V3(1, 0, 0), 0.55, true);
+      if (!far) { const jb = blk(V3(0, top - 0.4, mz + r0 * 0.9), V3(0, 1, 0)); rope(head, jb, 0.011, false, 0); rope(jb, V3(-0.12, deckY + 0.6, mz - 0.42), 0.011, false, 0); blk(clew.clone().add(V3(0, -0.06, -0.08)), V3(0, 0.3, 1), 0.1); for (const sx of [-1, 1]) rope(clew, railPt(sx, mz + 0.2), 0.011, false, 0.05); }
+    }
+    if (mi === 0 && square) { // fore staysail
+      const clew = V3(0, S.sheer(0.9) + 0.9, S.zB - 1.4); sail([sprTip.clone().lerp(V3(0, S.sheer(0.97), S.zB), 0.28), clew, V3(0, deckY + H * 0.5, mz + 0.4)], V3(1, 0, 0), 0.5, true);
+      if (!far) for (const sx of [-1, 1]) rope(clew, railPt(sx, Math.min(S.zB - 1.6, clew.z - 1.2)), 0.011, false, 0.04);
+    }
+    if (mi === masts.length - 1) for (const side of [-1, 1]) rope(V3(0, top - 0.3, mz), V3(side * S.hb(0.02) * 0.8, S.sheer(0.02) + 0.3, S.zS + 0.4), 0.016, true, 0.004);
   });
-  // flag at the main masthead, figurehead, anchor, stern lanterns
+  // flag at the main masthead
   const mainM = masts[masts.length === 1 ? 0 : 1]; const flagTop = deckY + F.mastH;
   const flagKey = (D.flag in { flag_jolly: 1, flag_biscuit: 1, flag_crossed_ladles: 1, flag_eye: 1, flag_crown: 1, flag_wyrm: 1, flag_admiralty: 1, flag_magpie: 1 } ? D.flag : 'flag_jolly') as TexKey;
   k.cyl(0.02, 0.02, 1.2, 4, { t: 'beam' }, 0, flagTop + 0.5, mainM.z);
   const fw = 0.8 + w * 0.13, fh = fw * 0.62;
   cloth.sheet(fw, fh, 8, 4, { t: flagKey, sway: (x: number) => Math.max(0, x + 0.5) * 1.4 }, 0, flagTop + 1.1 - fh / 2, mainM.z - fw / 2 - 0.03, 0, Math.PI / 2, 0);
+  // figurehead slot at the stem head (+z forward, leaning out over the water): a GLB statue, or the carved gull
+  const fsc = 0.45 + w * 0.08; const fhp = S.pt(0.985, 0.82, 1);
+  const figurehead = new THREE.Object3D(); figurehead.name = 'figurehead'; figurehead.position.set(0, fhp.y - fsc * 0.3, fhp.z + 0.1); figurehead.rotation.x = -0.5; figurehead.userData.size = fsc; figurehead.updateMatrix(); group.add(figurehead);
   const fig: ModelName | null = D.figurehead === 'whale' ? 'statue_whale' : D.figurehead === 'shark' ? 'statue_shark' : D.figurehead === 'bust' ? 'bust' : null;
-  if (fig && !far) { const p = S.pt(0.985, 0.82, 1); const sc = 0.45 + w * 0.08; const m = new THREE.Matrix4().compose(V3(0, p.y - sc * 0.3, p.z + 0.1), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.5, 0, 0)), V3(sc, sc, sc)); (models.get(fig) ?? models.set(fig, []).get(fig)!).push(m); }
-  if (!far) { const p = S.pt(0.9, 1, 1); const sc = 0.45 + w * 0.07; putM('anchor', p.x + 0.1, Math.max(0.25, p.y - 1.5 * sc * 0.82), p.z, Math.PI / 2, sc); }
-  if (!far && w >= 4) for (const side of [-1, 1]) { const x = side * (tw - 0.15), y = sternTop + F.bul + 0.1, z = S.zS + 0.25; k.cyl(0.03, 0.03, 0.4, 5, { t: 'iron' }, x, y + 0.2, z); putM('lantern', x, y + 0.4, z, 0, 1.4); lanterns.push({ x, y: y + 0.6, z, color: 0xffb060, intensity: 6, dist: 10, night: true }); }
+  if (!far && o.figurehead !== false) {
+    if (fig) (models.get(fig) ?? models.set(fig, []).get(fig)!).push(figurehead.matrix.clone().multiply(new THREE.Matrix4().makeScale(fsc, fsc, fsc)));
+    else if (D.figurehead === 'gull') k.with(figurehead.matrix, () => gullFigure(k, fsc));
+  }
+  if (!far && w >= 5) { // knee of the head (cutwater) under the figurehead, head rails sweeping up to it
+    const st0 = S.pt(1, 0.35, 1); const fb = figurehead.position;
+    k.sweep([V3(0, st0.y, st0.z - 0.06), V3(0, (st0.y + fb.y) / 2 - 0.1, (st0.z + fb.z) / 2 + 0.32), V3(0, fb.y - 0.1, fb.z + 0.04)], [0.17, 0.14, 0.08], { t: 'beam' }, { radial: 6, squash: 0.3, up: V3(1, 0, 0) });
+    for (const side of [-1, 1]) for (const [ph, dy] of [[0.86, 0.12], [0.96, 0.3]]) { const a = S.pt(0.95, ph, side); k.sweep([a, V3(side * 0.3, (a.y + fb.y) / 2 + dy * 0.3, (a.z + fb.z) / 2 + 0.22), V3(side * 0.09, fb.y + dy * 0.4, fb.z - 0.06)], [0.045, 0.038, 0.03], trimS, { radial: 5 }); }
+  }
+  if (!far) { // bow: bitts + windlass on the big hulls, a samson post on the small; anchor at the cathead
+    const zb = Math.min(S.zB - 0.9, l / 2 + 0.4);
+    if (w >= 5) {
+      for (const sx of [-1, 1]) { k.boxB(0.18, 0.72, 0.18, W, sx * 0.38, deckY, zb); k.boxB(0.14, 0.5, 0.42, W, sx * 0.68, deckY, zb - 0.55); }
+      k.box(0.98, 0.13, 0.13, W, 0, deckY + 0.52, zb + 0.03); k.cyl(0.17, 0.17, 1.2, 10, { t: 'beam', rot: true }, 0, deckY + 0.32, zb - 0.55, 0, 0, Math.PI / 2);
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; k.box(1.0, 0.05, 0.05, W, 0, deckY + 0.32 + Math.sin(a) * 0.18, zb - 0.55 + Math.cos(a) * 0.18); } // whelps
+    } else { k.boxB(0.15, 0.6, 0.15, W, 0, deckY, zb); k.cyl(0.018, 0.018, 0.4, 6, { t: 'iron' }, 0, deckY + 0.45, zb, 0, 0, Math.PI / 2); }
+    const p = S.pt(0.9, 1, 1); const sc = 0.45 + w * 0.07; putM('anchor', p.x + 0.1, Math.max(0.25, p.y - 1.5 * sc * 0.82), p.z, Math.PI / 2, sc);
+  }
+  // stern lanterns on every hull (one on a quarter bracket on the small boats, a big centre light on the galleon)
+  if (!far) {
+    const pos = w >= 4 ? [-1, 1].map((sd) => V3(sd * (tw - 0.15), sternTop + F.bul + 0.1, S.zS + 0.25)) : [V3(-(tw - 0.14), sternTop + F.bul + 0.1, S.zS + 0.3)];
+    if (w >= 7) pos.push(V3(0, sternTop + F.bul + 0.35, S.zS + 0.12));
+    for (const q of pos) { const big = w >= 7 && q.x === 0; k.cyl(0.03, 0.03, big ? 0.6 : 0.4, 5, { t: 'iron' }, q.x, q.y + (big ? 0.3 : 0.2), q.z); putM('lantern', q.x, q.y + (big ? 0.6 : 0.4), q.z, 0, big ? 2 : 1.4); lanterns.push({ x: q.x, y: q.y + (big ? 0.9 : 0.6), z: q.z, color: 0xffb060, intensity: big ? 8 : 6, dist: big ? 13 : 10, night: true }); }
+  }
+  for (const [p, d, sz, db] of blocks) rigBlock(k, p, d, sz, db);
+  for (const [p, side] of pins) { // belaying pins; every other one carries a coiled fall
+    k.cyl(0.014, 0.02, 0.3, 6, { t: 'beam' }, p.x, p.y + 0.06, p.z);
+    if (((p.x * 7.3 + p.z * 3.1) | 0) % 2) continue;
+    const ring: THREE.Vector3[] = []; const hz = side === 0 ? V3(1, 0, 0) : V3(0, 0, 1), off = side === 0 ? V3(0, 0, -0.07) : V3(-side * 0.07, 0, 0);
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; ring.push(p.clone().add(off).addScaledVector(hz, Math.cos(a) * 0.09).add(V3(0, -0.13 + Math.sin(a) * 0.15, 0))); }
+    k.tube(ring, 0.026, { t: 'rope', c: '#a08a66' }, 4, true);
+  }
   // ---- build
   const kitG = K.build({ shadows: !far }); kitG.name = 'kit'; group.add(kitG);
-  // ropes: 4-sided tubes in the atlas rope tile
-  // standing rigging (shrouds, stays) is tarred dark; running rigging (halyards, sheets, lifts) is pale hemp
-  const rk = new Kit(5); for (const [a, b, r] of ropes) { const mid = a.clone().lerp(b, 0.5).add(V3(0, -a.distanceTo(b) * 0.012, 0)); rk.tube([a, mid, b], r, { t: 'rope', c: r >= 0.016 ? '#4a3e32' : '#a08a66' }, 4); }
+  // ropes: tubes in the atlas rope tile (4-sided for the heavy lines, 3 for the light); standing rigging (shrouds,
+  // stays, ratlines, footropes) is tarred dark, running rigging (halyards, braces, sheets, lifts) pale hemp
+  const rk = new Kit(5); for (const R of ropes) rk.tube(R.pts, R.r, { t: 'rope', c: R.dark ? '#40362c' : '#a08a66' }, R.r >= 0.014 ? 4 : 3);
   const ropeMesh = rk.build('solid', { shadows: false }); ropeMesh.name = 'rigging'; group.add(ropeMesh);
-  if (lines.length) { const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3)); const ls = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x2a2018 })); ls.name = 'ratlines'; group.add(ls); }
   for (const [n, mats] of models) group.add(instanceModel(n, mats));
   // sails: linen PBR + per-sail hole cells in a shared alpha map (channel 1); billow + flutter in the vertex shader
   const holes = document.createElement('canvas'); holes.width = holes.height = 256; const hg = holes.getContext('2d')!; hg.fillStyle = '#fff'; hg.fillRect(0, 0, 256, 256);
   const holeTex = new THREE.CanvasTexture(holes); holeTex.channel = 1; holeTex.colorSpace = THREE.NoColorSpace;
   const linen = (suf: string, srgb: boolean) => { const t = tex('rough_linen', suf, srgb).clone(); t.repeat.set(1 / 0.9, 1 / 0.9); t.needsUpdate = true; return t; };
-  const sailMat = new THREE.MeshStandardMaterial({ map: linen('diff', true), normalMap: linen('nor', false), roughness: 0.95, color: sailTint(D.sailColor), side: THREE.DoubleSide, alphaMap: holeTex, alphaTest: 0.5 });
-  const SU = { uBillow: { value: 0.8 }, uTime: { value: 0 }, uSide: { value: 1 }, uFlap: { value: 0.2 } };
+  const sailMat = new THREE.MeshStandardMaterial({ map: linen('diff', true), normalMap: linen('nor', false), roughnessMap: linen('arm', false), aoMap: linen('arm', false), aoMapIntensity: 0.6, roughness: 1, color: sailTint(D.sailColor), side: THREE.DoubleSide, alphaMap: holeTex, alphaTest: 0.5 });
+  // wear by owner: Grandpa's biscuit is all patches; the Admiralty keeps its canvas tidy; Rook is vain about his
+  const flagO = D.flag === 'flag_admiralty' ? 0 : D.flag === 'flag_magpie' ? 1 : 2;
+  const SU = { uBillow: { value: 0.8 }, uTime: { value: 0 }, uSide: { value: 1 }, uFlap: { value: 0.2 }, uSail: { value: sailInfo },
+    uPatch: { value: D.origin === 'start' ? 0.22 : [0.015, 0.03, 0.08][flagO] }, uStain: { value: D.origin === 'start' ? 0.85 : [0.2, 0.35, 0.55][flagO] } };
   sailMat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, SU);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPanel;').replace('#include <map_fragment>', `#include <map_fragment>
-      { // sewn cloths: 0.6 m panels with doubled seams
-        float f = abs(fract(vPanel.x / 0.6) - 0.5) * 0.6; diffuseColor.rgb *= 1.0 - 0.16 * smoothstep(0.27, 0.295, f); }`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec2 vPanel; varying float vRope; uniform vec4 uSail[16]; uniform float uPatch, uStain;
+      float sh1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float sn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sh1(i), sh1(i + vec2(1, 0)), f.x), mix(sh1(i + vec2(0, 1)), sh1(i + vec2(1, 1)), f.x), f.y); }`).replace('#include <map_fragment>', `#include <map_fragment>
+      if (vRope > 0.5) { diffuseColor.rgb = vec3(0.46, 0.38, 0.28) * (0.55 + 0.9 * dot(sampledDiffuseColor.rgb, vec3(0.3, 0.59, 0.11))); }   // reef points: hemp
+      else {
+        vec2 sc = floor(clamp(vAlphaMapUv, 0.0, 0.999) * 4.0); vec4 si = uSail[int(sc.y * 4.0 + sc.x)];
+        vec2 lc = clamp((fract(vAlphaMapUv * 4.0) - 0.02) / 0.96, 0.0, 1.0); float lum0 = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+        // sewn cloths: 0.6 m panels with doubled seams
+        float f = abs(fract(vPanel.x / 0.6) - 0.5) * 0.6; diffuseColor.rgb *= 1.0 - 0.16 * smoothstep(0.27, 0.295, f);
+        // tablings (doubled hems) + bolt rope along the edges, reinforcing patches at the corners with their stitching
+        float ed = min(min(lc.x, 1.0 - lc.x), min(lc.y, 1.0 - lc.y)); vec2 cd = min(lc, 1.0 - lc); float cc = cd.x + cd.y;
+        diffuseColor.rgb *= 1.0 - 0.1 * (1.0 - smoothstep(0.014, 0.02, ed)) - 0.2 * (1.0 - smoothstep(0.0, 0.005, ed));
+        diffuseColor.rgb *= 1.0 - 0.07 * (1.0 - smoothstep(0.11, 0.114, cc)) - 0.12 * (smoothstep(0.104, 0.108, cc) - smoothstep(0.112, 0.116, cc));
+        // reef bands (doubled strips): square sails reef from the head, fore-and-aft sails from the foot
+        if (si.x > 0.5) for (int r = 1; r <= 2; r++) { float yb = si.x < 1.5 ? 1.0 - 0.14 * float(r) : 0.135 * float(r); diffuseColor.rgb *= 1.0 - 0.11 * (1.0 - smoothstep(0.007, 0.011, abs(lc.y - yb))); }
+        // patches over old tears (paler new canvas or darker old stock), stitched round the edge
+        vec2 pg = vPanel / vec2(1.25, 1.05) + si.y * vec2(7.13, 3.71); vec2 pci = floor(pg), pf = fract(pg);
+        if (sh1(pci + si.y) < uPatch && ed > 0.05) {
+          vec2 ps = 0.3 + 0.35 * vec2(sh1(pci + 3.1), sh1(pci + 5.3)); vec2 pc = 0.5 + (vec2(sh1(pci + 7.7), sh1(pci + 9.9)) - 0.5) * (1.0 - ps);
+          vec2 dd = abs(pf - pc) - ps * 0.5; float m = max(dd.x, dd.y); float inside = 1.0 - step(0.0, m);
+          float edgeS = inside * (1.0 - smoothstep(0.012, 0.03, -m)); float stitch = edgeS * step(0.45, fract((pf.x + pf.y) * 34.0));
+          vec3 pcol = sh1(pci + 1.3) < 0.5 ? vec3(1.08, 1.05, 0.97) : vec3(0.8, 0.73, 0.6);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * pcol, inside); diffuseColor.rgb *= 1.0 - 0.3 * stitch - 0.06 * edgeS;
+        }
+        // weather: mildew + spray tide-marks toward the foot, faded blotches (salt-white on dark cloth)
+        float st = sn(vPanel * 0.85 + si.y * 13.0) * 0.6 + sn(vPanel * 2.9 - si.y) * 0.4; vec3 stainC = lum0 < 0.2 ? vec3(1.4, 1.36, 1.28) : vec3(0.74, 0.7, 0.58);
+        float foot = (1.0 - smoothstep(0.0, 0.32, lc.y)) * smoothstep(0.4, 0.75, st);
+        diffuseColor.rgb *= mix(vec3(1.0), stainC, clamp((foot + smoothstep(0.62, 0.88, st) * 0.35) * uStain, 0.0, 1.0));
+        diffuseColor.rgb *= 1.0 - 0.1 * uStain * (1.0 - smoothstep(0.0, 0.025, abs(st - 0.58)));
+      }`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       #if NUM_DIR_LIGHTS > 0
       { // canvas transmits sunlight: the shaded face of a backlit sail glows (seams read darker against it)
         float tr = max(0.0, -dot(normal, directionalLights[0].direction)); reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * tr * 0.3; }
       #endif`);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aBelly; uniform float uBillow, uTime, uSide, uFlap; varying vec2 vPanel;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aBelly; uniform float uBillow, uTime, uSide, uFlap; varying vec2 vPanel; varying float vRope;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vPanel = uv; vec3 bd = aBelly; if (abs(bd.x) > 0.0) bd.x *= uSide;
+        vPanel = uv; vRope = uv1.x < -0.5 ? 1.0 : 0.0; vec3 bd = aBelly; if (abs(bd.x) > 0.0) bd.x *= uSide;
         transformed += bd * (uBillow - 0.8) * 1.2 + bd * sin(uTime * 7.0 + position.y * 1.3 + position.z * 0.7) * uFlap * 0.22;`);
   };
-  sailMat.customProgramCacheKey = () => 'ship-sail';
+  sailMat.customProgramCacheKey = () => 'ship-sail-v2';
   const sailMesh = add(sails.geo(true), sailMat, 'sails');
   // ---- bounds, buoyancy, damage
   const bounds = new THREE.Box3(); for (const m of meshes) { m.geometry.computeBoundingBox(); bounds.union(m.geometry.boundingBox!); } bounds.expandByPoint(V3(0, deckY + F.mastH + 1.2, 0)); bounds.expandByPoint(sprTip);
@@ -434,6 +686,7 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
     hg.fillStyle = '#fff'; hg.fillRect(0, 0, 256, 256); hg.fillStyle = '#000';
     let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < Math.round(sailK * 40); i++) { const x = rnd() * 256, y = rnd() * 256, r = 2 + rnd() * 5 * (0.5 + sailK); hg.beginPath(); for (let a = 0; a < 9; a++) { const rr = r * (0.6 + rnd() * 0.6); const ang = (a / 9) * Math.PI * 2; hg.lineTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr); } hg.fill(); }
+    hg.strokeStyle = '#fff'; hg.lineWidth = 6; hg.strokeRect(0, 0, 256, 256); // the border stays whole (reef points sample it)
     holeTex.needsUpdate = true;
     if (typeof dm === 'number') { rails.forEach((r, i) => { const h = ((i * 2654435761) >>> 0) / 4294967296; if (h < dm * 0.5) r.break(); else r.repair(); }); fireFx = []; }
     else { rails.forEach((r) => (dm.railings ?? []).includes(r.i) ? r.break() : r.repair()); fireFx = (dm.fire ?? []).map((ci) => { const p = cellToLocal(ci % w, Math.floor(ci / w)); return { kind: 'fire' as const, x: p.x, y: p.y + 0.2, z: p.z }; }); }
@@ -443,7 +696,7 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
   const pls = lanterns.slice(0, 2).map((L) => { const pl = new THREE.PointLight(L.color, 0, L.dist, 2); pl.position.set(L.x, L.y, L.z); group.add(pl); return pl; });
   let t = 0;
   const model: ShipModel = {
-    design: D, group, deckY, length: S.zB - S.zS, beam: S.B * 2, bounds, cellToLocal, localToCell, buoyancyPoints: buoy, rails, partObjects, lanterns, fx: [...fx], masts,
+    design: D, group, deckY, length: S.zB - S.zS, beam: S.B * 2, bounds, cellToLocal, localToCell, buoyancyPoints: buoy, rails, partObjects, lanterns, fx: [...fx], masts, figurehead,
     setDamage,
     setWind(dir, strength) { SU.uBillow.value = 0.25 + 0.75 * Math.min(1, Math.max(0, strength)); SU.uSide.value = dir.x >= 0 ? 1 : -1; SU.uFlap.value = 0.08 + (1 - Math.min(1, strength)) * 0.25; },
     update(dt, night = 0) { t += dt; SU.uTime.value = t; for (const [i, pl] of pls.entries()) { pl.intensity = lanterns[i].intensity * night * (0.9 + 0.1 * Math.sin(t * 11 + i)); pl.visible = night > 0.02; } },

@@ -358,7 +358,8 @@ export class FacePainter {
       const A = tA[q];
       if (A < 0.999) { o[0] = o[0] * A + tB[q * 3]; o[1] = o[1] * A + tB[q * 3 + 1]; o[2] = o[2] * A + tB[q * 3 + 2]; }
       if (!this.sp.face.blank) {
-        this.mouth(o, x, y, E);
+        // a boar's snout covers the mouth: no painted human lips under it
+        if (this.sp.dress.race?.snout !== 'boar') this.mouth(o, x, y, E);
         this.brows(o, x, y, i, j, E);
         this.eye(o, x, y, 1, E); this.eye(o, x, y, -1, E);
       }

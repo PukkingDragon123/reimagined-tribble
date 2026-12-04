@@ -4,7 +4,8 @@
   * anglerfish.json - the mouth: a jaw deeper than the skull, a dark maw floor, needle teeth as alpha cards along both
                       jaw rims and the front, the lunge (pull back, launch, stretch) and bite (gape, snap) beats
 Moray reading: tube nostrils on the snout, tiny rude eyes high on the head, a continuous dorsal fin, wet mottled hide.
-Photobash: Poly Haven leather_white (slick skin), coral_ground_02 (reef mottling).
+Moray palette: olive-brown hide, ochre marbling, near-black spots, pale throat; ~.3 roughness (wet).
+Photobash: Poly Haven leather_white (slick skin).
 """
 from __future__ import annotations
 
@@ -18,40 +19,47 @@ from lpkit import R, keys, loft, osc, part, timeline, wave
 
 CID = "snapjaw"
 DENSITY = 26.0
-EYE = dict(skin="#4a4a26", skin_dark="#1c1c0c", iris="#d9c23a", iris_dark="#7a5a10", pupil_kind="round", pupil=0.34,
-           iris_r=1.15, up=0.3, lo=0.14, look_l=(0.25, 0.1), look_r=(0.25, 0.1), sclera="#c4ad38", rim=0.24, lash="#0b0a05",
+EYE = dict(skin="#3a2c18", skin_dark="#140e07", iris="#d8c27a", iris_dark="#6e5420", pupil_kind="round", pupil=0.34,
+           iris_r=1.15, up=0.3, lo=0.14, look_l=(0.25, 0.1), look_r=(0.25, 0.1), sclera="#c9b06a", rim=0.24, lash="#0b0805",
            tilt=0.3, fibres=19)
 EYE_SIZE = (1.75, 1.35)
 
 PALETTE = {
-    "skin": ["#0e0f07", "#17190b", "#22240f", "#2e3114", "#3b3f19", "#4a4f1f", "#5b6026", "#6e722e"],
-    "net": ["#4d4a22", "#6b672e", "#8a853b", "#a7a14a", "#c1ba5c", "#d6cf74"],
-    "belly": ["#3c3a1e", "#57532a", "#736e38", "#8f8947", "#a9a259"],
+    # moray: olive-brown hide, ochre marbling, near-black spots, pale cream throat + belly
+    "skin": ["#110d07", "#1b150c", "#272011", "#342a17", "#42361d", "#514224", "#614f2c", "#725e35", "#846d3f"],
+    "ochre": ["#3e2f12", "#574219", "#715621", "#8a6a2a", "#a27f35", "#b89443", "#cba855"],
+    "spot": ["#070504", "#0e0a07", "#16100a", "#1f170e"],
+    "belly": ["#4f4630", "#6b6044", "#877b5a", "#a29571", "#bbae8a", "#d0c4a2", "#e0d6b8"],
     "maw": ["#1a0606", "#2e0b0b", "#461212", "#621b1b", "#7e2626", "#9a3434", "#b04848"],
     "tooth": ["#6d675a", "#8e8778", "#ada695", "#c8c2b0", "#dedac9", "#efece0"],
-    "fin": ["#121309", "#1d1f0e", "#2a2d13", "#383c19", "#474c1f"],
+    "fin": ["#100c07", "#1a140b", "#261e11", "#332817", "#41341e", "#9a8a62"],
 }
+# baked per-texel roughness: wet slime-glossy hide (~.3), mouth wetter, teeth enamel
+ROUGH = [("teeth_|fangs_", 0.25), ("eye_[lr]", 0.12), ("style:skin", 0.3), ("style:maw", 0.22), ("style:fin", 0.38),
+         ("style:nostril", 0.3), ("style:tooth", 0.25)]
 
 
 def styles():
     return {
-        "skin": {"ramp": "skin", "tone": 4.0, "dither": 0.3, "layers": [
-            {"op": "patches", "scale": 2.2, "threshold": 0.58, "shift": -1.2, "seed": 3},
-            {"op": "spots", "count": 170, "radius": [0.22, 0.5], "ramp": "net", "tone": 3.0, "roughness": 0.45, "seed": 5},
-            {"op": "band", "axis": "y", "from": -1.0, "to": -0.45, "ramp": "belly", "tone": 3.2, "wobble": 0.15},
-            {"op": "photo", "src": "polyhaven:leather_white", "scale": 4, "amount": 1.4},
-            {"op": "photo", "src": "polyhaven:coral_ground_02", "scale": 8, "amount": 0.5, "ramps": ["skin", "net"]},
+        "skin": {"ramp": "skin", "tone": 4.6, "dither": 0.3, "layers": [
+            {"op": "patches", "id": "marble", "scale": 1.3, "threshold": 0.64, "ramp": "ochre", "tone": 2.6, "seed": 3},
+            {"op": "patches", "id": "marble2", "scale": 0.55, "threshold": 0.7, "ramp": "ochre", "tone": 2.2, "seed": 6},
+            {"op": "spots", "id": "spots", "count": 240, "radius": [0.1, 0.24], "ramp": "spot", "tone": 2.0, "roughness": 0.5, "seed": 5},
+            {"op": "band", "id": "belly", "axis": "y", "from": -1.0, "to": -0.42, "ramp": "belly", "tone": 3.8, "wobble": 0.12},
+            {"op": "photo", "src": "polyhaven:leather_white", "scale": 4, "amount": 1.2},
+            {"op": "noise", "scale": 0.9, "amount": 0.35, "seed": 7},
             {"op": "gloss", "density": 0.05, "shift": 1.2}]},
         "maw": {"ramp": "maw", "tone": 3.0, "dither": 0.3, "layers": [
             {"op": "photo", "src": "polyhaven:leather_white", "scale": 2, "amount": 1.2},
             {"op": "stripes", "axis": "z", "period": 0.5, "width": 0.3, "shift": -0.7, "wobble": 0.3},
             {"op": "gradient", "axis": "z", "amount": 1.6}]},
         "tooth": {"ramp": "tooth", "tone": 4.2, "layers": [{"op": "gradient", "axis": "y", "amount": -1.2}]},
-        "fin": {"ramp": "fin", "tone": 3.0, "dither": 0.2, "layers": [
+        "fin": {"ramp": "fin", "tone": 3.2, "dither": 0.2, "layers": [
             {"op": "stripes", "axis": "x", "period": 0.4, "width": 0.25, "shift": 1.0},
             {"op": "gradient", "axis": "y", "amount": 1.0},
-            {"op": "band", "axis": "y", "from": 0.6, "to": 1.0, "ramp": "net", "tone": 2.4}]},
-        "nostril": {"ramp": "skin", "tone": 3.0, "layers": [{"op": "band", "axis": "path", "from": 0.75, "to": 1.0, "ramp": "maw", "tone": 1.2}]},
+            {"op": "spots", "count": 40, "radius": [0.1, 0.25], "ramp": "spot", "tone": 1.5, "seed": 9},
+            {"op": "band", "axis": "y", "from": 0.75, "to": 1.0, "ramp": "fin", "tone": 5.0}]},
+        "nostril": {"ramp": "skin", "tone": 3.6, "layers": [{"op": "band", "axis": "path", "from": 0.75, "to": 1.0, "ramp": "maw", "tone": 1.2}]},
     }
 
 
@@ -222,5 +230,5 @@ if __name__ == "__main__":
     spec = make_spec(dens)
     strips = ["idle", "slither", "lunge", "ko"] if "--strips" in sys.argv else []
     eyes = eye_strip(EYE, 96, round(96 * EYE_SIZE[1] / EYE_SIZE[0]))
-    K.build(spec, CID, quick=quick, strips=strips, publish=not quick, eyes=eyes, nstrength=1.5,
+    K.build(spec, CID, quick=quick, strips=strips, publish=not quick, eyes=eyes, nstrength=1.5, orm=dict(rough=ROUGH),
             views=[("iso", dict(yaw=40, pitch=30)), ("head", dict(yaw=40, pitch=10, target=(0, 9, 10), radius=9))])

@@ -15,6 +15,7 @@ import { loadGlb } from './glb';
 import { dock, dockSection, DOCK_MODULE } from './dock';
 import { hut } from './hut';
 import { giantRib, giantVertebra, giantSkull, ropeBridge } from './bones';
+import { fortWall, fortTower, fortGate, fortLive } from './fort';
 
 export type { SetpieceInfo, SetpieceOpts } from './core';
 export { spMat, texSet, glassMat, lampMat } from './mats';
@@ -75,6 +76,21 @@ export const SETPIECES = {
   rope_bridge: {
     desc: 'Sagging plank rope bridge along +Z (o.len span, o.sag, o.w); ends at y = 0 (start, end anchors)',
     size: [1.5, 12], h: 1.2, anchors: ['start', 'end'], ao: false, build: ropeBridge,
+  },
+  fort_wall: {
+    desc: 'Bluecoat Watch curtain wall (CC0 modular fort, limewashed): crenellated parapet, casemate arches, guns in the crenels, Admiralty banners (o.n modules of 14 m, o.v 0 thick | 1 thin, o.guns)',
+    size: [14, 4.6], h: 8.6, hero: true, lodDist: 90, glb: ['fort'], anchors: ['walk_l', 'walk_r', 'spawn', 'outside', 'crenel_0'],
+    ao: false, build: fortWall, live: fortLive,
+  },
+  fort_tower: {
+    desc: 'Bluecoat Watch round tower: battered base, gun platform with four cannons, Admiralty ensign (waves), raised door with timber stair, lanterns',
+    size: [16.7, 19.2], h: 22.2, hero: true, lodDist: 110, glb: ['fort', 'door'], anchors: ['door', 'stairs', 'spawn', 'roof', 'flag', 'crenel_0'],
+    ao: false, build: fortTower, live: fortLive,
+  },
+  fort_gate: {
+    desc: 'Bluecoat Watch gatehouse wall: passage with CC0 castle doors (o.open 0..1), banners and lanterns either side, walk on top',
+    size: [7.4, 3.7], h: 8.6, hero: true, lodDist: 80, glb: ['fort', 'door'], anchors: ['gate', 'outside', 'inside', 'spawn', 'walk'],
+    ao: false, build: fortGate, live: fortLive,
   },
 } satisfies Record<string, SetpieceDef>;
 export type SetpieceName = keyof typeof SETPIECES;

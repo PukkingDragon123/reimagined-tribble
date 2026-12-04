@@ -4,6 +4,8 @@
   * oyster_cluster.json - the oyster shell build (keel / frill / layered lid) and its chalky `oyster` ramp, re-cut as the
                           crusted forehead ram plate; acorn barnacles = six-plated frustums with a dark operculum
 Wet sea palette: slate hide with pale cow patches, algae grime low on the legs, kelp hanging off the crust.
+Barnacles are real geometry: packed clusters (crust_cluster) of six-plated volcanoes, the big ones central; wet kelp
+ribbons (weed_strand) drape over the crust and down the flanks.
 Photobash: Poly Haven leather_white (hide pores), shell_floor_01 (barnacle crust), coral_ground_02 (algae mottling).
 """
 from __future__ import annotations
@@ -24,7 +26,8 @@ EYE_SIZE = (1.9, 1.35)
 
 PALETTE = {
     "hide": ["#0f1315", "#171d20", "#20282c", "#2a3439", "#354146", "#414e54", "#4f5d63", "#606f75"],
-    "patch": ["#4a4842", "#68655c", "#868277", "#a39e91", "#bdb7a8", "#d4cebf", "#e5e0d3"],
+    # cow patches: warm weathered grey-brown, kept well below the chalky barnacles so the crust reads as 3D shell
+    "patch": ["#2c2824", "#3b352f", "#4b443c", "#5b534a", "#6b6258", "#7b7166", "#8a8074"],
     "algae": ["#12160c", "#1c2310", "#283116", "#36401d", "#455026", "#566230"],
     "barnacle": ["#2f2d2a", "#4a4641", "#68625a", "#878075", "#a59d90", "#c0b8aa", "#d8d1c4", "#ebe6dc"],
     "crater": ["#0c0b0b", "#191614", "#28231f", "#3a332c"],
@@ -33,9 +36,15 @@ PALETTE = {
     "horn": ["#1d1a16", "#352f27", "#524838", "#71644f", "#918268", "#b0a284", "#cbc0a5"],
     "hoof": ["#0e0d0c", "#1b1917", "#2a2724", "#3b3733", "#4d4843"],
     "udder": ["#3a2c2c", "#574241", "#755a58", "#937470", "#ae8f89"],
-    "kelp": ["#121108", "#1c1a0b", "#282510", "#353115", "#433d1a", "#534a20", "#645926"],
+    "kelp": ["#0c0f05", "#141a08", "#1e270c", "#283410", "#344315", "#41521b", "#506323", "#62762d"],
     "fin": ["#141a1d", "#1f282d", "#2c383e", "#3a474e", "#4b585f"],
 }
+
+
+# baked per-texel roughness: wet hide, glistening kelp, chalky-wet shell, glossy nose
+ROUGH = [("nose|nostril_[lr]", 0.28), ("eye_[lr]", 0.12), ("style:weed", 0.2), ("style:kelp", 0.25), ("style:barnacle", 0.5),
+         ("style:oyster", 0.42), ("style:hide", 0.62), ("style:leg", 0.6), ("style:face", 0.6), ("style:udder", 0.45),
+         ("style:horn", 0.5), ("style:hoof", 0.45), ("style:fin", 0.4)]
 
 
 def styles():
@@ -44,18 +53,18 @@ def styles():
             "flow": [0, -0.4, -1], "flow_cap": [0, -1, 0]}
     return {
         "hide": {"ramp": "hide", "tone": 3.6, "dither": 0.3, "layers": [
-            {"op": "patches", "scale": 4.2, "threshold": 0.6, "ramp": "patch", "tone": 4.2, "seed": 11},
+            {"op": "patches", "scale": 4.2, "threshold": 0.6, "ramp": "patch", "tone": 3.6, "seed": 11},
             {"op": "band", "axis": "y", "from": -1.0, "to": -0.7, "wobble": 0.22, "wobble_scale": 2.0, "ramp": "algae", "tone": 2.6},
             {"op": "photo", "src": "polyhaven:leather_white", "scale": 6, "amount": 1.3},
             {"op": "photo", "src": "polyhaven:coral_ground_02", "scale": 11, "amount": 0.6, "ramps": ["algae", "hide"]},
             hair,
             {"op": "noise", "scale": 1.8, "amount": 0.5, "seed": 9}]},
         "leg": {"ramp": "hide", "tone": 3.2, "dither": 0.3, "layers": [
-            {"op": "patches", "scale": 3.0, "threshold": 0.62, "ramp": "patch", "tone": 4.0, "seed": 5},
+            {"op": "patches", "scale": 3.0, "threshold": 0.62, "ramp": "patch", "tone": 3.4, "seed": 5},
             {"op": "band", "axis": "y", "from": -1.0, "to": -0.45, "wobble": 0.3, "wobble_scale": 1.5, "ramp": "algae", "tone": 2.4},
             {"op": "photo", "src": "polyhaven:leather_white", "scale": 4, "amount": 1.2}, hair]},
         "face": {"ramp": "hide", "tone": 3.4, "dither": 0.3, "layers": [
-            {"op": "patches", "scale": 3.4, "threshold": 0.6, "ramp": "patch", "tone": 4.4, "seed": 2},
+            {"op": "patches", "scale": 3.4, "threshold": 0.6, "ramp": "patch", "tone": 3.8, "seed": 2},
             {"op": "photo", "src": "polyhaven:leather_white", "scale": 4, "amount": 1.2},
             dict(hair, size=[0.22, 0.34], length=0.6)]},
         "barnacle": {"ramp": "barnacle", "tone": 4.6, "dither": 0.25, "layers": [
@@ -84,9 +93,15 @@ def styles():
             {"op": "stripes", "axis": "path", "period": 0.24, "width": 0.3, "shift": 0.9},
             {"op": "band", "axis": "around", "from": 0.35, "to": 0.65, "ramp": "nose", "tone": 2.6},
             {"op": "photo", "src": "polyhaven:leather_white", "scale": 3, "amount": 1.0}]},
-        "kelp": {"ramp": "kelp", "tone": 3.4, "dither": 0.2, "layers": [
+        "kelp": {"ramp": "kelp", "tone": 3.6, "dither": 0.2, "layers": [
             {"op": "gradient", "axis": "y", "amount": 1.6}, {"op": "noise", "scale": 0.5, "amount": 1.2, "seed": 2},
             {"op": "stripes", "axis": "x", "period": 0.5, "width": 0.18, "shift": 0.8}]},
+        # draped strands (3D ribbons): blade midrib + bubbly bladders, wet
+        "weed": {"ramp": "kelp", "tone": 4.2, "dither": 0.2, "light": 1.0, "layers": [
+            {"op": "band", "id": "rib", "axis": "around", "from": 0.45, "to": 0.55, "shift": -1.2},
+            {"op": "stripes", "axis": "path", "period": 0.18, "width": 0.25, "shift": 0.7, "wobble": 0.4},
+            {"op": "spots", "count": 30, "radius": [0.1, 0.2], "ramp": "kelp", "tone": 6.0, "seed": 4},
+            {"op": "noise", "scale": 0.4, "amount": 0.9, "seed": 6}]},
     }
 
 
@@ -109,12 +124,73 @@ def kelp_art(w, h, seed, n=3):
     return ["".join("k" if a[y, x] else "." for x in range(w)) for y in yy]
 
 
-def barnacle(pid, parent, t, around, d, h, offset=-0.2):
-    """acorn barnacle: six-plated frustum, base buried in the hide, dark operculum slit in the top"""
-    return part(pid, "prism", parent=parent, sides=6, size=[d, d, h], front_scale=[0.5, 0.5], rotation=[-90, 0, 0], hide=["back"],
+def barnacle(pid, parent, t, around, d, h, offset=-0.2, lean=(0.0, 0.0)):
+    """acorn barnacle: six-plated volcano, base buried in the hide, dark operculum slit in the top"""
+    return part(pid, "prism", parent=parent, sides=6, size=[d, d, h], front_scale=[0.46, 0.46], rotation=[-90 + lean[0], 0, lean[1]],
+                hide=["back"],
                 attach={"t": t, "around": around, "offset": offset, "align": "surface"}, style="barnacle",
                 paint={"layers": [{"op": "spots", "faces": "front", "centers": [[0, 0, h / 2, d * 0.17]], "stretch": [1.0, 0.55, 1.0],
                                    "roughness": 0.25, "ramp": "crater", "tone": 1.0}]})
+
+
+def _ring_at(body, z):
+    """(centre y, half width, half height) of a body loft cross-section at local z (rings interpolated)."""
+    rs = body["rings"]
+    zs = [r["at"][2] for r in rs]
+    z = min(max(z, zs[0]), zs[-1])
+    for r0, r1 in zip(rs[:-1], rs[1:]):
+        if r0["at"][2] <= z <= r1["at"][2]:
+            f = (z - r0["at"][2]) / max(r1["at"][2] - r0["at"][2], 1e-6)
+            y = r0["at"][1] + f * (r1["at"][1] - r0["at"][1])
+            w = r0["size"][0] + f * (r1["size"][0] - r0["size"][0])
+            h = r0["size"][1] + f * (r1["size"][1] - r0["size"][1])
+            return y, w / 2, h / 2
+    r = rs[-1]
+    return r["at"][1], r["size"][0] / 2, r["size"][1] / 2
+
+
+def crust_cluster(body, ct, ca, rad, cnt, rng):
+    """Barnacles packed in a disc of `rad` units on the body surface at (t, around): biggest in the middle, no overlaps."""
+    zs = [r["at"][2] for r in body["rings"]]
+    blen = zs[-1] - zs[0]
+    _, a_, b_ = _ring_at(body, zs[0] + ct * blen)
+    circ = 2 * np.pi * np.sqrt((a_ ** 2 + b_ ** 2) / 2)
+    placed = []
+    for _ in range(cnt * 40):
+        if len(placed) >= cnt:
+            break
+        r = rad * np.sqrt(rng.random()) * (0.0 if not placed else 1.0)
+        ang = rng.random() * 2 * np.pi
+        dx, dy = r * np.cos(ang), r * np.sin(ang)
+        d = (2.9 - 1.8 * r / rad) * rng.uniform(0.82, 1.12)
+        if any(np.hypot(dx - px, dy - py) < 0.5 * (d + pd) for px, py, pd in placed):
+            continue
+        placed.append((dx, dy, d))
+    out = []
+    for dx, dy, d in placed:
+        t = float(np.clip(ct + dx / blen, 0.05, 0.93))
+        a = float((ca + dy / circ) % 1.0)
+        # outer ones lean away from the cluster centre (crowded growth)
+        lean = (float(np.clip(dx, -1, 1) * 12), float(np.clip(-dy, -1, 1) * 12))
+        out.append((round(t, 4), round(a, 4), round(float(d), 3), lean))
+    return out
+
+
+def weed_strand(pid, body, z, side, th0, th1, w, rng, n=7):
+    """A flat 3D ribbon of seaweed draped from the back (angle th0) down the flank (th1), riding just off the hide."""
+    pts = []
+    for k in range(n):
+        f = k / (n - 1)
+        th = np.radians(th0 + (th1 - th0) * f)
+        zz = z + 0.6 * np.sin(f * 5.0 + rng.random()) + 0.8 * f
+        yc, a, b = _ring_at(body, zz)
+        lift = 0.55 + 0.25 * np.sin(f * 9.0)          # rides over the barnacle crust, sags between
+        x = side * (a + lift) * np.cos(th)
+        y = yc + (b + lift) * np.sin(th)
+        pts.append((x, y, zz))
+    rings = [R(p, [0.16, w * (0.55 if k == 0 else 1.0 - 0.55 * (k / (n - 1)) ** 2)]) for k, p in enumerate(pts)]
+    rings[-1] = R(pts[-1], [0.08, 0.12])
+    return loft(pid, rings, parent="body", pivot=[0, 0, 0], sides=4, rnd=1.0, subdiv=1, style="weed", up=[0, 0, 1])
 
 
 def make_spec(density=DENSITY):
@@ -166,21 +242,20 @@ def make_spec(density=DENSITY):
     for k in range(5):
         d = rng.uniform(0.9, 1.5)
         P.append(barnacle(f"head_b{k}", "head", rng.uniform(0.18, 0.5), [0.12, 0.88, 0.2, 0.8, 0.06][k], d, d * 0.7))
-    # barnacle crust: clusters over the withers, along the spine, the flanks and the rump
-    clusters = [(0.66, 0.02, 9), (0.56, 0.1, 7), (0.52, 0.9, 6), (0.42, 0.18, 5), (0.33, 0.02, 7), (0.25, 0.86, 5),
-                (0.15, 0.05, 6), (0.72, 0.2, 4), (0.62, 0.8, 5), (0.2, 0.28, 3), (0.45, 0.74, 4)]
+    # barnacle crust: packed 3D clusters (a big central volcano ringed by smaller ones) over the withers, spine, flanks, rump
+    body = P[0]
+    clusters = [(0.66, 0.02, 4.2, 15), (0.55, 0.11, 3.4, 11), (0.52, 0.9, 3.2, 10), (0.4, 0.19, 2.8, 8), (0.33, 0.01, 3.6, 13),
+                (0.24, 0.86, 3.0, 9), (0.14, 0.06, 3.0, 10), (0.72, 0.21, 2.4, 6), (0.61, 0.79, 2.6, 7), (0.2, 0.27, 2.2, 5),
+                (0.45, 0.74, 2.4, 6)]
     n = 0
-    for (ct, ca, cnt) in clusters:
-        for j in range(cnt):
-            t = float(np.clip(ct + rng.normal(0, 0.022), 0.06, 0.92))
-            a = float((ca + rng.normal(0, 0.026)) % 1.0)
-            d = float(rng.uniform(1.4, 2.8) * (1.0 if j else 1.3))
-            P.append(barnacle(f"crust_{n}", "body", t, a, d, d * rng.uniform(0.6, 0.9)))
+    for (ct, ca, rad, cnt) in clusters:
+        for (t, a, d, lean) in crust_cluster(body, ct, ca, rad, cnt, rng):
+            P.append(barnacle(f"crust_{n}", "body", t, a, d, d * rng.uniform(0.75, 1.1), offset=-0.22 * d, lean=lean))
             n += 1
-    for k, (t, a) in enumerate(((0.62, 0.17), (0.3, 0.83), (0.48, 0.24), (0.16, 0.8))):  # kelp draped off the crust
-        P.append(part(f"kelp_{k}", "card", parent="body", plane="xy", art=kelp_art(round(2.4 * density), round(5.0 * density), 10 + k),
-                      attach={"t": t, "around": a, "offset": -0.2, "align": "none"}, rotation=[0, 90 if a < 0.5 else -90, 0],
-                      offset=[0, -2.3, 0], style="kelp"))
+    # wet seaweed strands draped over the crust and hanging down the flanks
+    for k, (z, side, th0, th1, w) in enumerate(((6.0, 1, 84, -28, 1.25), (-1.5, -1, 80, -34, 1.1), (-8.5, 1, 78, -22, 1.0),
+                                                 (-12.0, -1, 70, -16, 0.9), (3.0, -1, 62, 8, 0.8))):
+        P.append(weed_strand(f"weed_{k}", body, z, side, th0, th1, w, rng))
     # udder (salty milk)
     P.append(loft("udder", [R([0, 0, 0], [5.0, 4.4]), R([0, -1.4, 0.1], [4.6, 4.0]), R([0, -2.4, 0.2], [3.2, 2.6])],
                   parent="body", pivot=[0, -6.6, -7.2], sides=10, subdiv=1, style="udder", up=[0, 0, 1]))
@@ -309,5 +384,5 @@ if __name__ == "__main__":
     spec = make_spec(dens)
     strips = ["idle", "walk", "headbutt", "ko", "swim"] if "--strips" in sys.argv else []
     eyes = eye_strip(EYE, 96, round(96 * EYE_SIZE[1] / EYE_SIZE[0]))
-    K.build(spec, CID, quick=quick, strips=strips, publish=not quick, eyes=eyes, nstrength=1.6,
+    K.build(spec, CID, quick=quick, strips=strips, publish=not quick, eyes=eyes, nstrength=1.6, orm=dict(rough=ROUGH),
             views=[("iso", dict(yaw=45, pitch=35)), ("head", dict(yaw=30, pitch=10, target=(0, 18, 18), radius=14))])

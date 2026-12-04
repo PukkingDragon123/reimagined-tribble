@@ -51,6 +51,19 @@ export class GGSkin {
   private keyExpr = ''; private keyEye = -1; private keyMouth = -1;
   /** faces animate (expressions, blinks, talking); off for far / crowd rigs */
   animateFace = true;
+  /** SALTCROWN: repaint the painted face (off while an HD head covers it; the params still compose) */
+  paintFaces = true;
+  /** repaint the face on the next update (after painting was off) */
+  invalidateFace() { this.keyExpr = ''; }
+  /** SALTCROWN: the composed face for the HD head (expression params, continuous blink, eye direction incl. saccades) */
+  faceState(out: { E: Expr; blink: number; wink: number; lookX: number; lookY: number }) {
+    out.E = this.Ef;
+    out.blink = this.blink;
+    out.wink = this.expr === 'wink' && this.exprK >= 0.5 ? 1 : 0;
+    out.lookX = Math.max(-2.2, Math.min(2.2, this.look[0] + this.sacc[0]));
+    out.lookY = Math.max(-1, Math.min(2, this.look[1] + this.sacc[1] + (this.Ef.lookY0 || 0)));
+    return out;
+  }
 
   constructor(k: number, page: { tex: THREE.DataTexture; data: Uint8Array }) {
     this.k = k; this.S = 256 * k;
@@ -194,7 +207,9 @@ export class GGSkin {
     E.blink = bl > 0.7 ? 1 : bl > 0.2 ? 0.55 : 0;
     E.wink = this.expr === 'wink' && k === 1 ? 1 : 0;
     E.lookX = Math.round(Math.max(-2.2, Math.min(2.2, this.look[0] + this.sacc[0])));
+    E.lookY0 = E.lookY || 0;
     E.lookY = Math.round(Math.max(-1, Math.min(2, this.look[1] + this.sacc[1] + (E.lookY || 0))) * 2) / 2;
+    if (!this.paintFaces) return;
     const exprKey = this.exprPrev + '>' + base + k;
     const eyeKey = E.blink * 1000 + E.lookX * 10 + E.lookY + E.wink * 7;
     const mouthKey = E.open * 1e4 + E.round * 100 + E.mouthW + E.teeth * 1e6;

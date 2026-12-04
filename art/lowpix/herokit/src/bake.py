@@ -1,6 +1,7 @@
 """Build a herokit spec with lowpix and post-bake it into a lit PBR GLB for SALTCROWN.
 
     python art/lowpix/herokit/src/bake.py <slug> [<slug> ...] [--no-copy]
+    python art/lowpix/herokit/src/bake.py --set <set> <slug> [<slug> ...]   (race-set atlas, see make_set)
 
 1. `python -m lowpix build art/lowpix/herokit/<slug>.json -o <scratch>/<slug>` (pixel-hd atlas, rig, baked clips).
 2. Post-bake, from the palette-quantised atlas: every texel's colour is looked up in the spec's ramps, so each ramp can
@@ -297,7 +298,141 @@ def postbake(sp, glb_in, glb_out):
     return {"atlas": f"{W}x{H}", "emissive": emax}
 
 
+# ------------------------------------------------------------------------------------------------ race-set atlases
+def read_images(js, binc):
+    out = {}
+    for im in js.get("images", []):
+        bv = js["bufferViews"][im["bufferView"]]
+        o = bv.get("byteOffset", 0)
+        out[im.get("name")] = Image.open(io.BytesIO(bytes(binc[o:o + bv["byteLength"]])))
+    return out
+
+
+def pack_rects(sizes):
+    """Guillotine-pack (w, h) rects, largest first, into the smallest power-of-two atlas that holds them."""
+    order = sorted(range(len(sizes)), key=lambda i: (-sizes[i][1], -sizes[i][0]))
+    for W, H in ((1024, 1024), (2048, 1024), (2048, 2048), (4096, 2048), (4096, 4096)):
+        free, pos, ok = [(0, 0, W, H)], {}, True
+        for i in order:
+            w, h = sizes[i]
+            fits = [(fw * fh - w * h, k) for k, (fx, fy, fw, fh) in enumerate(free) if w <= fw and h <= fh]
+            if not fits:
+                ok = False
+                break
+            fx, fy, fw, fh = free.pop(min(fits)[1])
+            pos[i] = (fx, fy)
+            if fw > w:
+                free.append((fx + w, fy, fw - w, h))
+            if fh > h:
+                free.append((fx, fy + h, fw, fh - h))
+        if ok:
+            return W, H, pos
+    raise SystemExit("set too large")
+
+
+def make_set(name, slugs, copy=True):
+    """Pack the lit atlases of `slugs` (scratch <slug>_lit.glb from a previous bake) into one texture set, so a race's
+    parts merge into ONE draw call at runtime (src/chars/herokit/merge.ts). Writes public/models/herokit/<name>.glb,
+    a one-triangle carrier of the set material (base / normal / metal-rough / emissive), and every member GLB with its
+    UVs remapped into the set, its own textures dropped and material extras.herokitAtlas = <name>. Re-run after
+    re-baking a member (a plain bake restores the member's own atlas: still correct, just its own draw call)."""
+    mem = []
+    for slug in slugs:
+        js, binc = read_glb(os.path.join(SCRATCH, slug, slug + "_lit.glb"))
+        ims = read_images(js, binc)
+        st = 0.0
+        for m in js["materials"]:
+            if "emissiveTexture" in m:
+                st = max(st, float(m.get("extensions", {}).get("KHR_materials_emissive_strength", {}).get("emissiveStrength", 1.0)))
+        mem.append({"slug": slug, "js": js, "bin": binc, "ims": ims, "emit": st})
+    W, H, pos = pack_rects([m["ims"]["baseColor"].size for m in mem])
+    emax = max(m["emit"] for m in mem)
+    base = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    nrm = Image.new("RGB", (W, H), (128, 128, 255))
+    orm = Image.new("RGB", (W, H), (255, 209, 0))
+    emi = Image.new("RGB", (W, H), (0, 0, 0)) if emax > 0 else None
+    for i, m in enumerate(mem):
+        x, y = pos[i]
+        base.paste(m["ims"]["baseColor"].convert("RGBA"), (x, y))
+        bw, bh = m["ims"]["baseColor"].size
+        nrm.paste(m["ims"]["normal"].convert("RGB").resize((bw, bh), Image.BILINEAR), (x, y))
+        orm.paste(m["ims"]["metalRough"].convert("RGB").resize((bw, bh), Image.BILINEAR), (x, y))
+        if emi is not None and "emissive" in m["ims"]:
+            e = np.asarray(m["ims"]["emissive"].convert("RGB").resize((bw, bh), Image.BILINEAR), np.float32) * (m["emit"] / emax)
+            emi.paste(Image.fromarray(e.clip(0, 255).astype(np.uint8), "RGB"), (x, y))
+        # members: UVs into the set rect, textures dropped, the set named in the material extras
+        js, binc = m["js"], m["bin"]
+        sx, sy, ox, oy = bw / W, bh / H, x / W, y / H
+        done = set()
+        for mesh in js["meshes"]:
+            for prim in mesh["primitives"]:
+                ai = prim["attributes"].get("TEXCOORD_0")
+                if ai is None or ai in done:
+                    continue
+                done.add(ai)
+                acc = js["accessors"][ai]
+                bv = js["bufferViews"][acc["bufferView"]]
+                o = bv.get("byteOffset", 0) + acc.get("byteOffset", 0)
+                stride = bv.get("byteStride", 8)
+                assert acc["componentType"] == 5126 and acc["type"] == "VEC2"
+                for k in range(acc["count"]):
+                    u, v = struct.unpack_from("<ff", binc, o + k * stride)
+                    struct.pack_into("<ff", binc, o + k * stride, ox + u * sx, oy + v * sy)
+                if "min" in acc:
+                    acc["min"] = [ox + acc["min"][0] * sx, oy + acc["min"][1] * sy]
+                    acc["max"] = [ox + acc["max"][0] * sx, oy + acc["max"][1] * sy]
+        for mt in js["materials"]:
+            pbr = mt.get("pbrMetallicRoughness", {})
+            pbr.pop("baseColorTexture", None)
+            pbr.pop("metallicRoughnessTexture", None)
+            mt.pop("normalTexture", None)
+            mt.pop("emissiveTexture", None)
+            mt.pop("emissiveFactor", None)
+            mt.pop("extensions", None)
+            mt["extras"] = {"herokitAtlas": name}
+        js["images"], js["textures"] = [], []
+        js.pop("samplers", None)
+        js.pop("extensionsUsed", None)
+        js, binc = compact(js, binc)
+        if copy:
+            write_glb(os.path.join(PUBLIC, m["slug"] + ".glb"), js, binc)
+    # the carrier: one degenerate-small triangle wearing the set material
+    tri = struct.pack("<9f", 0, 0, 0, 0.001, 0, 0, 0, 0.001, 0) + struct.pack("<6f", 0, 0, 1, 0, 0, 1)
+    cj = {"asset": {"version": "2.0", "generator": "herokit bake.py --set"}, "scene": 0, "scenes": [{"nodes": [0]}],
+          "nodes": [{"mesh": 0, "name": name}], "buffers": [{"byteLength": 0}],
+          "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 36}, {"buffer": 0, "byteOffset": 36, "byteLength": 24}],
+          "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [0, 0, 0], "max": [0.001, 0.001, 0]},
+                        {"bufferView": 1, "componentType": 5126, "count": 3, "type": "VEC2"}],
+          "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "TEXCOORD_0": 1}, "material": 0}]}],
+          "images": [], "textures": [],
+          "samplers": [{"magFilter": 9728, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}]}
+    cb = bytearray(tri)
+    t_base = add_image(cj, cb, png(np.asarray(base, np.float32), "RGBA"), "baseColor")
+    t_nrm = add_image(cj, cb, png(np.asarray(nrm, np.float32), "RGB"), "normal")
+    t_orm = add_image(cj, cb, png(np.asarray(orm, np.float32), "RGB"), "metalRough")
+    mat = {"name": name, "alphaMode": "MASK", "alphaCutoff": 0.5, "doubleSided": True,
+           "pbrMetallicRoughness": {"baseColorTexture": {"index": t_base}, "metallicRoughnessTexture": {"index": t_orm},
+                                    "metallicFactor": 1.0, "roughnessFactor": 1.0},
+           "normalTexture": {"index": t_nrm, "scale": 1.0}}
+    if emi is not None:
+        mat["emissiveTexture"] = {"index": add_image(cj, cb, png(np.asarray(emi, np.float32), "RGB"), "emissive")}
+        mat["emissiveFactor"] = [1.0, 1.0, 1.0]
+        if emax > 1:
+            mat["extensions"] = {"KHR_materials_emissive_strength": {"emissiveStrength": emax}}
+            cj["extensionsUsed"] = ["KHR_materials_emissive_strength"]
+    cj["materials"] = [mat]
+    if copy:
+        write_glb(os.path.join(PUBLIC, name + ".glb"), cj, cb)
+    base.save(os.path.join(SCRATCH, name + "_set_base.png"))
+    print(f"set {name}: {W}x{H} " + ", ".join(f"{m['slug']}@{pos[i]}" for i, m in enumerate(mem)) + f" emit {emax}")
+
+
 def main(argv):
+    if "--set" in argv:
+        k = argv.index("--set")
+        rest = [a for a in argv[k + 1:] if not a.startswith("--")]
+        make_set(rest[0], rest[1:], copy="--no-copy" not in argv)
+        return
     copy = "--no-copy" not in argv
     gif = "--gif" in argv
     slugs = [a for a in argv if not a.startswith("--")]

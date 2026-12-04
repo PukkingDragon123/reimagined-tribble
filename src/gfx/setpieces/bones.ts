@@ -39,18 +39,18 @@ export function giantRib(b: Build) {
   const o = b.o; const M = boneMats(); const L1 = b.lod1;
   const h = (o.h as number) ?? 24, span = (o.span as number) ?? 13;
   const path = ribPath(h, span);
-  const sec = ring(L1 ? 10 : 22, 1, 1, 2.6);
+  const sec = ring(L1 ? 12 : 28, 1, 1, 2.4);
   const g = loft(path, sec, {
-    seg: L1 ? 24 : 72, up: V(0, 0, 1),
-    scale: (t) => { const k = 1 - t * 0.45; const flare = 1 + Math.pow(Math.max(0, 0.12 - t) / 0.12, 2) * 0.55; return [1.05 * k * flare, 0.62 * k * flare]; },
+    seg: L1 ? 28 : 90, up: V(0, 0, 1),
+    scale: (t) => { const k = 1 - t * 0.5; const flare = 1 + Math.pow(Math.max(0, 0.14 - t) / 0.14, 2) * 0.5; const knob = 1 + 0.06 * Math.sin(t * 23) * (1 - t); return [2.3 * k * flare * knob, 1.25 * k * flare]; },
     twist: (t) => t * 0.5,
-    disp: (t, s, p) => fbm3(p.x * 0.35, p.y * 0.35, p.z * 0.35, 3, 2) * 0.12 + (ridge3(p.x * 1.4, p.y * 0.6, p.z * 1.4, 4) - 0.6) * 0.05 - Math.pow(smooth01(0.95, 1, t), 2) * (0.1 + noise3(s * 9, 0, 0, 5) * 0.22),
+    disp: (t, s, p) => fbm3(p.x * 0.3, p.y * 0.3, p.z * 0.3, 3, 2) * 0.22 + (ridge3(p.x * 0.9, p.y * 0.35, p.z * 0.9, 4) - 0.6) * 0.12 + Math.cos(s * Math.PI * 4) * 0.06 - Math.pow(smooth01(0.95, 1, t), 2) * (0.15 + noise3(s * 9, 0, 0, 5) * 0.3),
     capEnd: true,
   });
   b.add(M.bone, g, null, boneMask);
   const I = b.info; const top = path[path.length - 1];
   I.size = [span * 1.15 + 3, 4]; I.h = top.y + 1.2;
-  I.colliders.push({ type: 'circle', r: 1.4, x: 0, z: 0, h: 8 });
+  I.colliders.push({ type: 'circle', r: 2.6, x: 0, z: 0, h: 8 });
   // rope attach points along the inner curve, every ~quarter
   [0.25, 0.45, 0.65].forEach((t, i) => { const k = Math.round(t * (path.length - 1)); I.points['rope_' + i] = path[k].clone(); });
   I.points.base = V(0, 0, 0); I.points.apex = top.clone();
@@ -61,20 +61,20 @@ function ribPlatform(b: Build, M: ReturnType<typeof boneMats>, path: THREE.Vecto
   const L1 = b.lod1; const R = b.rand;
   // where the centre line crosses y
   let c = path[0]; for (let i = 1; i < path.length; i++) if (path[i].y >= y) { const a = path[i - 1], d = path[i]; c = a.clone().lerp(d, (y - a.y) / (d.y - a.y)); break; }
-  const half = 2.1; const deckY = y;
+  const half = 3.0; const deckY = y;
   // bearers lashed to the bone (two pairs), deck planks around the bone
   for (const dz of [-1.0, 1.0]) b.add(M.timber, chamferBox(half * 2 + 0.4, 0.2, 0.18, 0.02), mat(c.x, deckY - 0.22, c.z + dz, R.r(-0.02, 0.02)), [1, 0.5, 0, 0]);
   for (const dx of [-half + 0.2, half - 0.2]) b.add(M.timber, chamferBox(0.16, 0.14, half * 2 + 0.2, 0.02), mat(c.x + dx, deckY - 0.08, c.z), [1, 0.5, 0, 0]);
   const pw = 0.24;
   for (let x = -half; x < half - 0.05; x += pw + 0.01) {
-    const xc = x + pw / 2; const gap = Math.abs(xc) < 1.2 ? 0.62 : 0; // leave room for the bone
+    const xc = x + pw / 2; const gap = Math.abs(xc) < 1.45 ? 2.45 : 0; // leave room for the bone
     for (const side of [-1, 1]) {
       const za = side > 0 ? gap : -half, zb = side > 0 ? half : -gap;
       b.add(M.plank, chamferBox(pw, 0.05, zb - za, 0.008), mat(c.x + xc, deckY + R.r(-0.006, 0.006), c.z + (za + zb) / 2, R.r(-0.01, 0.01)), [1, 1, 0, 0]);
     }
   }
   if (!L1) { // lashings: rope wraps round the bone above and below the deck
-    for (const dy of [-0.35, 0.25, 0.5]) b.add(M.rope, torusRing(1.08 + dy * 0.05, 0.035, 0, 20, 5), mat(c.x, deckY + dy, c.z, 0, 0, 0.35), [1, 0, 0, 0], { ao: false });
+    for (const dy of [-0.35, 0.25, 0.5]) b.add(M.rope, torusRing(1.0, 0.04, 0, 24, 5), mat(c.x, deckY + dy, c.z, 0, 0, 0.3, 1.25, 1, 2.2), [1, 0, 0, 0], { ao: false });
     // rail posts + rope rail
     const posts = [V(-half, 0, -half), V(half, 0, -half), V(half, 0, half), V(-half, 0, half)];
     for (const p of posts) b.add(M.timber, chamferBox(0.1, 1.1, 0.1, 0.015), mat(c.x + p.x, deckY + 0.55, c.z + p.z), [1, 0.5, 0, 0]);
@@ -130,21 +130,20 @@ export function giantSkull(b: Build) {
   f = union(0.7, f, cheek(1), cheek(-1), jaw, ramus(1), ramus(-1));
   const orbit = (sx: number) => sd.ellipsoid(sx * 1.9, 5.0, 4.4, 1.35, 1.2, 2.2);
   const nose: SDF = (x, y, z) => Math.max(sd.ellipsoid(0, 3.4, 5.6, 0.8, 1.3, 1.8)(x, y, z), -(y - 2.2));
-  const temple = (sx: number) => sd.ellipsoid(sx * 5.0, 4.4, 0.6, 1.1, 1.6, 2.2);
-  f = subtract(0.35, f, orbit(1), orbit(-1), nose, temple(1), temple(-1));
+  f = subtract(0.35, f, orbit(1), orbit(-1), nose);
   // a hollow inside (seen through the sockets) and a break in the crown (weathered hole)
-  const hollow = sd.ellipsoid(0, 6.6, -1.0, 4.5, 4.2, 5.2);
+  const hollow = sd.ellipsoid(0, 6.8, -1.4, 3.9, 3.6, 4.6);
   const breach = sd.sphere(2.6, 10.4, -3.4, 1.9);
   f = ((a: SDF) => (x: number, y: number, z: number) => smax(a(x, y, z), -Math.min(hollow(x, y, z), breach(x, y, z) - (noise3(x, y, z, 6) - 0.5) * 0.9), 0.3))(f);
   // teeth: a row of worn pegs along the upper jaw
   const teeth: SDF[] = [];
-  for (let i = 0; i < 12; i++) { const a = ((i + 0.5) / 12 - 0.5) * 2.4; const tx = Math.sin(a) * 2.6, tz = 3.6 + Math.cos(a) * 2.2; teeth.push(sd.capsule(tx, 0.9, tz, tx * 1.02, 0.2 - (i % 3) * 0.1, tz * 1.02, 0.36, 0.26)); }
+  for (let i = 0; i < 12; i++) { const a = ((i + 0.5) / 12 - 0.5) * 2.4; const tx = Math.sin(a) * 2.6, tz = 3.6 + Math.cos(a) * 2.2; teeth.push(sd.capsule(tx, 1.1, tz, tx * 1.03, -0.1 - (i % 3) * 0.15, tz * 1.03, 0.42, 0.3)); }
   const toothRow: SDF = (x, y, z) => { let d = 1e9; for (const t of teeth) d = Math.min(d, t(x, y, z)); return d; };
   const all: SDF = (x, y, z) => smin(f(x, y, z), toothRow(x, y, z), 0.15);
   const field: SDF = (x, y, z) => { x /= s; y /= s; z /= s; return (all(x, y, z) + fbm3(x * 0.45, y * 0.45, z * 0.45, 3, 3) * 0.2 + (ridge3(x * 1.2, y * 1.2, z * 1.2, 4) - 0.7) * 0.08) * s; };
   const cell = (b.lod1 ? 0.44 : 0.22) * s;
   const g = sdfMesh(field, V(-6.6 * s, -1.0 * s, -8 * s), V(6.6 * s, 11.6 * s, 6.6 * s), cell, { smooth: 2 });
-  b.add(M.bone, g, mat(0, -1.6 * s, 0, 0, -0.12, 0.06), boneMask);
+  b.add(M.bone, g, mat(0, -0.5 * s, 0, 0, -0.1, 0.06), boneMask);
   const I = b.info; I.size = [12.5 * s, 14 * s]; I.h = 10.5 * s;
   I.colliders.push({ type: 'circle', r: 5.6 * s, z: -1 * s, h: 10 * s });
   I.points.mouth = V(0, 0.4 * s, 6.2 * s); I.points.eye_l = V(1.9 * s, 3.4 * s, 4.8 * s); I.points.eye_r = V(-1.9 * s, 3.4 * s, 4.8 * s); I.points.crown = V(2.4 * s, 8.6 * s, -3.6 * s);

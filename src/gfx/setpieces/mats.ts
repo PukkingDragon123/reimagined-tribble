@@ -80,8 +80,9 @@ export interface SpMatOpts {
   wet?: { y?: number; h?: number; amt?: number };
   /** salt bloom / dark water streaks running down (0..1); streakScale = streak density */
   salt?: number; stain?: number; streakScale?: number;
-  /** painted band in object y (faded): color, amount */
-  band?: { y0: number; y1: number; color: Col; amt?: number };
+  /** painted band in object y (faded limewash / paint over the base): color, amount, cover (bias of the worn-patch
+   *  noise: + = fewer bare patches), gain (paint brightness; the base relief/joints still modulate it) */
+  band?: { y0: number; y1: number; color: Col; amt?: number; cover?: number; gain?: number };
   /** cut-out via the set's alpha map */
   alpha?: boolean; alphaTest?: number;
   side?: 'front' | 'double';
@@ -197,7 +198,7 @@ float spRev = 0.0;
 {
   float e = (spNoise(vSpP * 3.1) - 0.5) * 0.08;
   float b = smoothstep(uSpBand.x - 0.04, uSpBand.x + 0.04, vSpP.y + e) * (1.0 - smoothstep(uSpBand.y - 0.04, uSpBand.y + 0.04, vSpP.y - e));
-  float fade = smoothstep(0.15, 0.75, spFbm(vSpP * vec3(1.3, 0.35, 1.3) + 4.0)) * uSpBand.z * (1.0 - spRev);
+  float fade = smoothstep(0.15, 0.75, spFbm(vSpP * vec3(1.3, 0.35, 1.3) + 4.0) + uSpBand.w) * uSpBand.z * (1.0 - spRev);
   spCol = mix(spCol, uSpBandCol * (0.55 + 0.6 * spLum(spCol)), b * fade);
 }
 #endif
@@ -353,7 +354,7 @@ export function spMat(o: SpMatOpts): THREE.MeshStandardMaterial {
       uSpC2: { value: new THREE.Vector4(o.crust.patch ?? 0.9, 0.7, 0, 0) }, uSpCTint: { value: C(o.crust.tint, '#d8d2c4') },
     });
   }
-  if (o.band) { defines.SP_BAND = ''; U.uSpBand = { value: new THREE.Vector4(o.band.y0, o.band.y1, o.band.amt ?? 0.8, 0) }; U.uSpBandCol = { value: C(o.band.color) }; }
+  if (o.band) { defines.SP_BAND = ''; U.uSpBand = { value: new THREE.Vector4(o.band.y0, o.band.y1, o.band.amt ?? 0.8, o.band.cover ?? 0) }; U.uSpBandCol = { value: C(o.band.color).multiplyScalar(o.band.gain ?? 1) }; }
   m.defines = { ...(m.defines ?? {}), ...defines };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
