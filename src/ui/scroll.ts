@@ -1,4 +1,4 @@
-// Scroll: a parchment sheet between two turned-wood rollers with brass knobs. It unrolls downwards (the bottom
+// Scroll: a parchment sheet between two crafted 3D rollers (rolled paper on a turned oak rod, brass finials). It unrolls downwards (the bottom
 // roller spins as it travels) and rolls back up. Content helpers for quests and deals.
 //   const s = scroll({ title: 'The Turnip Debt', kind: 'quest' });
 //   s.para('...'); s.objectives([{ text: 'Land one hit on Grandpa Wake', done: false }]); s.reward({ gold: 120 });
@@ -7,6 +7,8 @@ import { ui, h } from './ui';
 import { icon } from './icons';
 import { sheetURL } from './textures';
 import { FocusNav, type NavOpts } from './nav';
+import { Prop } from './craft/stage';
+import { roller } from './craft/things';
 
 export interface ScrollOpts {
   title?: string;
@@ -29,7 +31,7 @@ export class Scroll {
   body: HTMLElement;
   nav: FocusNav | null = null;
   private top: HTMLElement; private bot: HTMLElement; private o: ScrollOpts;
-  private p = 0; private off: (() => void) | null = null;
+  private p = 0; private spin = 0; private off: (() => void) | null = null;
   constructor(o: ScrollOpts = {}) {
     this.o = o;
     const parent = typeof o.parent === 'string' ? ui.layer(o.parent) : o.parent || ui.layer('panel');
@@ -42,6 +44,9 @@ export class Scroll {
     this.body = h('div', 'sc-body on-paper', this.sheet);
     if (o.title) h('div', 'sc-title', this.body, o.title);
     this.bot = h('div', 'sc-roll bot', el); h('i', 'knob l', this.bot); h('i', 'knob r', this.bot);
+    const RP = { hover: false, track: true, pad: { t: 12, r: 34, b: 16, l: 34 }, shadow: { x: 3, y: 7, blur: 6, a: 0.5 } } as const;
+    new Prop(this.top, roller({ seed: (o.seed ?? 3) + 1 }), RP);
+    new Prop(this.bot, roller({ seed: (o.seed ?? 3) + 2, spin: () => this.spin }), RP);
     this.apply(0);
   }
   // ------------------------------------------------------------ content helpers
@@ -77,7 +82,7 @@ export class Scroll {
     const H = this.sheet.offsetHeight;
     this.sheet.style.clipPath = `inset(0 0 ${((1 - p) * 100).toFixed(2)}% 0)`;
     this.bot.style.transform = `translateY(${(-(1 - p) * H).toFixed(1)}px)`;
-    this.bot.style.setProperty('--spin', (p * H * 0.5).toFixed(1) + 'px');
+    this.bot.style.setProperty('--spin', (p * H * 0.5).toFixed(1) + 'px'); this.spin = p * H;
     this.el.classList.toggle('rolled', p < 0.02);
   }
   private run(to: number, dur: number) {

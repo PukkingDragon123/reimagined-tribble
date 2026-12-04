@@ -23,6 +23,13 @@ export type WorldVariant = 'solid' | 'double' | 'cutout' | 'cloth';
 
 let windHooked = false;
 /** Make sure the shared wind clock runs (called whenever a swaying material is created). */
+/** style.ts twins a material (Material.clone) for no-ink meshes, and three's clone drops onBeforeCompile and the cache
+ *  key: a custom-shader material then renders as plain white. Call on every patched material that may sit on a noInk mesh. */
+export function keepPatch<T extends THREE.Material>(m: T): T {
+  const base = Object.getPrototypeOf(m).clone as () => T;
+  m.clone = function (this: T) { const c = base.call(this) as T; c.onBeforeCompile = this.onBeforeCompile; c.customProgramCacheKey = this.customProgramCacheKey; keepPatch(c); return c; };
+  return m;
+}
 export function hookWind() { if (windHooked) return; windHooked = true; engine.onUpdate((dt) => windTick(dt)); }
 
 const SWAY_GLSL = /* glsl */ `
@@ -146,7 +153,7 @@ export function worldMat(variant: WorldVariant = 'solid'): THREE.MeshStandardMat
   m.defines = { ...(m.defines || {}), ...(sway ? { WORLD_SWAY: '' } : {}), ...(cloth ? { WORLD_CLOTH: '' } : {}) };
   m.onBeforeCompile = (sh) => { patchVertex(sh, sway); patchFragment(sh, cutout); };
   m.customProgramCacheKey = () => 'worldpbr-' + variant;
-  m.userData.worldVariant = variant;
+  m.userData.worldVariant = variant; keepPatch(m);
   if (sway) hookWind();
   mats.set(variant, m);
   return m;

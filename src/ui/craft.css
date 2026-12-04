@@ -52,3 +52,86 @@
 .toast.craft.codex .ts-main { color: #e8ecee; text-shadow: 0 1px 0 #0c0e14; }
 .toast.craft.codex .ts-head { color: #b4bac4; }
 .toast.craft.codex .ts-sub { color: #9aa4b4; }
+.toast .ts-body { position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+/* ---------------------------------------------------------------- dialogue: plank board, nailed parchment, oak frame, burned name */
+.dlg .dlg-box.craft > .dlg-board { border-image: none; box-shadow: none; }
+.dlg .dlg-box.craft .dlg-page { background: none !important; }
+.dlg .dlg-box.craft .dlg-text { text-shadow: none; color: #2a1608; }
+.dlg .dlg-cameo.craft .dlg-portrait { border-radius: 0; left: 22px; top: 22px; right: 22px; bottom: 22px; box-shadow: inset 0 0 0 2px #1c0c08; }
+.dlg .dlg-cameo.craft .dlg-cameo-ring { display: none; }
+.dlg .dlg-plate.craft { border: 0; border-image: none; background: none; filter: none; padding: 0 30px 2px; height: 56px; }
+.dlg .dlg-plate.craft span { color: #2a1006; text-shadow: 1px 1px 0 rgba(140, 60, 14, .45), 0 0 2px rgba(90, 30, 6, .4);
+  background: linear-gradient(var(--sc), var(--sc)) 2px calc(100% - 1px) / calc(100% - 4px) 3px no-repeat; padding-bottom: 6px; }
+.dlg .dlg-tog.craft { background: none; box-shadow: none; border: 0; color: #f2e4c2; text-shadow: 0 1px 0 rgba(0, 0, 0, .7); }
+.dlg .dlg-tog.craft.on { color: #ffd65a; box-shadow: none; }
+.dlg .dlg-choice.craft { filter: none; padding-left: 34px; color: #2a1608; }
+.dlg .dlg-choice.craft::after { display: none; }
+
+/* ---------------------------------------------------------------- pause: the captain's log open on the chart table */
+.pause .ui-veil.craft { background: none; }
+.book.craft { perspective: none; }
+.book.craft .bk-back, .book.craft .bk-corner, .book.craft .bk-ribbon, .book.craft .bk-gutter, .book.craft .bk-cover { display: none; }
+.book.craft .bk-page { background: none !important; box-shadow: none !important; }
+.book.craft .bk-page::after { display: none; }
+
+/* ---------------------------------------------------------------- HUD: bottle shelves, tide tubes, plank tags, pouch, framed crew */
+.bar.craft .bar-tube, .bar.craft .bar-end { visibility: hidden; }
+.bar.craft .bar-cap { background: none; box-shadow: none; border-radius: 0; }
+.bar.craft .bar-text { visibility: visible; right: 6px; color: #f2e4c2; text-shadow: 0 1px 0 #0c0806, 1px 0 0 #0c0806, -1px 0 0 #0c0806, 0 -1px 0 #0c0806; }
+.bar.craft.hit > .cv3d { animation: none; }
+.chip.craft { background: none !important; border-image: none !important; box-shadow: none !important; }
+.chip.craft::before, .chip.craft::after { display: none; }
+.chip.craft .chip-med { background: none !important; box-shadow: none !important; border-radius: 0; }
+.chip.craft .chip-num { text-shadow: 0 1px 0 #0c0806, 1px 0 0 #0c0806, -1px 0 0 #0c0806, 0 -1px 0 #0c0806; }
+.token.craft .tk-portrait { border-radius: 0; left: 12px; top: 12px; width: 72px; height: 72px; }
+.token.craft .tk-ring, .token.craft .tk-hp { display: none; }
+.token.craft.sel { filter: none; }
+.token.craft.down > .cv3d { filter: grayscale(.8) brightness(.6); }
+.token.craft .tk-pip { border-radius: 0; clip-path: polygon(20% 0, 80% 0, 100% 20%, 100% 80%, 80% 100%, 20% 100%, 0 80%, 0 20%); }
+
+/* ---------------------------------------------------------------- modal card, tooltip scrap, tabs, command wheel, world tags, list rows */
+.modal .card.craft { background: none !important; border-image: none !important; box-shadow: none !important; -webkit-mask-box-image: none; filter: none; }
+.modal .card.craft::before, .modal .card.craft::after, .modal .card.craft > .spr-nail { display: none; }
+.tip.craft { background: none !important; border-image: none !important; box-shadow: none !important; -webkit-mask-box-image: none; filter: none; padding-left: 30px; }
+.tip.craft::before, .tip.craft::after { display: none; }
+.tabs .tab.craft { background: none !important; border-image: none !important; box-shadow: none !important; color: #ffcf62; text-shadow: 0 1px 0 #2a1006, 0 -1px 0 rgba(0, 0, 0, .4); }
+.tabs .tab.craft:not(.on) > .cv3d { filter: brightness(.72) saturate(.85); }
+.tabs .tab.craft:not(.on) { color: #c89a52; }
+.tabs .tab.craft.on::after { display: none; }
+.wheel .wh-rose, .wheel .wh-ring, .wheel .wh-needle { display: none; }
+.wheel .wh-disc::after { display: none; }
+.wheel .wh-item.craft::before { display: none; }
+.wheel .wh-item.craft { background: none; border-radius: 0; }
+.wheel .wh-item.craft.on { filter: none; }
+.wheel .wh-item.craft.off > .cv3d { filter: grayscale(.8) brightness(.6); }
+.wheel .wh-label.craft { background: none !important; border-image: none !important; box-shadow: none !important; color: #34180a; text-shadow: 0 1px 0 rgba(255, 244, 190, .65); }
+.wheel .wh-label.craft.blank { visibility: hidden; }
+.wheel .wh-label.craft.blank > .cv3d { display: none; }
+.wlabel .wl-in.craft { background: none !important; box-shadow: none !important; border-image: none !important; }
+.wlabel .wl-in.craft::after { display: none; }
+.wlabel.prompt .wl-in.craft .wl-text { color: #f2e4c2; text-shadow: 0 1px 0 rgba(0, 0, 0, .7); }
+.wlabel.tag .wl-in.craft { padding-left: 34px; }
+.list .row { background: none !important; border-bottom: 2px dashed rgba(70, 40, 20, .35); }
+.list .row:hover, .list .row:focus, .list .row.sel { background: none !important; }
+.list .row:hover::before, .list .row:focus::before, .list .row.sel::before { content: ''; position: absolute; left: -10px; top: 50%; width: 10px; height: 12px; margin-top: -6px;
+  background: linear-gradient(#f2d36c, #ad7826 60%, #7b4a1d); clip-path: polygon(0 0, 100% 50%, 0 100%); filter: drop-shadow(1px 1px 0 #24130f); }
+.list .row.sel::after { display: none; }
+
+/* ---------------------------------------------------------------- settings controls: a rail with a rider, an iron latch, a plank selector */
+.slider.craft .sl-groove, .slider.craft .sl-knob { visibility: hidden; }
+.check.craft { box-shadow: none !important; background: none !important; }
+.check.craft::after { display: none; }
+.selector.craft { position: relative; height: 34px; padding: 0 8px; }
+.selector.craft .sel-val { color: #2a1206; text-shadow: 1px 1px 0 rgba(120, 52, 12, .45), 0 0 2px rgba(80, 30, 6, .35); }
+.selector.craft .sel-arrow { opacity: .9; }
+.ctl:hover, .ctl:focus { background: none; }
+.ctl:hover::after, .ctl:focus::after { content: ''; position: absolute; left: -6px; top: 50%; width: 10px; height: 12px; margin-top: -6px;
+  background: linear-gradient(#f2d36c, #ad7826 60%, #7b4a1d); clip-path: polygon(0 0, 100% 50%, 0 100%); filter: drop-shadow(1px 1px 0 #24130f); }
+/* cooldown: tar drains down the slot behind a brass level line (stepped, no clock sweep) */
+.cd { background: linear-gradient(to top, rgba(6, 3, 2, .78) 0 calc(var(--f, 0) * 100%), #f2d36c calc(var(--f, 0) * 100%) calc(var(--f, 0) * 100% + 2px), #7b4a1d calc(var(--f, 0) * 100% + 2px) calc(var(--f, 0) * 100% + 3px), rgba(0, 0, 0, 0) calc(var(--f, 0) * 100% + 3px)); }
+.cd-ready { animation: cd-ready-c .45s steps(4); }
+@keyframes cd-ready-c { 0% { filter: brightness(1.6); } 100% { filter: none; } }
+/* scroll rollers: rolled paper on a turned oak rod with brass finials (3D) */
+.scrl .sc-roll.craft { background: none; box-shadow: none; }
+.scrl .sc-roll.craft .knob { display: none; }

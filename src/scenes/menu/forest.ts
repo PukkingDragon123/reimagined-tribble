@@ -1,6 +1,6 @@
 // The ancient forest round the Ledgerstone: lofted giant trunks with buttress flares and root arms (Poly Haven
 // jolcham_oak_bark_01, moss blended onto up-facing bark), a wet leaf-litter floor with moss drifts (forest_leaves_02 +
-// mossy_rock, 2k), rain-rippled puddles, and instanced ground cover: Lerfolese grass clumps + fern_02 (Poly Haven,
+// mossy_rock, 2k), rain-rippled puddles, and instanced ground cover: celGrass tufts (gfx/style) + fern_02 (Poly Haven,
 // CC0) and the shared world models (ferns, mossy rocks, roots, stumps, fallen trunks, bushes, olive-tree canopies).
 //
 //   const forest = await buildForest({ seed: 7, trunks: [...], clear: [[0, 0, 13]] });  scene.add(forest.group);
@@ -380,15 +380,7 @@ export async function buildForest(o: ForestOpts): Promise<Forest> {
   }
 
   // ---- ground cover
-  const grass: number[][] = [], ferns: number[][] = [];
-  for (let i = 0; i < 1500; i++) { // dense: no bare floor in view
-    const [x, z] = i < 1100 ? inView(2.5, 46, 0.8) : inView(8, 90, 1.2);
-    if (isClear(x, z, 0.4)) continue;
-    const near = Math.min(...o.trunks.map((t) => Math.hypot(x - t.x, z - t.z) - t.r));
-    // smaller close to the lens (a big clump right under the camera reads as a flat card)
-    const dc = Math.hypot(x - view.x, z - view.z), closeK = clamp((dc - 4) / 6, 0.35, 1);
-    grass.push([x, groundY(x, z) - 0.02, z, R.range(0, TAU), R.range(1.8, 3.4) * (near < 3 ? 1.25 : 1) * closeK, R.int(0, 16)]);
-  }
+  const ferns: number[][] = [];
   for (let i = 0; i < 340; i++) {
     // ferns gather round the trunks and roots
     const t = o.trunks[R.int(0, o.trunks.length - 1)];
@@ -397,11 +389,11 @@ export async function buildForest(o: ForestOpts): Promise<Forest> {
     if (isClear(x, z, 0.3)) continue;
     ferns.push([x, groundY(x, z) - 0.05, z, R.range(0, TAU), R.range(1.5, 2.7), R.int(0, 3)]);
   }
-  const plantsP = Promise.all([plantInstances('models/menu/grass_clumps.glb', grass, false), plantInstances('models/menu/fern_02.glb', ferns, o.shadows !== false)]);
-  // the shared painted grass (gfx/style celGrass): a dense, wind-combed carpet of tufts between the clumps and ferns
+  const fernsP = plantInstances('models/menu/fern_02.glb', ferns, o.shadows !== false);
+  // the shared painted grass (gfx/style celGrass): a dense, wind-combed carpet of tufts between the ferns and roots
   const tufts: number[][] = [];
-  for (let i = 0; i < 5200; i++) {
-    const [x, z] = i < 2600 ? inView(4, 24, 0.85) : inView(14, 62, 1.0);
+  for (let i = 0; i < 6400; i++) {
+    const [x, z] = i < 3400 ? inView(4, 24, 0.85) : inView(14, 62, 1.0);
     if (isClear(x, z, 0.1)) continue;
     const dc = Math.hypot(x - view.x, z - view.z), closeK = clamp((dc - 4) / 5, 0.55, 1);
     tufts.push([x, groundY(x, z) - 0.03, z, R.range(0.26, 0.56) * closeK, R.chance(0.25) ? R.next() * 0.7 : 0, R.range(0.8, 1.4)]);
@@ -440,8 +432,7 @@ export async function buildForest(o: ForestOpts): Promise<Forest> {
   for (const [x, z, sc, kind] of o.giants ?? []) put(L, kind ? 'tree_wide_far' : 'tree_tall_far', x, z, R.range(0, TAU), sc, 0.04, '#3e4838', -0.4);
   for (const [name, k] of L) group.add(instanceModel(name, k.m, { shadows: o.shadows !== false && !name.startsWith('bush') && !name.startsWith('fern'), tints: k.t }));
 
-  const [gr, fe] = await plantsP;
-  group.add(gr, fe);
+  group.add(await fernsP);
 
   let t = 0;
   return {

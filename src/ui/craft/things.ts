@@ -8,10 +8,13 @@
 //   frame(kind)        portraits: a mitred oak picture frame with a brass name tab (never round)
 //   logbook()          pause: the captain's log, open, two page blocks on stitched leather boards, silk ribbon
 //   desk()             what the log lies on: a lamp-lit chart table of walnut planks
+//   rail(get)          sliders: a tarred batten with a sunk brass track, gold inlay up to the value and a forged rider
+//   roller()           scroll ends: the rolled-up parchment on a turned walnut rod with bead-and-cove finials
+//   latch(get)         toggles: an iron hasp plate whose brass bolt shoots home through a staple when on
 import * as THREE from 'three';
 import { Surf, RAMP, TEXEL, pxTex, wood, planks, brass, iron, screw, rivet, nail, groove, parchment, leather, sailcloth, slate, waxSeal, ropeBand, hash2, fbm, type Ramp } from './surf';
 import { slab, slabPoly, sheet, turned, rope, matte, sideMat, plainMat, mesh, inkHull, INKC } from './geo';
-import type { Prop, Builder } from './stage';
+import { Spring, type Prop, type Builder } from './stage';
 
 export const tw = (px: number) => Math.max(2, Math.round(px / TEXEL));
 export function seedOf(s: string) { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (Math.abs(h) % 997) + 1; }
@@ -73,7 +76,7 @@ export function plaque(style: PlaqueStyle, o: { seed?: number } = {}): Builder {
     } else if (style === 'brass' || style === 'gold' || style === 'teal') {
       backBoard(p, w, h, bd, style === 'gold' ? 'tar' : 'walnut', seed, false);
       const t = surfTex(fw, fh, (S, W, H) => {
-        brass(S, 0, 0, W, H, { seed, ramp: style === 'gold' ? RAMP.gold : RAMP.brass, patina: style === 'teal' ? 1.4 : 0.35, base: style === 'gold' ? 3 : 3 }); S.bevel(null, { lit: 2, dark: -2 });
+        brass(S, 0, 0, W, H, { seed, ramp: style === 'gold' ? RAMP.gold : RAMP.brass, patina: style === 'teal' ? 1.4 : 0.12, base: style === 'gold' ? 3 : 3 }); S.bevel(null, { lit: 2, dark: -2 });
         if (H > 12) groove(S, 0, 0, W, H, 2, { cut: 2, deep: 1, lip: 5 });
         if (W > 30) { screw(S, 3, Math.round(H / 2) - 2, RAMP.brass, 0); screw(S, W - 7, Math.round(H / 2) - 2, RAMP.brass, 1); }
       });
@@ -119,7 +122,7 @@ export type BoardSkin = 'wood' | 'oak' | 'parch' | 'leather' | 'stone' | 'bluepr
 const FRAME_PX = 20;
 /** a mitred frame of rails painted around a plank field (frame f texels wide) */
 function framedPlanks(S: Surf, W: number, H: number, field: Ramp, rail: Ramp, seed: number, f: number) {
-  planks(S, 0, 0, W, H, field, { seed, board: 24, vertical: true, nails: false });
+  planks(S, 0, 0, W, H, field, { seed, board: 24, vertical: true, nails: false, base: Math.max(1, Math.floor((field.length - 1) / 2) - 1) });
   const inFrame = (x: number, y: number) => x < f || y < f || x >= W - f || y >= H - f;
   // rails: horizontal grain top/bottom, vertical left/right, mitred at the corners
   const horiz = (x: number, y: number) => { const dx = Math.min(x, W - 1 - x), dy = Math.min(y, H - 1 - y); return dy <= dx; };
@@ -190,7 +193,7 @@ export function nameplate(kind: 'brass' | 'plank' | 'gold' = 'brass', o: { seed?
       mesh(slab(w, h, 8, { shape: 'plank', cut: 6, bevel: 2, seed }), [matte(t), sideMat('oak')], B, { ink: 1.1, inkColor: INKC.oak });
     } else {
       const ramp = kind === 'gold' ? RAMP.gold : RAMP.brass;
-      const t = surfTex(w, h, (S, W, H) => { brass(S, 0, 0, W, H, { seed, ramp, patina: 0.5 }); S.bevel(null, { lit: 2, dark: -2 }); groove(S, 0, 0, W, H, 2, { cut: 3, deep: 1, lip: 5 }); screw(S, 4, Math.round(H / 2) - 2, RAMP.brass, 0); screw(S, W - 8, Math.round(H / 2) - 2, RAMP.brass, 1); });
+      const t = surfTex(w, h, (S, W, H) => { brass(S, 0, 0, W, H, { seed, ramp, patina: 0.15 }); S.bevel(null, { lit: 2, dark: -2 }); groove(S, 0, 0, W, H, 2, { cut: 3, deep: 1, lip: 5 }); screw(S, 4, Math.round(H / 2) - 2, RAMP.brass, 0); screw(S, W - 8, Math.round(H / 2) - 2, RAMP.brass, 1); });
       mesh(slab(w, h, 5, { shape: 'notch', cut: 5, bevel: 1.5 }), [matte(t, { k: 1.03 }), sideMat('brass')], B, { ink: 1, inkColor: INKC.brass });
     }
     hangers(p, [[-Math.min(w * 0.3, 60), h / 2 - 3], [Math.min(w * 0.3, 60), h / 2 - 3]], 2);
@@ -280,5 +283,76 @@ export function desk(): Builder {
       for (let i = 0; i < 14; i++) { const x0 = (hash2(i, 1, 9) * W) | 0, y0 = (hash2(i, 2, 9) * H) | 0, len = 6 + ((hash2(i, 3, 9) * 20) | 0); for (let k = 0; k < len; k++) S.shift(x0 + k, y0 + ((k * hash2(i, 4, 9)) | 0), -1); }
     });
     const m = matte(t); const g = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); g.position.z = -20; p.body.add(g);
+  };
+}
+
+// ---------------------------------------------------------------- TALK BOARD (dialogue)
+/** a tarred plank board with a parchment sheet nailed over the page area (page() = the DOM page element) */
+export function talkBoard(page: () => Element | null): Builder {
+  return (p) => {
+    board('dark', { brackets: true, seed: 41 })(p);
+    const r = rel(p, page()); if (!r) return;
+    const w = r.w - 6, h = r.h - 6, seed = 43;
+    const t = surfTex(w, h, (S, W, H) => { parchment(S, 0, 0, W, H, { seed, torn: 2, tone: 5, age: 1.2, crease: true }); S.inkEdge('#4a2a16'); });
+    const m = matte(t, { side: THREE.DoubleSide, alphaTest: 0.5 }); const sh = new THREE.Mesh(sheet(w, h, { curl: 3, sag: 2, segX: 24, segY: 6, seed }), m);
+    sh.position.set(r.x, r.y, 9); p.body.add(sh);
+    for (const [x, y] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) nailHead(p.body, r.x + x * (w / 2 - 10), r.y + y * (h / 2 - 10), 11, 1.1);
+  };
+}
+
+// ---------------------------------------------------------------- RAIL (slider) / LATCH (toggle)
+/** slider: a tarred batten with a sunk brass track, a gold inlay up to the value and a forged brass rider (get() = 0..1) */
+export function rail(get: () => number): Builder {
+  return (p) => {
+    const w = p.w, h = p.h, B = p.body; const bh = Math.min(h, 16), rw = 14, rh = Math.min(h + 4, 30);
+    const t = surfTex(w, bh, (S, W, H) => {
+      wood(S, 0, 0, W, H, RAMP.tar, { seed: 41, quiet: true, wear: 1 }); S.bevel(null, { lit: 2, dark: -2 });
+      const y = Math.round(H / 2) - 1; for (let x = 2; x < W - 2; x++) { S.set(x, y, RAMP.iron, 0); S.set(x, y + 1, RAMP.brass, 1); S.set(x, y + 2, RAMP.brass, 4); }
+      for (let i = 0; i <= 10; i++) { const x = Math.min(W - 3, 2 + Math.round(((W - 5) * i) / 10)); S.set(x, 1, RAMP.brass, i % 5 ? 3 : 5); S.set(x, 2, RAMP.brass, i % 5 ? 1 : 3); if (i % 5 === 0) S.set(x, 3, RAMP.brass, 1); }
+      nail(S, 1, H - 4); nail(S, W - 4, H - 4);
+    });
+    mesh(slab(w, bh, 5, { shape: 'plank', cut: 3, bevel: 1.2, seed: 41 }), [matte(t), sideMat('tar')], B, { ink: 1, inkColor: INKC.tar });
+    const inlay = mesh(slab(w - 8, 3, 1.6, { shape: 'rect', bevel: 0.4 }), [plainMat('gold', { tone: 4 }), plainMat('gold', { tone: 2 })], B, { ink: 0.5, inkColor: INKC.brass });
+    const rt = surfTex(rw, rh, (S, W, H) => { brass(S, 0, 0, W, H, { seed: 43, patina: 0.1 }); S.bevel(null, { lit: 2, dark: -2 }); const cx = Math.round(W / 2) - 1; for (let y = 3; y < H - 3; y++) { S.set(cx, y, RAMP.brass, 0); S.set(cx + 1, y, RAMP.brass, 5); } });
+    const rider = mesh(slab(rw, rh, 7, { shape: 'notch', cut: 3, bevel: 1.2 }), [matte(rt, { k: 1.03 }), sideMat('brass')], B, { ink: 0.9, inkColor: INKC.brass });
+    const span = w - rw, sp = new Spring(get(), 26, 0.6); let last = NaN;
+    const place = () => { const v = Math.max(0, Math.min(1, sp.x)); rider.position.set(-w / 2 + rw / 2 + v * span, 0, 5); const L = rw / 2 - 4 + v * span; inlay.scale.x = Math.max(0.001, L / Math.max(1, w - 8)); inlay.position.set(-w / 2 + 4 + L / 2, 0, 2.8); };
+    place();
+    p.onFrame = (dt) => { sp.target = get(); if (sp.rest && sp.x === last) return false; sp.update(Math.min(dt, 1 / 30)); if (sp.rest) sp.snap(); last = sp.x; place(); return true; };
+  };
+}
+/** toggle: an iron hasp plate; the brass bolt shoots through a staple when on (get() = on) */
+export function latch(get: () => boolean): Builder {
+  return (p) => {
+    const w = p.w, h = p.h, B = p.body;
+    const t = surfTex(w, h, (S, W, H) => { iron(S, 0, 0, W, H, { seed: 47, rust: 0.7, base: 2 }); S.bevel(null, { lit: 2, dark: -2 }); rivet(S, 1, 1, RAMP.iron); rivet(S, 1, H - 3, RAMP.iron); });
+    mesh(slab(w, h, 4, { shape: 'chamfer', cut: 3, bevel: 1 }), [matte(t), sideMat('iron')], B, { ink: 0.9, inkColor: INKC.iron });
+    const st = surfTex(6, h * 0.6, (S, W, H) => { brass(S, 0, 0, W, H, { seed: 48, patina: 0.3 }); S.bevel(null, { lit: 2, dark: -2 }); });
+    const staple = mesh(slab(6, Math.round(h * 0.6), 9, { shape: 'rect', bevel: 1 }), [matte(st), sideMat('brass')], B, { ink: 0.7, inkColor: INKC.brass }); staple.position.set(w / 2 - 6, 0, 4);
+    const bt = surfTex(w * 0.7, 6, (S, W, H) => { brass(S, 0, 0, W, H, { seed: 49, patina: 0.15 }); S.bevel(null, { lit: 2, dark: -2 }); });
+    const bolt = mesh(slab(Math.round(w * 0.7), 6, 5, { shape: 'rect', bevel: 1.2 }), [matte(bt, { k: 1.04 }), sideMat('brass')], B, { ink: 0.7, inkColor: INKC.brass });
+    nailHead(bolt, -w * 0.16, 0, 2.5, 1.1, 'brass');
+    const sp = new Spring(get() ? 1 : 0, 30, 0.42); let last = NaN;
+    const place = () => { bolt.position.set(-w * 0.12 + sp.x * w * 0.2, 0, 4.5); };
+    place();
+    p.onFrame = (dt) => { sp.target = get() ? 1 : 0; if (sp.rest && sp.x === last) return false; sp.update(Math.min(dt, 1 / 30)); if (sp.rest) sp.snap(); last = sp.x; place(); return true; };
+  };
+}
+
+/** scroll end: the rolled-up sheet (paper ends inset by `inset` px) on a turned oak rod with brass bead-and-cove finials
+ *  past both ends (pad l/r >= 30); spin() (px of paper travelled) turns the roll */
+export function roller(o: { seed?: number; inset?: number; spin?: () => number } = {}): Builder {
+  return (p) => {
+    const w = p.w, h = p.h, B = p.body, seed = o.seed ?? 77; const r = Math.round(h * 0.42), L = Math.round(w), PL = Math.max(10, L - 2 * (o.inset ?? 24));
+    const axle = new THREE.Group(); B.add(axle);
+    const t = surfTex(96, 2 * r, (S, W, H) => { parchment(S, 0, 0, W, H, { seed, torn: 0, tone: 4 }); for (let y = 0; y < H; y++) { S.shift(Math.round(W * 0.31), y, -2); S.shift(Math.round(W * 0.31) + 1, y, -1); } });
+    const roll = mesh(turned([[r * 0.84, -PL / 2], [r, -PL / 2 + 3], [r * 0.97, 0], [r, PL / 2 - 3], [r * 0.84, PL / 2]], 18, { sub: 2 }), matte(t), axle, { ink: 1, inkColor: INKC.paper });
+    const rod = mesh(turned([[r * 0.55, -L / 2], [r * 0.62, -L / 2 + 4], [r * 0.6, 0], [r * 0.62, L / 2 - 4], [r * 0.55, L / 2]], 12, { sub: 2 }), plainMat('oak', { stripe: true }), axle, { ink: 0.8, inkColor: INKC.oak });
+    const fin = turned([[0, 0], [3.4, 0], [4.2, 3], [6.6, 5], [6.6, 7], [4.4, 9], [5.4, 13], [9, 17], [10.4, 21], [9.4, 24], [6, 26.5], [2.6, 28.4], [0, 29]], 14);
+    const k = Math.min(1, h / 30) * 0.86;
+    for (const sd of [-1, 1]) { const f = mesh(fin, plainMat('brass', { tone: 3, stripe: true }), axle, { ink: 0.8, inkColor: INKC.brass }); f.rotation.x = sd > 0 ? 0 : Math.PI; f.position.set(0, sd * (L / 2 - 2), 0); f.scale.setScalar(k); }
+    void roll; void rod;
+    axle.rotation.order = 'ZYX'; axle.rotation.z = Math.PI / 2; // lies along x; spins about its own axis
+    if (o.spin) { let last = NaN; p.onFrame = () => { const v = o.spin!(); if (v === last) return false; last = v; axle.rotation.y = v / Math.max(4, r); return true; }; }
   };
 }

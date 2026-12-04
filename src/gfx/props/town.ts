@@ -8,6 +8,7 @@ import { lanternBody, crateBody, barrelBody, flameCards, ITEMS } from './items';
 import { bushBlob } from './nature';
 import type { TexKey } from '../tex';
 import { atlas } from '../tex';
+import { buildCottage, type CottageOpts } from './cottage';
 
 export const WALL_COLS = ['#f6d2a8', '#f4e2a8', '#cfe4e8', '#f0c0b4', '#f4f0e4', '#c4e4c4', '#e8d0f0', '#fff0d8'];
 export const TRIM_COLS = ['#2f8f8f', '#2f6fb0', '#3f9a4f', '#b0402f', '#e0a83a', '#4a5ab0', '#8a3a7a'];
@@ -146,7 +147,7 @@ export function buildHouse(ks: KitSet, o: HouseOpts, info: PropInfo) {
 
 // ---------------------------------------------------------------- builders
 export const TOWN: Record<string, PropBuilder> = {
-  house(ks, o, info) { buildHouse(ks, { ...(o as HouseOpts), seed: o.seed, lit: o.lit, sign: o.sign as TexKey | undefined, wall: o.color, trim: o.trim, far: o.far }, info); },
+  house(ks, o, info) { buildCottage(ks, { ...(o as CottageOpts), seed: o.seed, lit: o.lit as boolean | undefined, sign: o.sign as TexKey | undefined, wall: (o.color as string) ?? (o.wall as string | undefined), trim: o.trim, far: o.far }, info); },
   hut(ks, o, info) { // driftwood shack on a stone footing with a patched lean-to roof and a porch (Grandpa's)
     const seed = o.seed ?? 1, w = (o.w ?? 4.2) as number, d = (o.d ?? 3.4) as number, h = 2.5; const k = ks.ink;
     k.boxB(w + 0.2, 0.45, d + 0.2, { t: 'stone' }, 0, -0.2, 0);

@@ -37,7 +37,7 @@ Interact E / pad X (priority: mark the spyglass target > hold to grapple > weigh
 `at=<islandId>`, `t=<hour>` (fixed unless `flow=1`), `w=clear|breezy|rain|fog|storm`, `enc=patrol|hesper|rook|merchant|pirate`
 (`near=1` alongside, `struck=1` colours struck), `fleet=N`, `map=1`, `spy=1`, `anchor=1`, `aim=port|star`, `fire=port|star`,
 `dmg=0..1`, `sail=0..2`, `speed=m/s`, `heading=deg`, `cam=quarter|side|bow|high|low|stern` (+`yaw`,`pitch`,`dist`),
-`fresh=1`, `hud=0`.
+`fresh=1`, `hud=0`, `isl=mercy_rock,wreck` (build only these islands: memory-light headless checks).
 
 ## Tuning
 All numbers live in `src/data/sea.ts` (`SEA`: wind, gun, lod {ship, island, crew}, wall, patrol/rook/hesper cooldowns, bounty).

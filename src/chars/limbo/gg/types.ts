@@ -31,6 +31,8 @@ export interface Seg {
   side: number;
   /** garment layer this shell belongs to (paint) */
   layer?: string;
+  /** SALTCROWN: 16-sided rings (each chamfer is a three-facet arc): rounder limbs and trunks (giants' anatomy) */
+  round?: boolean;
 }
 
 /** a resolved garment: what the painters need from an Outfit LookPart */
@@ -60,6 +62,8 @@ export interface Dress {
   clipboard?: boolean;
   /** SALTCROWN: a wooden peg below this knee */
   peg?: 'L' | 'R';
+  /** SALTCROWN: sculpted anatomy (giants) */
+  anat?: import('../humanRig').Anatomy;
   /** SALTCROWN: a wide buckled belt / a knotted sash at the waist */
   belt?: Garm; sash?: Garm;
   /** SALTCROWN race features (limbo/humanRig RaceDress) */

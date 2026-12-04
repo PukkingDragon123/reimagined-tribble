@@ -218,6 +218,8 @@ export class Battle {
       for (const u of sim.units) if (u.alive) { out.add(u.pos); n++; }
       if (n) out.divideScalar(n); else out.copy(sim.arena.center);
     }
+    // compose for the HUD: the brawl sits a little above screen centre, clear of the card hand along the bottom
+    if (!this.cam.tactical) { const k = 1.1 * (this.cam.dist / 15.5); out.x += Math.sin(this.cam.yaw) * k; out.z += Math.cos(this.cam.yaw) * k; }
     if (this.cam.tactical) out.lerp(_c.copy(sim.arena.center).setY(out.y), 0.5);
     out.y = Math.max(out.y, sim.arena.seaLevel) + 0.9;
     this.focus.copy(out);

@@ -169,7 +169,7 @@ export const INKC = { wood: 0x1c0c08, oak: 0x22100a, tar: 0x0a0607, brass: 0x2a1
 export function disposeTree(root: THREE.Object3D) {
   root.traverse((o) => {
     const m = o as THREE.Mesh; if (!m.isMesh) return;
-    if (m.userData.ownGeo) m.geometry.dispose();
+    if (m.userData.ownGeo) { m.geometry.dispose(); (m.userData.hullMesh as THREE.Mesh | undefined)?.geometry.dispose(); }
     for (const mt of Array.isArray(m.material) ? m.material : [m.material]) { const mm = mt as THREE.MeshLambertMaterial; if (!mm?.userData?.own) continue; mm.map?.dispose(); mm.dispose(); }
   });
 }

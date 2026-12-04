@@ -189,8 +189,15 @@ The following are generated in code:
 - Rain, fog banks and lightning.
 - Lens dirt.
 
-## UI (UI agent): textures, icons, input prompts, live UI objects
+## UI (UI agent): crafted UI objects, textures, icons, input prompts, live UI objects
 Everything in `public/ui`, `public/icons` and `src/ui/gen` is baked from the sources below by `tools/ui-assets` (fetch + bake).
+
+### Crafted UI objects (`src/ui/craft`): code, no external assets
+- Techniques ported/adapted from the owner's own **Lerfolese** `src/ui3d/craft.js` (tone-indexed pixel surfaces and their
+  material painters: wood grain, brushed brass + patina, parchment, stitched leather, wax seal; chamfered slabs with
+  front-projected UVs; inverted-hull ink outlines; springy bodies) and OddWorld (automatic-disco `src/ui/kit`) UI philosophy.
+  Ramps partly from Lerfolese `src/gfx/art/ramps.js`. The objects (plaques on rope, tags on twine, bottle shelves, coin pouch,
+  logbook, chart table, frames) are Saltcrown's own designs.
 
 ### Photo textures (UI tiles `public/ui/tex`, frames/plates `public/ui/frame`, model maps `public/ui/pbr`), full 1K source resolution
 - Poly Haven, CC0 1.0 (https://polyhaven.com/license): wood_table_worn, wood_cabinet_worn_long, wood_floor_deck, weathered_planks,
@@ -228,7 +235,8 @@ Cast as brass reliefs (`public/icons/glyph`) and ink stamps (`public/icons/ink`)
 - Humans and every race body: the owner's **Limbo Phobia** human pipeline (repo fictional-octo-train @2cc4367,
   `src/entities`: HumanRig, humanLooks, humanAnim, humanRagdoll, the gg body / face / texel painter), ported to
   TypeScript in `src/chars/limbo/`. Interim race features (muzzles, beaks, ears, tails, wings, cog parts) are built
-  and painted in that same kit (no external assets).
+  and painted in that same kit (no external assets). Giant anatomy (`gg/body.ts` sculpt) and the Ledger King's void body
+  (`src/chars/voidBody.ts`, `voidKing.ts`) are original, built in code (no external assets).
 - Weapons (`public/models/weapons`, built by `tools/chars/weapons.mjs`, manifest `art/chars/weapons.json`): Poly Haven
   3D models, CC0 1.0 (https://polyhaven.com/license), original PBR maps: Wooden Handle Saber by Ulan Cabanilla
   (cutlass), Fish Knife by Mateusz Sadek (knives), Pipe Wrench by Will Evarts (wrench), Brass Pan 01 by Rico Cilliers

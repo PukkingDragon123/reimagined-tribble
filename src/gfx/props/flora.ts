@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { foliage, foliageDepth } from './foliage';
 import { MODELS, instanceModel, type ModelName } from '../models';
 import { Grove, treeGeo, TREE_KINDS, type GroveKind } from './grove';
+import { keepPatch } from './worldmat';
 export { foliage } from './foliage';
 
 /** Poly Haven plant GLBs (near model; '<kind>_far' is its LOD) */
@@ -51,7 +52,7 @@ function mats() {
         #endif
         float fd = distance(wp.xyz, cameraPosition); transformed *= 1.0 - smoothstep(30.0, 50.0, fd); }`);
   })(grass.onBeforeCompile);
-  grass.customProgramCacheKey = () => 'foliage-grass-v2';
+  grass.customProgramCacheKey = () => 'foliage-grass-v2'; keepPatch(grass);
   _mats = { bark, frond, frondDepth: foliageDepth(frond.map!, 0.42, 1), grass, grassDepth: foliageDepth(grass.map!, 0.38, 1) };
   return _mats;
 }

@@ -404,6 +404,8 @@ export class Diorama {
     }).catch((e) => { console.warn('[codex] ledger set', e); return null; });
     return this.ledgerP;
   }
+  /** resolves when the Ledgerstone set has loaded (starts loading it if needed) */
+  whenLedger(): Promise<LedgerSet | null> { return this.loadLedger(); }
   /** the King's seat in world space (legends theme) */
   seat(out: THREE.Vector3): THREE.Vector3 | null {
     if (!this.ledger) return null;

@@ -47,7 +47,9 @@ export function makeInstance(m: SpeciesModel): { mesh: THREE.SkinnedMesh; bones:
   const fx: CreatureFx = { flag: { value: 1 }, flash: { value: 0 }, flashCol: { value: new THREE.Color(1, 1, 1) }, decay: { value: 0 }, moss: { value: 0 }, dissolve: { value: 0 }, glow: { value: 1 } };
   const mat = new THREE.MeshLambertMaterial({ map: m.tex, alphaTest: 0.5, side: THREE.DoubleSide, flatShading: false });
   // small creatures carry a soft sheen on their silhouettes and a touch more value so they read against the foliage
-  const rim = { value: THREE.MathUtils.clamp((1.1 - m.rig.length) / 0.8, 0, 1) * 0.55 };
+  // SALTCROWN: the style layer (src/gfx/style.ts) paints its own sky rim, so the sheen is off; the page is already pixel art
+  const rim = { value: 0 };
+  mat.userData.noPixel = true;
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uFlash = fx.flash; sh.uniforms.uFlashCol = fx.flashCol; sh.uniforms.uDecay = fx.decay; sh.uniforms.uMossC = fx.moss; sh.uniforms.uDissolve = fx.dissolve; sh.uniforms.uGlowK = fx.glow; sh.uniforms.uRim = rim;
     sh.uniforms.uMossA = { value: new THREE.Color(VEYR.mossDark) }; sh.uniforms.uMossB = { value: new THREE.Color(VEYR.moss) }; sh.uniforms.uMossL = { value: new THREE.Color(VEYR.mossLight) }; sh.uniforms.uVein = { value: new THREE.Color(VEYR.vein) };
@@ -85,13 +87,7 @@ if (uRim > 0.0) {
   totalEmissiveRadiance += diffuseColor.rgb * (rimF * 1.1 + 0.12) * uRim * (1.0 - uDecay);
 }
 if (glowA > 0.5 && glowA < 0.98) totalEmissiveRadiance += glowC * 1.6 * uGlowK * (1.0 - uDecay);
-#if NUM_DIR_LIGHTS > 0
-// wet eyes (texels marked 253): the one cornea facet turned to the sun's half-vector shows its small, hard specular
-if (glowA > 0.985 && glowA < 0.997) {
-  vec3 hv = normalize(directionalLights[0].direction + normalize(vViewPosition));
-  totalEmissiveRadiance += directionalLights[0].color * step(0.975, dot(normalize(normal), hv)) * 0.35 * (1.0 - uDecay);
-}
-#endif
+// SALTCROWN: matte everywhere - no wet-eye glint (eyes are flat painted plates)
 if (mossM > 0.5 && ch(cpx + 7.7) > 0.93) totalEmissiveRadiance += uVein * 1.4;
 totalEmissiveRadiance += uFlashCol * uFlash * 0.9;`);
   };

@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import type { Action } from '../core/input';
 import { engine } from '../core/engine';
 import { ui, h } from './ui';
+import { Prop } from './craft/stage';
+import { plaque, tag } from './craft/things';
 import { glyph } from './glyph';
 
 export interface WorldLabelOpts {
@@ -43,6 +45,7 @@ export class WorldLabel {
     const inner = h('div', 'wl-in', this.el);
     if (k === 'prompt') { this.gl = glyph(o.action || 'interact'); inner.appendChild(this.gl); }
     this.textEl = h('span', 'wl-text', inner, text);
+    if (k !== 'name') new Prop(inner, k === 'tag' ? tag('manila', { seed: 17 }) : plaque('black', { seed: 19 }), k === 'tag' ? { hover: false, hang: 10, hangX: (w) => -w / 2 + 18, pad: { t: 14, r: 8, b: 10, l: 8 }, shadow: { x: 2, y: 4, blur: 3, a: 0.45 } } : { hover: false, pad: { t: 6, r: 8, b: 10, l: 6 }, shadow: { x: 2, y: 4, blur: 3, a: 0.45 } });
     if (o.color) this.textEl.style.color = o.color;
     if (o.hidden) this.show(false);
     all.add(this);

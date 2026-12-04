@@ -318,6 +318,11 @@ class MenuMode implements Mode {
     const rim = new THREE.SpotLight(0xffd6a8, 520, 46, 0.42, 0.85, 1.3);
     rim.position.copy(seat).addScaledVector(FWD, 16).add(new THREE.Vector3(0, 9, 0)); rim.target.position.copy(seat).add(new THREE.Vector3(0, 2.6, 0));
     this.scene.add(rim, rim.target); this.rimSpot = rim;
+    // a narrow warm wash on the throne behind him: the stone takes the light, he does not, so he reads as a cut-out
+    const wash = new THREE.SpotLight(0xffc488, 1400, 70, 0.15, 0.9, 1.6);
+    wash.position.copy(seat).addScaledVector(FWD, -20).add(new THREE.Vector3(0, 10, 0));
+    wash.target.position.copy(seat).addScaledVector(FWD, 1.4).add(new THREE.Vector3(0, 2.6, 0));
+    this.scene.add(wash, wash.target);
     // the canopy's light leans in toward him (shafts slant at the seat from wherever they fall)
     for (const m of this.shafts.group.children) {
       const top = m.position, dxr = this._v.copy(seat).sub(top).dot(RIGHT), dy = seat.y + 2 - top.y;

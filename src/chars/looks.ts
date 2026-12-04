@@ -223,6 +223,8 @@ export function bodySpec(look: CharLook): BodySpec {
   const peg: BodySpec['peg'] = pegX ? (pegX === 'L' || pegX === 'R' ? pegX : rnd(14) < 0.5 ? 'L' : 'R') : '';
   const eyepatch: BodySpec['eyepatch'] = patchX ? (patchX === 'L' ? 'L' : 'R') : '';
   if (peg) o.peg = peg;
+  // giants are sculpted, not just scaled: muscle masses, a low round belly, tapered limbs, hands with weight
+  if (race === 'giant') o.anat = { mass: clamp(0.55 + (b - 1) * 0.6, 0.5, 1), belly: clamp(look.belly ?? (b >= 1.4 ? 0.85 : 0.55), 0, 1) };
   if (eyepatch) o.eyepatch = eyepatch;
   // ---------------- race features (interim: Limbo-kit muzzles, ears, tails, wings, brass head furniture until HEROKIT's
   // GLB parts load; Character drops a feature once its part is on)
@@ -245,7 +247,7 @@ export function bodySpec(look: CharLook): BodySpec {
     legG: (g > 1.3 ? 1 + (g - 1.3) * 0.3 : g < 0.8 ? 0.93 : 1) * (giant ? 1.12 : 1),
     shoulders: 1 + ((look.shoulders ?? 1) - 1) * 0.55,
     hips: fem > 0.5 ? 1.03 : 1,
-    belly: clamp(look.belly ?? 0, 0, 1) * (cog ? 0 : 1),
+    belly: clamp(look.belly ?? 0, 0, 1) * (cog || race === 'giant' ? 0 : 1),
     hands: giant ? 1.22 : forearm ? 1.08 : 1,
     feet: giant ? 1.12 : 1,
   };

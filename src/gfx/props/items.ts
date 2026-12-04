@@ -2,7 +2,7 @@
 // tables, stools, dummies, targets, boards, signposts, wells, fences, banners and flags.
 // Builders write into a KitSet in prop-local space (metres, base on y=0, front faces +z).
 import * as THREE from 'three';
-import type { Kit, Surf } from './kit';
+import { mat4, type Kit, type Surf } from './kit';
 import { type PropBuilder, type KitSet, V, TAU, h1 } from './core';
 import type { TexKey } from '../tex';
 
@@ -43,6 +43,44 @@ const WOOD: Surf = { t: 'wood' }, DARK: Surf = { t: 'woodDark' }, IRON: Surf = {
 const pick = <T,>(arr: T[], seed: number, i = 0) => arr[Math.floor(h1(seed, i) * arr.length) % arr.length];
 
 // ---------------------------------------------------------------- builders
+// ---------------------------------------------------------------- laundry garments
+const FOLDG = new Map<string, THREE.BufferGeometry>();
+/** grid in -0.5..0.5 (x, y) with vertical drape folds (z, metres) that deepen toward the free hem */
+function foldGrid(nx: number, ny: number, folds: number, amp: number, ph = 0): THREE.BufferGeometry {
+  const key = `${nx}|${ny}|${folds}|${amp}|${ph}`; let g = FOLDG.get(key); if (g) return g;
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+    const u = i / nx, v = j / ny, hang = 0.25 + 0.75 * (1 - v);
+    pos.push(u - 0.5 + Math.sin(v * 7 + ph) * 0.012 * (1 - v), v - 0.5, Math.sin(u * Math.PI * folds + ph) * amp * hang); uv.push(u, v);
+  }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+  g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  FOLDG.set(key, g); return g;
+}
+/** one garment hanging from (x, y) on the line (top edge at y), facing +z; k = the cloth layer (wind sway) */
+function garment(k: Kit, kind: string, w: number, surf: Surf, x: number, y: number, z: number, rz: number, seed: number) {
+  const ph = h1(seed, 3) * 6;
+  k.at(x, y, z, 0, () => {
+    if (kind === 'shirt') {
+      const bh = w * 1.05;
+      k.add(foldGrid(4, 5, 3, 0.03, ph), { ...surf, uv: 'keep', sway: (_x, yy) => (0.5 - yy) * 1.1 }, mat4(0, -bh / 2, 0, 0, 0, 0, w * 0.78, bh, 1));
+      for (const sd of [-1, 1]) k.add(foldGrid(2, 3, 1, 0.02, ph + sd), { ...surf, uv: 'keep', sway: (_x, yy) => (0.5 - yy) * 1.2 + 0.2 }, mat4(sd * w * 0.44, -w * 0.32, 0.01, 0, 0, sd * 0.42, w * 0.26, w * 0.55, 1));
+      k.add(foldGrid(3, 1, 1, 0.006, ph), { ...surf, c: new THREE.Color(surf.c as string).multiplyScalar(0.85), uv: 'keep', sway: 0 }, mat4(0, -0.03, 0.012, 0.2, 0, 0, w * 0.3, 0.07, 1)); // collar
+    } else if (kind === 'trousers') {
+      const lh = w * 1.6;
+      k.add(foldGrid(3, 1, 1, 0.006, ph), { ...surf, uv: 'keep', sway: 0 }, mat4(0, -0.05, 0, 0, 0, 0, w, 0.1, 1)); // waistband
+      for (const sd of [-1, 1]) k.add(foldGrid(2, 5, 2, 0.022, ph + sd * 2), { ...surf, uv: 'keep', sway: (_x, yy) => (0.5 - yy) * 1.2 }, mat4(sd * w * 0.24, -0.1 - lh / 2, 0, 0, 0, -sd * 0.05, w * 0.47, lh, 1));
+    } else if (kind === 'sheet') {
+      const fh = w * (0.75 + h1(seed, 5) * 0.35), bh = fh * (0.45 + h1(seed, 6) * 0.3);
+      k.add(foldGrid(6, 6, 4, 0.045, ph), { ...surf, uv: 'keep', sway: (_x, yy) => (0.5 - yy) * 1.0 }, mat4(0, -fh / 2, 0.012, 0, 0, 0, w, fh, 1));
+      k.add(foldGrid(6, 3, 3, 0.03, ph + 1), { ...surf, c: new THREE.Color(surf.c as string).multiplyScalar(0.8), uv: 'keep', sway: (_x, yy) => (0.5 - yy) * 0.8 }, mat4(0, -bh / 2, -0.012, 0, Math.PI, 0, w * 0.99, bh, 1)); // the fold over the back
+    } else {
+      const rh = w * (1.1 + h1(seed, 7) * 0.8);
+      k.add(foldGrid(2, 4, 1, 0.02, ph), { ...surf, uv: 'keep', sway: (_x, yy) => (0.5 - yy) * 1.3 }, mat4(0, -rh / 2, 0, 0, 0, (h1(seed, 8) - 0.5) * 0.3, w, rh, 1));
+    }
+  }, 0, rz);
+}
+
 export const ITEMS: Record<string, PropBuilder> = {
   barrel(ks, o, info) {
     const s = o.scale ?? 1, seed = o.seed ?? 1; const tint = o.color ?? pick(['#ffffff', '#e8d2b8', '#d8c0a0', '#f4e4cc'], seed);
@@ -332,14 +370,20 @@ export const ITEMS: Record<string, PropBuilder> = {
     if (posts) for (const x of [0, L]) ks.solid.cyl(0.05, 0.06, h + 0.1 + (x ? rise : 0), 6, { t: 'drift' }, x, (h + 0.1 + (x ? rise : 0)) / 2 - 0.05, 0);
     const line = (t: number) => V(t * L, h + rise * t - Math.sin(t * Math.PI) * sag, 0);
     const nSeg = Math.max(4, Math.round(L / 1.5)); ks.solid.tube(Array.from({ length: nSeg + 1 }, (_, i) => line(i / nSeg)), L > 8 ? 0.016 : 0.01, { t: 'rope' }, 3);
-    const cols = ['#e8e0d0', '#c84a3a', '#4a7ac0', '#e8c050', '#7ab060', '#f0f0f0', '#d890b0', '#405070'];
-    let t = 0.08;
-    while (t < 0.92) {
-      const kind = h1(seed, t * 100) < 0.45 ? 'shirt' : h1(seed, t * 50) < 0.55 ? 'trousers' : 'cloth';
-      const w = kind === 'cloth' ? 0.8 : 0.55; const p = line(t + (w / 2) / L); const c = cols[Math.floor(h1(seed, t * 77) * cols.length)];
-      const hh = kind === 'cloth' ? 0.9 : 0.6;
-      ks.cloth.sheet(w * s, hh * s, 3, 3, { t: kind as TexKey, c, ...(kind === 'cloth' ? { su: 1.5, sv: 1.5 } : {}), sway: (_x, y) => (0.5 - y) * 1.2 }, p.x, p.y - hh * s / 2 + 0.03, 0, 0, (h1(seed, t * 31) - 0.5) * 0.2, 0);
-      t += (w + 0.12) / L;
+    // real garments, not cut-out icons: folded cloth panels (shirt body + sleeves + collar, trouser legs on a waistband,
+    // sheets thrown over the line, rags, sailor stripes), sun-faded colours, every piece pegged and hanging on its own
+    const FADED = ['#e9e1cf', '#ddd2bb', '#c9b89a', '#8fa3b0', '#6f86a0', '#b86a55', '#c9a25c', '#8e9e78', '#b5a3b8', '#d8c8a8', '#a7552f', '#5c6e8a'];
+    let t = 0.06, n = 0;
+    while (t < 0.93) {
+      const q = h1(seed, n * 17.3 + 1), kind = q < 0.36 ? 'shirt' : q < 0.6 ? 'trousers' : q < 0.8 ? 'sheet' : 'rag';
+      const w = kind === 'sheet' ? 1.0 + h1(seed, n * 3.1) * 0.5 : kind === 'rag' ? 0.32 + h1(seed, n * 5.7) * 0.15 : kind === 'shirt' ? 0.62 : 0.5;
+      if (t + w / L > 0.95) break;
+      const p = line(t + (w / 2) / L); const c = FADED[Math.floor(h1(seed, n * 7.7) * FADED.length)];
+      const striped = kind !== 'trousers' && h1(seed, n * 9.1) < 0.22;
+      const surf: Surf = { t: (striped ? (h1(seed, n * 2.3) < 0.5 ? 'awningBlue' : 'awningRed') : kind === 'sheet' ? 'canvas' : 'cloth') as TexKey, c: striped ? '#efe6d6' : c, su: striped ? 0.6 : 1.4, sv: striped ? 0.6 : 1.4 };
+      garment(ks.cloth, kind, w * s, surf, p.x, p.y + 0.01, 0, (h1(seed, n * 31) - 0.5) * 0.18, seed + n);
+      for (const px of kind === 'sheet' ? [-0.42, 0.42] : kind === 'rag' ? [0] : [-0.24, 0.24]) ks.solid.box(0.022 * s, 0.07 * s, 0.03 * s, { t: 'wood', c: '#c9b490' }, p.x + px * w * s, p.y - 0.015, 0); // pegs
+      t += (w + 0.1 + h1(seed, n * 4.4) * 0.25) / L; n++;
     }
     info.size = [L, 0.4]; info.h = h; if (posts) info.colliders.push({ type: 'circle', r: 0.1, x: 0 }, { type: 'circle', r: 0.1, x: L });
   },

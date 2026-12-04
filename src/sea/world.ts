@@ -42,7 +42,7 @@ export class SeaWorld {
 
   /** builds the sky, the sea and every island's far silhouette; coastlines are measured from the far terrain (the
    *  detailed model is streamed in by distance: streamNear). Yields frames so a transition keeps animating. */
-  async build(progress?: (k: number) => void) {
+  async build(progress?: (k: number) => void, only?: string[]) {
     if (this.built) return;
     this.sky = createSky(this.scene);
     this.ocean = createOcean(this.scene);
@@ -50,6 +50,7 @@ export class SeaWorld {
     const n = ISLANDS.length;
     let i = 0;
     for (const def of ISLANDS) {
+      if (only && !only.includes(def.id)) { progress?.(++i / n); continue; }
       const s: SeaIsland = { def, far: null, near: null, field: null, showingNear: false, dist: 1e9 };
       try {
         s.far = buildIsland(def, { detail: 'far' }); s.far.group.position.set(def.x, 0, def.z); this.scene.add(s.far.group);

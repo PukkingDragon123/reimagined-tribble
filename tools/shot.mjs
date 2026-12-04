@@ -31,10 +31,10 @@ if (actionsFile) {
     if (a.move) await page.mouse.move(a.move[0], a.move[1]);
     if (a.click) await page.mouse.click(a.click[0], a.click[1], { button: a.button || 'left' });
     if (a.eval) await page.evaluate(a.eval);
-    if (a.shot) await page.screenshot({ path: a.shot });
+    if (a.shot) await page.screenshot({ path: a.shot, timeout: 240000 });
   }
 }
-await page.screenshot({ path: out });
+await page.screenshot({ path: out, timeout: 240000 });
 const fps = await page.evaluate(() => (window).__fps?.() ?? null).catch(() => null);
 console.log(`shot ${out}${fps ? ' fps~' + Math.round(fps) : ''}`);
 if (errors.length) console.log(errors.slice(0, 15).join('\n'));

@@ -75,6 +75,7 @@ export function dressOf(o: Outfit, app: Appearance, seed: number): Dress {
   if (o.belt) D.belt = garm(o.belt, 'belt');
   if (o.sash) D.sash = garm(o.sash, 'sash');
   if (o.race) D.race = o.race;
+  if (o.anat) D.anat = o.anat;
   if (D.suit === 'hazmat') {
     // the suit brings its own gloves, boots and hood: nothing else shows on the head
     D.hat = undefined; D.eyes = undefined; if (D.mask?.kind !== 'scarf') D.mask = undefined;

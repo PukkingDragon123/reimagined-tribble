@@ -11,7 +11,7 @@ export class LandCamera extends BattleCamera {
   private drag = false; private lastX = 0;
   constructor() {
     super();
-    this.pitch = 0.86; this.dist = 16; this.minD = 8.5; this.maxD = 26;
+    this.pitch = 0.68; this.dist = 13.5; this.minD = 7; this.maxD = 26;
     addEventListener('mousedown', this.onDown); addEventListener('mouseup', this.onUp); addEventListener('mousemove', this.onMove);
     addEventListener('contextmenu', this.onCtx);
   }

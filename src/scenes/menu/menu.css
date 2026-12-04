@@ -71,7 +71,7 @@
 .cx-blurb { margin-top: 12px; font-family: var(--font-mono); font-size: 16px; line-height: 16px; letter-spacing: 1px; color: #cdbb93; text-shadow: 0 2px 0 #000; }
 .cx-count { position: absolute; right: 60px; top: 48px; font-family: var(--font-pixel); font-size: 16px; line-height: 16px; letter-spacing: 1px; color: #dcc99c; text-shadow: 0 2px 0 #000; pointer-events: none; }
 .cx-tabs { position: absolute; left: 50%; top: 28px; transform: translateX(-46%); }
-@media (max-width: 1600px) { .cx-blurb { display: none; } }
+@media (max-width: 1600px) { .cx-blurb { display: none; } .cx-root .cx-count { right: auto; left: 64px; top: 74px; } }
 .cx-listwrap, .cx-pagewrap { position: absolute; top: 124px; bottom: 108px; display: flex; flex-direction: column; }
 .cx-listwrap > .panel, .cx-pagewrap > .panel { flex: 1; min-height: 0; }
 .cx-page .cx-kind { font-family: var(--font-mono); font-size: 16px; line-height: 16px; letter-spacing: 1px; color: #6d4b26; }
@@ -85,3 +85,5 @@
 .cx-fact .l { font-family: var(--font-mono); font-size: 16px; line-height: 16px; letter-spacing: 1px; color: #7c5a32; }
 .cx-fact .v { font-family: var(--font-title); font-size: 16px; line-height: 20px; color: #2b190b; }
 .cx-prompts { position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%); display: flex; gap: 26px; align-items: center; white-space: nowrap; }
+/* the kit's title plaque hangs over the top of the board: keep the first row / line clear of it */
+.cx-listwrap .panel > .pn-board > .pn-body, .cx-pagewrap .panel > .pn-board > .pn-body { padding-top: 36px; }

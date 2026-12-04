@@ -10,6 +10,7 @@
 //   studio() / studioEnv() / setStudioZoom(fn) / devPx()  the shared renderer, its env map, device px per CSS px
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { craftify } from './craft/restyle';
 
 export interface ShotOpts {
   /** model turn about its up axis (rad) */ yaw?: number;
@@ -143,6 +144,7 @@ export function bake(root: THREE.Object3D, w: number, h = w, o: ShotOpts = {}, o
   const pose: ShotOpts = { ...DEF_POSE, ...((root.userData.iconPose ?? {}) as ShotOpts), ...o };
   const ss = pose.ss ?? (w * h <= 160 * 160 ? 4 : 2), SW = w * ss, SH = h * ss, HW = w * 2, HH = h * 2, f = ss / 2;
   const prevParent = root.parent, prevPos = root.position.clone(), prevRot = root.rotation.clone();
+  if (!root.userData.noCraft) craftify(root);
   const camUsed = stage(root, w, h, pose);
   const restore = () => { pivot.remove(root); root.position.copy(prevPos); root.rotation.copy(prevRot); prevParent?.add(root); };
   if (!camUsed) { restore(); return cv; }
@@ -222,6 +224,7 @@ export interface LiveShadow { x: number; y: number; blur: number; color: string 
  *  frame they move. */
 export function shootInto(root: THREE.Object3D, g: CanvasRenderingContext2D, w: number, h: number, pose: ShotOpts, shadow?: LiveShadow | null) {
   const r = studio(); if (!r || w < 2 || h < 2) return;
+  if (!root.userData.noCraft) craftify(root);
   const prevParent = root.parent; const camUsed = stage(root, w, h, pose);
   try {
     if (!camUsed) return;

@@ -107,7 +107,8 @@ export class Animator {
     for (const b of B) b.quaternion.identity();
     rig.bones.forEach((bd, i) => B[i].position.set(bd.pos[0], bd.pos[1], bd.pos[2]));
     const dead = inp.state === 'dead';
-    this.deathT = dead ? Math.min(1, this.deathT + dt * 1.6) : 0;
+    // SALTCROWN: a knock-out can be got up from (the death pose eases back out instead of snapping)
+    this.deathT = dead ? Math.min(1, this.deathT + dt * 1.6) : Math.max(0, this.deathT - dt * 1.4);
     const spd = dead ? 0 : inp.speed;
     // gait phase: stride scales with speed
     const stride = Math.max(0.05, rig.stride * (0.55 + 0.45 * clamp(spd / (rig.stride * 3 + 0.1), 0, 1.4)));

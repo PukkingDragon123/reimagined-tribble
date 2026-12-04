@@ -11,6 +11,8 @@
 // Templates are shared; every card clones the materials it dims / burns (textures stay shared).
 import * as THREE from 'three';
 import type { SkillType } from '../data/types';
+import { ANIMALS } from '../data/animals';
+import { preloadCreatures } from '../chars/creatures';
 
 const BASE: string = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 export const url = (p: string) => BASE + p;
@@ -79,7 +81,7 @@ export function tex(path: string, srgb: boolean, rep = 1): THREE.Texture {
 // photo map is drawn down to a small crisp texel grid here (a vivid posterised ramp with stretched contrast so the
 // pattern reads on a 150 px card, shadows cool, lights warm), NEAREST when magnified (gfx/style pixelMap then leaves it
 // alone); materials get the game's style layer (gfx/style.ts) in card.ts; the ink is the overlay's own pass.
-const PIX = 128;
+const PIX = 256;
 function pixelize(t: THREE.Texture, srgb: boolean) {
   const img = t.image as CanvasImageSource & { width: number; height: number };
   if (!img || !img.width) return;
@@ -372,5 +374,9 @@ export function commonMats() {
 export function preloadTypes(types: SkillType[] = TYPES): Promise<void> {
   commonMats(); for (const t of types) typeKit(t);
   tex('ui/pbr/paper/diff.jpg', true);
-  return texturesReady();
+  // the companions' creature GLBs (their card pictures stay empty of them until loaded); capped so a slow load never
+  // holds a caller that awaits this
+  const pets = Object.values(ANIMALS).filter((a) => a.ability).map((a) => a.id);
+  const creatures = Promise.race([preloadCreatures(pets).catch(() => undefined), new Promise((r) => setTimeout(r, 25000))]);
+  return Promise.all([texturesReady(), creatures]).then(() => undefined);
 }

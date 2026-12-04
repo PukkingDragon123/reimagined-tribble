@@ -740,7 +740,7 @@ void main() {
     float nearL = 1.0 - smoothstep(50.0, 160.0, dist);
     if (nearL > 0.0) {
       float streak = step(0.972, sin(sw.y * 0.9 + sin(sw.x * 0.11) * 1.6 + t * 0.25) * sin(sw.x * 0.3 - t * 0.45 + sw.y * 0.05));
-      col = mix(col, sky, streak * 0.4 * nearL * (1.0 - calm) * (1.0 - foam));
+      col = mix(col, sky, streak * 0.28 * nearL * (1.0 - calm) * (1.0 - foam));
     }
     // ---- the sun (moon) on the water: a stepped path, flat glints, pixel sparkles
     float rl = max(dot(R, L), 0.0);

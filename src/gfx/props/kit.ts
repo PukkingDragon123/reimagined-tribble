@@ -64,6 +64,7 @@ export class Kit {
     full.decompose(_p, _q, _s); const sx = Math.abs(_s.x), sy = Math.abs(_s.y), sz = Math.abs(_s.z);
     _n3.getNormalMatrix(full);
     const P = geo.attributes.position as THREE.BufferAttribute, N = geo.attributes.normal as THREE.BufferAttribute | undefined, U = geo.attributes.uv as THREE.BufferAttribute | undefined;
+    const VC = geo.attributes.color as THREE.BufferAttribute | undefined; // per-vertex tint multiplier (tile / thatch courses)
     const A = atlas(); const tl = A.tiles[s.t]; if (!tl) throw new Error('tex tile ' + s.t);
     const dens = s.d ?? TEXEL, ku = dens / (tl.mw * TEXEL), kv = dens / (tl.mh * TEXEL); const mode = s.uv ?? 'box';
     const tw = tl.clamp ? -tl.w : tl.w;
@@ -88,8 +89,9 @@ export class Kit {
       }
       if (s.rot) { const t = u; u = w * (tl.mw / tl.mh); w = -t * (tl.mh / tl.mw); }
       this.uv.push(u, w);
-      if (s.shade) { const f = s.shade(lx, ly, lz); if (typeof f === 'number') this.col.push(_c.r * f, _c.g * f, _c.b * f); else this.col.push(_c.r * f[0], _c.g * f[1], _c.b * f[2]); }
-      else this.col.push(_c.r, _c.g, _c.b);
+      let cr = _c.r, cg = _c.g, cb = _c.b; if (VC) { cr *= VC.getX(i); cg *= VC.getY(i); cb *= VC.getZ(i); }
+      if (s.shade) { const f = s.shade(lx, ly, lz); if (typeof f === 'number') { cr *= f; cg *= f; cb *= f; } else { cr *= f[0]; cg *= f[1]; cb *= f[2]; } }
+      this.col.push(cr, cg, cb);
       this.tile.push(tl.x, tl.y, tw, tl.h);
       const sw = s.swayV ? s.swayV[i] ?? 0 : typeof s.sway === 'function' ? s.sway(lx, ly, lz) : s.sway ?? 0;
       this.fx.push(s.e ?? 0, sw);

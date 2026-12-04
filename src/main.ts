@@ -20,7 +20,7 @@ async function boot() {
   (window as any).__engine = engine;
   registerModes();
   installPortraits();
-  installStyle(engine); // the Saltcrown look: every viewed scene is stylized (gfx/style.ts)
+  if (!/[#&]nostyle=1/.test(location.hash)) installStyle(engine); // the Saltcrown look (gfx/style.ts); #...&nostyle=1 = A/B off
   await document.fonts.load('16px Alagard').catch(() => {});
   const params = new URLSearchParams(location.hash.slice(1));
   const dev = params.get('dev');

@@ -17,7 +17,10 @@ import { marineGrunt } from '../chars/presets';
 import { FxSystem } from '../gfx/fx';
 import { model, type ModelName } from '../gfx/models';
 import { overlay } from './overlay';
-import { stylize as houseStyle } from '../gfx/style';
+import { stylize as houseStyle, celGrass, grassSpots, GRASS_PAL } from '../gfx/style';
+import { buildShip, type ShipModel } from '../gfx/ship';
+import { floraGroup, type FloraPlacement, type FloraKind } from '../gfx/props/flora';
+import { setpiece } from '../gfx/setpieces';
 
 export const TILE_W = 256, TILE_H = 304, COLS = 8, ROWS = 3;
 const STAGE_Y = 300, STAGE_GAP = 400;
@@ -110,6 +113,55 @@ void main(){
   gl_FragColor = vec4(c, 1.0);
 }`;
 
+// ------------------------------------------------------------------------------------------------ sets
+// Every picture has a real place behind the fight: a sloop's deck (rail, mast, sails, rigging, the sea past the bow), a
+// palm beach (sand, palms, tropical scrub, grass, rocks, driftwood) or a harbour shack front (porch, lantern, cargo,
+// a table of bottles). One shared set per kind, moved into whichever stage renders (the others are hidden then).
+type SetKind = 'deck' | 'beach' | 'harbour';
+const SET_OF: Record<SkillType, SetKind> = { sword: 'deck', gun: 'deck', ship: 'deck', fire: 'deck', fist: 'harbour', support: 'harbour', animal: 'beach', water: 'beach' };
+interface StageSet { group: THREE.Group; ship?: ShipModel; mastZ?: number }
+const SETS = new Map<SetKind, StageSet>();
+const texT = new THREE.TextureLoader();
+function groundTex(path: string, rep: number, srgb: boolean) { const t = texT.load(path); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; }
+function ground(diff: string, nor: string, size: number, rep: number, color = 0xffffff) {
+  const g = new THREE.PlaneGeometry(size, size); g.rotateX(-Math.PI / 2);
+  const m = new THREE.MeshStandardMaterial({ map: groundTex(diff, rep, true), normalMap: groundTex(nor, rep, false), color, roughness: 1, metalness: 0 });
+  const me = new THREE.Mesh(g, m); me.receiveShadow = true; return me;
+}
+const M4 = (x: number, y: number, z: number, ry: number, s: number) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(s, s, s));
+function put(g: THREE.Group, name: ModelName, x: number, z: number, ry: number, h?: number) { const o = model(name, { shadows: false, ...(h ? { h } : {}) }); o.position.set(x, 0, z); o.rotation.y = ry; g.add(o); return o; }
+function stageSet(k: SetKind): StageSet {
+  let S = SETS.get(k); if (S) return S;
+  const g = new THREE.Group(); g.name = 'card-set:' + k; S = { group: g };
+  if (k === 'deck') {
+    // a sloop, bow away from the camera: the fight is on its deck, the mast and sails rise behind
+    const ship = buildShip('sloop', { detail: 'near', figurehead: true });
+    ship.group.rotation.y = Math.PI; g.add(ship.group);
+    S.ship = ship; S.mastZ = ship.masts.length ? -ship.masts[0].z : -2;
+    ship.group.position.y = -ship.deckY;
+  } else if (k === 'beach') {
+    g.add(ground('models/terrain/coast_sand_01_diff.jpg', 'models/terrain/coast_sand_01_nor.jpg', 44, 9, 0xf4e2c0));
+    const F: FloraPlacement[] = [];
+    const palm = (x: number, z: number, ry: number, s: number, v: number) => F.push({ kind: ('palm_' + v) as FloraKind, m: M4(x, 0, z, ry, s) });
+    palm(-3.4, -4.2, 0.4, 1.0, 0); palm(2.9, -5.6, 2.1, 0.92, 1); palm(-0.6, -8.5, 1.2, 1.1, 2); palm(5.6, -3.2, 3.6, 0.85, 3); palm(-6.5, -6.8, 5.1, 1.05, 1);
+    const plant = (kind: FloraKind, x: number, z: number, ry: number, s = 1) => F.push({ kind, m: M4(x, 0, z, ry, s) });
+    plant('bush_a', -2.6, -3.2, 0.3); plant('fern_b', 1.8, -3.6, 1.2); plant('bush_c', 4.2, -4.6, 2.2); plant('fern_a', -4.6, -2.4, 0.8); plant('shrub_b', 0.6, -5.2, 2.9);
+    plant('bush_b', -1.2, -6.0, 1.7, 1.2); plant('fern_c', 3.4, -2.6, 0.2, 0.8); plant('shrub_low', -3.0, -1.6, 1.1);
+    g.add(floraGroup(F, { shadows: false }));
+    const spots = grassSpots(420, -7, -9, 7, -1.2, () => 0, { h: [0.22, 0.5], seed: 7 });
+    g.add(celGrass(spots, { pal: GRASS_PAL.tropic, ground: '#c8b07a' }));
+    put(g, 'coast_rocks', 4.6, -2.0, 0.6); put(g, 'rock_b', -4.2, -1.0, 1.3, 0.5); put(g, 'driftwood', 2.4, 1.0, 2.6); put(g, 'conch', -1.6, 1.3, 0.4);
+  } else {
+    g.add(ground('models/tex1k/weathered_planks_diff.jpg', 'models/tex1k/weathered_planks_nor.jpg', 36, 12, 0xe8d4b8));
+    const hut = setpiece('hut', { lod: 0, seed: 3 }); hut.position.set(0.4, 0, -6.4); g.add(hut);
+    put(g, 'barrel', -2.6, -2.8, 0.3); put(g, 'barrel', -3.3, -3.4, 1.1); put(g, 'crate', 3.0, -3.0, 0.5); put(g, 'crate_small', 3.4, -2.2, 1.4);
+    put(g, 'table', -3.6, -0.6, 0.2); put(g, 'bottles', -3.6, -0.6, 0.6).position.y = 0.78; put(g, 'goblets', -3.3, -0.4, 0.1).position.y = 0.78;
+    put(g, 'stool', -2.7, 0.3, 0.7); put(g, 'lantern', 2.3, -1.6, 0.3); put(g, 'bucket', 4.2, -0.8, 0.9); put(g, 'basket', -1.6, -3.6, 2.0);
+  }
+  houseStyle(g);
+  SETS.set(k, S); return S;
+}
+
 // ------------------------------------------------------------------------------------------------ performers
 interface Who { look?: CharLook; weapon?: string | null; creature?: string; personality?: string }
 function performer(def: SkillDef): Who {
@@ -154,7 +206,7 @@ class Stage {
   private camPos = new THREE.Vector3(); private camLook = new THREE.Vector3();
   private matchQ: THREE.Quaternion | null = null; private matchK = 0;
   private hits = 0; private anchorObj: THREE.Object3D | null = null; private anchorT = -1;
-  private h = 1.8; private ranged = false;
+  private h = 1.8; private ranged = false; private set: SetKind = 'deck';
   private own: { dispose(): void }[] = [];
   readonly base = new THREE.Vector3();
 
@@ -170,8 +222,8 @@ class Stage {
     const dm = new THREE.ShaderMaterial({ vertexShader: DOME_VS, fragmentShader: DOME_FS, side: THREE.BackSide, depthWrite: false,
       uniforms: { uZen: { value: new THREE.Color(M.zen) }, uHor: { value: new THREE.Color(M.hor) }, uSea: { value: new THREE.Color(M.sea) }, uSun: { value: new THREE.Color(M.sun) }, uSunDir: { value: new THREE.Vector3(...M.keyDir).normalize() } } });
     this.dome = new THREE.Mesh(w.domeGeo, dm); this.dome.renderOrder = -10; this.dome.frustumCulled = false; this.root.add(this.dome);
-    const dg = new THREE.CircleGeometry(16, 48); dg.rotateX(-Math.PI / 2); this.own.push(dm, dg);
-    const deck = new THREE.Mesh(dg, w.deck); this.root.add(deck);
+    this.own.push(dm);
+    this.set = SET_OF[def.type];
     // who performs it, on whom
     const who = performer(def);
     const tgt = def.target;
@@ -203,7 +255,7 @@ class Stage {
     const blob = (o: THREE.Object3D, r: number) => { const g = new THREE.PlaneGeometry(r * 2, r * 2), mt = new THREE.MeshBasicMaterial({ map: w.blob, color: 0x000000, transparent: true, depthWrite: false, opacity: 0.55 }); this.own.push(g, mt); const m = new THREE.Mesh(g, mt); m.rotation.x = -Math.PI / 2; m.position.set(o.position.x, 0.012, o.position.z); this.root.add(m); };
     blob(this.actor.root, Math.max(0.55, ((this.actor as Creature).radius ?? 0.4) * 1.6)); if (this.dummy) blob(this.dummy.root, 0.55);
     // set dressing
-    M.props.forEach((p, i) => { const o = model(p, { shadows: false }); o.position.set(i ? 2.6 : -2.4, 0, i ? -3.4 : -2.8); o.rotation.y = i ? -0.5 : 0.7; this.root.add(o); });
+    if (this.set === 'deck') M.props.forEach((p, i) => { if (p === 'cannon' || p === 'lifebuoy') return; const o = model(p, { shadows: false }); o.position.set(i ? 2.2 : -1.9, 0, i ? -1.6 : -1.2); o.rotation.y = i ? -0.5 : 0.7; this.root.add(o); });
     if (def.id === 'anchor_drop') { this.anchorObj = model('anchor', { h: 1.5 * s, shadows: false }); this.anchorObj.visible = false; this.root.add(this.anchorObj); }
     this.frame();
     this.actor.onEvent = (e: string) => { if (e === 'hit' || e === 'release') this.hit(); };
@@ -340,6 +392,11 @@ class Stage {
     if (!this.unculled && (isChar(this.actor!) || (this.actor as Creature).loaded)) {
       this.unculled = true; this.root.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) o.frustumCulled = false; });
     }
+    // the shared set: into this stage, the fight centred on it (on deck: between the rails, the mast ahead)
+    const S = stageSet(this.set);
+    if (S.group.parent !== this.root) this.root.add(S.group);
+    const dx = this.dummy ? this.dummy.root.position.x : 0;
+    S.group.position.set(this.set === 'deck' ? dx * 0.5 : 0, 0, this.set === 'deck' ? -(S.mastZ ?? 0) - 2.6 : 0);
     for (const st of slots) if (st && st !== this) st.root.visible = false;
     r.setRenderTarget(w.scratch); r.setClearColor(M.fog, 1); r.clear(true, true, false);
     r.render(w.scene, this.cam);

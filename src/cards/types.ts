@@ -56,6 +56,9 @@ export interface HandOpts {
   tips?: boolean;
   /** shift of the hand's centre in CSS px (+ right), e.g. to clear a HUD panel at the bottom left */
   offsetX?: number | (() => number);
+  /** CSS selector of HUD elements the hand slides right to clear when they overlap its band (default '.cb-cap', combat's
+   *  captain plate; '' = off) */
+  avoid?: string;
   /** live 3D art in the windows (default true) */
   live?: boolean;
   /** a card was played (after host.play() said yes) */

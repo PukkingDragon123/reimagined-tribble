@@ -9,7 +9,7 @@
 //   celFlowers('hibiscus', [[x, y, z, size], ...]); reeds(spots); lilyPads(spots)
 import * as THREE from 'three';
 import { WIND } from '../toon';
-import { hookWind } from './worldmat';
+import { hookWind, keepPatch } from './worldmat';
 import { celGrass, GRASS_PAL } from '../style';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -195,7 +195,7 @@ function swayMat(key: string, params: THREE.MeshStandardMaterialParameters, o: {
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal);');
   };
   m.customProgramCacheKey = () => 'grove|' + (o.flutter ? 'f' : '') + (o.foliage ? 'l' : '');
-  MATS.set(k, m); return m;
+  keepPatch(m); MATS.set(k, m); return m;
 }
 export const foliageMat = (kind: string) => swayMat('leaf:' + kind, { map: leafTex(kind), alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true, roughness: 0.85 }, { flutter: true, foliage: true });
 export const woodMat = (kind: string) => swayMat('wood:' + kind, { map: barkTex(kind), vertexColors: true });
@@ -349,7 +349,7 @@ function flowerMat() {
       vec4 mvPosition = viewMatrix * gw; gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(normalize(vNormal) * 0.45 + (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);');
   };
-  m.customProgramCacheKey = () => 'grove-flower'; FMAT = m; return m;
+  m.customProgramCacheKey = () => 'grove-flower'; keepPatch(m); FMAT = m; return m;
 }
 /** spots: [x, y, z, size] -> one InstancedMesh of a flower kind */
 export function celFlowers(kind: string, spots: number[][]): THREE.InstancedMesh {

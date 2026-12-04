@@ -190,7 +190,9 @@ function applyPixel(m: StyledMat) {
 export function stylize<T extends THREE.Object3D>(root: T, o: { ink?: boolean } = {}): T {
   root.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
-    if (!mesh.isMesh || (mesh as unknown as THREE.Points).isPoints) return;
+    const any = obj as THREE.Mesh & { isPoints?: boolean; isSprite?: boolean };
+    if (any.material && (mesh.isMesh || any.isPoints || any.isSprite)) veilAlpha(any.material as THREE.Material | THREE.Material[]);
+    if (!mesh.isMesh || any.isPoints) return;
     if (skipUp(obj)) return;
     const ink = o.ink !== false && !inkOff(obj);
     const one = (src: THREE.Material) => {
@@ -215,6 +217,18 @@ function meshSize(mesh: THREE.Mesh) {
   if (!g.boundingSphere) g.computeBoundingSphere();
   mesh.getWorldScale(_s);
   return (g.boundingSphere?.radius ?? 0.5) * 2 * Math.max(_s.x, _s.y, _s.z);
+}
+/** Smoke, mist and other see-through FX must hide the ink of what lies behind them: they blend colour as usual but
+ *  scale the target alpha down (dst.a *= 1 - src.a), so the composite stops inking (and AOs less) under them. */
+const veiled = new WeakSet<THREE.Material>();
+function veilAlpha(mm: THREE.Material | THREE.Material[]) {
+  for (const m of Array.isArray(mm) ? mm : [mm]) {
+    if (!m || veiled.has(m)) continue; veiled.add(m);
+    if (!m.transparent || m.blending !== THREE.NormalBlending || m.premultipliedAlpha || m.userData?.keepAlpha) continue;
+    m.blending = THREE.CustomBlending;
+    m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor;
+    m.blendEquationAlpha = THREE.AddEquation; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
+  }
 }
 function skipUp(o: THREE.Object3D | null) { for (let p = o; p; p = p.parent) if (p.userData?.noStyle) return true; return false; }
 function inkOff(o: THREE.Object3D | null) { for (let p = o; p; p = p.parent) if (p.userData?.noInk) return true; return false; }
@@ -283,10 +297,19 @@ const PUSH = Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0));
 const GRASS_U = { uPush: { value: PUSH } };
 let pushFrame = -1, pushScan = 0; let pushList: THREE.Object3D[] = [];
 const _pp = new THREE.Vector3();
-function updatePushers(scene: THREE.Scene, frame: number) {
+const _cp = new THREE.Vector3();
+function updatePushers(scene: THREE.Scene, frame: number, cam: THREE.Camera) {
   if (frame === pushFrame) return; pushFrame = frame;
   const now = performance.now();
-  if (now - pushScan > 500) { pushScan = now; pushList = []; scene.traverseVisible((o) => { if (o.userData.grassPush && pushList.length < 8) pushList.push(o); }); }
+  if (now - pushScan > 400) {
+    // the 8 pushers nearest the camera (big brawls: the ones you can see part the grass)
+    pushScan = now; pushList = []; scene.traverseVisible((o) => { if (o.userData.grassPush) pushList.push(o); });
+    if (pushList.length > 8) {
+      cam.getWorldPosition(_cp);
+      const d = new Map(pushList.map((o) => [o, o.getWorldPosition(_pp).distanceToSquared(_cp)]));
+      pushList.sort((a, b) => d.get(a)! - d.get(b)!); pushList.length = 8;
+    }
+  }
   for (let i = 0; i < 8; i++) {
     const o = pushList[i];
     if (o && o.visible && o.parent) { o.getWorldPosition(_pp); PUSH[i].set(_pp.x, _pp.y, _pp.z, o.userData.grassPushR ?? 0.9); } else PUSH[i].w = 0;
@@ -393,7 +416,7 @@ export function celGrass(spots: ArrayLike<number>[] | number[][], o: GrassOpts =
     mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.receiveShadow = true; mesh.castShadow = false; mesh.frustumCulled = false;
     mesh.userData.noStyle = true; mesh.userData.noInk = true; mesh.name = group.name + ':' + tag;
-    mesh.onBeforeRender = (rd, scene) => updatePushers(scene as THREE.Scene, rd.info.render.frame);
+    mesh.onBeforeRender = (rd, scene, cam) => updatePushers(scene as THREE.Scene, rd.info.render.frame, cam);
     group.add(mesh);
   };
   const blades = o.blades ?? 11, width = o.width ?? 0.032, lean = o.lean ?? 0.32;

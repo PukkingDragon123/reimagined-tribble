@@ -44,8 +44,8 @@ export interface SailParams {
   fleet?: string; map?: string; spy?: string; cam?: string; yaw?: string; pitch?: string; dist?: string;
   /** dev: hold the aim (port | star | 1), auto-fire that side, hull damage 0..1, sail notch, speed m/s, heading deg */
   aim?: string; fire?: string; dmg?: string; sail?: string; speed?: string; heading?: string;
-  /** dev: undiscover the islands (fresh=1), drop anchor at once (anchor=1), hide the HUD (hud=0) */
-  fresh?: string; anchor?: string; hud?: string;
+  /** dev: undiscover the islands (fresh=1), drop anchor at once (anchor=1), hide the HUD (hud=0), build only these islands (isl=a,b: memory-light tests) */
+  fresh?: string; anchor?: string; hud?: string; isl?: string;
   [k: string]: unknown;
 }
 
@@ -113,7 +113,7 @@ export class SailMode implements Mode {
     this.ready = false;
     fx.ground = null;
     input.padCursor = false;
-    if (!this.building) this.building = this.build();
+    if (!this.building) this.building = this.build(typeof p.isl === 'string' && p.isl ? p.isl.split(',') : undefined);
     await this.building;
     if (gen !== this.gen) return;
     if (this.skyCube) { ENV.skyCube = this.skyCube as THREE.CubeTexture; ENV.uSkyCube.value = this.skyCubeU as THREE.CubeTexture; }
@@ -151,8 +151,8 @@ export class SailMode implements Mode {
     if (this.player && G === this.runRef) this.persist();
   }
 
-  private async build() {
-    await this.world.build();
+  private async build(only?: string[]) {
+    await this.world.build(undefined, only);
     this.gun = new Gunnery(this.scene, this.world.ocean);
     this.wildlife = new Wildlife(this.scene, this.world.ocean);
     this.flotsam = new Flotsam(this.scene, this.world.ocean);

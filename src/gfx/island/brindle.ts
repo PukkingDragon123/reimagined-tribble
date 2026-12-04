@@ -100,24 +100,35 @@ export function portBrindle(B: IslandBuilder) {
   for (let i = 0; i < 5; i++) { const a = L[i]?.points.rope_0, b = L[i + 1]?.points.rope_0; if (a && b && i % 2 === 0) line(a, b, 1.2, 50 + i); const c = R[i]?.points.rope_0, d = R[i + 1]?.points.rope_0; if (c && d && i % 2 === 1) line(c, d, 1.2, 60 + i); }
 
   // ================================================================ the street: two rows of houses facing the nave
-  type H = [z: number, w: number, d: number, floors: number, wall: string, trim: string, sign?: TexKey, extra?: Record<string, unknown>];
-  const WALL = ['#efe4cf', '#e8d6b8', '#f2ece0', '#dcc7a6', '#e9dcc4', '#f0dcc8', '#d8cdb8'], TRIM = ['#3f6f8a', '#8a3b2e', '#4f6b3f', '#6a4a30', '#2f4f6f', '#7a6a3a'];
-  const west: H[] = [
-    [38, 6, 6, 2, WALL[0], TRIM[0]], [31.2, 5.4, 5.6, 1, WALL[3], TRIM[3]], [24.4, 6, 6, 2, WALL[2], TRIM[1], 'sign_doctor', { balcony: true }],
-    [17.4, 5.6, 6, 2, WALL[4], TRIM[2]], [-12.5, 6, 6, 2, WALL[1], TRIM[4]], [-19.4, 5.4, 5.6, 1, WALL[5], TRIM[0], undefined, { roof: 'flat' }],
-    [-26.2, 6, 6, 2, WALL[6], TRIM[1]], [-32.8, 5, 5.2, 1, WALL[0], TRIM[5]],
-  ];
-  const east: H[] = [
-    [38, 6, 6, 2, WALL[5], TRIM[1]], [31.2, 5.4, 5.6, 1, WALL[2], TRIM[4], undefined, { roof: 'flat' }], [24.4, 6.2, 6, 2, WALL[1], TRIM[2], 'sign_restaurant', { awning: 'awningGreen', balcony: true }],
-    [17.4, 5.6, 6, 1, WALL[6], TRIM[0]], [-12.5, 6, 6, 2, WALL[3], TRIM[5], 'sign_weapons', { awning: 'awningRed' }],
-    [-19.4, 5.4, 5.6, 2, WALL[0], TRIM[3]], [-26.2, 6, 6, 1, WALL[4], TRIM[1], undefined, { roof: 'flat' }], [-32.8, 5, 5.2, 2, WALL[2], TRIM[2]],
-  ];
+  // Packed terraces (party walls where neighbours touch, an alley now and then), ragged setbacks, mixed heights, each
+  // cottage seeded on its own (roof / wall style / annex / porch / clutter vary) — no two alike.
+  type H = { floors?: number; sign?: TexKey; wall?: string; trim?: string; extra?: Record<string, unknown> };
+  let rs = 0x5eed; const rr = () => ((rs = (rs * 16807) % 2147483647) / 2147483647);
   const doors: Record<string, THREE.Vector3> = {};
-  const row = (list: H[], side: -1 | 1) => list.forEach(([z, w, d, floors, wall, trim, sign, extra], i) => {
-    const x = side * (7.4 + d / 2); const p = B.place('house', x, z, side < 0 ? Math.PI / 2 : -Math.PI / 2, { w, d, floors, color: wall, trim, sign, lit: true, seed: 300 + i * 7 + (side > 0 ? 50 : 0), far: true, ...(extra ?? {}) });
-    if (p && sign) doors[sign] = p.points.door;
-  });
-  row(west, -1); row(east, 1);
+  const FACADE = 5.4;
+  const row = (side: -1 | 1, z0: number, z1: number, special: Record<number, H>, seed0: number) => {
+    let z = z0, i = 0, touchPrev = false;
+    while (z - 3.6 > z1) {
+      const sp = special[i] ?? {};
+      const w = Math.min(z - z1, sp.sign ? 6 : 4.2 + rr() * 2.3), d = 5 + rr() * 1.6, set = rr() * 0.8;
+      const alley = rr() < 0.28, last = z - w - 3.6 <= z1, touchNext = !alley && !last;
+      // west row faces +x (local +x = world -z), east row faces -x (local +x = world +z)
+      const lft = side < 0 ? touchPrev : touchNext, rgt = side < 0 ? touchNext : touchPrev;
+      const against = lft && rgt ? 2 : lft ? -1 : rgt ? 1 : undefined;
+      const floors = sp.floors ?? (rr() < 0.55 ? 2 : 1);
+      const x = side * (FACADE + set + d / 2), zc = z - w / 2;
+      const p = B.place('house', x, zc, side < 0 ? Math.PI / 2 : -Math.PI / 2, {
+        w, d, floors, color: sp.wall, trim: sp.trim, sign: sp.sign, against, lit: true, seed: seed0 + i * 13,
+        annex: 0, stair: false, far: true, ...(sp.extra ?? {}),
+      });
+      if (p && sp.sign) doors[sp.sign] = p.points.door;
+      z -= w + (alley ? 1.3 + rr() * 0.8 : 0); touchPrev = touchNext; i++;
+    }
+  };
+  row(-1, 41, 14.2, { 2: { sign: 'sign_doctor', floors: 2, wall: '#e8efe4', trim: '#2f7f84', extra: { balcony: true, roof: 'tile' } } }, 300);
+  row(1, 41, 14.2, { 2: { sign: 'sign_restaurant', floors: 2, extra: { awning: 'awningGreen', balcony: true, roof: 'tile' } } }, 350);
+  row(-1, -9.4, -35.6, {}, 400);
+  row(1, -9.4, -35.6, { 0: { sign: 'sign_weapons', floors: 1, wall: '#d8cdb8', trim: '#7e2f28', extra: { awning: 'awningRed', roof: 'tile', style: 'stone' } } }, 450);
   if (doors.sign_doctor) B.shop('doctor', doors.sign_doctor);
   if (doors.sign_restaurant) B.shop('restaurant', doors.sign_restaurant);
   if (doors.sign_weapons) B.shop('weapons', doors.sign_weapons);
@@ -128,12 +139,12 @@ export function portBrindle(B: IslandBuilder) {
   // the weapons shop's forge in its back yard, the doctor's herb pots
   B.place('forge', 15.2, -12.2, -Math.PI / 2); B.place('weapon_rack', 11.4, -8.6, -Math.PI / 2);
   // street furniture: lanterns on posts (alternate sides), barrels, crates and benches by the doors
-  for (let z = 40, i = 0; z > -36; z -= 11, i++) B.place('lantern', i % 2 ? 6.6 : -6.6, z, 0, { post: true, lit: true });
-  for (const [x, z, r] of [[-6.9, 35, 0], [6.9, 28, 1], [-6.8, 20.5, 2], [6.9, -16, 3], [-6.9, -23, 4], [6.8, -29.5, 5]] as const) B.place(r % 2 ? 'crate' : 'barrel', x, z, r, { v: r % 2 });
-  B.place('bench', 6.5, 34.5, -Math.PI / 2); B.place('bench', -6.5, -16, Math.PI / 2);
-  B.place('bunting', -7.2, 14.5, 0, { len: 14.4, y: TOWN + 4.6 }); B.place('bunting', -7.2, -8.2, 0, { len: 14.4, y: TOWN + 4.4, seed: 2 });
-  line(new THREE.Vector3(-7.5, TOWN + 5.2, 28), new THREE.Vector3(7.5, TOWN + 5.0, 27.4), 0.6, 71);
-  line(new THREE.Vector3(-7.5, TOWN + 5.0, -22.8), new THREE.Vector3(7.5, TOWN + 5.3, -23.4), 0.6, 72);
+  for (let z = 40, i = 0; z > -36; z -= 11, i++) if (z > 13 || z < -9) B.place('lantern', i % 2 ? 4.7 : -4.7, z, 0, { post: true, lit: true });
+  for (const [x, z, r] of [[-4.8, 35, 0], [4.8, 28, 1], [-4.8, 20.5, 2], [4.8, -16, 3], [-4.8, -23, 4], [4.8, -29.5, 5]] as const) B.place(r % 2 ? 'crate' : 'barrel', x, z, r, { v: r % 2 });
+  B.place('bench', 4.8, 34.5, -Math.PI / 2); B.place('bench', -4.8, -16, Math.PI / 2);
+  B.place('bunting', -5.6, 14.5, 0, { len: 11.2, y: TOWN + 4.6 }); B.place('bunting', -5.6, -8.2, 0, { len: 11.2, y: TOWN + 4.4, seed: 2 });
+  line(new THREE.Vector3(-5.9, TOWN + 5.2, 28), new THREE.Vector3(5.9, TOWN + 5.0, 27.4), 0.6, 71);
+  line(new THREE.Vector3(-5.9, TOWN + 5.0, -22.8), new THREE.Vector3(5.9, TOWN + 5.3, -23.4), 0.6, 72);
 
   // ================================================================ the market square (east side of the nave)
   const stall = (svc: string, x: number, z: number, sign: TexKey | undefined, awning: TexKey) => { const p = B.place('market_stall', x, z, -Math.PI / 2, { w: 3, service: svc, sign, awning, seed: x * 7 + z }); if (p && sign) B.shop(svc, p.points.shop); };

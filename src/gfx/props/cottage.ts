@@ -60,7 +60,7 @@ function wallShade(L: number, H: number, wx: Weather, y0: number) {
   return (lx: number, ly: number): [number, number, number] => {
     const x = lx * L, yl = (ly + 0.5) * H, y = yl + y0, top = H - yl;
     const m = n2(x * 0.55 + 7, y * 0.55, wx.seed) - 0.5, m2 = n2(x * 2.1, y * 1.7, wx.seed + 5) - 0.5;
-    let r = 1 + m * 0.14 + m2 * 0.05, g = r, b = 1 + m * 0.12 + m2 * 0.05;
+    let r = 1.22 + m * 0.12 + m2 * 0.04, g = r, b = 1.2 + m * 0.1 + m2 * 0.04; // lift: the plaster photo is mid-grey
     const tide = 0.3 + wx.damp * (0.35 + 0.55 * n1(x * 0.9 + 3, wx.seed + 11));
     const kd = c01((tide + 0.1 - y) / 0.35) * Math.min(1, wx.damp * 1.4); r *= 1 - 0.3 * kd; g *= 1 - 0.25 * kd; b *= 1 - 0.36 * kd;
     const ks = Math.max(0, 1 - Math.abs(y - tide - 0.2) / 0.18) * wx.salt; r *= 1 + 0.08 * ks; g *= 1 + 0.09 * ks; b *= 1 + 0.11 * ks;
@@ -268,13 +268,12 @@ export function buildCottage(ks: KitSet, o: CottageOpts, info: PropInfo) {
     const F = faceOf(b, 0); const slots: number[] = []; for (let u = -F.L / 2 + 0.75; u <= F.L / 2 - 0.7; u += 1.2 + r() * 0.25) slots.push(u);
     for (const u of slots) {
       if (lvl === 0 && Math.abs(u - doorU) < 1.0) continue;
-      if (lvl > 0 && balcony && fl === 0 && b !== ground && Math.abs(u - doorU) < 0.6) continue;
+      if (lvl === 1 && balcony && Math.abs(u - doorU) < 0.7) continue;
       if (r() < 0.82 + wealth * 0.1) ops.push({ b, f: 0, u, y: yc, w: ww, h: hh });
     }
     if (lvl === 1 && balcony) ops.push({ b, f: 0, u: doorU, y: fl * fh, w: 0.85, h: 1.95, door: true });
     for (const f of [1, 2, 3]) if (sideOpen(f) && r() < (f === 2 ? 0.55 : 0.7)) { const L = faceOf(b, f).L; ops.push({ b, f, u: (r() - 0.5) * Math.max(0, L - 1.6), y: yc, w: ww * 0.9, h: hh * 0.9 }); }
   }
-  if (balcony && !upper) ops.push({ b: ground, f: 0, u: doorU, y: fh, w: 0.85, h: 1.95, door: true });
 
   // ---- plinth: rubble core, lime-washed cap, big corner stones
   k.boxB(w + 0.16, base + 0.35, d + 0.16, { t: 'stone', c: col(stoneC, 0.86) }, 0, -0.35, 0);
@@ -335,7 +334,7 @@ export function buildCottage(ks: KitSet, o: CottageOpts, info: PropInfo) {
     const ph = 0.42 + r() * 0.2; const segs: [number, number, number, number][] = [[0, rb.d / 2, rb.w + 0.12, 0.16], [0, -rb.d / 2, rb.w + 0.12, 0.16], [rb.w / 2, 0, 0.16, rb.d], [-rb.w / 2, 0, 0.16, rb.d]];
     for (const [px, pz, pw, pd] of segs) { k.boxB(pw, ph, pd, { t: 'plaster', c: lime, shade: (_x, ly) => 1 - 0.12 * c01(ly + 0.5) }, rb.x + px, top + 0.12, rb.z + pz); k.boxB(pw + 0.08, 0.06, pd + 0.08, { t: 'plaster', c: '#efe9dd' }, rb.x + px, top + 0.12 + ph, rb.z + pz); }
     const sx = r() < 0.5 ? -1 : 1; k.box(0.12, 0.1, 0.6, { t: 'woodDark' }, rb.x + sx * (rb.w / 2 - 0.5), top + 0.18, rb.z + rb.d / 2 + 0.28);
-    for (let i = 0; i < 2 + Math.floor(r() * 3); i++) { const px = rb.x + (r() - 0.5) * (rb.w - 1), pz = rb.z + (r() - 0.5) * (rb.d - 1); const pm: ModelName = r() < 0.5 ? 'pot' : 'vase'; putModel(ks, info, pm, px, top + 0.16, pz, r() * TAU, pm === 'pot' ? 0.7 : 1.4); if (pm === 'pot') info.flora.push({ kind: PLANTS[Math.floor(r() * PLANTS.length)], m: mat4(px, top + 0.16 + 0.22, pz, 0, r() * TAU, 0, 0.9) }); }
+    for (let i = 0; i < 2 + Math.floor(r() * 3); i++) { const px = rb.x + (r() - 0.5) * (rb.w - 1), pz = rb.z + (r() - 0.5) * (rb.d - 1); const pm: ModelName = r() < 0.5 ? 'pot' : 'vase'; putModel(ks, info, pm, px, top + 0.16, pz, r() * TAU, pm === 'pot' ? 0.7 : 1.4); if (pm === 'pot') info.flora.push({ kind: PLANTS[Math.floor(r() * PLANTS.length)], m: k.top.clone().multiply(mat4(px, top + 0.16 + 0.22, pz, 0, r() * TAU, 0, 0.9)) }); }
     if (chim) chimney(k, info, rb.x + (r() < 0.5 ? -1 : 1) * (rb.w / 2 - 0.45), rb.z - rb.d / 2 + 0.45, top, top + 1.2, lime, terra, seed);
     info.walk.push({ x: rb.x, z: rb.z, w: rb.w - 0.4, d: rb.d - 0.4, y0: top + 0.16 }); info.points.roof = V(rb.x, top + 0.16, rb.z); roofTop = top + 0.8;
   } else {
@@ -359,7 +358,7 @@ export function buildCottage(ks: KitSet, o: CottageOpts, info: PropInfo) {
     for (const s of [-1, 1]) { const x = bu + s * (bw / 2 - 0.12); k.box(0.09, 0.12, bd, BEAM('#7d6e5c'), x, yb - 0.13, fz + bd / 2); k.beam(V(x, yb - 0.85, fz + 0.02), V(x, yb - 0.15, fz + bd - 0.12), 0.08, 0.08, BEAM('#7d6e5c')); }
     k.box(bw + 0.04, 0.07, 0.08, railS, bu, yb + 0.95, fz + bd - 0.04); for (const s of [-1, 1]) { k.box(0.07, 0.07, bd, railS, bu + s * bw / 2, yb + 0.95, fz + bd / 2); k.box(0.08, 1.0, 0.08, railS, bu + s * bw / 2, yb + 0.5, fz + bd - 0.04); }
     const n = Math.round(bw / 0.14); for (let i = 1; i < n; i++) k.box(0.035, 0.88, 0.035, railS, bu - bw / 2 + (i / n) * bw, yb + 0.46, fz + bd - 0.04);
-    if (r() < 0.7) { const pm: ModelName = 'pot'; const px = bu + (r() < 0.5 ? -1 : 1) * (bw / 2 - 0.3); putModel(ks, info, pm, px, yb, fz + 0.35, r() * TAU, 0.55); info.flora.push({ kind: PLANTS[Math.floor(r() * PLANTS.length)], m: mat4(px, yb + 0.18, fz + 0.35, 0, r() * TAU, 0, 0.75) }); }
+    if (r() < 0.7) { const pm: ModelName = 'pot'; const px = bu + (r() < 0.5 ? -1 : 1) * (bw / 2 - 0.3); putModel(ks, info, pm, px, yb, fz + 0.35, r() * TAU, 0.55); info.flora.push({ kind: PLANTS[Math.floor(r() * PLANTS.length)], m: k.top.clone().multiply(mat4(px, yb + 0.18, fz + 0.35, 0, r() * TAU, 0, 0.75)) }); }
     info.walk.push({ x: bu, z: fz + bd / 2, w: bw, d: bd, y0: yb }); info.points.balcony = V(bu, yb, fz + bd / 2);
   }
   // ---- veranda: posts, a lean-to, a plank deck at floor level, bench and pots

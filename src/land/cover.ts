@@ -1,6 +1,6 @@
 // Ground cover on foot: dense, lived-in soft ground. Samples the island terrain's splat weights (grass, not path /
 // rock / dirt, off docks and decks, clear of colliders) and carpets it with the shared stylized grass
-// (gfx/style.ts celGrass: instanced tufts, wind, parts around actors with userData.grassPush), in 24 m cells, each a
+// (gfx/style.ts celGrass: instanced tufts, wind, parts around actors with userData.grassPush), in 16 m cells, each a
 // THREE.LOD (full tufts near, light tufts mid, nothing far) so the whole island can be carpeted. On top: flower
 // patches, ferns hugging walls / fences / rocks, pebbles in the yards and shells on the sand (gfx scatter()).
 // One pass per visit; `avoid` keeps doorways, counters and spots clear of plants.
@@ -13,12 +13,12 @@ import type { LandWorld } from './world';
 interface CoverLook { dens: number; pal: GrassPal; ground: string; h: [number, number]; dry: number; ferns: number; bushes: number }
 const LOOK: Record<string, CoverLook> = {
   // the quiet home rock: tall soft meadow, wildflowers, ferns along the hut and the garden fence
-  mercy_rock: { dens: 3.4, pal: GRASS_PAL.lush, ground: '#4a4a2a', h: [0.32, 0.72], dry: 0.18, ferns: 0.3, bushes: 0.05 },
+  mercy_rock: { dens: 5, pal: GRASS_PAL.lush, ground: '#3a7a2a', h: [0.36, 0.8], dry: 0.16, ferns: 0.3, bushes: 0.05 },
   // the town: shorter, trodden, drier grass between the lanes; weeds against every wall
-  port_brindle: { dens: 2.6, pal: GRASS_PAL.tropic, ground: '#5a4c30', h: [0.22, 0.5], dry: 0.35, ferns: 0.22, bushes: 0.02 },
+  port_brindle: { dens: 3.6, pal: GRASS_PAL.tropic, ground: '#4a7a2c', h: [0.26, 0.56], dry: 0.3, ferns: 0.22, bushes: 0.02 },
 };
-const DEFAULT: CoverLook = { dens: 2.2, pal: GRASS_PAL.tropic, ground: '#55492e', h: [0.25, 0.6], dry: 0.25, ferns: 0.15, bushes: 0.03 };
-const CELL = 24;
+const DEFAULT: CoverLook = { dens: 3, pal: GRASS_PAL.tropic, ground: '#4a7a2c', h: [0.25, 0.6], dry: 0.25, ferns: 0.15, bushes: 0.03 };
+const CELL = 16;
 
 export async function groundCover(world: LandWorld, island: string, avoid: THREE.Vector3[] = []): Promise<THREE.Group> {
   const g = new THREE.Group(); g.name = 'land-cover';
@@ -48,7 +48,7 @@ export async function groundCover(world: LandWorld, island: string, avoid: THREE
           const r = hash2(px, pz, 7), h = (L.h[0] + r * (L.h[1] - L.h[0])) * (1 - trod * 0.45);
           const dry = hash2(px, pz, 19) < L.dry + trod * 0.4 ? 0.3 + hash2(pz, px, 21) * 0.7 : 0;
           const ck = Math.floor(px / CELL) + ',' + Math.floor(pz / CELL);
-          (grass.get(ck) ?? grass.set(ck, []).get(ck)!).push([px, world.heightAt(px, pz), pz, h, dry, 0.8 + hash2(px, pz, 5) * 0.5]); nGrass++;
+          (grass.get(ck) ?? grass.set(ck, []).get(ck)!).push([px, world.heightAt(px, pz), pz, h, dry, 1 + hash2(px, pz, 5) * 0.6]); nGrass++;
         }
         // flower patches: clustered by noise
         if (fbm(x * 0.07, z * 0.07, 3, 41) > 0.58 && hash2(x, z, 23) < 0.34 && ok(world, x, z, 0.4)) flowers.push({ x, y, z, ry: hash2(x, z, 29) * 6.28, s: 0.7 + hash2(x, z, 31) * 0.5 });
@@ -68,17 +68,17 @@ export async function groundCover(world: LandWorld, island: string, avoid: THREE
   if (bushes.length) g.add(scatter('bush', bushes, { variants: 3 }));
   if (pebbles.length) g.add(scatter('rock', pebbles, { variants: 6, tint: 'grey', shadows: false } as never));
   if (shells.length) g.add(scatter('shell', shells, { shadows: false }));
-  // the grass carpet: per cell, full tufts near / light tufts mid / nothing past 70 m (the shader also sinks far tufts)
+  // the grass carpet: per cell, full tufts near / light tufts mid / nothing past 64 m (the shader also sinks far tufts)
   const FAR = { x: 1e9, z: 1e9 };
   let seed = 3;
   for (const spots of grass.values()) {
     let cx = 0, cy = 0, cz = 0; for (const s of spots) { cx += s[0]; cy += s[1]; cz += s[2]; } cx /= spots.length; cy /= spots.length; cz /= spots.length;
     for (const s of spots) { s[0] -= cx; s[1] -= cy; s[2] -= cz; }
     const lod = new THREE.LOD(); lod.position.set(cx, cy, cz); lod.name = 'grass-cell';
-    const o = { pal: L.pal, ground: L.ground, seed: seed++, fade: [34, 56] as [number, number] };
+    const o = { pal: L.pal, ground: L.ground, seed: seed++, blades: 13, fade: [34, 56] as [number, number] };
     lod.addLevel(cull(celGrass(spots, o)), 0);
-    lod.addLevel(cull(celGrass(spots, { ...o, lodAt: FAR, lodNear: 0 })), 30);
-    lod.addLevel(new THREE.Object3D(), 70);
+    lod.addLevel(cull(celGrass(spots, { ...o, lodAt: FAR, lodNear: 0 })), 26);
+    lod.addLevel(new THREE.Object3D(), 64);
     lod.userData.noStyle = true; lod.userData.noInk = true;
     g.add(lod);
   }

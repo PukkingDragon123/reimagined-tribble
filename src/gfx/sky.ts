@@ -129,11 +129,11 @@ const LOOKS: Record<string, Look> = {
   },
   day: {
     az: 78, el: 47.9, keyK: 3.3, key: '#fffaf0', skyE: 1.05, disc: 1, fog: 0.00045, exposure: 1.0, sat: 1.12, contrast: 1.04, tint: [1.0, 1.0, 1.0], vignette: 0.3, bloom: 0.3, day: 1, minEl: 8,
-    paint: { zen: '#2a62c4', hi: '#3c82dc', mid: '#62a8ea', low: '#9ccff0', hor: '#d4ecf2', gnd: '#5a8a9a', glow: '#fff2d2', cloud: ['#8c9ec4', '#b4c4de', '#e8eef4', '#fcfcf6'] },
+    paint: { zen: '#2458c0', hi: '#347ad8', mid: '#55a0ea', low: '#88c6f0', hor: '#c2e4f0', gnd: '#5a8a9a', glow: '#fff2d2', cloud: ['#8c9ec4', '#b4c4de', '#e8eef4', '#fcfcf6'] },
   },
   afternoon: {
     az: 132, el: 12.8, keyK: 3.0, key: '#ffe7bf', skyE: 0.72, disc: 1, fog: 0.0005, exposure: 1.05, sat: 1.12, contrast: 1.04, tint: [1.02, 1.0, 0.97], vignette: 0.3, bloom: 0.34, day: 1, minEl: 8,
-    paint: { zen: '#2a5eb8', hi: '#4282d2', mid: '#74ade2', low: '#b0d4e8', hor: '#eae8d4', gnd: '#6a8a90', glow: '#ffe6b4', cloud: ['#8c94b8', '#b8bcd2', '#f0e8dc', '#fff8e8'] },
+    paint: { zen: '#2456b4', hi: '#3c7ad0', mid: '#64a4e0', low: '#a2cce6', hor: '#e6e6d0', gnd: '#6a8a90', glow: '#ffe6b4', cloud: ['#8c94b8', '#b8bcd2', '#f0e8dc', '#fff8e8'] },
   },
   golden: {
     az: 168, el: 6.5, keyK: 2.6, key: '#ffb46a', skyE: 0.55, disc: 1, fog: 0.0006, exposure: 1.12, sat: 1.14, contrast: 1.05, tint: [1.04, 0.99, 0.94], vignette: 0.34, bloom: 0.42, day: 0.9, minEl: 5,
@@ -195,10 +195,10 @@ void main() {
   if (uUnder > 0.5) { gl_FragColor = vec4(uUnderCol * mix(0.3, 1.0, smoothstep(-0.85, 0.0, d.y)), 0.995); return; }
   // the painted gradient: a pale band hugging the horizon, deepening to the zenith
   float e = degrees(asin(clamp(d.y, -1.0, 1.0)));
-  vec3 c = mix(uHor, uLow, smoothstep(0.0, 4.5, e));
-  c = mix(c, uMid, smoothstep(3.0, 13.0, e));
-  c = mix(c, uHi, smoothstep(10.0, 30.0, e));
-  c = mix(c, uZen, smoothstep(24.0, 70.0, e));
+  vec3 c = mix(uHor, uLow, smoothstep(0.0, 2.5, e));
+  c = mix(c, uMid, smoothstep(1.5, 7.5, e));
+  c = mix(c, uHi, smoothstep(5.5, 17.0, e));
+  c = mix(c, uZen, smoothstep(14.0, 48.0, e));
   if (e < 0.0) c = mix(uHor, uGnd, smoothstep(0.0, -10.0, e));
   // the wash of light round the sun, wider along the horizon
   float s = max(dot(d, uSunDir), 0.0);
@@ -336,7 +336,7 @@ void main() {
   c *= 1.0 + uLightning * 2.0;
   // low clouds melt into the horizon band; fog swallows them
   float e = asin(clamp(d.y, -1.0, 1.0));
-  c = mix(c, uHor, clamp((1.0 - smoothstep(0.0, 0.2, e)) * 0.5 + uHaze, 0.0, 1.0));
+  c = mix(c, uHor, clamp((1.0 - smoothstep(0.0, 0.09, e)) * 0.35 + uHaze, 0.0, 1.0));
   gl_FragColor = vec4(c, a);
 }`;
 function cloudGeometry() {
@@ -349,7 +349,7 @@ function cloudGeometry() {
   for (let i = 0; i < CLOUD_N; i++) {
     const high = i % 4 === 3;
     const az = (i / CLOUD_N) * Math.PI * 2 + (r() - 0.5) * 0.25;
-    const el = high ? (12 + r() * 16) * D2R : (1.2 + r() * 6.5) * D2R;
+    const el = high ? (11 + r() * 15) * D2R : (1.8 + r() * 7) * D2R;
     const w = high ? (9 + r() * 8) * D2R : (15 + r() * 20) * D2R;
     const cell = high ? Math.floor(r() * 12) : (r() < 0.3 ? 12 + Math.floor(r() * 4) : Math.floor(r() * 12));
     list.push([az, el, w, cell, r(), 0.6 + r() * 0.8]);
@@ -545,7 +545,7 @@ export class Sky {
     // ---- clouds: coverage from the weather, drifting round with the wind, swallowed by fog
     this.drift += dt * (0.0015 + ENV.uWind.value.length() * 0.00025);
     this.CU.uDrift.value = this.drift;
-    this.CU.uCover.value = clamp(0.3 + cloud * 0.75);
+    this.CU.uCover.value = clamp(0.38 + cloud * 0.75);
     this.CU.uHaze.value = clamp(fogK * 0.8 + (wk === 'storm' ? ww * 0.15 : 0));
     // ---- fog: the horizon's colour, thicker in weather
     let fogDen = lerp(A.fog, B.fog, t);
@@ -562,7 +562,7 @@ export class Sky {
     POSTU.uSunCol.value.copy(this._key).multiplyScalar(keyK);
     POSTU.uMistCol.value.copy(ENV.uFogCol.value);
     const fogW = wk === 'fog' ? ww : 0, rainW = wk === 'rain' ? ww : 0, stormW = wk === 'storm' ? ww : 0;
-    POSTU.uMistDen.value = lerp(0.0028, 0.03, Math.max(fogW, smooth(clamp(ENV.fogK)))) + rainW * 0.006 + stormW * 0.01;
+    POSTU.uMistDen.value = lerp(0.0011, 0.03, Math.max(fogW, smooth(clamp(ENV.fogK)))) + rainW * 0.006 + stormW * 0.01;
     POSTU.uMistH.value = lerp(9, 26, Math.max(fogW, stormW));
     POSTU.uShafts.value = lerp(lerp(A.disc === 1 ? (A.day < 0.95 ? 0.9 : 0.45) : 0.25, B.disc === 1 ? (B.day < 0.95 ? 0.9 : 0.45) : 0.25, t), 0, ww);
     // under the sea the ocean's own overlay and fog do the haze: no air mist or sky shafts

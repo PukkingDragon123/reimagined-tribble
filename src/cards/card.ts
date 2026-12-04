@@ -131,25 +131,29 @@ export class Card {
     this.portal = new THREE.Mesh(Geo.artGeo(), portalMat); this.portal.layers.set(PORTAL_LAYER); this.portal.visible = false; this.face.add(this.portal); this.own.push(portalMat);
     // the body and the type's fittings
     this.build();
-    // the cost gem: a blackened-bronze mount, a brass bezel, a big faceted amber with the number on its table
-    const mount = this.mesh(Geo.medallionGeo(), this.dimmable(C.bronze), Geo.GEM.x, Geo.GEM.y, Geo.FRONT + 0.009, 0.118);
-    mount.rotation.z = 0.3;
-    this.mesh(Geo.bezelGeo(), this.dimmable(C.brass), Geo.GEM.x, Geo.GEM.y, Geo.FRONT + 0.032, 0.088);
+    // the cost: a forged brass plate nailed over the top-left corner, an amber lozenge set in it (lit = affordable),
+    // the number stamped beside it (no round coins or badges: owner rule)
+    const PX = -0.365, PY = 0.6, PS = 0.3, PZ = Geo.FRONT + 0.004;
+    const plate = new THREE.Group(); plate.position.set(PX, PY, PZ); plate.rotation.z = -0.05; this.face.add(plate);
+    const pm = this.mesh(Geo.plateGeo(), this.dimmable(C.brass), 0, 0, 0.11 * PS, PS); plate.add(pm);
+    const top = 0.11 * PS; // the plate face
+    for (const [x, y] of [[-0.4, 0.25], [0.4, 0.25], [-0.4, -0.25], [0.4, -0.25]]) { const n = this.mesh(Geo.nailGeo(), this.dimmable(C.bronze), x * PS, y * PS, top, 0.022); n.rotation.z = x * y * 2; plate.add(n); }
     this.gemMat = jewel(C.gem.clone()); this.own.push(this.gemMat);
-    this.gem = this.mesh(Geo.gemGeo(), this.gemMat, Geo.GEM.x, Geo.GEM.y, Geo.FRONT + 0.032, 0.086);
+    this.gem = this.mesh(Geo.lozengeGeo(), this.gemMat, -0.22 * PS, 0, top + 0.004, 0.058); plate.add(this.gem);
     this.costMat = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0, alphaTest: 0.5, alphaToCoverage: true, transparent: false }); this.own.push(this.costMat);
-    this.costMesh = this.mesh(Geo.planeGeo(), this.costMat, Geo.GEM.x, Geo.GEM.y - 0.004, Geo.FRONT + 0.032 + 0.62 * 0.086 + 0.003, 1);
-    this.costMesh.scale.set(0.16, 0.16 * 144 / 176, 1); this.costMesh.visible = false;
-    // the crest: a brass medallion, the type's enamel field, the glyph cast in relief on it
-    const medal = this.mesh(Geo.medallionGeo(), this.dimmable(C.brass), Geo.CREST.x, Geo.CREST.y, Geo.FRONT + 0.009, Geo.CREST.r);
-    medal.rotation.z = -0.5;
+    this.costMesh = this.mesh(Geo.planeGeo(), this.costMat, 0.12 * PS, -0.005, top + 0.003, 1); plate.add(this.costMesh);
+    this.costMesh.scale.set(0.15, 0.15 * 144 / 176, 1); this.costMesh.visible = false;
+    // the type token: a small carved heater shield (brass) with the type's enamel field and the glyph cast on it
+    const tok = new THREE.Group(); tok.position.set(Geo.CREST.x, Geo.CREST.y - 0.005, PZ); tok.rotation.z = 0.06; this.face.add(tok);
+    const TS = 0.2;
+    tok.add(this.mesh(Geo.shieldGeo(), this.dimmable(C.brass), 0, 0, 0.12 * TS, TS));
     const enamel = this.dimmable(C.enamel); enamel.color.set(STYLE[this.type].enamel); this.mats[this.mats.length - 1].c.copy(enamel.color);
-    this.mesh(Geo.enamelGeo(), enamel, Geo.CREST.x, Geo.CREST.y, Geo.FRONT + 0.009 + 0.1 * Geo.CREST.r, Geo.CREST.r);
+    tok.add(this.mesh(Geo.shieldGeo(true), enamel, 0, 0, 0.12 * TS + 0.002, TS));
     glyphShapes(STYLE[this.type].glyph).then((shapes) => {
       if (this.disposed || !shapes.length) return;
       const g = new THREE.ExtrudeGeometry(shapes, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.014, bevelSegments: 2, curveSegments: 6 }); g.computeVertexNormals();
       this.own.push(g);
-      this.mesh(g, this.dimmable(C.brass), Geo.CREST.x, Geo.CREST.y, Geo.FRONT + 0.009 + 0.1 * Geo.CREST.r + 0.002, 0.118);
+      tok.add(this.mesh(g, this.dimmable(C.brass), 0, 0.012, 0.12 * TS + 0.006, 0.085));
     });
     // the cooldown count over the picture
     const cm = new THREE.MeshBasicMaterial({ map: this.count.tex, transparent: true, depthWrite: false, toneMapped: false }); this.own.push(cm, this.count.tex);

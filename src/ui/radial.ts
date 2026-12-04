@@ -4,6 +4,8 @@
 //   const id = await radial.open([{ id: 'attack', label: 'Attack', icon: 'sword' }, ...], { title: 'Dumpling', hold: 'wheel' });
 import { input, type Action } from '../core/input';
 import { ui, h } from './ui';
+import { Prop, propOf } from './craft/stage';
+import { plaque, nameplate } from './craft/things';
 import { icon } from './icons';
 import { glyph } from './glyph';
 import { FocusNav } from './nav';
@@ -23,7 +25,7 @@ class RadialWheel {
   isOpen = false;
   private el: HTMLElement | null = null;
   private items: WheelItem[] = []; private nodes: HTMLElement[] = [];
-  private sel = -1; private needle!: HTMLElement; private label!: HTMLElement; private sub!: HTMLElement;
+  private sel = -1; private needle!: HTMLElement; private label!: HTMLElement; private labelT!: HTMLElement; private sub!: HTMLElement;
   private resolve: ((v: string | null) => void) | null = null; private off: (() => void) | null = null; private nav: FocusNav | null = null;
   private o: WheelOpts = {}; private cx = 0; private cy = 0; private ang = 0; private lastMouse = { x: -1, y: -1 }; private openedAt = 0;
 
@@ -37,7 +39,8 @@ class RadialWheel {
     const disc = h('div', 'wh-disc', root); disc.style.left = c.x + 'px'; disc.style.top = c.y + 'px';
     h('i', 'wh-rose', disc); h('i', 'wh-ring', disc);
     this.needle = h('i', 'wh-needle', disc);
-    const mid = h('div', 'wh-mid', disc); this.label = h('div', 'wh-label', mid); this.sub = h('div', 'wh-sub', mid);
+    const mid = h('div', 'wh-mid', disc); this.label = h('div', 'wh-label', mid);
+    new Prop(this.label, nameplate('brass', { seed: 3 }), { hover: false, pad: { t: 8, r: 10, b: 14, l: 8 }, shadow: { x: 3, y: 6, blur: 4, a: 0.5 } }); this.labelT = h('span', '', this.label); this.sub = h('div', 'wh-sub', mid);
     if (o.title) h('div', 'wh-title', disc, o.title);
     const N = items.length; const R = N > 6 ? 150 : 132;
     this.nodes = items.map((it, i) => {
@@ -45,7 +48,8 @@ class RadialWheel {
       const b = h('button', 'wh-item' + (it.disabled ? ' off' : ''), disc); b.type = 'button'; b.dataset.navSkip = '';
       b.style.left = Math.round(Math.sin(a) * R) + 'px'; b.style.top = Math.round(-Math.cos(a) * R) + 'px';
       b.style.setProperty('--d', i * 25 + 'ms');
-      b.appendChild(icon(it.icon, 48)); // 3x art px, the medal's own pixel scale
+      b.appendChild(icon(it.icon, 48));
+      new Prop(b, plaque(it.disabled ? 'iron' : 'brass', { seed: 20 + i }), { pad: 12, lift: 8, shadow: { x: 4, y: 8, blur: 5, a: 0.55 } });
       b.addEventListener('pointerenter', () => this.select(i));
       b.addEventListener('click', () => { if (!it.disabled) this.finish(it.id); else ui.sfx('error'); });
       return b;
@@ -71,9 +75,9 @@ class RadialWheel {
   private select(i: number, sound = true) {
     if (i === this.sel) return;
     this.sel = i;
-    this.nodes.forEach((n, k) => n.classList.toggle('on', k === i));
+    this.nodes.forEach((n, k) => { n.classList.toggle('on', k === i); propOf(n)?.hover(k === i); });
     const it = this.items[i];
-    this.label.textContent = it ? it.label : ''; this.sub.textContent = it ? it.sub || '' : '';
+    this.labelT.textContent = it ? it.label : ''; this.label.classList.toggle('blank', !it); this.sub.textContent = it ? it.sub || '' : '';
     if (it) {
       const target = (i / this.items.length) * 360; let d = target - (this.ang % 360); if (d > 180) d -= 360; if (d < -180) d += 360;
       this.ang += d; this.needle.style.transform = `translate(-50%, -100%) rotate(${this.ang}deg)`;

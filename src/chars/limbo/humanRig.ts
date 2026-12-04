@@ -87,10 +87,14 @@ export interface Outfit {
   eyepatch?: 'L' | 'R';
   /** SALTCROWN: race features built into the body (muzzles, ears, tails, folded wings, brass head furniture) */
   race?: RaceDress;
+  /** SALTCROWN: sculpted anatomy (giants): muscle masses (0..1) and a round low belly (0..1) on rounder 16-sided rings */
+  anat?: Anatomy;
   /** visible condition (blood, bandages, splints, wet, dirt, pallor) */
   cond?: RigCondition;
 }
 
+/** SALTCROWN anatomy pass for the low-poly body (gg/body.ts sculpt) */
+export interface Anatomy { mass: number; belly: number }
 /**
  * SALTCROWN race features in Limbo's kit (chamfered prisms painted on the page): the interim parts every race shows
  * until HEROKIT's GLB parts replace them (src/chars/character.ts drops a feature once its part has loaded).
@@ -421,7 +425,7 @@ export class HumanRig {
     const spec = specOf(this.app, full, this.baseDims, this.seed, cond, this.ggOverrides);
     const D = spec.dress;
     const appKey = JSON.stringify(this.app);
-    const shapeKey = JSON.stringify([D.top?.kind, D.top?.sleeve, D.outer?.kind, D.outer?.sleeve, D.bottom?.kind, D.legsKind, D.feet?.kind, D.hands?.kind, D.hat?.kind, D.mask?.kind, D.back?.kind, D.back?.size, !!D.wrist, D.suit, D.hatFlat, D.peg, D.sash ? 1 : 0, this.ggOverrides]);
+    const shapeKey = JSON.stringify([D.top?.kind, D.top?.sleeve, D.outer?.kind, D.outer?.sleeve, D.bottom?.kind, D.legsKind, D.feet?.kind, D.hands?.kind, D.hat?.kind, D.mask?.kind, D.back?.kind, D.back?.size, !!D.wrist, D.suit, D.hatFlat, D.peg, D.sash ? 1 : 0, D.anat ? [D.anat.mass, D.anat.belly] : 0, this.ggOverrides]);
     const severed = new Set(cond.sev || []);
     const gk = this.lod + appKey + shapeKey + [...severed].sort().join(',') + JSON.stringify(this.o.proportions || 0) + (this.headHidden ? (this.keepHat ? 'Hh' : 'H') : '');
     const { cond: _c, ...looks } = full;

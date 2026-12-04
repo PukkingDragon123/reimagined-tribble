@@ -1,7 +1,7 @@
 // Dev gallery for the UI kit over a scenic sea: #dev=uikit&page=<id>
 //   pages: deck (HUD composition), kit (buttons / tabs / list / grid / tooltip), gauges (bars / glyphs / controls /
-//   tokens), paper (scrolls / posters / toasts), talk (dialogue), wheel (radial + world labels), log (pause +
-//   settings; &view=settings), notice (modals; &open=name), art (textures / frames / sprites), icons, live (physical
+//   tokens), art (the crafted object kit: board skins, plaques, tags), paper (scrolls / posters / toasts), talk (dialogue), wheel (radial + world labels), log (pause +
+//   settings; &view=settings), notice (modals; &open=name), icons, live (physical
 //   objects + float icons; &kick=1 sets them swinging), wipes (transitions; &run=ink|paper|fade). &hold=1 keeps toasts
 //   up (screenshots). LB / RB or Q / E switch pages.
 import * as THREE from 'three';
@@ -17,6 +17,7 @@ import {
   dialogue, scroll, poster, radial, worldLabel, clearWorldLabels, hudResources, crewToken, cooldownOverlay, transition, inkFlood, pauseMenu,
   glyph, keyGlyph, padGlyph, icon, FocusNav, type Tabs, type InkFlood, type WorldLabel,
   hangAnchor, hangLantern, compassDial, bottleBob, floatIcon, ITEM_ICONS, GLYPH_ICONS, HW_SPRITES, PROMPT_ICONS, promptURL, type LiveObject,
+  type PanelSkin, type ButtonStyle,
 } from '../../ui';
 
 import { PROMPT_WIDE } from '../../ui/gen/iconList';
@@ -39,6 +40,7 @@ const CSS = `
 .uk { position: absolute; inset: 0; pointer-events: none; }
 .uk-top { position: absolute; right: 20px; top: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; pointer-events: auto; z-index: 2; }
 .uk-top .tabs { height: 52px; }
+.uk.pg-deck .uk-top { top: 74px; }
 .uk-top .tabs .tab { padding: 0 10px 4px; }
 .uk-top .tabs .tab .icon { margin: 0; }
 .uk-name { font-family: var(--font-title); font-size: 16px; line-height: 16px; color: #ffd44a; text-shadow: 0 1px 1px #140a06, 0 2px 3px rgba(0, 0, 0, .75), 0 0 8px rgba(0, 0, 0, .35); padding-right: 12px; }
@@ -137,6 +139,7 @@ class UIKit implements Mode {
   private async buildWorld() {
     this.built = true;
     this.camera.position.set(0, 5.2, 24); this.camera.lookAt(0, 3.2, -40);
+    if (this.params.bg === 'flat') { this.fallback(); this.scene.add(new THREE.HemisphereLight(0xa8d4ff, 0xd8b484, 0.9)); return; } // light page for slow machines
     try {
       const skyM = (await worldMods['../../gfx/sky.ts']()) as { createSky: (s: THREE.Scene, o?: object) => SkyLike };
       const ocM = (await worldMods['../../gfx/ocean.ts']()) as { createOcean: (s: THREE.Scene, o?: object) => OceanLike };
@@ -190,7 +193,7 @@ class UIKit implements Mode {
     this.pageEl?.replaceChildren();
   }
   private show(id: string) {
-    this.teardown(); this.page = id;
+    this.teardown(); this.page = id; this.root?.classList.toggle('pg-deck', id === 'deck');
     const P = PAGES.find((x) => x.id === id); this.nameEl.textContent = P ? P.label : id;
     const fn: Record<string, () => void> = {
       deck: () => this.deck(), kit: () => this.kit(), gauges: () => this.gauges(), paper: () => this.paper(), talk: () => this.talk(), wheel: () => this.wheel(),
@@ -395,26 +398,24 @@ class UIKit implements Mode {
     this.later(150, () => run(this.params.open || 'confirm'));
   }
 
-  /** textures, frames, sprites */
+  /** the crafted object kit: every board skin, plaque style, tag and frame (src/ui/craft) */
   private art() {
     const sc = h('div', 'uk-scrollbox ui-block', this.pageEl);
     const brd = h('div', 'uk-board', sc); brd.style.flexDirection = 'column';
-    h('div', 'uk-cap', brd, 'surfaces: CC0 photo textures (Poly Haven, ambientCG), lit, full 1K resolution');
-    const sheet = h('div', 'uk-sheet', brd); sheet.style.width = '1400px';
-    for (const s of ['oak', 'walnut', 'teak', 'drift', 'deck', 'brass', 'iron', 'leather', 'leather-black', 'parch', 'poster', 'blueprint', 'stone', 'canvas']) { const w = h('div', 'uk-sw', sheet); h('div', 's-' + s, w); h('span', '', w, s); }
-    const gl = h('div', 'uk-sw', sheet); const gd = h('div', '', gl); gd.style.background = 'var(--tex-glass) 0 0 / 512px 512px, linear-gradient(#1c4a6a, #0a2030)'; h('span', '', gl, 'wet glass');
-    h('div', 'uk-cap', brd, 'frames (9-slice) + edges').style.marginTop = '18px';
-    const fr = h('div', 'uk-frames', brd); fr.style.width = '1400px';
-    const F: [string, string][] = [['f-wood s-walnut', 'wood'], ['f-brass s-leather-black', 'brass'], ['f-leather s-leather', 'leather'], ['f-paper s-parch', 'paper (stitched)'], ['f-gold s-stone', 'gold'], ['f-iron s-blueprint', 'iron'], ['f-rope s-deck', 'rope'], ['s-parch m-torn', 'torn mask']];
-    for (const [c, n] of F) { const d = h('div', c, fr); d.textContent = n; if (c.includes('f-paper')) d.style.borderWidth = '12px'; }
-    const extra: [string, string][] = [['s-parch m-burnt o-burnt', 'burnt'], ['s-poster m-deckle', 'deckle'], ['s-parch m-torn o-torn', 'torn + fibres']];
-    for (const [c, n] of extra) { const d = h('div', c, fr); d.textContent = n; d.style.color = 'var(--ink-2)'; d.style.textShadow = 'none'; }
-    h('div', 'uk-cap', brd, 'sprites').style.marginTop = '18px';
-    const sp = h('div', 'uk-row', brd);
-    for (const s of ['spr-bracket', 'spr-screw', 'spr-screw iron', 'spr-nail', 'spr-rivet', 'spr-buckle', 'spr-seal']) { const d = h('i', 'spr ' + s, sp); d.style.position = 'relative'; }
-    const md = h('i', 'spr', sp); md.style.cssText = 'position:relative;width:48px;height:48px;background-image:var(--spr-medal)';
-    h('div', 'uk-cap', brd, `generated in ${(window as unknown as { __uiTexMs?: number }).__uiTexMs ?? '?'} ms`).style.marginTop = '8px';
+    h('div', 'uk-cap', brd, 'crafted 3D objects: pixel-painted matte slabs, coloured ink, lit, on springs and hinges');
+    const row = (gap = 34) => { const r = h('div', '', brd); r.style.cssText = `display:flex;flex-wrap:wrap;align-items:flex-start;gap:${gap}px;width:1400px;padding:26px 10px 18px`; return r; };
+    const boards = row(40);
+    const SK: [PanelSkin, string, string][] = [['wood', 'Plank board', 'walnut planks, oak rails'], ['oak', 'Oak board', 'mitred walnut frame'], ['dark', 'Tarred board', 'pitch-black deck wood'], ['parch', 'Parchment', 'pinned, torn, foxed'],
+      ['blueprint', 'Blueprint', 'the shipwright\'s sheet'], ['leather', 'Leather', 'stitched, brass corners'], ['stone', 'Slate', 'chiselled border'], ['glass', 'Sailcloth', 'hemmed canvas']];
+    for (const [sk, t, sub] of SK) { const p = panel({ skin: sk, title: t, width: 300, height: 170, parent: boards, flow: 'static', nav: false, parallax: 0 }); h('div', '', p.body, sub); void p.open(); }
+    h('div', 'uk-cap', brd, 'plaques (buttons): mounted, or hung on rope (hover them: they swing)').style.marginTop = '10px';
+    const btns = row();
+    (['brass', 'wood', 'red', 'iron', 'gold', 'leather', 'black', 'teal', 'paper'] as ButtonStyle[]).forEach((st, i) => button(st[0].toUpperCase() + st.slice(1), () => {}, { style: st, hang: i % 2 === 0, parent: btns, icon: i % 3 === 0 ? 'anchor' : undefined }));
+    h('div', 'uk-cap', brd, 'tags on twine (toasts)').style.marginTop = '10px';
+    const tags = row();
+    for (const k of ['info', 'good', 'bad', 'gold', 'bounty', 'codex'] as const) { const t = toast(k === 'gold' ? '+120 G' : k === 'bad' ? 'The powder is wet' : 'A tag on twine', k, { ms: 600000 }); tags.appendChild(t); }
   }
+
 
   /** every icon: studio stills of the items, the glyphs cast in brass and printed in ink, the hardware */
   private icons() {

@@ -172,6 +172,35 @@ export function medallionGeo() {
 export function enamelGeo() {
   return once('enamel', () => latheZ([[0, 0.03], [0.4, 0.026], [0.7, 0.012], [0.8, 0]], 48));
 }
+/** a chamfered outline (forged plate / token), centre origin; jag: deterministic hand-cut wobble */
+function chamfer(w: number, h: number, c: number, jag = 0.012) {
+  const P: [number, number][] = [[-w + c, -h], [w - c, -h], [w, -h + c], [w, h - c], [w - c, h], [-w + c, h], [-w, h - c], [-w, -h + c]];
+  const s = new THREE.Shape(); P.forEach(([x, y], i) => { const j = Math.sin(i * 12.9898 + 78.233) * jag; if (i) s.lineTo(x + j, y - j); else s.moveTo(x + j, y - j); }); s.closePath(); return s;
+}
+/** the cost plate: forged brass, chamfered corners, bevelled edge; 1 x 0.72, face at z = 0 (+z up) */
+export function plateGeo() {
+  return once('plate', () => {
+    const g = new THREE.ExtrudeGeometry(chamfer(0.5, 0.36, 0.12), { depth: 0.06, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2, curveSegments: 1 });
+    g.translate(0, 0, -0.11); g.computeVertexNormals(); return g;
+  });
+}
+/** a step-cut amber lozenge (diamond outline, faceted), half-height 1, facing +z */
+export function lozengeGeo() {
+  return once('lozenge', () => { const g = latheZ([[0, 0.42], [0.5, 0.42], [0.92, 0.16], [1, 0.04], [0.55, -0.28], [0, -0.4]], 4, 0).toNonIndexed(); g.scale(0.68, 1, 1); g.computeVertexNormals(); return g; });
+}
+/** the type token: a heater shield with a peaked chief, chamfered; ~1 wide x 1.2 tall, face at z = 0 (+z up) */
+function shieldShape(k = 1) {
+  const P: [number, number][] = [[-0.5, 0.48], [-0.2, 0.48], [0, 0.6], [0.2, 0.48], [0.5, 0.48], [0.5, 0.02], [0.28, -0.36], [0, -0.6], [-0.28, -0.36], [-0.5, 0.02]];
+  const s = new THREE.Shape(); P.forEach(([x, y], i) => (i ? s.lineTo(x * k, y * k) : s.moveTo(x * k, y * k))); s.closePath(); return s;
+}
+export function shieldGeo(field = false) {
+  return once(field ? 'shieldF' : 'shield', () => {
+    const g = field
+      ? new THREE.ExtrudeGeometry(shieldShape(0.78), { depth: 0.02, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.03, bevelSegments: 2, curveSegments: 1 })
+      : new THREE.ExtrudeGeometry(shieldShape(1), { depth: 0.07, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.045, bevelSegments: 2, curveSegments: 1 });
+    g.translate(0, 0, field ? -0.02 : -0.12); g.computeVertexNormals(); return g;
+  });
+}
 /** a domed stud / rivet, radius 1 */
 export function domeGeo(facets = 24) {
   return once('dome' + facets, () => latheZ([[0, 0.55], [0.35, 0.52], [0.68, 0.42], [0.9, 0.26], [1, 0.08], [1, 0], [0.9, -0.1], [0, -0.1]], facets, Math.PI / 4));

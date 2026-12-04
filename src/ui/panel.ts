@@ -1,12 +1,15 @@
-// Panel: a framed board (wood frame by default) with brass corner brackets, a screwed-on brass title plate,
-// optional leather straps hanging over the top rail, a close button and a footer. It tilts towards the cursor
-// (CSS 3D parallax: brackets / plate / straps sit at different depths) and drops onto the screen when opened.
+// Panel: a crafted 3D board (src/ui/craft): mitred oak rails around walnut planks with brass corner brackets, a pinned
+// parchment sheet, a blueprint, sailcloth, slate or stitched leather; a screwed-on brass (or burned plank) title plate,
+// a close button and a footer. The body stays DOM, inked / painted onto the board. It tilts a touch towards the cursor
+// and drops onto the screen when opened.
 //   const p = panel({ title: 'Cargo', icon: 'chest', skin: 'wood', width: 720, height: 520, close: true });
 //   p.body.append(...); await p.open(); ... await p.close();
 import { ui, h } from './ui';
 import { icon } from './icons';
 import { button } from './button';
 import { FocusNav, type NavOpts } from './nav';
+import { Prop } from './craft/stage';
+import { board, nameplate } from './craft/things';
 
 export type PanelSkin = 'wood' | 'oak' | 'parch' | 'leather' | 'stone' | 'blueprint' | 'dark' | 'glass';
 export interface PanelOpts {
@@ -64,11 +67,7 @@ export class Panel {
     this.board = h('div', 'pn-board', el);
     this.body = h('div', 'pn-body', this.board);
     this.foot = h('div', 'pn-foot hidden', this.body);
-    if (o.straps) {
-      this.straps = [h('i', 'pn-strap l', el), h('i', 'pn-strap r', el)];
-      this.ro = new ResizeObserver(() => this.placeStraps()); this.ro.observe(el);
-    }
-    if (o.brackets !== false) for (const c of ['tl', 'tr', 'bl', 'br']) h('i', 'spr spr-bracket ' + c, el);
+    new Prop(el, board(o.skin || 'wood', { brackets: o.brackets }), { hover: false, pad: { t: 14, r: 22, b: 30, l: 16 }, shadow: { x: 7, y: 13, blur: 12, a: 0.55 } });
     if (o.title) this.setTitle(o.title, o.icon);
     if (o.close) {
       const cb = button('', () => (typeof o.close === 'function' ? o.close() : this.close()), { style: 'red', size: 'sm', square: true, icon: 'close', cls: 'pn-close', sound: 'back' });
@@ -80,12 +79,11 @@ export class Panel {
 
   /** Title plate text (+ optional icon). */
   setTitle(text: string, ic?: string) {
-    if (!this.titleEl) { this.titleEl = h('div', 'pn-title', this.el); }
-    this.titleEl.replaceChildren();
-    h('i', 'spr spr-screw l', this.titleEl); h('i', 'spr spr-screw r', this.titleEl);
+    const sk = this.o.skin || 'wood', kind = sk === 'parch' || sk === 'glass' || sk === 'blueprint' ? 'plank' : 'brass';
+    if (!this.titleEl) { this.titleEl = h('div', 'pn-title ' + kind, this.el); new Prop(this.titleEl, nameplate(kind), { hover: false, pad: { t: 8, r: 10, b: 14, l: 8 }, shadow: { x: 3, y: 6, blur: 4, a: 0.5 } }); }
+    for (const c of [...this.titleEl.children]) if (!c.classList.contains('cv3d')) c.remove();
     if (ic) this.titleEl.appendChild(icon(ic, 32, 'shadow'));
     h('span', '', this.titleEl, text);
-    if (this.ro) this.ro.observe(this.titleEl);
   }
   /** straps sit between the corner brackets and the title plate; dropped when the plate leaves no room */
   private placeStraps() {

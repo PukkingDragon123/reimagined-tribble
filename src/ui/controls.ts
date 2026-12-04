@@ -1,11 +1,13 @@
-// Settings controls as focusable rows: slider (engraved groove + brass knob), toggle (inked box),
-// selector (< value >) and a text field on an inked line. Left / right adjust while focused (keys, d-pad, stick).
+// Settings controls as focusable rows, each a crafted object: slider (a tarred batten with a brass track and a forged
+// rider), toggle (an iron hasp whose brass bolt shoots home), selector (< value > burned into a sawn plank) and a text field on an inked line. Left / right adjust while focused (keys, d-pad, stick).
 //   slider('Music', settings.data.music, (v) => settings.set('music', v))
 //   toggle('Bloom', settings.data.bloom, (v) => settings.set('bloom', v))
 //   selector('Shadows', [{ v: 0, label: 'Off' }, ...], settings.data.shadows, (v) => settings.set('shadows', v))
 import { ui, h } from './ui';
 import { icon } from './icons';
 import { onArrow } from './nav';
+import { Prop } from './craft/stage';
+import { rail, latch, nameplate } from './craft/things';
 
 function row(label: string, parent?: HTMLElement) {
   const r = h('button', 'ctl focusable ui-block', parent); r.type = 'button';
@@ -23,6 +25,7 @@ export function slider(label: string, value: number, onChange: (v: number) => vo
   const sl = h('span', 'slider', r); const gr = h('span', 'sl-groove', sl); h('span', 'sl-fill', gr); h('span', 'sl-ticks', gr); h('span', 'sl-knob', sl);
   const val = h('span', 'ctl-val', r);
   let v = value;
+  new Prop(sl, rail(() => (v - min) / (max - min)), { hover: false, pad: { t: 8, r: 10, b: 12, l: 8 }, shadow: { x: 2, y: 4, blur: 3, a: 0.5 } });
   const show = () => { sl.style.setProperty('--v', String((v - min) / (max - min))); val.textContent = fmt(v); r.dataset.value = String(v); };
   const setV = (nv: number, sound = true) => {
     nv = Math.max(min, Math.min(max, Math.round(nv / step) * step)); nv = +nv.toFixed(4);
@@ -42,6 +45,7 @@ export function toggle(label: string, value: boolean, onChange: (v: boolean) => 
   const r = row(label, o.parent);
   const box = h('span', 'check', r); const val = h('span', 'ctl-val', r);
   let v = value;
+  new Prop(box, latch(() => v), { hover: false, pad: 10, shadow: { x: 2, y: 4, blur: 3, a: 0.5 } });
   const show = () => { box.classList.toggle('on', v); val.textContent = v ? 'On' : 'Off'; r.dataset.value = String(v); };
   const setV = (nv: boolean) => { if (nv === v) return; v = nv; show(); onChange(v); ui.sfx(v ? 'confirm' : 'click', 0.6); };
   show();
@@ -55,6 +59,7 @@ export interface Choice<T> { v: T; label: string }
 export function selector<T>(label: string, choices: Choice<T>[], value: T, onChange: (v: T) => void, o: { parent?: HTMLElement } = {}) {
   const r = row(label, o.parent);
   const s = h('span', 'selector', r);
+  new Prop(s, nameplate('plank', { seed: 31 }), { hover: false, pad: { t: 8, r: 10, b: 12, l: 8 }, shadow: { x: 2, y: 4, blur: 3, a: 0.5 } });
   const L = h('span', 'sel-arrow', s); L.appendChild(icon('arrowL', 16));
   const val = h('span', 'sel-val', s);
   const Rr = h('span', 'sel-arrow', s); Rr.appendChild(icon('arrowR', 16));

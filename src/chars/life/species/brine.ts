@@ -18,9 +18,9 @@ import type { Piece, Chart, Body } from '../anatomy/core';
 import { gridSurf } from '../anatomy/core';
 import { Px, RP, h3 } from '../anatomy/paint';
 import { coatPaint, keratinPaint } from '../anatomy/coat';
-import { stalk, horn, sac, curve } from '../anatomy/append';
+import { stalk, horn, sac, curve, fin } from '../anatomy/append';
 import { tooth } from '../anatomy/face';
-import { onTr, onSk, vT } from '../anatomy/vparts';
+import { onTr, onSk, vT, fleshFlat, finPaint } from '../anatomy/vparts';
 import { newCM, tube, sheetGrid, type Grid, type Ring } from '../cage';
 import { fur, hide, scales, wet } from './util';
 
@@ -83,33 +83,33 @@ export const woolwyrm: SpeciesFn = (_d, rig) => {
   const spec: VertSpec = {
     trunk: { chest: [0.5, 0.56, 0.74], barrel: [0.64, 0.6, 1.0], waist: [0.62, 0.56, 0.94], hips: [0.54, 0.56, 0.66], prof: ['shoulder', 'barrel', 'barrel', 'hips'], neck: { r0: 1.05, r1: 0.9, dewlap: 0.25 }, tail: { r0: 0.42, taper: 0.8, flat: 0.75 } },
     head: {
-      skull: 'grazer', len: 1.08, wid: 0.94, hgt: 1.02, muzzle: 1.12, pitch: 0.3,
-      eyes: { r: 0.21, pupil: 'round', iris: ['fur', 1], sclera: ['bone', 5], fwd: 0.48, flat: { wide: 1.15, irisK: 0.72, pupilK: 0.5, lowArch: 0.6, proud: 0.07 } },
+      skull: 'grazer', len: 0.96, wid: 0.98, hgt: 1.06, muzzle: 0.86, pitch: 0.3,
+      eyes: { r: 0.29, pupil: 'bar', iris: ['ochre', 5], sclera: ['bone', 5], fwd: 0.52, flat: { wide: 1.22, irisK: 0.64, pupilK: 0.56, lowArch: 0.6, proud: 0.08, face: 0.42 } },
       ears: { len: 0.95, wid: 0.46, up: -0.6, out: 1.0, back: 0.3, cup: 0.4, shape: [0.45, 0.8, 1.0, 0.95, 0.8, 0.55, 0.18], curl: 0.05 },
       nose: 'leather', tongue: 'plain',
     },
     legs: { fore: { kind: 'hoof', r: 1.25 }, hind: { kind: 'hoof', r: 1.3 } },
     coat: {
-      base: ['bone', 4], belly: ['coral', 4], bellyArc: 1.05,
+      base: ['bone', 4], belly: ['ochre', 5], bellyArc: 0.62,
       surf: { body: fur(W, 0.45), belly: scales(W, 0.5, 'scute'), limb: fur(W, 0.25), sock: fur(W, 0.18), face: fur(W, 0.15), muzzle: hide(W, 0.22), ear: fur(W, 0.18) },
       socks: { c: ['fur', 1], h: rig.dims.legLen * 0.95 },
       face: { head: ['fur', 1], ear: ['fur', 1], muzzle: ['fur', 2], chin: ['fur', 1], nose: ['ink', 1] }, horn: ['bone', 3], claw: ['basalt', 2],
     },
     parts: [
       { k: 'fleece', t0: -0.06, t1: 0.94, puff: 1.35, c: ['bone', 4] },
-      { k: 'ramHorns', len: 1.2, r: 0.21, c: ['clay', 5] },
-      { k: 'wings', span: 0.3, c: ['plum', 4] },
+      { k: 'ramHorns', len: 1.2, r: 0.21, c: ['sand', 4] },
       { k: 'tailFin', h: 0.6, c: ['coral', 3] },
     ],
     page: 1024, budget: 14500,
     extra: (X) => {
+      stubWings(X, ['plum', 3]);
       // the underbite: one blunt lower tooth standing up past the lip, off centre
       const ch = X.chin, hw = X.hw, hh = X.hh;
       const r0: V3 = add(ch, [hw * 0.13, hh * 0.04, -X.hl * 0.05]);
       X.body.add(tooth({ name: 'underbite', ctrl: [add(r0, [0, -hh * 0.06, 0]), add(r0, [hw * 0.01, hh * 0.12, X.hl * 0.01]), add(r0, [hw * 0.03, hh * 0.27, X.hl * 0.025])], r: hw * 0.07, bone: X.iJ, paint: keratinPaint('bone', 5, { glint: false }) })).reg = 6;
       // a topknot of fleece between the horns, spilling over the brow
       const wp = woolPaint(X, ['bone', 5]);
-      const seats: [number, number, number][] = [[0.2, 1.0, 1.0], [0.9, 1.2, 0.85], [0.4, 1.9, 0.8], [1.1, 2.1, 0.65], [0.15, 2.55, 0.6]];
+      const seats: [number, number, number][] = [[0.2, 0.6, 1.0], [0.9, 0.8, 0.85], [0.4, 1.4, 0.8], [1.0, 1.55, 0.62], [0.15, 1.95, 0.55]];
       seats.forEach(([j, st, k], i) => { for (const s of [-1, 1] as const) { if (j < 0.3 && s > 0) continue; const q = onSk(X, j, s, st), R = X.hw * 0.32 * k; X.body.add(sac({ name: 'topknot' + i + s, at: sub(q.p, scl(q.n, R * 0.15)), n: q.n, up: [0, 0, 1], r: [R, R * 0.9, R * 0.62], sink: 0.35, skin: () => [X.iH, 1], paint: wp, levels: 0 })).reg = 5; } });
       // embers banked in the throat: only seen when the jaw drops (the furnace glow; the runtime turns it up to belch)
       const em = mix(X.hinge, X.chin, 0.22);
@@ -118,6 +118,26 @@ export const woolwyrm: SpeciesFn = (_d, rig) => {
   };
   return spec;
 };
+
+/** Dumpling's wings: far too small for her. A stubby arm, three thick fingers and a scalloped membrane, about a
+ *  fifth of her length across and as deep as it is wide, set high on the shoulders over the fleece. */
+function stubWings(X: VCtx, c: C2) {
+  for (const wi of X.rig.wings) {
+    const s = Math.sign(X.rig.bones[wi].pos[0]) || 1, wb = X.rest[wi], span = X.L * 0.25, T = X.L * 0.22;
+    const wrist = add(wb, [s * span * 0.4, span * 0.14, T * 0.04]);
+    const tips: V3[] = [add(wb, [s * span * 1.0, span * 0.34, -T * 0.08]), add(wb, [s * span * 0.95, span * 0.02, -T * 0.52]), add(wb, [s * span * 0.62, -span * 0.12, -T * 0.9])];
+    const w: Wt = [wi, 1], R = X.D.lt * 0.26;
+    const bone = fleshFlat(c);
+    X.body.add(stalk({ name: 'sarm' + s, path: curve([add(wb, [-s * R, 0, 0]), add(wb, [s * span * 0.2, span * 0.1, T * 0.04]), wrist], 6), r: (t) => R * (1.25 - t * 0.45), around: 6, skin: () => w, paint: bone, levels: 0 })).reg = 11;
+    tips.forEach((tp, k) => X.body.add(stalk({ name: 'sfing' + s + k, path: curve([wrist, mix(wrist, tp, 0.5), tp], 5), r: (t) => R * 0.7 * (1 - t * 0.7), around: 5, skin: () => w, paint: bone, levels: 0 })).reg = 11);
+    // a thumb claw at the wrist
+    X.body.add(horn({ name: 'sthumb' + s, ctrl: [wrist, add(wrist, [s * R * 0.4, R * 1.6, T * 0.06]), add(wrist, [s * R * 0.2, R * 2.4, T * 0.16])], r0: R * 0.5, skin: () => w, paint: keratinPaint('basalt', 3, { glint: false }), rings: 3 })).reg = 11;
+    const roots: V3[] = [add(wb, [s * span * 0.06, 0, 0]), mix(wb, wrist, 0.5), wrist, wrist, add(wb, [s * span * 0.04, -span * 0.04, -T * 0.55])];
+    const ends: V3[] = [wrist, tips[0], tips[1], tips[2], add(wb, [s * span * 0.24, -span * 0.12, -T * 0.86])];
+    const dirs = roots.map((r, k) => nrm(sub(ends[k], r))), lens = roots.map((r, k) => Math.hypot(...sub(ends[k], r)) || 1e-3), side = roots.map(() => [0, 1, 0] as V3);
+    X.body.add(fin({ name: 'smemb' + s, roots, dirs, lens, side, ray: R * 0.3, web: R * 0.12, scallop: 0.46, steps: 4, skin: () => w, paint: finPaint(c, roots, dirs, lens, R * 0.34), levels: 0 })).reg = 11;
+  }
+}
 
 // ================================================================================================ CRABBIT
 export const crabbit: SpeciesFn = (_d, rig) => {
@@ -407,7 +427,7 @@ export const gulliath: SpeciesFn = (_d, rig) => {
     ],
     page: 1024, budget: 14000,
     extra: (X) => {
-      featherWings(X, { chord: 0.3, handK: 1.25, covert: ['sky', 3], sec: ['sky', 3], secTip: ['snow', 5], prim: ['ink', 2], mirror: ['snow', 5], under: ['snow', 4], nPrim: 8, primLen: 0.9 });
+      featherWings(X, { chord: 0.3, handK: 1.25, covert: ['sky', 3], sec: ['sky', 3], secTip: ['snow', 5], prim: ['ink', 2], mirror: ['snow', 5], nPrim: 8, primLen: 0.9 });
       // the red spot on the lower bill
       const sp = mix(X.hinge, X.chin, 0.92);
       X.body.add(sac({ name: 'gonys', at: add(sp, [0, -X.hh * 0.02, 0]), n: [0, -1, 0.3], up: [0, 0, 1], r: [X.hw * 0.12, X.hw * 0.1, X.hw * 0.05], sink: 0.5, skin: () => [X.iJ, 1], paint: paintWith('coral', 3, { light: 0.4 }), levels: 0 })).reg = 6;

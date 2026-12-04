@@ -1,5 +1,6 @@
-// DialogueBox: a walnut board with a parchment page, a brass-framed portrait cameo, a leather nameplate in the
-// speaker's colour (data/story.ts SPEAKERS), a typewriter with per-speaker voice blips, choices as paper tags
+// DialogueBox (crafted 3D objects, src/ui/craft): a tarred plank board with a parchment sheet nailed on, an oak
+// picture frame for the portrait, the speaker's name burned into a sawn plank (underlined in their colour,
+// data/story.ts SPEAKERS), a typewriter with per-speaker voice blips, choices as paper tags
 // (number keys 1-4, or focus + A on the pad), Auto and Skip. Consumes DialogueLine[] (data/types.ts).
 //   const r = await dialogue.play(INTRO.lines);   r.last -> index of the last choice picked (or -1)
 //   dialogue.portraits = (who, mood) => portraitCanvas(who, mood);   // CHARS / lead hook
@@ -7,6 +8,8 @@
 // Pad: A advance / choose, B finish line, X auto, Y skip, Start pause.
 import type { DialogueLine } from '../data/types';
 import { SPEAKERS } from '../data/story';
+import { Prop } from './craft/stage';
+import { talkBoard, frame, nameplate, plaque, slip } from './craft/things';
 import { G } from '../core/state';
 import { settings } from '../core/settings';
 import { audio } from '../core/audio';
@@ -15,7 +18,6 @@ import { icon } from './icons';
 import { glyph, keyGlyph } from './glyph';
 import { FocusNav } from './nav';
 import { silhouette, portraitInto } from './portrait';
-import { sheetURL } from './textures';
 
 export interface DialogueOpts {
   /** extra {key} substitutions (cap / ship come from the run) */
@@ -34,7 +36,6 @@ export type PortraitFn = (who: string, mood?: string) => HTMLCanvasElement | HTM
 
 const CPS = 46; // characters per second at textSpeed 1
 /** the page inside the frame: 1140 x 176 css px = 570 x 88 art px (2x), painted once */
-const dlgPaper = () => sheetURL(590, 108, { tone: 'parch', edge: 'clean', seed: 23, folds: 0, stains: 2, vignette: 0.45 });
 const PAUSE: Record<string, number> = { ',': 0.1, ';': 0.14, ':': 0.14, '.': 0.24, '!': 0.24, '?': 0.24, '—': 0.16 };
 
 class DialogueBox {
@@ -103,20 +104,22 @@ class DialogueBox {
     this.choicesEl = h('div', 'dlg-choices', root);
     const box = h('div', 'dlg-box', root);
     this.board = h('div', 'dlg-board', box);
-    for (const c of ['tl', 'tr', 'bl', 'br']) h('i', 'spr spr-bracket ' + c, box);
     this.page = h('div', 'dlg-page sheet', this.board);
-    void dlgPaper().then((u) => { this.page.style.backgroundImage = `url("${u}")`; }); // one unique sheet, no visible tiling
+    new Prop(box, talkBoard(() => this.page), { hover: false, pad: { t: 12, r: 20, b: 26, l: 14 }, shadow: { x: 7, y: 12, blur: 12, a: 0.55 } });
     this.text = h('div', 'dlg-text', this.page);
     this.shownNode = document.createTextNode(''); this.text.appendChild(this.shownNode);
     this.hiddenEl = h('span', 'dlg-hidden', this.text);
     this.more = h('div', 'dlg-more', this.page); this.more.append(icon('arrowD', 32), glyph('confirm'));
-    this.cameo = h('div', 'dlg-cameo', box); this.cameoSlot = h('div', 'dlg-portrait', this.cameo); h('i', 'dlg-cameo-ring', this.cameo);
+    this.cameo = h('div', 'dlg-cameo', box); this.cameoSlot = h('div', 'dlg-portrait', this.cameo);
+    new Prop(this.cameo, frame({ border: 22 }), { hover: false, pad: 14, shadow: { x: 5, y: 9, blur: 7, a: 0.55 } });
     this.plate = h('div', 'dlg-plate', box); this.plateName = h('span', '', this.plate);
+    new Prop(this.plate, nameplate('plank', { seed: 9 }), { hover: false, pad: { t: 8, r: 12, b: 14, l: 8 }, shadow: { x: 4, y: 7, blur: 5, a: 0.5 } });
     const ctl = h('div', 'dlg-ctl', box);
     this.autoBtn = h('button', 'dlg-tog ui-block', ctl); this.autoBtn.type = 'button'; this.autoBtn.dataset.navSkip = '';
     h('span', '', this.autoBtn, 'Auto'); this.autoBtn.appendChild(keyGlyph('Tab', { cls: 'kbm-only' })); this.autoBtn.appendChild(glyph('interact', { cls: 'pad-only' }));
     this.skipBtn = h('button', 'dlg-tog ui-block', ctl); this.skipBtn.type = 'button'; this.skipBtn.dataset.navSkip = '';
     h('span', '', this.skipBtn, 'Skip'); this.skipBtn.appendChild(keyGlyph('Ctrl', { cls: 'kbm-only' })); this.skipBtn.appendChild(glyph('companion', { cls: 'pad-only' }));
+    for (const b of [this.autoBtn, this.skipBtn]) new Prop(b, plaque('black'), { pad: { t: 6, r: 8, b: 12, l: 6 }, lift: 3, shadow: { x: 3, y: 5, blur: 3, a: 0.5 } });
     this.autoBtn.addEventListener('click', (e) => { e.stopPropagation(); this.toggleAuto(); });
     this.skipBtn.addEventListener('click', (e) => { e.stopPropagation(); this.setSkip(!this.skip); });
   }
@@ -223,6 +226,7 @@ class DialogueBox {
         b.style.setProperty('--i', String(i));
         b.appendChild(keyGlyph(String(i + 1), { cls: 'kbm-only' }));
         h('span', 'dc-text', b, t);
+        new Prop(b, slip({ seed: 60 + i }), { pad: { t: 8, r: 12, b: 16, l: 10 }, lift: 4, shadow: { x: 4, y: 8, blur: 6, a: 0.45 } });
         b.addEventListener('pointerenter', () => ui.sfx('hover', 0.4));
         b.addEventListener('click', (e) => { e.stopPropagation(); pick(i); });
       });

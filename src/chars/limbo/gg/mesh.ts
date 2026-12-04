@@ -24,10 +24,20 @@ const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = (a: V3): V3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
-function ring(y: number, r: number[], ch: number): V3[] {
+const RX = [1, -1, -1, 1], RZ = [1, 1, -1, -1];
+function ring(y: number, r: number[], ch: number, round = false): V3[] {
   const [cx, cz, hx, hz] = r;
   const c = ch * Math.min(hx, hz);
   if (c < 1e-5) return [[cx + hx, y, cz + hz], [cx - hx, y, cz + hz], [cx - hx, y, cz - hz], [cx + hx, y, cz - hz]];
+  // SALTCROWN: each chamfer bent into a three-facet arc (16 sides; a near-circle when ch -> 1 on a square ring)
+  if (round) {
+    const out: V3[] = [];
+    for (let q = 0; q < 4; q++) {
+      const ox = cx + RX[q] * (hx - c), oz = cz + RZ[q] * (hz - c);
+      for (let j = 0; j <= 3; j++) { const a = (q + j / 3) * Math.PI / 2; out.push([ox + Math.cos(a) * c, y, oz + Math.sin(a) * c]); }
+    }
+    return out;
+  }
   return [[cx + hx, y, cz + hz - c], [cx + hx - c, y, cz + hz], [cx - hx + c, y, cz + hz], [cx - hx, y, cz + hz - c],
     [cx - hx, y, cz - hz + c], [cx - hx + c, y, cz - hz], [cx + hx - c, y, cz - hz], [cx + hx, y, cz - hz + c]];
 }
@@ -35,7 +45,7 @@ function ring(y: number, r: number[], ch: number): V3[] {
 const _m = new THREE.Matrix4(), _e = new THREE.Euler(), _v = new THREE.Vector3();
 /** Faces of one segment (rest pose) with their outward normal and an in-plane basis (U right, V up). */
 function segFaces(s: Seg): Face[] {
-  const B = ring(s.y0, s.b, s.ch), T = ring(s.y1, s.t, s.ch);
+  const B = ring(s.y0, s.b, s.ch, s.round), T = ring(s.y1, s.t, s.ch, s.round);
   if (s.rot) {
     _m.makeRotationFromEuler(_e.set(s.rot.e[0], s.rot.e[1], s.rot.e[2], 'XYZ'));
     for (const p of [...B, ...T]) {

@@ -3,6 +3,8 @@
 //   const name = await nameEntry({ title: 'Name your captain', max: 16, random: () => pick(NAMES) });
 //   await modal<T>({ title, build: (card, close) => { ...; close(value) } })
 import { ui, h } from './ui';
+import { Prop } from './craft/stage';
+import { board } from './craft/things';
 import { button } from './button';
 import { glyph } from './glyph';
 import { field } from './controls';
@@ -37,6 +39,7 @@ export function modal<T = unknown>(o: ModalOpts<T>): Promise<T> {
     const root = h('div', 'modal', ui.layer('modal'));
     const veil = h('div', 'ui-veil', root);
     const card = h('div', 'card on-paper', root);
+    new Prop(card, board('parch', { seed: 71 }), { hover: false, pad: { t: 12, r: 20, b: 28, l: 14 }, shadow: { x: 7, y: 12, blur: 12, a: 0.55 } });
     if (o.width) card.style.width = o.width + 'px';
     h('i', 'spr spr-nail l', card); h('i', 'spr spr-nail r', card);
     if (o.seal !== false) h('i', 'spr spr-seal', card);

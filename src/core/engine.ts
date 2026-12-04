@@ -92,7 +92,8 @@ class Engine {
   get camera() { return this._view?.camera; }
 
   onUpdate(f: (dt: number, realDt: number) => void) { this._onUpdate.push(f); return () => { const i = this._onUpdate.indexOf(f); if (i >= 0) this._onUpdate.splice(i, 1); }; }
-  onResize(f: (w: number, h: number) => void) { this._onResize.push(f); }
+  /** Returns an unsubscribe function. */
+  onResize(f: (w: number, h: number) => void) { this._onResize.push(f); return () => { const i = this._onResize.indexOf(f); if (i >= 0) this._onResize.splice(i, 1); }; }
 
   /** Camera shake. amount ~0.05 (light) .. 0.6 (huge). */
   shake(amount: number, decay = 4) { if (!settings.data.screenShake) return; this._shake = Math.max(this._shake, amount * settings.data.shakeScale); this._shakeDecay = decay; }

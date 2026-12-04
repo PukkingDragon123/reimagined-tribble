@@ -127,7 +127,10 @@ class Hand implements CardHand {
     const f = (z: number) => (overlay.depth - z) / overlay.depth;
     const peekY = -H / 2 + S * 1.4 * 0.5 - S * 1.4 * 0.17, liftY = (-H / 2 + 10) * f(HZ) + S * 1.4 * 0.5 * HS;
     const hov = this.focusMode ? this.focus : this.hovered;
-    const ox = typeof this.o.offsetX === 'function' ? this.o.offsetX() : this.o.offsetX ?? 0;
+    // clear HUD panels at the bottom (combat's captain plate): measured twice a second, eased
+    this.avoidT -= dt; if (this.avoidT <= 0) { this.avoidT = 0.5; this.avoidTo = this.measureAvoid(W, H, S, mid * spacing + S * 0.56); }
+    this.avoidX += (this.avoidTo - this.avoidX) * Math.min(1, dt * 6);
+    const ox = (typeof this.o.offsetX === 'function' ? this.o.offsetX() : this.o.offsetX ?? 0) + this.avoidX;
     for (const s of this.slots) {
       const c = s.card, d = s.i - mid;
       const armed = this.armedSlot === s.i, hot = hov === s.i || armed;
@@ -246,6 +249,16 @@ class Hand implements CardHand {
     void S;
   }
   private lastHover = -1; private inFlight = false;
+  private avoidT = 0; private avoidTo = 0; private avoidX = 0;
+  /** shift (CSS px, + right) that keeps the hand's left edge clear of the `avoid` elements overlapping its band */
+  private measureAvoid(W: number, H: number, S: number, half: number) {
+    const sel = this.o.avoid === undefined ? '.cb-cap' : this.o.avoid; if (!sel) return 0;
+    let right = -1; const band = H - S * 1.4 * 0.95;
+    document.querySelectorAll(sel).forEach((el) => { const r = (el as HTMLElement).getBoundingClientRect(); if (r.width > 0 && r.bottom > band && r.left < W / 2) right = Math.max(right, r.right); });
+    if (right < 0) return 0;
+    const need = right + 14 - (W / 2 - half); if (need <= 0) return 0;
+    return Math.max(0, Math.min(need, W / 2 - half - 12));
+  }
   private controlAt(x: number, y: number) {
     const el = document.elementFromPoint(x, y) as HTMLElement | null;
     return !!el && el.tagName !== 'CANVAS' && !!el.closest('.ui-block');

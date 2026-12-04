@@ -16,6 +16,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ShipDesign, PlacedPart } from '../data/types';
 import { PARTS } from '../data/shipparts';
 import { Kit, prim, mat4 } from './props/kit';
+import { keepPatch } from './props/worldmat';
 import { KitSet, newInfo, type PropLight } from './props/core';
 import { BUILDERS } from './props';
 import { instanceModel, MODELS, type ModelName } from './models';
@@ -102,7 +103,7 @@ function pbrMat(id: string, m: number, o: { color?: THREE.ColorRepresentation; r
         float ch = smoothstep(t, t + 0.16, n), halo = smoothstep(t - 0.2, t + 0.02, n) * (1.0 - ch);
         diffuseColor.rgb *= 1.0 - halo * 0.45 * on; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.2, 0.16, 0.13), ch * on); }`);
   };
-  mat.customProgramCacheKey = () => 'ship-pbr';
+  mat.customProgramCacheKey = () => 'ship-pbr'; keepPatch(mat);
   return mat;
 }
 
@@ -687,7 +688,7 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
         vPanel = uv; vRope = uv1.x < -0.5 ? 1.0 : 0.0; vec3 bd = aBelly; if (abs(bd.x) > 0.0) bd.x *= uSide;
         transformed += bd * (uBillow - 0.8) * 1.2 + bd * sin(uTime * 7.0 + position.y * 1.3 + position.z * 0.7) * uFlap * 0.22;`);
   };
-  sailMat.customProgramCacheKey = () => 'ship-sail-v2';
+  sailMat.customProgramCacheKey = () => 'ship-sail-v2'; keepPatch(sailMat);
   const sailMesh = add(sails.geo(true), sailMat, 'sails');
   // ---- bounds, buoyancy, damage
   const bounds = new THREE.Box3(); for (const m of meshes) { m.geometry.computeBoundingBox(); bounds.union(m.geometry.boundingBox!); } bounds.expandByPoint(V3(0, deckY + F.mastH + 1.2, 0)); bounds.expandByPoint(sprTip);

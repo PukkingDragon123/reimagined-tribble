@@ -77,6 +77,62 @@ function splitAt(s: Seg, y: number): [Seg, Seg] {
   const hi: Seg = { ...s, y0: y, b: [...m], caps: s.caps === 'both' || s.caps === 'top' ? 'top' : 'none' };
   return [lo, hi];
 }
+// ------------------------------------------------------------------ SALTCROWN anatomy (giants)
+// A profile along a body part: keys [y, x scale, z scale, front push, back push] (pushes in metres), smoothly
+// interpolated. sculpt() cuts the matching segments at extra heights (new rings where the muscles swell or narrow),
+// reshapes every ring by the profile and makes them 16-sided: muscle masses, a belly, tapered limbs.
+type Key = [number, number, number, number, number];
+const _k: Key = [0, 1, 1, 0, 0];
+function profileAt(K: Key[], y: number): Key {
+  if (y <= K[0][0]) return K[0];
+  for (let i = 0; i < K.length - 1; i++) {
+    const a = K[i], b = K[i + 1];
+    if (y > b[0]) continue;
+    let t = (y - a[0]) / Math.max(1e-6, b[0] - a[0]); t = t * t * (3 - 2 * t);
+    for (let j = 1; j < 5; j++) _k[j] = a[j] + (b[j] - a[j]) * t;
+    _k[0] = y;
+    return _k;
+  }
+  return K[K.length - 1];
+}
+/** a ring through a profile key; off-axis pieces (pockets, straps on the trunk) ride the surface instead of growing */
+function shapeRing(r: Ring, k: Key, centred = true): Ring {
+  const [cx, cz, hx, hz] = r;
+  if (!centred) return [cx * k[1], cz + (cz >= 0 ? k[3] : -k[4]), hx, hz];
+  return [cx, cz + (k[3] - k[4]) / 2, hx * k[1], hz * k[2] + (k[3] + k[4]) / 2];
+}
+function sculpt(pl: Plan, pred: (s: Seg) => boolean, ys: number[], K: Key[], round: number) {
+  K.sort((a, b) => a[0] - b[0]);
+  for (const y of ys) pl.splitWhere(pred, y, (a, b) => { a.blendTop = undefined; b.blendBot = undefined; });
+  for (const s of pl.S) {
+    if (!pred(s) || s.rot) continue;
+    s.b = shapeRing(s.b, profileAt(K, s.y0)); s.t = shapeRing(s.t, profileAt(K, s.y1));
+    if (round > 0) { s.round = true; s.ch = Math.max(s.ch, round); }
+  }
+}
+/** the giant trunk: low round belly, rib cage, pec shelf, a heavy upper back and traps that swallow the neck */
+function torsoKeys(P: Props, m: number, b: number): Key[] {
+  const H = P.H, l = lerp;
+  return [
+    [P.crotchY, 1, 1, 0, 0],
+    [P.hipY, 1.06, 1.02, 0, 0.006 * H * m],
+    [l(P.hipY, P.pelvisY, 0.5), 1 + 0.1 * b, 1, 0.024 * H * b, 0.005 * H * m],
+    [l(P.pelvisY, P.waistY, 0.35), 1 + 0.2 * b, 1, 0.062 * H * b, 0.002 * H],
+    [P.waistY, 1 + 0.13 * b, 1, 0.044 * H * b, 0.003 * H * m],
+    [l(P.waistY, P.bustY, 0.62), 1 + 0.07 * m, 1, 0.016 * H * b + 0.004 * H * m, 0.007 * H * m],
+    [P.bustY + 0.01 * H, 1 + 0.08 * m, 1, 0.018 * H * m, 0.009 * H * m],
+    [l(P.bustY, P.shoulderY, 0.6), 1 + 0.05 * m, 1, 0.007 * H * m, 0.014 * H * m],
+    [P.shoulderY, 1 + 0.02 * m, 1, 0, 0.013 * H * m],
+    [l(P.shoulderY, P.neckBase, 0.45), 1 + 0.36 * m, 1 + 0.14 * m, 0, 0.012 * H * m],
+    [P.neckBase + 0.006 * H, 1 + 0.3 * m, 1 + 0.16 * m, 0, 0.006 * H * m],
+  ];
+}
+function torsoCuts(P: Props) {
+  const l = lerp;
+  return [l(P.hipY, P.pelvisY, 0.5), l(P.pelvisY, P.waistY, 0.35), l(P.waistY, P.bustY, 0.62), P.bustY + 0.01 * P.H, l(P.bustY, P.shoulderY, 0.6), l(P.shoulderY, P.neckBase, 0.45)];
+}
+const TRUNK = new Set<BoneKey>(['hips', 'spine', 'chest']);
+
 // ------------------------------------------------------------------ garments: silhouettes
 const TOP_T: Record<string, number> = {
   tee: 0.0025, stripe: 0.0025, shirt: 0.003, knit: 0.006, hoodie: 0.009, scrubs: 0.003, uniform: 0.004, coverall: 0.007, guard: 0.005,
@@ -124,6 +180,15 @@ export function planBody(sp: GGSpec, P: Props, opts: PlanOpts): BodyPlan {
   pl.splitWhere(isT, P.chestJ, (a, b) => { a.blendTop = 'chest'; b.blendBot = 'spine'; });
   for (const x of pl.S) if (isT(x)) { const m = (x.y0 + x.y1) / 2; x.bone = m < P.spineJ ? 'hips' : m < P.chestJ ? 'spine' : 'chest'; }
   void torso;
+  // SALTCROWN: sculpted anatomy (giants) - the trunk
+  const AN = D.anat, am = AN ? AN.mass : 0;
+  if (AN) {
+    sculpt(pl, isT, torsoCuts(P), torsoKeys(P, am, AN.belly), 0.85);
+    // the traps climb the neck (a giant's neck is buried in them): the shoulder line slopes instead of a flat shelf
+    const top = P.neckBase + 0.006 * h;
+    for (const x of pl.S) if (isT(x) && Math.abs(x.y1 - top) < 1e-4) x.y1 = top + 0.014 * h * am;
+  }
+  const nTrunk = pl.S.length;
   // a soft bust (the researcher): its own little shell on a spring bone
   if (sp.dress.badge && P.bust > 0) {
     const by = P.bustY + 0.004 * h, z = P.chestZ + 0.004 * h;
@@ -148,6 +213,21 @@ export function planBody(sp: GGSpec, P: Props, opts: PlanOpts): BodyPlan {
   arm.push(pl.add('uarm', 'uarmL', 'body', 'ARM_L', P.elbowY - 0.01 * h, P.shoulderY - 0.012 * h, [ax, az, aw * 0.76, aw * 0.8], [ax, az - 0.001 * h, aw * 0.98, aw * 1.04], { ch: 0.34, mirror: true, caps: 'bot' }));
   arm.push(pl.add('uarm', 'uarmL', 'body', 'ARM_L', P.shoulderY - 0.034 * h, P.shoulderY + 0.009 * h, [ax, az - 0.001 * h, aw * 1.0, aw * 1.06], [ax - aw * 0.2, az - 0.002 * h, aw * 0.62, aw * 0.72], { ch: 0.45, mirror: true, caps: 'top' }));
   arm.push(pl.add('farm', 'farmL', 'body', 'ARM_L', P.wristY, P.elbowY + 0.01 * h, [ax, az + 0.004 * h, aw * 0.5, aw * 0.62], [ax, az + 0.001 * h, aw * 0.72, aw * 0.78], { ch: 0.34, mirror: true }));
+  // SALTCROWN anatomy: deltoid cap, biceps / triceps, a narrow elbow, forearm mass, a thick wrist
+  if (AN) {
+    const l = lerp, e = P.elbowY, sh = P.shoulderY, w = P.wristY;
+    sculpt(pl, (x) => x.reg === 'ARM_L', [l(e, sh, 0.8), l(e, sh, 0.45), l(w, e, 0.72), l(w, e, 0.3)], [
+      [sh + 0.01 * h, 1 + 0.25 * am, 1 + 0.2 * am, 0, 0],
+      [sh - 0.035 * h, 1 + 0.38 * am, 1 + 0.3 * am, 0, 0],
+      [l(e, sh, 0.8), 1 + 0.12 * am, 1 + 0.1 * am, 0, 0],
+      [l(e, sh, 0.45), 1 + 0.2 * am, 1 + 0.18 * am, aw * 0.35 * am, aw * 0.2 * am],
+      [e + 0.012 * h, 0.86, 0.86, 0, 0],
+      [e - 0.01 * h, 0.9, 0.9, 0, aw * 0.05],
+      [l(w, e, 0.72), 1 + 0.38 * am, 1 + 0.24 * am, aw * 0.1 * am, 0],
+      [l(w, e, 0.3), 1 + 0.08 * am, 1.02, 0, 0],
+      [w, 1 + 0.1 * am, 1 + 0.06 * am, 0, 0],
+    ], 0.92);
+  }
   // sleeves: the covered part of the arm is a little thicker (split at the cuff)
   void arm;
   if (tArm > 0 && cuffY < P.shoulderY) {
@@ -165,6 +245,21 @@ export function planBody(sp: GGSpec, P: Props, opts: PlanOpts): BodyPlan {
   pl.add('fingers', 'fing1L', 'hand', 'HAND_L', P.fing2Y, P.knuckY + 0.002 * h, [ax - 0.003 * h, hzz + 0.003 * h, 0.0066 * h + gt, 0.0235 * h * hs + gt], [ax - 0.002 * h, hzz + 0.002 * h, 0.0074 * h + gt, 0.0245 * h * hs + gt], { ch: 0.25, mirror: true, dens: 1.25, caps: 'none' });
   pl.add('fingers', 'fing2L', 'hand', 'HAND_L', P.tipY, P.fing2Y + 0.002 * h, [ax - 0.004 * h, hzz + 0.004 * h, 0.006 * h + gt, 0.021 * h * hs + gt], [ax - 0.003 * h, hzz + 0.003 * h, 0.0066 * h + gt, 0.0235 * h * hs + gt], { ch: 0.25, mirror: true, dens: 1.25, caps: 'bot' });
   pl.add('thumb', 'thumbL', 'hand', 'HAND_L', P.wristY - 0.042 * h * hs, P.wristY - 0.004 * h, [ax - 0.006 * h, hzz + 0.024 * h * hs, 0.0052 * h + gt, 0.0058 * h + gt], [ax - 0.003 * h, hzz + 0.018 * h * hs, 0.0062 * h + gt, 0.0072 * h + gt], { ch: 0.3, mirror: true, dens: 1.25, rot: { p: [ax, P.wristY, hzz + 0.02 * h], e: [-0.25, 0, 0.12] } });
+  if (AN) {
+    // a giant's hand has weight: a deep palm, a knuckle ridge, four separate thick fingers, a heavy thumb
+    sculpt(pl, (x) => x.part === 'palm' && x.reg === 'HAND_L', [], [[P.wristY + 0.004 * h, 1 + 0.2 * am, 1.02, 0, 0], [P.knuckY - 0.004 * h, 1 + 0.32 * am, 1.04, 0, 0]], 0.6);
+    const fs = pl.S.filter((x) => x.part === 'fingers' && x.reg === 'HAND_L');
+    pl.S = pl.S.filter((x) => !fs.includes(x));
+    // z runs from the little finger (back) to the index finger (front, by the thumb)
+    const FL = [0.8, 0.96, 1, 0.92];
+    for (const f of fs) for (let j = 0; j < 4; j++) {
+      const off = -0.75 + 0.5 * j, tip = f.caps === 'bot';
+      const fr = (r: number[]): Ring => [r[0], r[1] + r[3] * off, r[2] * (1 + 0.22 * am), r[3] * 0.24];
+      const y0 = tip ? f.y1 - (f.y1 - f.y0) * FL[j] : f.y0;
+      pl.add('fingers', f.bone, 'hand', 'HAND_L', y0, f.y1, fr(f.b), fr(f.t), { ch: 0.6, mirror: true, dens: f.dens, caps: f.caps });
+    }
+    for (const x of pl.S) if (x.part === 'thumb' && x.reg === 'HAND_L') { x.b = [x.b[0], x.b[1], x.b[2] * 1.25, x.b[3] * 1.2]; x.t = [x.t[0], x.t[1], x.t[2] * 1.25, x.t[3] * 1.2]; x.ch = 0.6; }
+  }
   if (gloves) pl.add('cuff', 'farmL', 'hand', 'HAND_L', P.wristY - 0.004 * h, P.wristY + (hzG ? 0.07 : 0.03) * h, [ax, az + 0.004 * h, aw * 0.56 + gt * 2.2, aw * 0.68 + gt * 2.2], [ax, az + 0.003 * h, aw * (hzG ? 0.7 : 0.6) + gt * 2.2, aw * (hz ? 0.78 : 0.7) + gt * 2.2], { ch: 0.36, mirror: true, dens: 1.1, caps: 'top' });
   if (D.wrist && !gloves) pl.add('watch', 'farmL', 'acc', 'WATCH', P.wristY + 0.008 * h, P.wristY + 0.022 * h, [ax, az + 0.004 * h, aw * 0.58 + 0.0035, aw * 0.68 + 0.0035], null, { ch: 0.4, dens: 1.6 });
   // ---- legs (left; mirrored)
@@ -173,6 +268,20 @@ export function planBody(sp: GGSpec, P: Props, opts: PlanOpts): BodyPlan {
   leg.push(pl.add('thigh', 'thighL', 'body', 'LEG_L', P.kneeY - 0.012 * h, P.hipY + 0.03 * h, [lx, 0.002 * h, tw * 0.64, tw * 0.68], [lx + 0.004 * h, -0.002 * h, tw, tw * 1.02], { ch: 0.34, mirror: true, caps: 'bot' }));
   leg.push(pl.add('calf', 'shinL', 'body', 'LEG_L', mid, P.kneeY + 0.01 * h, [lx, -0.005 * h, tw * 0.64, tw * 0.7], [lx, 0.001 * h, tw * 0.6, tw * 0.64], { ch: 0.36, mirror: true, caps: 'none' }));
   leg.push(pl.add('shin', 'shinL', 'body', 'LEG_L', P.ankleY - 0.006 * h, mid, [lx, 0, tw * 0.37, tw * 0.42], [lx, -0.005 * h, tw * 0.64, tw * 0.7], { ch: 0.34, mirror: true, caps: 'none' }));
+  // SALTCROWN anatomy: glutes, quads with the teardrop above the knee, a calf, a heavy lower leg and ankle
+  if (AN) {
+    const l = lerp, k = P.kneeY, hp = P.hipY, a = P.ankleY;
+    sculpt(pl, (x) => x.reg === 'LEG_L', [l(k, hp, 0.7), l(k, hp, 0.25), k - 0.06 * h, l(a, mid, 0.35)], [
+      [hp + 0.03 * h, 1 + 0.04 * am, 1 + 0.06 * am, 0, tw * 0.08 * am],
+      [l(k, hp, 0.7), 1 + 0.14 * am, 1 + 0.12 * am, tw * 0.14 * am, 0],
+      [l(k, hp, 0.25), 1 + 0.06 * am, 1 + 0.04 * am, tw * 0.08 * am, 0],
+      [k + 0.01 * h, 0.9, 0.92, 0, 0],
+      [k - 0.012 * h, 0.9, 0.92, tw * 0.04, 0],
+      [k - 0.06 * h, 1 + 0.2 * am, 1 + 0.28 * am, 0, tw * 0.2 * am],
+      [l(a, mid, 0.35), 1 + 0.18 * am, 1 + 0.14 * am, 0, 0],
+      [a - 0.006 * h, 1 + 0.28 * am, 1 + 0.22 * am, 0, 0],
+    ], 0.92);
+  }
   // trousers / boots: split at the hem and the boot top, thicken what is covered
   void leg;
   if (tLeg > 0 && botHem > P.ankleY + 0.02 * h && botHem < P.hipY) { const his = pl.splitWhere((x) => x.reg === 'LEG_L', botHem); for (const x of his) x.caps = x.caps === 'top' ? 'both' : 'bot'; }
@@ -195,6 +304,16 @@ export function planBody(sp: GGSpec, P: Props, opts: PlanOpts): BodyPlan {
   accSegs(pl, sp, P, pivots, tTorso, tArm, bootTop);
   if (D.race) raceSegs(pl, D.race, P, tTorso);
 
+  // SALTCROWN anatomy: what was hung on the trunk afterwards (belts, collars, straps, pockets) follows the sculpt
+  if (AN) {
+    const K = torsoKeys(P, am, AN.belly).sort((a, b) => a[0] - b[0]);
+    for (let i = nTrunk; i < pl.S.length; i++) {
+      const x = pl.S[i];
+      if (x.rot || !TRUNK.has(x.bone) || x.reg === 'TORSO') continue;
+      const c = Math.abs(x.b[0]) < 1e-4 && Math.abs(x.t[0]) < 1e-4;
+      x.b = shapeRing(x.b, profileAt(K, x.y0), c); x.t = shapeRing(x.t, profileAt(K, x.y1), c);
+    }
+  }
   // ---- mirror the left side onto the right bones / regions (own texture space)
   const out: Seg[] = [];
   for (const s of pl.S) {

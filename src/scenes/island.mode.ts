@@ -38,7 +38,7 @@ import type { Actor } from '../land/actor';
 import { fmtH, sleepMs } from '../land/bits';
 
 export const MODE_ID = 'island';
-export interface IslandParams { id?: string; island?: string; at?: string; t?: string | number; w?: string }
+export interface IslandParams { id?: string; island?: string; at?: string; t?: string | number; w?: string; /** dev: '0' skips the ground cover */ cover?: string }
 
 const _f = new THREE.Vector3(), _g = new THREE.Vector3(), _m = new THREE.Vector3();
 const PORTRAIT_CACHE = new Map<string, HTMLCanvasElement | null>();
@@ -90,11 +90,12 @@ class IslandMode implements Mode, LandCtx {
     this.cam.setYaw(this.land.yaw ?? yaw0 + Math.PI);
     this.cam.snap(_f.copy(this.party.captain.pos).setY(this.party.captain.pos.y + 1.1));
     engine.view(this.scene, this.camera);
+    if (import.meta.env.DEV) (globalThis as { __land?: unknown }).__land = this; // dev console / screenshot probes
     this.hookPortraits();
     // let the set pieces, ground cover and the first rigs land before the reveal (bounded)
     await Promise.race([this.world.island.ready, sleepMs(5000)]);
     if (gen !== this.gen) return;
-    try { const avoid = [...this.sites.map.values()].flatMap((s) => [s.pos, ...s.spots.map((sp) => sp.p)]); const cover = await groundCover(this.world, isl, avoid); if (import.meta.env.DEV) (globalThis as { __land?: unknown }).__land = this; if (gen !== this.gen) return; this.world.extras.add(cover); } catch (e) { console.warn('[land] cover', e); }
+    if (String(p.cover) !== '0') try { const avoid = [...this.sites.map.values()].flatMap((s) => [s.pos, ...s.spots.map((sp) => sp.p)]); const cover = await groundCover(this.world, isl, avoid); if (gen !== this.gen) return; this.world.extras.add(cover); } catch (e) { console.warn('[land] cover', e); }
     await Promise.race([Promise.all(this.party.all().map((a) => a.ready)), sleepMs(6000)]);
     if (gen !== this.gen) return;
     this.world.sky.setTime(G.hour); this.world.sky.timeSpeed = SEA.hoursPerSec;

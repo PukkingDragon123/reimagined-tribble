@@ -19,7 +19,6 @@ All photo albedos are converted to pixel art at runtime by the shared style laye
 ## Models
 | Asset | Source | Path |
 |---|---|---|
-| grass_clumps | Poly Haven `grass_medium_01` (CC0), via the owner's Lerfolese `assets/models` | public/models/menu/grass_clumps.glb |
 | fern_02 | Poly Haven `fern_02` (CC0), via Lerfolese | public/models/menu/fern_02.glb |
 | trees, bushes, rocks, roots, props in the dioramas | shared Poly Haven GLBs (gfx/models.ts, credited by GFX) | public/models/... |
 | parrot | original; authored as a lowpix spec by MENU (art/menu/src/parrot.py, owner's lowpix tool), flat painted 2D eyes | public/models/menu/parrot.glb |

@@ -3,7 +3,7 @@
 // shadow-depth material so swaying alpha-cut leaves cast swaying, cut-out shadows.
 import * as THREE from 'three';
 import { WIND } from '../toon';
-import { hookWind } from './worldmat';
+import { hookWind, keepPatch } from './worldmat';
 
 const FOLIAGE_VS = `
 uniform float uTime, uWindStr, uGust, uFolH, uFolSway; uniform vec2 uWindDir; attribute float aSway;
@@ -41,7 +41,7 @@ export function foliage<T extends THREE.MeshStandardMaterial>(mat: T, o: { h?: n
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + FOLIAGE_VS).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = folWind(transformed);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFolTrans;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FOLIAGE_FS);
   };
-  mat.customProgramCacheKey = () => 'foliage';
+  mat.customProgramCacheKey = () => 'foliage'; keepPatch(mat);
   mat.userData.foliage = U;
   return mat;
 }

@@ -3,6 +3,8 @@
 //   tip(el, { title: 'Hardtack', icon: 'hardtack', kind: 'Food', body: '...', stats: [{ icon: 'food', text: '+2' }] })
 //   tip(el, 'Plain text')   tip(el, () => ({ title: crew.name, body: crew.bio }))
 import { ui, h } from './ui';
+import { Prop } from './craft/stage';
+import { slip } from './craft/things';
 import { icon } from './icons';
 
 export interface TipStat { icon?: string; text: string; color?: string }
@@ -17,10 +19,11 @@ let watch: (() => void) | null = null;
 function ensure() {
   if (el) return el;
   el = h('div', 'tip', ui.layer('tooltip'));
+  new Prop(el, slip({ seed: 5 }), { hover: false, pad: { t: 8, r: 12, b: 16, l: 8 }, shadow: { x: 4, y: 8, blur: 7, a: 0.5 } });
   return el;
 }
 function fill(c: string | TipContent) {
-  const t = ensure(); t.replaceChildren();
+  const t = ensure(); for (const n of [...t.children]) if (!n.classList.contains('cv3d')) n.remove(); // keep the slip's canvas
   if (typeof c === 'string') { h('div', 'tip-body', t, c); return; }
   if (c.title) { const r = h('div', 'tip-title', t); if (c.icon) r.appendChild(icon(c.icon, 32)); h('span', '', r, c.title); }
   if (c.kind) h('div', 'tip-kind', t, c.kind);

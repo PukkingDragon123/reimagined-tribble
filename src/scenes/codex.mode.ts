@@ -319,7 +319,7 @@ class CodexMode implements Mode {
           const me = o as THREE.Mesh; if (!me.isMesh) return;
           const c = (me.material as THREE.MeshStandardMaterial).clone();
           if (s.tint) c.color.set(s.tint);
-          if (s.metal != null) { c.metalness = s.metal; c.roughness = Math.min(c.roughness, 0.34); }
+          if (s.metal != null) { c.metalness = s.metal; c.roughness = Math.max(c.roughness, 0.5); } // matte: worn, never polished
           me.material = c; own.push(c);
         });
         // the long ones lie across the plinth
@@ -346,8 +346,12 @@ class CodexMode implements Mode {
       dio.setPlinth('none', 0.6);
       this.orbitCam = true;
       const seat = dio.seat(this._seat);
-      if (seat) { this.camTGoal.set(seat.x, seat.y + 1.6, seat.z); this.camDGoal = 12; }
-      else { this.camTGoal.set(0, 3, -20); this.camDGoal = 14; }
+      if (seat) { this.camTGoal.set(seat.x, seat.y + 0.8, seat.z); this.camDGoal = 9; }
+      else {
+        this.camTGoal.set(0, 3, -20); this.camDGoal = 14;
+        // the set is still loading (slow machines): frame him the moment he is there
+        void dio.whenLedger().then((l) => { if (l && this.subject === sub && this.dio === dio) this.frame(sub); });
+      }
       dio.ledger?.play('gaze_down', { fade: 0.8 });
       return;
     }

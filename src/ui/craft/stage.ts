@@ -27,14 +27,14 @@ const slot = new THREE.Group(); scene.add(slot);
 const cam = new THREE.PerspectiveCamera(20, 1, 1, 10000);
 const rig = (() => {
   const g = new THREE.Group();
-  const amb = new THREE.AmbientLight(0xfff0e0, 1.55);
-  const hemi = new THREE.HemisphereLight(0xfff4e4, 0x2a1c20, 0.35);
-  const key = new THREE.DirectionalLight(0xfff1dc, 2.35); key.position.set(-0.55, 0.75, 0.62);
+  const amb = new THREE.AmbientLight(0xfff0e0, 1.0);
+  const hemi = new THREE.HemisphereLight(0xfff4e4, 0x2a1c20, 0.3);
+  const key = new THREE.DirectionalLight(0xfff1dc, 1.95); key.position.set(-0.55, 0.75, 0.62);
   const rim = new THREE.DirectionalLight(0xbcd2ff, 0.55); rim.position.set(0.8, 0.3, 0.25);
   g.add(amb, hemi, key, rim); scene.add(g); return { amb, hemi, key, rim };
 })();
 /** tune the UI light (e.g. a night HUD) */
-export function uiLight(o: { key?: number; amb?: number; warm?: number } = {}) { rig.key.intensity = 2.35 * (o.key ?? 1); rig.amb.intensity = 1.55 * (o.amb ?? 1); }
+export function uiLight(o: { key?: number; amb?: number; warm?: number } = {}) { rig.key.intensity = 1.95 * (o.key ?? 1); rig.amb.intensity = 1.0 * (o.amb ?? 1); }
 const FOV = 20, TANH = Math.tan((FOV * Math.PI) / 360);
 
 // ---------------------------------------------------------------- pointer (shared)
@@ -78,9 +78,12 @@ export class Prop {
   /** element size (CSS px, untransformed) */ w = 0; h = 0;
   o: PropOpts; pad = { t: 0, r: 0, b: 0, l: 0 };
   swing = new Spring(0, 5.2, 0.16); lift = new Spring(0, 16, 0.55); sq = new Spring(0, 24, 0.32); wob = new Spring(0, 12, 0.22); tx = new Spring(0, 12, 0.5);
+  private springs = [this.swing, this.lift, this.sq, this.wob, this.tx];
   hovered = false; dirty = true; needBuild = true; asleep = false; offFor = 0; dead = false;
   /** per-frame hook (animated contents: liquid, coins); return true while still moving */
   onFrame: ((dt: number, p: Prop) => boolean | void) | null = null;
+  /** called with world matrices up to date, right before the render (clipping planes, look-at) */
+  beforeRender: ((p: Prop) => void) | null = null;
   private build: Builder; private lastMirror = '';
   constructor(el: HTMLElement, build: Builder, o: PropOpts = {}) {
     this.el = el; this.build = build; this.o = o;
@@ -125,7 +128,7 @@ export class Prop {
   // ------------------------------------------------------------ per frame
   step(dt: number): boolean {
     let moving = false;
-    for (const s of [this.swing, this.lift, this.sq, this.wob, this.tx]) { if (s.rest) { if (s.x !== s.target) s.snap(); continue; } moving = true; const n = dt > 1 / 50 ? 2 : 1; for (let i = 0; i < n; i++) s.update(dt / n); }
+    for (const s of this.springs) { if (s.rest) { if (s.x !== s.target) s.snap(); continue; } moving = true; const n = dt > 1 / 50 ? 2 : 1; for (let i = 0; i < n; i++) s.update(dt / n); }
     if (this.onFrame && this.onFrame(dt, this)) moving = true;
     return moving;
   }
@@ -148,7 +151,7 @@ export class Prop {
     this.root.position.set(cx, -cy, 0);
     const D = SH / 2 / TANH; cam.aspect = SW / SH; cam.position.set(SW / 2, -SH / 2, D); cam.near = Math.max(1, D - 800); cam.far = D + 800;
     cam.setViewOffset(SW, SH, cx - w / 2 - P.l, cy - h / 2 - P.t, cw, ch); cam.updateMatrixWorld(true);
-    slot.add(this.root);
+    slot.add(this.root); if (this.beforeRender) { this.root.updateMatrixWorld(true); this.beforeRender(this); }
     const c = r.domElement; if (c.width < W || c.height < H) r.setSize(Math.max(c.width, W), Math.max(c.height, H), false);
     const prevLocal = r.localClippingEnabled; r.localClippingEnabled = true;
     try {
@@ -167,9 +170,9 @@ export class Prop {
   private mirror(_cx: number, _cy: number) {
     const m = this.o.mirror; if (!m) return;
     const hang = this.o.hang; const ang = hang != null ? this.swing.x : this.wob.x * 0.012; const s = (1 - this.sq.x * 0.0025) * (1 + this.lift.x * 0.0035);
-    const hx = this.hx;
-    const t = `${hang != null ? `translate(${hx}px, ${(-(this.h / 2 + hang)).toFixed(1)}px) rotate(${ang.toFixed(4)}rad) translate(${-hx}px, ${(this.h / 2 + hang).toFixed(1)}px)` : `translate(${this.tx.x.toFixed(2)}px,0) rotate(${ang.toFixed(4)}rad)`} scale(${s.toFixed(4)})`;
-    if (t !== this.lastMirror) { this.lastMirror = t; m.style.transform = t; }
+    const ox = (hang != null ? this.w / 2 + this.hx : this.w / 2) - m.offsetLeft, oy = (hang != null ? -hang : this.h / 2) - m.offsetTop;
+    const t = `translate(${this.tx.x.toFixed(2)}px,0) rotate(${ang.toFixed(4)}rad) scale(${s.toFixed(4)})|${ox.toFixed(1)}px ${oy.toFixed(1)}px`;
+    if (t !== this.lastMirror) { this.lastMirror = t; const [tr, org] = t.split('|'); m.style.transformOrigin = org; m.style.transform = tr; }
   }
 }
 
@@ -183,7 +186,7 @@ function ensureTick() {
   // runs on rAF (independent of the game loop: menus before a mode, paused modes)
   const loop = () => {
     const now = performance.now(); const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    const t0 = now; let budget = 10;
+    const t0 = now; const budget = 14; let n = 0;
     for (const ref of ALL) {
       const el = ref.deref(); const p = el && ((el as any).__prop as Prop | undefined);
       if (!el || !p || p.dead) { ALL.delete(ref); continue; }
@@ -191,12 +194,15 @@ function ensureTick() {
       p.offFor = 0; if (p.asleep) { p.asleep = false; p.rebuild(); }
       const moving = p.step(dt);
       if (!(moving || p.dirty)) continue;
-      if (!moving && performance.now() - t0 > budget) continue; // a big batch of new objects spreads over frames
-      if (p.render()) p.dirty = false;
+      if (!moving && n >= 2 && performance.now() - t0 > budget) continue; // a big batch of new objects spreads over frames
+      if (p.render()) { p.dirty = false; n++; }
     }
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
 }
+/** debug: how many props, how many waiting to render, how many moving */
+export function craftStats() { let n = 0, dirty = 0, moving = 0, off = 0; for (const r of ALL) { const el = r.deref(); const p = el && ((el as any).__prop as Prop); if (!p) continue; n++; if (p.dirty) dirty++; if (!el!.isConnected) off++; if ([p.swing, p.lift, p.sq, p.wob].some((s) => !s.rest)) moving++; } return { n, dirty, moving, off }; }
+(globalThis as any).__craftStats = craftStats;
 /** the prop bound to an element (if any) */
 export const propOf = (el: Element | null | undefined) => (el ? ((el as any).__prop as Prop | undefined) : undefined);

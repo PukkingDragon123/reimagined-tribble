@@ -13,6 +13,7 @@ import { floraGroup, type FloraPlacement } from '../props/flora';
 import { putModel } from '../props/glb';
 import { setpiece, dockAlong, SETPIECES, type SetpieceOpts } from '../setpieces';
 import { celGrass, GRASS_PAL } from '../style';
+import { celFlowers, FLOWER_KINDS, lilyPads, reeds } from '../props/grove';
 
 /** collider in island space: y = base height (top = y + h), prop = prop / set piece name, ref = its object (dynamic props, pieces) */
 export interface WorldCollider extends PropCollider { x: number; z: number; y?: number; rot?: number; prop?: string; ref?: THREE.Object3D }
@@ -184,6 +185,30 @@ export class IslandBuilder {
       this.grassSpots.push([px, h - 0.03, pz, (h0 + this.r() * (h1 - h0)) * (0.55 + 0.45 * gw), Math.min(1, this.T.weight('sand', px, pz) * 1.6), 0.85 + this.r() * 0.45]);
     }
   }
+  /** celFlowers spots per kind [x, y, z, size] (scatter('flowers') patches + flowerPatch) */
+  readonly flowerSpots = new Map<string, number[][]>();
+  readonly reedSpots: number[][] = []; readonly lilySpots: number[][] = [];
+  /** a clump of one flower kind (kind by default from a 30 m noise field, so meadows read as drifts of colour) */
+  flowerPatch(x: number, z: number, r = 0.9, n = 7, kind?: string, size: [number, number] = [0.75, 1.15]) {
+    if (this.far || this.dry) return;
+    const k = kind ?? FLOWER_KINDS[Math.floor((Math.sin(x * 0.11 + Math.sin(z * 0.07) * 2) * 0.5 + 0.5) * 0.999 * FLOWER_KINDS.length + this.r() * 0.6) % FLOWER_KINDS.length];
+    let L = this.flowerSpots.get(k); if (!L) this.flowerSpots.set(k, (L = []));
+    for (let i = 0; i < n; i++) {
+      const a = this.r() * Math.PI * 2, d = Math.sqrt(this.r()) * r; const px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
+      const h = this.T.heightAt(px, pz); if (h < 0.3 || this.T.weight('path', px, pz) > 0.4 || this.T.weight('rock', px, pz) > 0.5 || this.blocked(px, pz, 0.05) || this.onWalk(px, pz)) continue;
+      L.push([px, h - 0.02, pz, this.rr(size[0], size[1])]);
+    }
+  }
+  /** reed beds along a polyline (stream banks, pond rims, wet sand behind a lagoon) */
+  reedBed(pts: Pt[], width = 1.6, density = 3.5) {
+    if (this.far || this.dry) return;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1]; const L = Math.hypot(bx - ax, bz - az); const n = Math.round(L * width * density);
+      for (let j = 0; j < n; j++) { const t = this.r(), o = (this.r() - 0.5) * width; const x = ax + (bx - ax) * t + (-(bz - az) / L) * o, z = az + (bz - az) * t + ((bx - ax) / L) * o; const h = this.T.heightAt(x, z); if (this.blocked(x, z, 0.05)) continue; this.reedSpots.push([x, Math.max(h, -0.6) - 0.03, z, 0.8 + this.r() * 0.9]); }
+    }
+  }
+  /** lily pads floating at water level y over a disc (ponds, a lagoon corner) */
+  lilies(x: number, z: number, r: number, n: number, y = 0.02) { if (this.far || this.dry) return; for (let i = 0; i < n; i++) { const a = this.r() * Math.PI * 2, d = Math.sqrt(this.r()) * r; this.lilySpots.push([x + Math.cos(a) * d, y, z + Math.sin(a) * d, 0.6 + this.r() * 0.7]); } }
   blocked(x: number, z: number, pad = 0) {
     for (const c of this.colliders) {
       const dx = x - c.x, dz = z - c.z;
@@ -212,6 +237,7 @@ export class IslandBuilder {
       if (this.onWalk(x, z)) continue;
       const s = o.s ? this.rr(o.s[0], o.s[1]) : 0.8 + this.r() * 0.5;
       if (name === 'grass') { this.grassSpots.push([x, h - 0.03, z, 0.42 + this.r() * 0.3, 0, 1.15]); n++; continue; }   // taller clumps in the carpet
+      if (name === 'flowers') { this.flowerPatch(x, z, 0.5 + s * 0.6, 4 + Math.floor(this.r() * 6)); n++; continue; }   // drifts of one kind
       entry.pts.push({ x, y: h - 0.02, z, ry: this.r() * Math.PI * 2, s, tint: o.tints ? o.tints[Math.floor(this.r() * o.tints.length)] : undefined });
       n++;
     }
@@ -304,6 +330,13 @@ export class IslandBuilder {
     if (this.grassSpots.length) {
       const sp = this.anchors.spawn; const g = celGrass(this.grassSpots, { pal: GRASS_PAL[this.grass.pal ?? 'tropic'], lodAt: { x: sp.x, z: sp.z }, lodNear: 34, blades: 9, seed: 5 });
       this.group.add(g); draws += g.children.length;
+    }
+    if (!this.far) {
+      const fl = new THREE.Group(); fl.name = 'flowers';
+      for (const [k, L] of this.flowerSpots) if (L.length) fl.add(celFlowers(k, L));
+      if (this.reedSpots.length) fl.add(reeds(this.reedSpots));
+      if (this.lilySpots.length) fl.add(lilyPads(this.lilySpots));
+      if (fl.children.length) { this.group.add(fl); draws += fl.children.length; }
     }
     const mg = new THREE.Group(); mg.name = 'models';
     for (const [name, e] of this.models) { mg.add(instanceModel(name, e.m, { tints: e.tint, shadows: !this.far })); draws += MODELS[name] ? 1 : 0; }

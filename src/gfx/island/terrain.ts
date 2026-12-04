@@ -5,6 +5,7 @@
 // sea (y = 0) at the coast outline.
 import * as THREE from 'three';
 import { pixelArt, pixelGrid, type TexKey } from '../tex';
+import { keepPatch } from '../props/worldmat';
 
 export type Pt = [number, number];
 export interface TerrainLayers {
@@ -339,6 +340,7 @@ void tLayer(int i, vec2 wuv, float macro) {
       .replace('#include <aomap_fragment>', '{ float ao = mix(1.0, tAO, 0.85); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao; }');
   };
   m.customProgramCacheKey = () => 'terrain-pbr2k-v3';
+  keepPatch(m);
   tmats.set(key, m);
   return m;
 }

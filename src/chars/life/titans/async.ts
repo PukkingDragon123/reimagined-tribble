@@ -14,7 +14,9 @@ import { Body } from '../anatomy/core';
 import { sculptAnatomy, isTitan } from './builders';
 import { packTitan, unpackGeo, unpackTex, patchRig, type TitanPayload } from './pack';
 
-const VERSION = 'anat-5';
+/** SALTCROWN: bump when a species recipe or the engine changes (cached models are keyed by it); `nocache` in the URL hash skips the cache */
+export const MODEL_CACHE = { version: 'brine-3', off: typeof location !== 'undefined' && /nocache/.test(location.hash) };
+const VERSION = MODEL_CACHE.version;
 export const TITAN_BUILD = { mode: (typeof location !== 'undefined' && /(zoo|check)\.html/.test(location.pathname)) || typeof Worker === 'undefined' ? 'sync' : 'async' as 'sync' | 'async' };
 /** a model the async build can upgrade: its live instances, and the hook that grows anything they carry */
 export interface Upgradable {
@@ -31,8 +33,8 @@ function db(): Promise<IDBDatabase | null> {
   if (dbP) return dbP;
   return (dbP = new Promise((res) => {
     try {
-      if (typeof indexedDB === 'undefined') return res(null);
-      const q = indexedDB.open('oddworld-models', 1);
+      if (typeof indexedDB === 'undefined' || MODEL_CACHE.off) return res(null);
+      const q = indexedDB.open('saltcrown-creatures', 1);
       q.onupgradeneeded = () => q.result.createObjectStore('titans');
       q.onsuccess = () => res(q.result); q.onerror = () => res(null);
     } catch { res(null); }

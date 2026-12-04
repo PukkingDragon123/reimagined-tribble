@@ -1,8 +1,13 @@
 # src/ui — SALTCROWN UI kit
 
-Physical, realistic UI: real CC0 photo textures at full resolution (wood, brass, leather, parchment), detailed PBR
-models photographed by one studio rig (icons, prompts, hardware), live 3D objects with spring / verlet physics.
-No pixel art, no ink outlines. Gallery: `#dev=uikit&page=<deck|kit|gauges|paper|talk|wheel|log|notice|art|icons|live|wipes>`.
+**The UI is made of 3D objects from the pirate world** (owner correction #5, FINAL): plaques and signboards on rope,
+plank boards, pinned parchment, tags on twine, bottles of rum, a coin pouch, the captain's logbook, oak picture frames.
+Pixel-painted matte surfaces (hand-placed ramps: grain, grooves, rivets, stitches, foxing), thin coloured ink hulls,
+real cast shadows, the shared style layer (`gfx/style.ts stylize`), spring / hinge / pendulum motion. Text stays DOM but
+is laid INTO the object (carved oak, engraved brass, gold leaf on lacquer, burned plank, ink on paper) and moves with it.
+Techniques learned from the owner's Lerfolese `src/ui3d` (pixel surfaces, chamfered slabs, ink hulls, springy bodies);
+objects and designs are Saltcrown's own. Gallery: `#dev=uikit&page=<deck|kit|art|gauges|paper|talk|wheel|log|notice|icons|live|wipes>`
+(`&bg=flat` skips the sea backdrop on slow machines).
 
 ```ts
 import { button, panel, icon, glyph, hangAnchor, dialogue, pauseMenu } from '../ui';   // everything is exported from src/ui/index.ts
@@ -33,7 +38,7 @@ import { button, panel, icon, glyph, hangAnchor, dialogue, pauseMenu } from '../
 
 Sizes: `.glyph { --gh: 36px }` (`.l` 54px); override `--gh` per context. Wide stills (Shift, Space, LB...) are 2:1.
 
-## Live 3D objects (src/ui/live.ts) — models photographed live into a 2D canvas, re-shot only while moving
+## Live 3D objects (src/ui/live.ts) — models shot live into a 2D canvas (house look via craftify), re-shot only while moving
 All are real `<button>`s (FocusNav / pad A / Enter click them), take `tip`, and return `{ el, hit, kick(k?), destroy() }`.
 ```ts
 hangAnchor({ parent, x, y, label: 'Weigh anchor', onClick })        // anchor on a verlet chain from a brass eye plate at (x, y)
@@ -57,24 +62,42 @@ limited so they stay inside their canvas. Models: `public/ui/models/*.glb` (`glb
 ## Components
 | API | Purpose |
 |---|---|
-| `button(label, onClick, { style: 'brass' \| 'wood' \| 'red' \| 'paper' \| 'ink', icon?, glyph?, size? })`, `setLabel`, `flashPress` | physical buttons (lift, press, glint, sounds) |
-| `panel({ title, icon, skin: 'wood' \| 'oak' \| 'parch' \| 'leather' \| 'stone' \| 'blueprint' \| 'dark' \| 'glass', width, height, close, straps })` -> `Panel` (`.body`, `open()`, `close()`) | framed board with brass plate, parallax tilt |
-| `tabs(items, onChange)`, `list(items, o)`, `grid(items, { cols, slots })` | leather tabs (LB/RB), focusable rows, inventory slots |
-| `tip(el, { title, body } \| () => ...)`, `showTip`, `hideTip` | tooltips (pad focus too) |
-| `bar(kind, { value, max, segments, size })` -> `Bar.set(v)` | glass tube stat bar with ghost drain |
-| `slider`, `toggle`, `selector`, `field` | settings controls |
+| `button(label, onClick, { style: 'brass' \| 'wood' \| 'red' \| 'iron' \| 'gold' \| 'leather' \| 'black' \| 'teal' \| 'paper' \| 'ink', icon?, glyph?, size?, hang? })`, `setLabel`, `flashPress` | 3D plaque on a tarred backing board (engraved brass, carved oak, gilded lacquer...); lifts, wobbles, squashes; `hang: true` = on rope from a nail, swings |
+| `panel({ title, icon, skin: 'wood' \| 'oak' \| 'parch' \| 'leather' \| 'stone' \| 'blueprint' \| 'dark' \| 'glass', width, height, close, straps })` -> `Panel` (`.body`, `open()`, `close()`) | 3D board per skin (planks + oak rails + brass brackets, pinned parchment / blueprint, stitched leather, slate, sailcloth), brass or burned-plank title plate |
+| `tabs(items, onChange)`, `list(items, o)`, `grid(items, { cols, slots })` | tooled-leather tab plaques (LB/RB), inked rows with a brass pointer, inventory slots |
+| `tip(el, { title, body } \| () => ...)`, `showTip`, `hideTip` | a torn parchment scrap held by a brass tack (pad focus too) |
+| `bar(kind, { value, max, segments, size })` -> `Bar.set(v)` | a shelf of corked bottles (rum = hp, sea water = hull...) draining bottle by bottle, sloshing; `size: 'sm'` = one tide-glass tube |
+| `slider`, `toggle`, `selector`, `field` | settings controls: slider = tarred batten + brass track + forged rider (`rail`), toggle = iron hasp whose bolt shoots home (`latch`), selector = burned plank |
 | `ticker(el, value)` -> `.set(v)` | rolling number |
-| `toast(text, kind, { icon, sub })` | paper slips; kinds info / good / bad / gold / bounty / codex |
-| `modal(o)`, `confirm(o)`, `nameEntry(o)` | promises |
-| `dialogue.play(lines)` -> `{ choices, last, to }` | talk box with portrait cameo, typewriter, choices |
-| `scroll({ title, kind })` -> `.para() .objectives() .reward() .unroll() .roll()` | quest / deal scroll |
+| `toast(text, kind, { icon, sub })` | card tags on twine from a nail (swing in); kinds info / good / bad / gold (leather) / bounty / codex (slate) |
+| `modal(o)`, `confirm(o)`, `nameEntry(o)` | promises; the card is a pinned parchment sheet |
+| `dialogue.play(lines)` -> `{ choices, last, to }` | tarred plank board + nailed parchment, oak-framed portrait, name burned into a plank, choices on paper slips |
+| `scroll({ title, kind })` -> `.para() .objectives() .reward() .unroll() .roll()` | quest / deal scroll (3D rollers: rolled paper on a turned oak rod, brass finials; the bottom one spins as it unrolls) |
 | `poster({ name, reward, portrait })` -> `.setState('clean' \| 'torn' \| 'stitched')` | bounty poster = save page |
-| `radial.open(items, { title, hold })` -> id | compass-card command wheel (mouse / RS) |
-| `worldLabel(obj3d, text, { kind: 'prompt' \| 'name' \| 'tag', action, offset })` | DOM tags pinned to 3D |
-| `hudResources(parent, kinds)`, `chip(kind)`, `crewToken({ name, hp, maxHp, key, portrait, color })`, `cooldownOverlay(el)` | HUD |
-| `pauseMenu.poll() / open() / openSettings()` | captain's logbook pause + settings |
+| `radial.open(items, { title, hold })` -> id | command wheel: brass plaques around the cursor, a brass name plate (mouse / RS) |
+| `worldLabel(obj3d, text, { kind: 'prompt' \| 'name' \| 'tag', action, offset })` | tags pinned to 3D: prompts on a tarred plank, `tag` = card on twine |
+| `hudResources(parent, kinds)`, `chip(kind)`, `crewToken({ name, hp, maxHp, key, portrait, color })`, `cooldownOverlay(el)` | HUD: plank tags with rolling numbers, gold = leather coin pouch (coins drop in), crew = oak frame + tide-glass health vial; cooldown = tar draining down the slot behind a brass level line |
+| `pauseMenu.poll() / open() / openSettings()` | captain's log (leather boards, page blocks, silk ribbon) open on a walnut chart table |
 | `paperSheet(w, h, { tone, edge, folds, stains })`, `TEX` | unique aged paper canvases; texture URLs |
 | `silhouette(who, color, 'dusk' \| 'print')`, `portraitInto(slot, src)` | portrait fallback: brass captain relief on a dusk sea, or an inked engraving (posters) |
+
+## Craft toolkit (src/ui/craft) — build your own UI objects
+| API | Purpose |
+|---|---|
+| `new Prop(el, builder, { pad, hang?, hangX?, hover?, lift?, shadow?, mirror?, z? })` | bind a lit 3D object to a DOM element: drawn into a canvas behind its content, one shared UI camera + light rig, re-rendered only while it moves. `.press() .kick(k) .hover(on) .invalidate() .rebuild() .destroy()`, springs `.swing .lift .sq .wob`, hooks `.onFrame(dt)` / `.beforeRender()` |
+| `propOf(el)`, `uiLight({ key, amb })`, `craftStats()` | the prop of an element, UI light level, debug counts |
+| builders (`craft/things.ts`): `plaque(style)`, `slip()`, `board(skin)`, `nameplate('brass' \| 'plank' \| 'gold')`, `tag(kind)`, `frame()`, `logbook({ pages })`, `desk()`, `talkBoard(page)`, `rail(get)`, `latch(get)`, `roller({ spin })` | the kit's objects |
+| HUD builders (`craft/hudthings.ts`): `statShelf(kind, count)`, `tideTube(kind)`, `coinPouch()` (`.pouch.drop(n)`), `chipTag(kind)`, `crewFrame()` | live gauges |
+| surfaces (`craft/surf.ts`): `Surf` (tone-indexed pixels: `set/shift/setT/bevel/inkEdge/line/toCanvas`), `RAMP`, painters `wood planks brass iron screw rivet nail groove parchment leather sailcloth slate waxSeal ropeBand`, `pxTex`, `TEXEL` (2 css px per texel) | paint pixel-art textures |
+| geometry (`craft/geo.ts`): `slab(w, h, d, { shape, cut, bevel })` (face group 0 / sides 1), `slabPoly`, `sheet`, `turned`, `rope(points, r)`, `inkHull(mesh, t, color)`, `matte(map)`, `sideMat(kind)`, `plainMat(kind)`, `INKC` | world units = CSS px |
+| `craftify(root)` (`craft/restyle.ts`) | any model -> house look (stylize + ink hulls); the studio applies it to every live object and icon bake |
+
+```ts
+import { Prop } from '../ui/craft/stage';
+import { plaque } from '../ui/craft/things';
+const el = h('button', 'my-btn', parent, 'Hoist');                 // layout / focus / text stay DOM
+new Prop(el, plaque('red'), { hang: 16, pad: 12, mirror: el.firstElementChild as HTMLElement });
+```
 
 ## Asset pipeline (tools/ui-assets)
 - `node tools/ui-assets/fetch.mjs` — downloads CC0 sources (Poly Haven textures/models, ambientCG, game-icons) into `.cache`.
