@@ -216,7 +216,7 @@ class WorldLab implements Mode {
     this.camera.far = Math.max(1000, this.dist * 8); this.camera.updateProjectionMatrix();
     // day / night: the sky drives sun, sky light, fog and grade; lamps follow the dark
     this.night = damp(this.night, this.nightT, 3, realDt);
-    this.sky.setTime(this.hours + (22 + 24 - this.hours) % 24 * this.night * 0 + (this.night > 0.5 ? 22 - this.hours : 0));
+    this.sky.setTime(this.night > 0.5 ? 22 : this.hours);
     this.sky.update(dt, this.camera); this.ocean?.update(dt, this.camera);
     WORLD.lamps.value = 1 - this.sky.look.day;
     for (const f of this.updaters) f(dt);
