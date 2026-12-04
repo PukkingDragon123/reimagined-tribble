@@ -51,7 +51,7 @@ const PASTEL = ['#9cc8cc', '#bcd4a4', '#ecc888', '#e0a898', '#a8bcdc', '#f0e4cc'
 const STONE_T = ['#d6cebf', '#cbc2b2', '#e0d8c8', '#c6bcac'];
 const IRON: Surf = { t: 'ironDark' };
 const BEAM = (c = '#8a7a64', jit = 0.08): Surf => ({ t: 'beam', c, jit });
-const PLANTS: FloraKind[] = ['calathea_a', 'calathea_b', 'calathea_c', 'calathea_d', 'anthurium_a', 'anthurium_b', 'anthurium_c', 'anthurium_d', 'anthurium_e', 'pachira_a', 'pachira_b'];
+const PLANTS: FloraKind[] = ['calathea_a', 'calathea_b', 'calathea_c', 'calathea_d', 'anthurium_a', 'anthurium_b', 'anthurium_c', 'anthurium_d', 'anthurium_e', 'fern_a', 'fern_b'];
 
 // ---------------------------------------------------------------- weathering
 interface Weather { seed: number; damp: number; salt: number; grime: number; streaks: { x: number; y: number; w: number }[] }

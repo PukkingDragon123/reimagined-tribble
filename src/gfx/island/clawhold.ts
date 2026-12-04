@@ -19,6 +19,7 @@ export function clawhold(B: IslandBuilder) {
   T.flat(0, 36, 12, 5, 1.4, { fall: 3 });                                     // the landing
   T.path([[0, 37], [0, 31], [-6, 28], [5, 25], [0, 20]], 3, { layer: 'dirt' });
   T.path([[0, 20], [-16, 24], [-24, 21]], 2.2, { layer: 'dirt' }); T.path([[0, 20], [15, 24], [24, 20]], 2.2, { layer: 'dirt' });
+  B.grass = { pal: 'dry', h: [0.22, 0.46] };
   B.shape({ sand: 'sand', grass: 'grass', dirt: 'dirt', path: 'path', rock: 'rock', sat: 0.74, dry: 0.75, tints: { rock: '#b8b2aa', grass: '#d8d8b8', sand: '#e8dcc8' } });
   B.seaCliffs({ minTop: 3.5, tint: '#b8b0a8' });
   B.cliffRocks({ minSlope: 0.65, spacing: 2.8, s: [1.0, 2.4], tint: '#b4aca4' });
@@ -60,6 +61,7 @@ export function clawhold(B: IslandBuilder) {
   B.sprinkle('tree', 4, { x0: -40, x1: 40, z0: 0, z1: 34 }, { layer: 'grass', min: 0.6, spacing: 9, h: 5.5, far: true, filter: (x, z) => Math.hypot(x / 25, (z + 6) / 21) > 1.15 && Math.abs(x) > 8 });
   B.scatter('grass', 2600, { layer: 'grass', min: 0.6, filter: (x, z) => Math.hypot(x / 24, (z + 6) / 20) > 1.05, tints: ['#e8e4c8', '#d8d4b0', '#c8c0a0', '#e0d8b8'], opts: { variants: 2 } });
   B.scatter('rock', 70, { layer: 'grass', min: 0.2, s: [0.18, 0.45], filter: (x, z) => Math.hypot(x / 24, (z + 6) / 20) > 1.05, opts: { variants: 6, tint: 'dark' } });
+  B.scatter('flowers', 40, { layer: 'grass', min: 0.6, filter: (x, z) => Math.hypot(x / 24, (z + 6) / 20) > 1.1 });
   B.scatter('shell', 30, { layer: 'sand', min: 0.8, maxH: 1.3, minH: 0.2, s: [0.6, 1.2] });
   // ---- gulls riding the updraft over the cliffs and the arena
   gullFlock(B, { x: -10, z: -20, y: 26, r: 30, n: 8, seed: 3 }); gullFlock(B, { x: 20, z: 18, y: 18, r: 18, n: 5, seed: 7 });

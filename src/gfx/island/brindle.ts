@@ -129,6 +129,14 @@ export function portBrindle(B: IslandBuilder) {
   row(1, 41, 14.2, { 2: { sign: 'sign_restaurant', floors: 2, extra: { awning: 'awningGreen', balcony: true, roof: 'tile' } } }, 350);
   row(-1, -9.4, -35.6, {}, 400);
   row(1, -9.4, -35.6, { 0: { sign: 'sign_weapons', floors: 1, wall: '#d8cdb8', trim: '#7e2f28', extra: { awning: 'awningRed', roof: 'tile', style: 'stone' } } }, 450);
+  // the back lanes: poorer cottages tucked in against the rib bases (thatch, lean-tos, nets and pots), between the bones
+  for (const [x, z, i] of [[-16.2, 24.2, 0], [-16.4, 36.6, 1], [16.3, 24, 2], [16.1, 36.2, 3], [-16.2, -24.4, 4], [16.4, -23.8, 5], [-16, -35.4, 6], [16.2, -35.8, 7]] as const) {
+    const side = x < 0 ? -1 : 1;
+    B.place('house', x, z, side < 0 ? Math.PI / 2 + (i % 2 ? 0.08 : -0.06) : -Math.PI / 2 + (i % 2 ? -0.07 : 0.05), {
+      w: 3.6 + (i % 3) * 0.5, d: 3.2 + (i % 2) * 0.4, floors: 1, roof: i % 3 === 1 ? 'tile' : 'thatch', style: i % 4 === 2 ? 'timber' : 'lime',
+      wealth: 0.1 + (i % 3) * 0.08, clutter: 1, annex: i % 2 ? 1 : -1, seed: 700 + i * 17, lit: i % 2 === 0, far: true,
+    });
+  }
   if (doors.sign_doctor) B.shop('doctor', doors.sign_doctor);
   if (doors.sign_restaurant) B.shop('restaurant', doors.sign_restaurant);
   if (doors.sign_weapons) B.shop('weapons', doors.sign_weapons);

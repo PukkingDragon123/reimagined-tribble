@@ -208,7 +208,9 @@ class BestiaryMode implements Mode {
     if (this.cam === 'lineup') return new THREE.Vector3(0, 0.75, -0.4);
     if (this.cam === 'strip') { const h = this.slots[0]?.c.height ?? 1; return new THREE.Vector3(this.stripX, h * 0.55, TRACK_Z); }
     if (this.cam === 'walk') return new THREE.Vector3(s.c.root.position.x * 0.6, s.c.height * 0.5, TRACK_Z);
-    return s.c.root.position.clone().setY(s.c.root.position.y + s.c.height * 0.5);
+    // close: between the body's middle and the head, so faces stay in frame (also when knocked over)
+    const mid = s.c.root.position.clone().setY(s.c.root.position.y + s.c.height * 0.5);
+    return s.c.bones.head ? mid.lerp(s.c.bonePos('head', new THREE.Vector3()), 0.55) : mid;
   }
 
   private snapCam() {

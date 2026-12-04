@@ -462,11 +462,11 @@ function birdFold(s: number) {
   let f = FOLD.get(s);
   if (f) return f;
   const a = new THREE.Vector3(s, 0, 0), fv = new THREE.Vector3(0, 0, -1), n = new THREE.Vector3().crossVectors(a, fv);
-  const a2 = new THREE.Vector3(s * 0.12, -0.2, -1).normalize(), f2 = new THREE.Vector3(s * 0.15, -1, 0); f2.addScaledVector(a2, -f2.dot(a2)).normalize();
+  const a2 = new THREE.Vector3(s * 0.16, -0.04, -1).normalize(), f2 = new THREE.Vector3(s * 0.12, -1, 0); f2.addScaledVector(a2, -f2.dot(a2)).normalize();
   const n2 = new THREE.Vector3().crossVectors(a2, f2);
   const M0 = new THREE.Matrix4().makeBasis(a, fv, n), M1 = new THREE.Matrix4().makeBasis(a2, f2, n2);
   const arm = new THREE.Quaternion().setFromRotationMatrix(M1.multiply(M0.transpose()));
-  const hand = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), s * 0.32);
+  const hand = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), s * 1.05);
   f = { arm, hand }; FOLD.set(s, f); return f;
 }
 const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
@@ -477,6 +477,8 @@ function birdWings(c: Creature, fly: number, beat: number, spread = 0) {
     const F = birdFold(s);
     _qa.setFromEuler(_e.set(0, 0, -s * (0.15 + beat * 0.75 + spread * 0.1)));
     w.quaternion.copy(F.arm).slerp(_qa, fly);
+    // a folded wing is compact: the feathers stack under the coverts (a uniform shrink keeps the hand unsheared)
+    w.scale.setScalar(0.6 + 0.4 * Math.min(1, fly));
     if (h) { _qb.setFromEuler(_e.set(0, -s * 0.1 * (1 - spread), -s * beat * 0.45)); h.quaternion.copy(F.hand).slerp(_qb, fly); }
   }
 }

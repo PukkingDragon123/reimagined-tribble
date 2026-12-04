@@ -11,7 +11,7 @@ export function furrowback(B: IslandBuilder) {
   B.profile({ beach: 6, beachH: 1.2, height: 4, rise: 16, noise: 1.0, seed: 37, relief: 0.8, dunes: 0.5 });
   // the back: a long hump along x, two shoulders, the furrows (low ridges) running down the flanks
   const spine = (x: number) => -4 + Math.sin(x * 0.04) * 3;
-  T.raise(-22, spine(-22), 26, 7); T.raise(18, spine(18), 30, 8.5); T.raise(50, spine(50), 16, 4);
+  T.raise(-22, spine(-22), 26, 9.5); T.raise(18, spine(18), 30, 12); T.raise(50, spine(50), 16, 5.5);
   for (let x = -48; x <= 56; x += 9) for (const sd of [-1, 1]) T.raise(x + sd * 2, spine(x) + sd * 15, 6.5, 1.4);
   T.dig(-60, 6, 7, 1.6, 5, 0.3); T.dig(-52, -12, 5, 1.4, 3, 1.1); T.dig(-64, -4, 3.5, 1.2);     // tide pools on the west tail
   T.flat(10, 18, 26, 18, null, { fall: 6 });                                 // the spawn meadow (levelled, open)
@@ -42,7 +42,7 @@ export function furrowback(B: IslandBuilder) {
   const plates: [number, number, number][] = [[-46, 3.6, 0], [-36, 5, 1], [-26, 6.8, 2], [-17, 7.4, 3], [-7, 6, 4], [4, 7.6, 5], [14, 9.2, 6], [24, 9.8, 7], [34, 8, 8], [44, 6, 9], [54, 4.6, 10]];
   for (const [x, h, i] of plates) {
     const z = spine(x) + (i % 2 ? 0.8 : -0.8);
-    B.place('sea_stack', x, z, 1.57 + (i % 3) * 0.15, { h, y: B.heightAt(x, z) - 1.6, seed: 20 + i, v: i, tint: 'moss', far: true });
+    B.place('sea_stack', x, z, 1.57 + (i % 3) * 0.15, { h: h * 1.45, y: B.heightAt(x, z) - 1.2, seed: 20 + i, v: i, tint: 'moss', far: true });
   }
   const dens: [number, number, number][] = [[-26, -3, 0], [24, 5, 1], [44, -12, 2]];
   dens.forEach(([x, z, i]) => { B.place('outcrop', x, z, i * 2.1, { scale: 0.55, v: i, seed: 30 + i, tint: 'dark', far: true }); B.anchor('den' + i, x + 3, z + 3); });

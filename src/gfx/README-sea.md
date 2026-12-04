@@ -1,8 +1,11 @@
 # GFX-SEA: ocean, sky, weather, VFX, post
 
-The look is realistic and lit. Water is PBR, with Fresnel reflection, depth absorption, refraction tint, SSS crests and
-broken-up foam. Skies are photographed CC0 HDRIs. VFX are lit volumetric flipbooks. There is no toon shading and there
-are no ink outlines.
+The look is STYLIZED (owner correction #5): the sea is our wave sim drawn in clean depth bands (lagoon / turquoise / teal /
+blue / open), a painted-sky reflection in four fresnel steps, cel-shaded swell faces and crests, crisp foam shapes with a
+pale ring, stepped sun glints and pixel sparkles. The sky is a painted gradient dome with flat sun / moon discs, pixel
+stars and painted cumulus billboards (cel bands, lit side to the sun). Sea, dome and clouds carry `userData.noStyle` +
+`noInk`; the sea writes alpha 0, the dome INK_OFF. Colours are authored as they should look ON SCREEN and run backwards
+through the grade by `paintRadiance()`. VFX are lit volumetric flipbooks.
 
 Units are metres, with +Y up. The sea surface sits at `ocean.level` (0 by default). Wind is in m/s (xz).
 
@@ -31,8 +34,11 @@ transparent things.
 ## Sky: `gfx/sky.ts`
 
 ```ts
-createSky(scene, o?: SkyOpts): Sky   // SkyOpts { shadows?, fog?, time?, grading?, environment? (scene.environment IBL), cube? }
-sky.setTime(h: number)               // hours 0..24 (wraps); blends 6 photographed skies (dawn/day/afternoon/golden/dusk/night)
+createSky(scene, o?: SkyOpts): Sky   // SkyOpts { shadows?, fog?, time?, grading?, environment? (scene.environment IBL), cube? (128), clouds? (true) }
+sky.setTime(h: number)               // hours 0..24 (wraps); blends 6 painted looks (night/dawn/day/afternoon/golden/dusk)
+sky.paint                            // this frame's blended paint (linear): zen hi mid low hor gnd glow c0..c3 (cloud bands)
+sky.clouds: Mesh                     // painted cumulus (one instanced draw); coverage = ENV.uCloud, haze = ENV.fogK
+paintRadiance(hex, exposure = 1, contrast = 1.04, out?) // linear HDR that the grade shows as `hex` (capped below bloom)
 sky.timeSpeed = 0.02                 // hours per real second (0 = frozen)
 sky.setFocus(pos, radius = 40)       // centre and half-size (m) of the soft-shadow frustum
 sky.update(dt, camera?)              // lights, fog, env cube (re-captured only when the look changes), POSTU, grading
@@ -43,9 +49,9 @@ sky.sun: DirectionalLight; sky.hemi; sky.dome; sky.fog; sky.dispose()
 SKY_CREDITS: string[]
 ```
 
-Sky slots are 4096x1161 sunless panoramas in `public/sky/*.jpg`. Each slot has its own sun direction, key colour,
-exposure and grade. The sun and moon discs are analytic. Weather skies (storm, rain, fog) are cross-faded in by the
-weather.
+Each look (sky.ts `LOOKS`) has its sun azimuth / elevation, key colour, exposure, grade and a `paint` (sky bands + glow +
+four cloud bands, screen hex). Weather paints (storm slate, rain grey-blue, fog pearl) are cross-faded in by the weather
+and dimmed with the light. The photo panoramas in `public/sky/*.jpg` are no longer used (SKY_CREDITS is empty).
 
 ### Shared state: `ENV` (by reference)
 
@@ -85,7 +91,7 @@ The ocean is built from:
 - An underwater mode (fog, god-ray dome, surface seen from below).
 
 ```ts
-createOcean(scene, o?: OceanOpts): Ocean  // { level?, seed?, spokes? (192), far?, wakeSize?, wakeSpan?, reflections?, reflectScale? }
+createOcean(scene, o?: OceanOpts): Ocean  // { level?, seed?, spokes? (192), far?, wakeSize?, wakeSpan?, reflections?, reflectScale?, pbr? (old PBR shading) }
 ocean.update(dt, camera?)                 // after sky.update; also steps floaters
 ocean.setIslands(list: Island[])          // { x, z, r, rz?, rot?, shelf?, wobble?, field? }; the 16 nearest the camera are drawn
 islandFromTerrain(obj, { level?, match? (/terrain/), margin? (40), shelf? }): Island
@@ -111,7 +117,8 @@ ocean.foam(p, radius, amount)             // paint foam this frame (~0.02/frame 
 ocean.float(obj, o?: FloaterOpts): Floater  // { radius, draft, drag, windage, tilt, spin, foam }: bobs, tilts, drifts, foam ring
 ocean.unfloat(f) / floater.remove()
 // look
-ocean.palette: SeaPalette                 // edit in place (linear): sigma (absorption/m), scatter, sand, foam, sss
+ocean.paint(p: SeaPaint)                  // the stylized bands as screen hex at noon: { lagoon, shallow, mid, deep, open, foam } (SEA_PAINT = default)
+ocean.palette: SeaPalette                 // linear: lagoon shallow mid deep open (stylized) + sigma scatter sand foam sss (PBR / underwater)
 ocean.reflections = false                 // planar mirror off (the sky cube still reflects)
 ocean.debug = 1                           // foam debug view (r whitecaps, g wakes/splashes/surf, b final)
 ocean.level; ocean.time; ocean.wind; ocean.storm; ocean.rain; ocean.underwater; ocean.floaters; ocean.mesh; ocean.dispose()

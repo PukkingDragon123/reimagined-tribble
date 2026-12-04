@@ -16,6 +16,7 @@
 //
 // Opt-outs: obj.userData.noStyle (water, sky, VFX; mesh keeps its material untouched), obj.userData.noInk (no outline),
 // material.userData.noPixel (keep a smooth albedo: gradients, decals, pre-made pixel atlases are detected anyway).
+// Foliage (no ink, light through leaves): material.userData.foliage = true, or a cut-out named like a plant; noLeaf forces solid.
 // Metal (metalness >= 0.5) keeps a soft, rough glint; everything else is matte.
 import * as THREE from 'three';
 import { WIND } from './toon';
@@ -145,10 +146,12 @@ function canStyle(m: THREE.Material): m is StyledMat {
   return true;
 }
 
-function styleMaterial(m: StyledMat, ink: boolean, size: number) {
+const LEAFY = /leaf|leaves|frond|foli|grass|fern|palm|bush|shrub|tree|vine|ivy|moss|hedge|reed|flower|petal/i;
+function styleMaterial(m: StyledMat, ink: boolean, size: number, meshName = '') {
   done.add(m);
   const metal = (m.metalness ?? 0) >= 0.5;
-  const leaf = m.alphaTest > 0 && !m.transparent;
+  // foliage = flagged, or a cut-out whose name says plant (sails, flags, nets and fences are cut-outs too: solid, inked)
+  const leaf = !m.userData.noLeaf && (m.userData.foliage === true || (m.alphaTest > 0 && !m.transparent && LEAFY.test(m.name + ' ' + meshName)));
   const u = {
     uStRough: { value: metal ? 0.42 : 0.72 },
     uStSatK: { value: leaf ? 1.08 : 1.0 },
@@ -204,7 +207,7 @@ export function stylize<T extends THREE.Object3D>(root: T, o: { ink?: boolean } 
         if (!tw) { tw = m.clone(); noInkTwins.set(m.uuid, tw); }
         m = tw;
       }
-      if (canStyle(m)) styleMaterial(m, ink, meshSize(mesh));
+      if (canStyle(m)) styleMaterial(m, ink, meshSize(mesh), mesh.name);
       return m;
     };
     mesh.material = Array.isArray(mesh.material) ? mesh.material.map(one) : one(mesh.material);

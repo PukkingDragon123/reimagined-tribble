@@ -1,7 +1,14 @@
 # GFX-WORLD: models, props, islands, ships
 
-Realistic lit PBR everywhere (MeshStandardMaterial, full map set, linear + mips + aniso 8). No toon, no ink
-(`addInk`/`WORLD.ink` are no-ops). Units: metres, +Y up; ships face +Z (bow), island-local coords centred on the island.
+Look = OWNER CORRECTION #5 (stylized PS2-3, pixel-art textures, matte). The lead's `style.ts` stylizes every viewed scene; on top of it:
+- the shared atlas (`tex.ts atlas()`) and the terrain arrays are pixel art at build time (`pixelArt(img, P, { tint, post, soft })`:
+  smooth-downscale to the pixel grid, posterise into 7 hue-shifted bands; `pixelGrid(size, metres, ppm)` picks the grid; `SOFT` flattens
+  blotchy photo washes: plaster, paint, fort wall). Nearest mag filter, `userData.px` so pixelMap skips them.
+- my custom shaders clamp roughness themselves (worldMat >= 0.8, brass/iron >= 0.45; terrain >= 0.8).
+- `keepPatch(mat)` (props/worldmat.ts): style.ts twins a material for no-ink meshes with `Material.clone()`, which drops
+  `onBeforeCompile` / `customProgramCacheKey` (the mesh then renders plain WHITE). Call it on every custom-shader material that can sit
+  on a `noInk` mesh (done: terrain, worldMat, grove, flowers, foliage, ship hull + sails, grass).
+Units: metres, +Y up; ships face +Z (bow), island-local coords centred on the island.
 
 ## Models (`gfx/models.ts`): decimated Poly Haven GLBs
 ```ts
@@ -45,12 +52,28 @@ photo tiles, the hero sets `deck wood woodDark beam hull paintWhite paintBlue pl
 `public/models/tex1k`, the rest 416 px from 512; plus painted tiles for signs, flags, windows, cards).
 `putModel(ks, info, name, x, y, z, ry, s | [sx, sy, sz], tint?, tilt?)` places a GLB inside a custom builder (non-uniform scale allowed).
 
-Flora (`props/flora.ts`, `props/foliage.ts`): `floraGroup(placements, { shadows })` instances everything in 32 m cells of THREE.LOD (near
-instanced / `_far` instanced / culled). Kinds: `FLORA_KINDS` = palm_0..3 (code-built palms: PH palm bark trunk, photo frond cards), grass_0..1
-(instanced alpha-card tufts, wind + distance shrink) + `PLANT_KINDS` (the GLB plants above). Prop builders: `palm`, `tree` (tree_tall/wide),
-`bush` (a tropical clump: pachira or bush core + anthurium / calathea / fern ring), `fern`, `flowers`, `grass`.
-`foliage(mat, { h, sway, trans, keepSide })` patches any MeshStandardMaterial with the shared wind / translucency; `foliageDepth(map, alphaTest, h)`
-is the matching swaying shadow material.
+Flora (`props/flora.ts`, `props/grove.ts`, `props/foliage.ts`): `floraGroup(placements, { shadows })` instances everything in 32 m cells of
+THREE.LOD. GLB tree / bush / fern / shrub kinds (`tree_wide tree_tall bush_a..d shrub_* fern_*`) are re-routed to the stylized **Grove**
+(original tropical species: branch structure grown as faceted tubes + clumps of 64 px pixel leaf-spray cards, wind sway + leaf flutter):
+```ts
+new Grove(shadows?).add(kind: GroveKind, x, y, z, { s?, ry?, lod?: 0 | 1, v?: 0..2, tint? }); grove.build(): THREE.Group
+treeGeo(kind, v, lod) -> { wood, leaves, leaf, bark, h }     // TREE_KINDS kapok almond seagrape frangipani; BUSH_KINDS hibiscus bougain shrub grapebush fern
+celFlowers(kind, spots: [x, y, z, size][]): InstancedMesh     // FLOWER_KINDS hibiscus frangipani lily marigold glory (wind nod)
+lilyPads(spots, bloom = 0.25): Group;  reeds(spots: [x, y, z, h][]): Group (celGrass marsh palette)
+leafTex(kind) / barkTex(kind) (pixel canvases), foliageMat(kind), woodMat(kind)
+```
+Potted GLB plants (anthurium, calathea, pachira) stay GLBs. Prop builders: `palm`, `tree`, `bush`, `fern`, `flowers`, `grass`.
+
+Buildings (`props/cottage.ts`, the village.js approach, pirate-tropical): `prop('house', o)` = `buildCottage(ks, o: CottageOpts, info)`.
+`CottageOpts`: `w d h floors seed far lit`, `roof 'tile'|'thatch'|'flat'` (gable = tile), `style 'lime'|'stone'|'timber'|'mixed'` (mixed =
+lime ground floor + jettied clapboard upper), `ridge 'x'|'z'`, `wall trim door` colours (`color` alias), `plinth`, `sign awning chimney balcony`,
+`annex -1|0|1`, `porch`, `stair` (outside stair to a flat roof, ramp walk), `against -1|1|2` (party walls: no openings / clutter there),
+`clutter 0..1`, `wealth 0..1` (poor = thatch, boarded shutters, patches), `doorX`. Unset options are seeded choices: no two alike. Rubble
+plinth + corner stones, weathered lime (damp / salt / grime / sill streaks in vertex colour), quoins, spall patches, pan-and-cover tile courses
+with sag + ridge caps, or thatch with a ridge roll; planked doors with strap hinges, shuttered windows (open / askew / boarded) with planters,
+chimneys with soot, clutter (pots, barrels, crates, ladder, oars, nets). Points: door, sign, roof, balcony, porch, bench, stair.
+Laundry (`prop('laundry', { len, sag, rise })`): real garments (shirts with sleeves + collar, trousers on a waistband, sheets folded over the
+line, rags, sailor stripes), fold-grid cloth, pegs, sun-faded palette.
 
 ## Islands (`gfx/island.ts`)
 ```ts
@@ -64,12 +87,30 @@ texture arrays), weights from coast distance, slope, height, ops and noise; side
 sun-bleached grass drift, brightness drift, a rotated second sample), dry patches (`dry`), desaturation (`sat`), wet band at the waterline.
 `profile({ beach, beachH, height, rise, noise, relief, dunes, ... })`: `relief` = inland hummocks (m), `dunes` = beach dune ridges + berm (m).
 Paths are carved (shallow trough, scuffed lip, trampled dry halo), not painted. `plateau(..., { clip })` gives sheer sea cliffs at the coast.
-Layouts: `island/layouts.ts` (`LAYOUTS[id] = (B: IslandBuilder) => void`); builder verbs: `coast(pts)`, `profile({...})`, `T.plateau/flat/raise/path`,
-`shape(layers)`, `place(name, x, z, ry, opts)`, `sprinkle(name, n, area, opts)`, `scatter(name, n, opts)`, `anchor(name, x, z)`,
-`seaCliffs({ minTop, sink, step, tint, area })` (scanned cliff walls wherever the coast stands >= minTop m: squeezed along the shore, crest just
-over the brink, thin brink collider), `cliffRocks({ minSlope, spacing, s, tint, minH, area })` (scanned boulders / outcrops leaned into banks).
-Handcrafted: mercy_rock (`island/mercy.ts`), gull_spit + wreck_reef (`island/secrets.ts`; the reef wreck is a `buildShip('brig')`
-with `setDamage(1)`, heeled, in `extras`). port_brindle, clawhold, mossjaw, furrowback, bluecoat_watch still use `genericIsland` (palm islet + pier).
+Layouts: `island/layouts.ts` (`LAYOUTS[id] = (B: IslandBuilder) => void`); builder verbs: `coast(pts)`, `profile({...})`,
+`T.plateau/flat/raise/path/dig/paint`, `shape(layers)`, `place(name, x, z, ry, opts)` (props; `far: true` = also in the sea-view build),
+`piece(name, x, z, ry, { base?, y?, dy?, far?, ...SetpieceOpts }) -> IslandPiece { obj, points, info, ready }` (SETPIECES set piece; its
+colliders / walks / lights join the island), `wharf(pts, { y, far })` (dockAlong), `local(piece, lx, lz, ly)` (piece-local -> island),
+`sprinkle(name, n, area, opts)`, `scatter(name, n, opts)`, `anchor(name, x, z, y?)`, `shop(service, point)`,
+`seaCliffs({ minTop, sink, step, tint, area })`, `cliffRocks({ minSlope, spacing, s, tint, minH, area })`.
+Density (STYLE #5): `B.grass = { pal: keyof GRASS_PAL, spacing?, h?: [min, max], min?, off? }`; `finish()` lays a celGrass carpet (jittered
+0.72 m grid) on every grass-layer ground off paths / rock / props / walks, plus `scatter('grass')` clumps; the terrain's grass colour is
+the palette root (ground = grass root colour). `scatter('flowers', n)` = n drifts of one kind; `flowerPatch(x, z, r, n, kind?)`,
+`reedBed(pts, width, density)`, `lilies(x, z, r, n, y?)`. Flat rock (plateau lips, ledges) grows moss in the terrain shader.
+Preload: `await preloadIsland(id)` (GLBs + set pieces + atlas) before `buildIsland`, and `await isl.ready` before trusting colliders /
+walks / navGrid (late GLB set pieces). sea/world.ts and combat should await both.
+Handcrafted layouts and their anchors (`isl.anchors`, shops in `anchors.shops`):
+- mercy_rock: dock moor spawn shack porch grandpa shackSteps garden powderKeg clearing lighthouse gallery shrine meadow.
+- port_brindle (ribcage town): dock moor moorWest spawn ribwalk ribLadder tavern market square plaza skull skullEye shrine training shipyard
+  pens tail; shops checkpoint doctor restaurant weapons tavern food candy toys bounty black_market warehouse training shipwright animals.
+  The street = packed cottage terraces (party walls, alleys, ragged setbacks), laundry strung between the ribs.
+- clawhold (crab-shell arena): dock moor spawn arena arenaGate arenaSpawn pit champion cornerA cornerB stands tickets forecourt; shop arena.
+- mossjaw (skyborn ruins): dock moor spawn way plaza shrine (Feather Shrine) temple altar oculus headLagoon headRidge headKnoll vault lagoon
+  ridge knoll.
+- furrowback (wild): dock moor spawn (12 m clear meadow) camp tamer den0..2 meadowN meadowW tidepools grove; shop taming.
+- bluecoat_watch (fort): dock moor spawn gate gateOutside gateInside gateWalk wallWalk tower towerRoof barracks commandant powder parade
+  checkpoint; shop checkpoint.
+- gull_spit, wreck_reef (`island/secrets.ts`; the reef wreck is a `buildShip('brig')` with `setDamage(1)`, heeled, in `extras`).
 
 ## Ships (`gfx/ship.ts`, presets in `gfx/ship/presets.ts`)
 ```ts

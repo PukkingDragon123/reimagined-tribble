@@ -656,7 +656,7 @@ void main() {
     col = c2 * Tu + deep * (1.0 - Tu);
   }
 #else
-  // ================================================================ STYLIZED (the Lerfolese celWater look)
+  // ================================================================ STYLIZED: the Saltcrown sea (painted bands, cel light)
   // depth-coloured bands, a stepped painted-sky reflection, crisp foam shapes with a light ring, cel swell shading,
   // stepped sun glints and pixel sparkles. Matte: nothing here is specular except the glint steps.
   vec3 L = normalize(uLightDir);
@@ -1287,7 +1287,8 @@ export class Ocean {
   private detailF: DetailMap;
   private foamRT: THREE.WebGLRenderTarget | null = null;
   private mirror: Mirror;
-  private bed = bedTextures();
+  /** the photo sea bed: only the PBR shading samples it (not loaded for the stylized sea) */
+  private bed: { sand: THREE.Texture | null; coral: THREE.Texture | null; ready: number } = { sand: null, coral: null, ready: 0 };
   private ships: { x: number; z: number; dx: number; dz: number; w: number; s: number; l: number; m: boolean }[] = [];
   private splashes: { x: number; z: number; age: number; size: number }[] = [];
   private under: THREE.Mesh;
@@ -1315,6 +1316,7 @@ export class Ocean {
     this.mirror = new Mirror();
     this.mirror.scale = o.reflectScale ?? 0.5;
     this.reflections = o.reflections ?? true;
+    if (o.pbr) this.bed = bedTextures();
     const C = (h: string) => new THREE.Color(h);
     this.palette = {
       sigma: new THREE.Vector3(0.42, 0.083, 0.05),

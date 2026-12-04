@@ -34,7 +34,7 @@ huge battles). Never copy names/designs from existing works. Everything here is 
   `input.mouse` {x,y,ndcX,ndcY,wheel,buttons}, `input.device` 'kbm'|'pad', `input.glyph(action)` → label for prompts. Pad virtual cursor.
 - `core/audio.ts` `audio`: `sfx(id, {vol,rate,pos?})`, `music(id)` crossfade, `ambience(id, vol)`, `listener(pos)`.
 - `core/state.ts` `G` (run state, JSON-serializable), `newGame()`, `bus` events, `meta` (permanent unlocks).
-- `core/save.ts` posters: `makePoster(label)`, `list()`, `rewindTo(id)`, `repair(id)`; tear rules.
+- `core/save.ts` posters: `makePoster(label, locationName, thumb?)`, `list()`, `rewindTo(id)`, `repair(id)`; tear rules.
 - `core/util.ts`: rng (seeded), lerp, damp, clamp, easing, `tween()` timeline helper.
 - `data/*`: content (types.ts, races, crew, skills/cards, animals, items, islands, story/dialogue). Content lives in data, not in scenes.
 - `gfx/*`: style.ts (THE LOOK: stylize, pixelMap, celGrass), ocean, sky/weather, materials, pixel particles, textures, props,

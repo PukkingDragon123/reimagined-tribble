@@ -15,7 +15,7 @@ export function mossjaw(B: IslandBuilder) {
   T.plateau(16, -44, 13, 7, 8.5, { edge: 6, clip: 2.5, rot: 0.2 });           // north ridge (a head looks up from it)
   T.plateau(40, -10, 9, 8, 6.5, { edge: 5, clip: 2 });                         // east knoll
   T.raise(-14, -42, 14, 3); T.raise(36, 24, 12, 2.2); T.raise(-46, -24, 12, 2.5);
-  T.dig(-31, 12, 13, 2.6, 9, 0.4);                                              // the lagoon (below sea level: the sea fills it)
+  T.flat(-31, 12, 20, 13, -1.1, { fall: 6, rot: 0.4 });                         // the lagoon (below sea level: the sea fills it)
   T.flat(0, -11, 19, 9, TOP, { fall: 3, layer: 'path', amt: 0.85 });          // the plaza (old paving)
   T.flat(0, -27, 15, 12, TOP, { fall: 3 });                                     // temple yard
   T.flat(24, 38, 9, 6, 1.4, { fall: 3 });                                       // the landing
@@ -52,9 +52,9 @@ export function mossjaw(B: IslandBuilder) {
   const tm = B.piece('skyborn_temple', 0, -27, 0, { base: TOP, seed: 4, far: true });
   if (tm) { B.anchors.temple = tm.points.steps; B.anchors.altar = tm.points.altar; B.anchors.oculus = tm.points.oculus; }
   // ---- the heads: half-drowned in the lagoon, on the north ridge, on the east knoll (all looking up)
-  const h1 = B.piece('stone_head', -33, 15, 0.9, { scale: 1.15, tilt: 0.35, dy: -3.2, seed: 1, far: true });
-  const h2 = B.piece('stone_head', 16, -45, Math.PI - 0.15, { scale: 0.9, tilt: 0.55, dy: -1.6, seed: 2, far: true });
-  const h3 = B.piece('stone_head', 41, -10, -Math.PI / 2 + 0.3, { scale: 0.75, tilt: 0.45, dy: -1.2, seed: 3, far: true });
+  const h1 = B.piece('stone_head', -33, 15, 0.9, { scale: 20, tilt: 0.3, dy: -2.6, seed: 1, far: true });
+  const h2 = B.piece('stone_head', 16, -45, Math.PI - 0.15, { scale: 16, tilt: 0.22, dy: -1.0, seed: 2, far: true });
+  const h3 = B.piece('stone_head', 41, -10, -Math.PI / 2 + 0.3, { scale: 13, tilt: -0.25, dy: -0.8, seed: 3, far: true });
   if (h1) B.anchors.headLagoon = h1.points.face; if (h2) B.anchors.headRidge = h2.points.top; if (h3) { B.anchors.headKnoll = h3.points.face; B.anchors.vault = h3.points.spawn; }
   B.anchor('lagoon', -22, 18); B.anchor('ridge', 6, -40); B.anchor('knoll', 33, -10);
   // the lagoon: reeds round the rim, lily pads, a toppled pillar as a stepping stone

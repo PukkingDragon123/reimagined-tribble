@@ -150,6 +150,14 @@ Distressed / Blue Painted Planks resized from the 2k ship sets), `public/models/
 | [Wood Peeling Paint Weathered](https://polyhaven.com/a/wood_peeling_paint_weathered) | Rob Tuytel, Dimitrios Savva | ship |
 | [Wood Planks Grey](https://polyhaven.com/a/wood_planks_grey) | Rob Tuytel | tex |
 
+### Procedural (code, no external assets)
+
+- Stylized tropical flora (`src/gfx/props/grove.ts`: branch-grown trees, pixel leaf-spray cards, flowers, reeds, lily pads) and the
+  handcrafted cottages (`src/gfx/props/cottage.ts`): original Saltcrown designs; the techniques (tube branches with parallel-transport
+  frames, leaf-card clumps with inflated normals, foliage alpha sharpening, village houses with rubble plinths, tiled roofs, planked
+  doors, sag and clutter) are learned from the owner's own **Lerfolese** (`src/gfx/flora.js`, `src/models/village.js`).
+- Grass carpets: the lead's `celGrass` (`src/gfx/style.ts`). Laundry garments: fold-grid cloth in `src/gfx/props/items.ts`.
+
 ### Tools
 
 - glTF-Transform (Don McCurdy, MIT), meshoptimizer (Arseny Kapoulkine, MIT), sharp (Apache-2.0): `tools/world/`.
