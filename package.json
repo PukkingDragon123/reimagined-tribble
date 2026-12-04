@@ -1,0 +1,15 @@
+{
+  "name": "saltcrown",
+  "private": true,
+  "version": "0.1.0",
+  "description": "SALTCROWN: a 3D pirate crew roguelike. Build a crew, steal ships, raise your bounty, take the sea.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": { "three": "0.186.1" },
+  "devDependencies": { "@types/three": "0.186.0", "typescript": "5.9.3", "vite": "8.3.4" }
+}
