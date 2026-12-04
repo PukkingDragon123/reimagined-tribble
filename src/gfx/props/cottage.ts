@@ -88,7 +88,7 @@ const TV: [number, number, number][] = [[1, 1, 1], [1.08, 1.03, 0.97], [0.9, 0.8
 type Sag = (x: number, z: number) => number;
 /** pan-and-cover courses: each course steps out at its butt (tile ends), per-tile wander + colour, lichen with age */
 function tileSlopeGeo(W: number, L: number, seed: number, age: number, sag: Sag) {
-  const n = Math.max(2, Math.round(W / 0.34)), pw = W / n, Cc = 0.42, nc = Math.max(1, Math.ceil(L / Cc)), T = 0.032, NP = n * 4 + 1;
+  const n = Math.max(2, Math.round(W / 0.4)), pw = W / n, Cc = 0.5, nc = Math.max(1, Math.ceil(L / Cc)), T = 0.032, NP = n * 4 + 1;
   const pos: number[] = [], cl: number[] = [], idx: number[] = [];
   const tcol = (c: number, id: number) => { const v = TV[Math.floor(h1(seed + c * 31.7, id * 1.37 + 0.5) * TV.length) % TV.length]; return h1(seed + c * 3.3, id * 2.1 + 9) < age * 0.22 ? [v[0] * 0.74, v[1] * 1.02, v[2] * 1.05] : v; };
   for (let c = 0; c < nc; c++) {
@@ -222,9 +222,58 @@ function windowAt(k: Kit, ks: KitSet, info: PropInfo, w: number, h: number, o: {
   else if (o.shut === 'askew') { leafAt(1, open()); leafAt(-1, 2.2 + r() * 0.5, 0.22); }
   else if (o.shut === 'boarded') for (let i = 0; i < 3; i++) k.box(w + 0.28, 0.12, 0.025, BEAM(TIMBER[i % 4], 0.1), 0, (i - 1) * h * 0.32, 0.09, 0, 0, (r() - 0.5) * 0.35);
   if (o.flower) {
-    putModel(ks, info, 'planter', 0, -h / 2 - 0.01, 0.27, 0, [w / 0.91, 0.75, 0.75]);
-    for (const fx of [-0.25, 0.25]) { const kind = PLANTS[Math.floor(r() * 9)]; info.flora.push({ kind, m: k.top.clone().multiply(mat4(fx * w, -h / 2 + 0.28, 0.27, 0, r() * TAU, 0, 0.5 + r() * 0.15)) }); }
+    lp(ks, info, 'planter', 0, -h / 2 - 0.01, 0.27, 0, [w / 0.91, 0.75, 0.75]);
+    for (const fx of [-0.25, 0.25]) { cardPlant(ks, k.top.clone().multiply(mat4(fx * w, -h / 2 + 0.28, 0.27, 0, r() * TAU, 0, 0.5 + r() * 0.15)), r() * 99); }
   }
+}
+
+
+// ---------------------------------------------------------------- low-poly clutter (kit-built: a cottage carries dozens of these)
+/** stands in for the GLB clutter (barrel 3k, crate 2k, planter 2k tris): the same props at 60-250 tris, same signature as
+ *  putModel (local to ks.solid's current transform) */
+function lp(ks: KitSet, info: PropInfo, name: string, x = 0, y = 0, z = 0, ry = 0, s: number | [number, number, number] = 1, tint?: string, tilt?: THREE.Euler) {
+  const k = ks.solid; const [sx, sy, sz] = typeof s === 'number' ? [s, s, s] : s;
+  const m = new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ry).multiply(new THREE.Quaternion().setFromEuler(tilt ?? new THREE.Euler())), V(sx, sy, sz));
+  const sd = Math.abs(x * 13.1 + z * 7.7 + ry * 3.3);
+  const c = (hex: string) => tint ?? hex;
+  k.with(m, () => {
+    switch (name) {
+      case 'barrel': {
+        k.lathe([[0.001, 0.02], [0.26, 0.02], [0.31, 0.2], [0.33, 0.43], [0.31, 0.66], [0.26, 0.84], [0.001, 0.84]], 9, { t: 'wood', c: c('#b08a62'), jit: 0.08 });
+        for (const yy of [0.12, 0.7]) k.lathe([[0.305, yy], [0.325, yy + 0.01], [0.325, yy + 0.07], [0.305, yy + 0.08]], 9, IRON);
+        break;
+      }
+      case 'crate': case 'crate_small': {
+        const [w, h, d] = name === 'crate' ? [1.1, 0.46, 0.52] : [0.8, 0.35, 0.4];
+        k.boxB(w, h, d, { t: 'wood', c: c('#b89a70'), jit: 0.1 }, 0, 0, 0);
+        for (const zz of [-1, 1]) { k.box(w + 0.02, 0.07, 0.03, { t: 'beam', c: '#8a6e50' }, 0, h * 0.5, zz * (d / 2 + 0.01)); k.box(0.07, h, 0.03, { t: 'beam', c: '#8a6e50' }, 0, h / 2, zz * (d / 2 + 0.01), 0, 0, Math.atan2(h, w) * (h1(sd, zz) < 0.5 ? 1 : -1)); }
+        break;
+      }
+      case 'pot': k.lathe([[0.001, 0], [0.15, 0], [0.24, 0.14], [0.26, 0.28], [0.2, 0.42], [0.15, 0.47], [0.18, 0.5], [0.14, 0.5], [0.12, 0.38]], 9, { t: 'roof', c: c(TERRA[Math.floor(h1(sd, 1) * TERRA.length)]), jit: 0.06 }); break;
+      case 'vase': k.lathe([[0.001, 0], [0.07, 0], [0.12, 0.1], [0.13, 0.22], [0.08, 0.34], [0.055, 0.4], [0.075, 0.44], [0.05, 0.44]], 8, { t: 'roof', c: c(h1(sd, 2) < 0.5 ? '#c9b49a' : '#d08860'), jit: 0.06 }); break;
+      case 'bucket': case 'bucket_b':
+        k.lathe([[0.001, 0.01], [0.15, 0.01], [0.18, 0.36], [0.16, 0.36], [0.135, 0.04]], 8, { t: 'wood', c: c('#a88a66') });
+        k.lathe([[0.17, 0.25], [0.18, 0.25], [0.183, 0.29], [0.173, 0.29]], 8, IRON); break;
+      case 'basket': case 'basket_b': k.lathe([[0.001, 0], [0.13, 0], [0.18, 0.12], [0.2, 0.2], [0.18, 0.2], [0.16, 0.1]], 8, { t: 'straw', c: c('#d8c08a') }); break;
+      case 'ladder':
+        for (const sx2 of [-0.22, 0.22]) k.box(0.06, 1.34, 0.05, { t: 'beam', c: '#a89070' }, sx2, 0.67, 0, 0, 0, sx2 * 0.03);
+        for (let i = 0; i < 5; i++) k.cyl(0.022, 0.022, 0.46, 5, { t: 'beam', c: '#b8a080' }, 0, 0.18 + i * 0.26, 0, 0, 0, HP);
+        break;
+      case 'planter': {
+        k.boxB(0.9, 0.3, 0.34, { t: 'wood', c: c('#9a7a58'), jit: 0.1 }, 0, 0, 0);
+        k.box(0.92, 0.04, 0.36, { t: 'beam', c: '#7a5e44' }, 0, 0.3, 0); k.box(0.86, 0.02, 0.3, { t: 'dirt', c: '#6a5040' }, 0, 0.27, 0);
+        break;
+      }
+      default: putModel(ks, info, name as ModelName, 0, 0, 0, 0, 1, tint);
+    }
+  });
+}
+const CARD_T: TexKey[] = ['flowerTuft', 'fern', 'flowerTuft', 'jungleLeaf'];
+/** a potted / window-box plant as three crossed pixel cards (8 tris per card pair; sways) at the absolute matrix M */
+function cardPlant(ks: KitSet, M: THREE.Matrix4, sd: number) {
+  const ct = ks.cutout; const rel = ct.top.clone().invert().multiply(M); const t = CARD_T[Math.floor(h1(sd, 4) * CARD_T.length)];
+  const tint = t === 'flowerTuft' ? ['#ffffff', '#ffd8e0', '#fff0c0'][Math.floor(h1(sd, 5) * 3)] : '#e8f0d8';
+  ct.with(rel, () => { for (let i = 0; i < 3; i++) ct.plane(0.55, 0.5, { t, c: tint, sway: (_x, y) => (y + 0.5) * 0.35 }, 0, 0.22, 0, 0, (i / 3) * Math.PI + h1(sd, i) * 0.3, 0); });
 }
 
 // ---------------------------------------------------------------- the cottage
@@ -287,7 +336,7 @@ export function buildCottage(ks: KitSet, o: CottageOpts, info: PropInfo) {
     const wx: Weather = { seed: seed + f * 7, damp: b === ground ? 0.5 + age * 0.5 : 0.1, salt: 0.6, grime: 0.6 + age * 0.4, streaks };
     k.at(F.x, b.y0, F.z, F.yaw, () => {
       if (wallMat(b.mat) !== 'timber') {
-        const nx = Math.max(2, Math.ceil(F.L / 0.3)), ny = Math.max(2, Math.ceil(b.h / 0.35));
+        const nx = Math.max(2, Math.ceil(F.L / 0.45)), ny = Math.max(2, Math.ceil(b.h / 0.5));
         k.add(prim.grid(nx, ny), { t: b.mat === 'stone' ? 'stone' : o.walls ?? 'plaster', c: b.mat === 'stone' ? stoneC : b.tint, uv: 'box', shade: wallShade(F.L, b.h, wx, b.y0) }, mat4(0, b.h / 2, 0, 0, 0, 0, F.L, b.h, 1));
       } else {
         const nb = Math.ceil(b.h / 0.21), bh = b.h / nb; const painted = PASTEL.includes(b.tint);
@@ -334,7 +383,7 @@ export function buildCottage(ks: KitSet, o: CottageOpts, info: PropInfo) {
     const ph = 0.42 + r() * 0.2; const segs: [number, number, number, number][] = [[0, rb.d / 2, rb.w + 0.12, 0.16], [0, -rb.d / 2, rb.w + 0.12, 0.16], [rb.w / 2, 0, 0.16, rb.d], [-rb.w / 2, 0, 0.16, rb.d]];
     for (const [px, pz, pw, pd] of segs) { k.boxB(pw, ph, pd, { t: 'plaster', c: lime, shade: (_x, ly) => 1 - 0.12 * c01(ly + 0.5) }, rb.x + px, top + 0.12, rb.z + pz); k.boxB(pw + 0.08, 0.06, pd + 0.08, { t: 'plaster', c: '#efe9dd' }, rb.x + px, top + 0.12 + ph, rb.z + pz); }
     const sx = r() < 0.5 ? -1 : 1; k.box(0.12, 0.1, 0.6, { t: 'woodDark' }, rb.x + sx * (rb.w / 2 - 0.5), top + 0.18, rb.z + rb.d / 2 + 0.28);
-    for (let i = 0; i < 2 + Math.floor(r() * 3); i++) { const px = rb.x + (r() - 0.5) * (rb.w - 1), pz = rb.z + (r() - 0.5) * (rb.d - 1); const pm: ModelName = r() < 0.5 ? 'pot' : 'vase'; putModel(ks, info, pm, px, top + 0.16, pz, r() * TAU, pm === 'pot' ? 0.7 : 1.4); if (pm === 'pot') info.flora.push({ kind: PLANTS[Math.floor(r() * PLANTS.length)], m: k.top.clone().multiply(mat4(px, top + 0.16 + 0.22, pz, 0, r() * TAU, 0, 0.9)) }); }
+    for (let i = 0; i < 2 + Math.floor(r() * 3); i++) { const px = rb.x + (r() - 0.5) * (rb.w - 1), pz = rb.z + (r() - 0.5) * (rb.d - 1); const pm: ModelName = r() < 0.5 ? 'pot' : 'vase'; lp(ks, info, pm, px, top + 0.16, pz, r() * TAU, pm === 'pot' ? 0.7 : 1.4); if (pm === 'pot') cardPlant(ks, k.top.clone().multiply(mat4(px, top + 0.16 + 0.22, pz, 0, r() * TAU, 0, 0.9)), r() * 99); }
     if (chim) chimney(k, info, rb.x + (r() < 0.5 ? -1 : 1) * (rb.w / 2 - 0.45), rb.z - rb.d / 2 + 0.45, top, top + 1.2, lime, terra, seed);
     info.walk.push({ x: rb.x, z: rb.z, w: rb.w - 0.4, d: rb.d - 0.4, y0: top + 0.16 }); info.points.roof = V(rb.x, top + 0.16, rb.z); roofTop = top + 0.8;
   } else {
@@ -358,7 +407,7 @@ export function buildCottage(ks: KitSet, o: CottageOpts, info: PropInfo) {
     for (const s of [-1, 1]) { const x = bu + s * (bw / 2 - 0.12); k.box(0.09, 0.12, bd, BEAM('#7d6e5c'), x, yb - 0.13, fz + bd / 2); k.beam(V(x, yb - 0.85, fz + 0.02), V(x, yb - 0.15, fz + bd - 0.12), 0.08, 0.08, BEAM('#7d6e5c')); }
     k.box(bw + 0.04, 0.07, 0.08, railS, bu, yb + 0.95, fz + bd - 0.04); for (const s of [-1, 1]) { k.box(0.07, 0.07, bd, railS, bu + s * bw / 2, yb + 0.95, fz + bd / 2); k.box(0.08, 1.0, 0.08, railS, bu + s * bw / 2, yb + 0.5, fz + bd - 0.04); }
     const n = Math.round(bw / 0.14); for (let i = 1; i < n; i++) k.box(0.035, 0.88, 0.035, railS, bu - bw / 2 + (i / n) * bw, yb + 0.46, fz + bd - 0.04);
-    if (r() < 0.7) { const pm: ModelName = 'pot'; const px = bu + (r() < 0.5 ? -1 : 1) * (bw / 2 - 0.3); putModel(ks, info, pm, px, yb, fz + 0.35, r() * TAU, 0.55); info.flora.push({ kind: PLANTS[Math.floor(r() * PLANTS.length)], m: k.top.clone().multiply(mat4(px, yb + 0.18, fz + 0.35, 0, r() * TAU, 0, 0.75)) }); }
+    if (r() < 0.7) { const pm: ModelName = 'pot'; const px = bu + (r() < 0.5 ? -1 : 1) * (bw / 2 - 0.3); lp(ks, info, pm, px, yb, fz + 0.35, r() * TAU, 0.55); cardPlant(ks, k.top.clone().multiply(mat4(px, yb + 0.18, fz + 0.35, 0, r() * TAU, 0, 0.75)), r() * 99); }
     info.walk.push({ x: bu, z: fz + bd / 2, w: bw, d: bd, y0: yb }); info.points.balcony = V(bu, yb, fz + bd / 2);
   }
   // ---- veranda: posts, a lean-to, a plank deck at floor level, bench and pots
@@ -423,14 +472,14 @@ export function buildCottage(ks: KitSet, o: CottageOpts, info: PropInfo) {
 
 /** one hand-placed bit of life against a wall (wall-local: x along the wall, z out of it, y up from the ground) */
 function clutterItem(k: Kit, ks: KitSet, info: PropInfo, it: string, r: () => number, paint: string) {
-  const plant = (x: number, y: number, z: number, s: number) => info.flora.push({ kind: PLANTS[Math.floor(r() * PLANTS.length)], m: k.top.clone().multiply(mat4(x, y, z, 0, r() * TAU, 0, s)) });
+  const plant = (x: number, y: number, z: number, s: number) => cardPlant(ks, k.top.clone().multiply(mat4(x, y, z, 0, r() * TAU, 0, s)), r() * 99);
   switch (it) {
-    case 'pots': { const nn = 1 + Math.floor(r() * 3); for (let i = 0; i < nn; i++) { const x = (i - (nn - 1) / 2) * 0.42 + (r() - 0.5) * 0.1, z = 0.32 + r() * 0.15; const big = r() < 0.5; putModel(ks, info, big ? 'pot' : 'vase', x, 0, z, r() * TAU, big ? 0.6 + r() * 0.25 : 1.0 + r() * 0.5); if (big) plant(x, 0.2, z, 0.8 + r() * 0.4); } break; }
-    case 'barrel': putModel(ks, info, 'barrel', 0, 0, 0.45, r() * TAU, 0.85 + r() * 0.15); if (r() < 0.5) putModel(ks, info, r() < 0.5 ? 'bucket' : 'basket', (r() - 0.5) * 0.2, 0.74, 0.45, r() * TAU, 0.8); break;
-    case 'crates': putModel(ks, info, 'crate', 0, 0, 0.62, HP + (r() - 0.5) * 0.3, 0.95); if (r() < 0.6) putModel(ks, info, 'crate_small', (r() - 0.5) * 0.2, 0.44, 0.6, (r() - 0.5) * 0.6, 0.9); break;
-    case 'jar': putModel(ks, info, 'vase', 0, 0, 0.35, r() * TAU, 1.7 + r() * 0.4); break;
-    case 'bucket': putModel(ks, info, 'bucket', 0, 0, 0.35, r() * TAU, 0.9); putModel(ks, info, 'basket_b', 0.38, 0, 0.32, r() * TAU, 1); break;
-    case 'ladder': k.at(0, 0, 0.62, 0, () => putModel(ks, info, 'ladder', 0, 0, 0, 0, [1, 1.6, 1], undefined, new THREE.Euler(-0.32, 0, 0))); break;
+    case 'pots': { const nn = 1 + Math.floor(r() * 3); for (let i = 0; i < nn; i++) { const x = (i - (nn - 1) / 2) * 0.42 + (r() - 0.5) * 0.1, z = 0.32 + r() * 0.15; const big = r() < 0.5; lp(ks, info, big ? 'pot' : 'vase', x, 0, z, r() * TAU, big ? 0.6 + r() * 0.25 : 1.0 + r() * 0.5); if (big) plant(x, 0.2, z, 0.8 + r() * 0.4); } break; }
+    case 'barrel': lp(ks, info, 'barrel', 0, 0, 0.45, r() * TAU, 0.85 + r() * 0.15); if (r() < 0.5) lp(ks, info, r() < 0.5 ? 'bucket' : 'basket', (r() - 0.5) * 0.2, 0.74, 0.45, r() * TAU, 0.8); break;
+    case 'crates': lp(ks, info, 'crate', 0, 0, 0.62, HP + (r() - 0.5) * 0.3, 0.95); if (r() < 0.6) lp(ks, info, 'crate_small', (r() - 0.5) * 0.2, 0.44, 0.6, (r() - 0.5) * 0.6, 0.9); break;
+    case 'jar': lp(ks, info, 'vase', 0, 0, 0.35, r() * TAU, 1.7 + r() * 0.4); break;
+    case 'bucket': lp(ks, info, 'bucket', 0, 0, 0.35, r() * TAU, 0.9); lp(ks, info, 'basket_b', 0.38, 0, 0.32, r() * TAU, 1); break;
+    case 'ladder': k.at(0, 0, 0.62, 0, () => lp(ks, info, 'ladder', 0, 0, 0, 0, [1, 1.6, 1], undefined, new THREE.Euler(-0.32, 0, 0))); break;
     case 'oars': for (let i = 0; i < 2; i++) { const x = i * 0.22 - 0.1; k.rod(V(x, 0.02, 0.62 + i * 0.05), V(x + 0.05, 2.1, 0.06), 0.022, 5, { t: 'beam', c: '#cfc2ac' }); k.box(0.16, 0.55, 0.02, { t: 'paintWhite', c: paint }, x, 0.3, 0.6 + i * 0.05, -0.27, 0, 0); } break;
     case 'wood': for (let row = 0; row < 3; row++) for (let i = 0; i < 4 - row; i++) k.cyl(0.07, 0.07, 0.5, 6, { t: 'bark', c: '#c8b498', jit: 0.12 }, (i - (3 - row) / 2) * 0.15, 0.07 + row * 0.125, 0.3, HP, 0, 0); break;
     case 'net': {

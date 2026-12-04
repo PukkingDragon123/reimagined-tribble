@@ -211,3 +211,7 @@
 /* townsfolk barks: the kit's parchment tag, wrapped for longer lines */
 .wlabel.land-bark .wl-in { white-space: normal; width: max-content; max-width: 260px; }
 .wlabel.land-bark .wl-text { font-family: var(--font-title); font-size: 16px; line-height: 18px; text-align: center; }
+/* flavour scraps on the deals board: older, smaller, not for signing */
+.lb-scrap { width: 178px; min-height: 150px; cursor: default; filter: sepia(.35) brightness(.93) drop-shadow(0 3px 1px rgba(20, 10, 6, .5)) drop-shadow(0 8px 8px rgba(0, 0, 0, .35)); }
+.lb-scrap .lb-stamp { color: var(--ink-soft); }
+.lb-scrap:hover { transform: rotate(var(--tilt, 0deg)); filter: sepia(.35) brightness(.93) drop-shadow(0 3px 1px rgba(20, 10, 6, .5)); }

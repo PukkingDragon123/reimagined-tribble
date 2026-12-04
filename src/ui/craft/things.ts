@@ -266,10 +266,10 @@ export function logbook(o: { pages?: [Element | null, Element | null] } = {}): B
       m.position.set(r.x, r.y, 2); m.rotation.y = s * 0.035;
     };
     pg(L, -1); pg(R, 1);
-    // ribbon bookmark: a silk strip over the right page, hanging past the bottom edge
-    const rt = surfTex(14, h * 0.62, (S, W, H) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) S.set(x, y, RAMP.cloth, 3 + (x === 1 ? 1 : x === W - 2 ? -1 : 0) + (y % 7 === 0 ? -1 : 0)); for (let x = 0; x < W; x++) { const v = Math.abs(x - W / 2) * 0.8; for (let y = H - 4 + Math.round(v); y < H; y++) S.erase(x, y); } });
-    const rib = mesh(slab(14, h * 0.62, 1, { shape: 'rect', cut: 0, bevel: 0.3 }), [matte(rt, { alphaTest: 0.5 }), sideMat('lacquer')], B, { ink: 0.7, inkColor: 0x2a060c });
-    rib.position.set((R ? R.x : w / 4) + (R ? R.w * 0.28 : 40), -h * 0.22, 8.5); rib.rotation.z = 0.04;
+    // ribbon bookmark: a silk strip down the right page's gutter margin, hanging past the bottom edge
+    const RH = Math.round(h + 14); const rt = surfTex(14, RH, (S, W, H) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) S.set(x, y, RAMP.cloth, 3 + (x === 1 ? 1 : x === W - 2 ? -1 : 0) + (y % 7 === 0 ? -1 : 0)); for (let x = 0; x < W; x++) { const v = Math.abs(x - W / 2) * 0.8; for (let y = H - 4 + Math.round(v); y < H; y++) S.erase(x, y); } });
+    const rib = mesh(slab(14, RH, 1, { shape: 'rect', cut: 0, bevel: 0.3 }), [matte(rt, { alphaTest: 0.5 }), sideMat('lacquer')], B, { ink: 0.7, inkColor: 0x2a060c });
+    rib.position.set(R ? R.x - R.w / 2 + 22 : 22, -21, 8.5); rib.rotation.z = 0.006; // in the gutter margin, hanging past the bottom edge
   };
 }
 /** a chart table of walnut planks under the log (full-screen element; built once per size) */
@@ -346,7 +346,7 @@ export function roller(o: { seed?: number; inset?: number; spin?: () => number }
     const w = p.w, h = p.h, B = p.body, seed = o.seed ?? 77; const r = Math.round(h * 0.42), L = Math.round(w), PL = Math.max(10, L - 2 * (o.inset ?? 24));
     const axle = new THREE.Group(); B.add(axle);
     const t = surfTex(96, 2 * r, (S, W, H) => { parchment(S, 0, 0, W, H, { seed, torn: 0, tone: 4 }); for (let y = 0; y < H; y++) { S.shift(Math.round(W * 0.31), y, -2); S.shift(Math.round(W * 0.31) + 1, y, -1); } });
-    const roll = mesh(turned([[r * 0.84, -PL / 2], [r, -PL / 2 + 3], [r * 0.97, 0], [r, PL / 2 - 3], [r * 0.84, PL / 2]], 18, { sub: 2 }), matte(t), axle, { ink: 1, inkColor: INKC.paper });
+    const roll = mesh(turned([[0.01, -PL / 2], [r * 0.84, -PL / 2], [r, -PL / 2 + 3], [r * 0.97, 0], [r, PL / 2 - 3], [r * 0.84, PL / 2], [0.01, PL / 2]], 18, { smooth: false }), matte(t), axle, { ink: 1, inkColor: INKC.paper });
     const rod = mesh(turned([[r * 0.55, -L / 2], [r * 0.62, -L / 2 + 4], [r * 0.6, 0], [r * 0.62, L / 2 - 4], [r * 0.55, L / 2]], 12, { sub: 2 }), plainMat('oak', { stripe: true }), axle, { ink: 0.8, inkColor: INKC.oak });
     const fin = turned([[0, 0], [3.4, 0], [4.2, 3], [6.6, 5], [6.6, 7], [4.4, 9], [5.4, 13], [9, 17], [10.4, 21], [9.4, 24], [6, 26.5], [2.6, 28.4], [0, 29]], 14);
     const k = Math.min(1, h / 30) * 0.86;

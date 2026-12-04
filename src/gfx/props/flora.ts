@@ -152,7 +152,7 @@ export function floraInstances(kind: FloraKind, list: { m: THREE.Matrix4; tint?:
       return grp;
     };
     if (!palm) { const im = inst(0); im.position.copy(center); g.add(im); continue; }
-    const lodObj = new THREE.LOD(); lodObj.position.copy(center); lodObj.addLevel(inst(0), 0); lodObj.addLevel(inst(1), o.far ?? 70); lodObj.addLevel(new THREE.Object3D(), o.cull ?? 900);
+    const lodObj = new THREE.LOD(); lodObj.position.copy(center); if (o.far !== 0) lodObj.addLevel(inst(0), 0); lodObj.addLevel(inst(1), o.far ?? 70); lodObj.addLevel(new THREE.Object3D(), o.cull ?? 900);
     g.add(lodObj);
   }
   return g;
@@ -166,7 +166,7 @@ function plantInstances(kind: PlantKind, list: { m: THREE.Matrix4; tint?: string
     const center = new THREE.Vector3(); for (const it of items) center.add(p.setFromMatrixPosition(it.m)); center.divideScalar(items.length);
     const rel = new THREE.Matrix4().makeTranslation(-center.x, -center.y, -center.z); const local = items.map((it) => rel.clone().multiply(it.m)); const tints = items.map((it) => it.tint);
     const lod = new THREE.LOD(); lod.position.copy(center);
-    lod.addLevel(instanceModel(kind, local, { shadows: o.shadows !== false, tints }), 0);
+    if (o.far !== 0) lod.addLevel(instanceModel(kind, local, { shadows: o.shadows !== false, tints }), 0);   // far = 0: distant build, far level only
     lod.addLevel(instanceModel((kind + '_far') as ModelName, local, { shadows: farShadow && o.shadows !== false, tints }), o.far ?? farD);
     lod.addLevel(new THREE.Object3D(), o.cull ?? cullD);
     g.add(lod);
@@ -187,7 +187,7 @@ export function floraGroup(list: FloraPlacement[], o: { shadows?: boolean } = {}
     }
     (by.get(f.kind) ?? by.set(f.kind, []).get(f.kind)!).push(f);
   }
-  const g = new THREE.Group(); g.name = 'flora'; for (const [k, l] of by) g.add(floraInstances(k, l, o));
+  const g = new THREE.Group(); g.name = 'flora'; for (const [k, l] of by) g.add(floraInstances(k, l, o.shadows === false ? { ...o, far: 0 } : o));
   if (gv.list.length) g.add(gv.build());
   return g;
 }

@@ -6,7 +6,8 @@ on the same ground (combat `Battle` with an island arena). Content lives in `src
 
 ```ts
 modes.go('island', { id: 'port_brindle', at?: 'dock' /* site id */, t?: 21 /* hour */, w?: 'rain' }, { transition: 'paper' });
-// dev: #dev=island&id=port_brindle   #dev=island&id=mercy_rock&t=21&at=plaza
+// dev: #dev=island&id=port_brindle   #dev=island&id=mercy_rock&t=21&at=porch   (&cover=0 skips the ground cover)
+// dev console: globalThis.__land = the live IslandMode (LandCtx) in DEV builds
 ```
 Leaving: the dock prompt ("Back aboard …") restores the sea `G.location` and calls `modes.go('sail')`.
 On enter `G.location = { kind: 'island', island, fromSea }`; time runs at `SEA.hoursPerSec` (shared with the sea clock).
@@ -28,7 +29,7 @@ On enter `G.location = { kind: 'island', island, fromSea }`; time runs at `SEA.h
 | saveboard.ts | `openSaveBoard(ctx)` | the Ledger: `save.makePoster(label, zone, thumb)` + list of pages |
 | fight.ts | `streetFight(ctx, hooks, leader, {npc, banner})` | battle on the spot (`FOE_GANGS`), win/lose/retreat consequences |
 | content.ts | `setupContent(ctx)` → tick | dock, Ledger, board; Mercy turnips / well / plaque / signpost; Brindle toll (Knuckles), training hall |
-| cover.ts | `groundCover(world, island, avoid?)` | celGrass carpet on soft terrain (24 m LOD cells), flowers, ferns along walls, pebbles, shells |
+| cover.ts | `groundCover(world, island, avoid?)` | soft terrain carpeted per 16 m cell (THREE.LOD: near = celGrass 8-blade tufts + grove `celFlowers` + Grove ferns/bushes along walls + pebbles/shells; mid = light tufts + flowers; none past 44 m). ~120k tris/frame at Mercy porch |
 | hud.ts | `new LandHud(island, areaOf)`; `title(name, sub)`, `show`, `update` | island plate + clock, resources, contracts, control hints |
 | state.ts | `land()`, `advanceHours`, `todayFlag`, `boardOffers/acceptDeal/openDeals`, `arriveAt`, `beatTarget`, `knockOut/isKO`, `recruitsToday`, `met` | LAND's persistent slice (in `G.flags.__land`, JSON) |
 | camera.ts | `LandCamera` (BattleCamera family): `frameOn(yaw,pitch,dist)`, `frameOff()` | 3/4 follow cam + conversation framing |

@@ -52,6 +52,11 @@ export class IslandBuilder {
   readonly anchors: IslandAnchors = { dock: new THREE.Vector3(), spawn: new THREE.Vector3(), shops: {} };
   readonly scatterPts = new Map<string, { pts: ScatterPoint[]; o: PropOpts & { shadows?: boolean; variants?: number } }>();
   private chunks = new Map<string, KitSet>(); private chunkSize: number;
+  /** near build: per 40 m cell, the distant level (far versions of `far: true` props) + the GLB placements of each level */
+  private farChunks = new Map<string, KitSet>();
+  private cellModels = new Map<string, Map<ModelName, { m: THREE.Matrix4[]; tint: (string | undefined)[] }>>();
+  /** distance (m, camera to cell centre) where a cell drops to its distant level: small props, scatter and flowers vanish */
+  static CELL_FAR = 64;
   /** GLB model placements (island space), instanced per model in finish() */
   readonly models = new Map<ModelName, { m: THREE.Matrix4[]; tint: (string | undefined)[] }>();
   /** flora placements (palms...), instanced + LOD'd in finish() */
@@ -60,7 +65,7 @@ export class IslandBuilder {
   constructor(readonly def: IslandDef, detail: 'near' | 'far') {
     this.far = detail === 'far'; this.rng = new Rng(hashStr(def.id) + (this.far ? 7 : 0));
     this.group.name = 'island:' + def.id + ':' + detail; this.dynamic.name = 'dynamic'; this.extras.name = 'extras'; this.pieces.name = 'pieces';
-    this.chunkSize = this.far ? 1e5 : Math.max(48, def.radius * 0.95);
+    this.chunkSize = this.far ? 1e5 : 40;
   }
   r() { return this.rng.next(); }
   rr(a: number, b: number) { return a + (b - a) * this.rng.next(); }
@@ -87,7 +92,12 @@ export class IslandBuilder {
   /** ground or the top of a (non-upper) walk surface under (x, z) */
   heightAt(x: number, z: number) { let h = this.T.heightAt(x, z); for (const w of this.walks) { if (w.upper) continue; const t = walkTop(w, x, z); if (t != null && t > h) h = t; } return h; }
   // ------------------------------------------------------------ placement
-  private kit(x: number, z: number) { const k = `${Math.floor(x / this.chunkSize)},${Math.floor(z / this.chunkSize)}`; let ks = this.chunks.get(k); if (!ks) { ks = new KitSet(this.chunks.size * 31 + 7); this.chunks.set(k, ks); } return ks; }
+  private cellKey(x: number, z: number) { return `${Math.floor(x / this.chunkSize)},${Math.floor(z / this.chunkSize)}`; }
+  private kit(x: number, z: number, far = false) { const k = this.cellKey(x, z); const M = far ? this.farChunks : this.chunks; let ks = M.get(k); if (!ks) { ks = new KitSet(M.size * 31 + (far ? 13 : 7)); M.set(k, ks); } return ks; }
+  private addModels(models: PropInfo['models'], key: string | null, distant = false) {
+    let M = this.models; if (key) { let c = this.cellModels.get(key); if (!c) this.cellModels.set(key, (c = new Map())); M = c; }
+    for (const mm0 of models) { const fn = (mm0.name + '_far') as ModelName; const mm = distant && MODELS[fn] ? { ...mm0, name: fn } : mm0; let e = M.get(mm.name); if (!e) { e = { m: [], tint: [] }; M.set(mm.name, e); } e.m.push(mm.m); e.tint.push(mm.tint); }
+  }
   /** Place a prop (or a custom builder) at island-local (x, z) facing yaw ry. Returns its info in island space. */
   place(name: string | PropBuilder, x: number, z: number, ry = 0, o: PlaceOpts = {}): PropInfo | null {
     if ((this.far && !o.far) || this.dry) return null;
@@ -105,9 +115,15 @@ export class IslandBuilder {
     info = newInfo(pname);
     if (o.sink) { const s = 1.6; let mn = y; for (const [dx, dz] of [[-s, -s], [s, -s], [-s, s], [s, s]]) mn = Math.min(mn, this.heightAt(x + dx, z + dz)); y = mn; }
     y += o.dy ?? 0;
-    const ks = this.kit(x, z); ks.at(x, y, z, ry, () => builder(ks, po, info), o.scale && typeof name !== 'string' ? 1 : 1);
+    const ks = this.kit(x, z); ks.at(x, y, z, ry, () => builder(ks, po, info));
     for (const e of info.extras) { e.position.applyAxisAngle(_up, ry).add(new THREE.Vector3(x, y, z)); e.rotation.y += ry; this.extras.add(e); }
-    for (const mm of info.models) { let e = this.models.get(mm.name); if (!e) { e = { m: [], tint: [] }; this.models.set(mm.name, e); } e.m.push(mm.m); e.tint.push(mm.tint); }
+    if (this.far) this.addModels(info.models, null, true);   // distant build: decimated '_far' GLBs where they exist
+    else {
+      // near build: this prop is in its cell's near level; a `far: true` prop also gets its far version (house -> block,
+      // rock -> same GLB) in the cell's distant level, so the island stays whole from a distance at a fraction of the tris
+      const key = this.cellKey(x, z); this.addModels(info.models, key + ':n');
+      if (o.far) { const fi = newInfo(pname); const fks = this.kit(x, z, true); fks.at(x, y, z, ry, () => builder(fks, { ...po, far: true }, fi)); this.addModels(fi.models, key + ':f', true); }
+    }
     this.flora.push(...info.flora);
     return this.record(info, x, y, z, ry, o);
   }
@@ -312,6 +328,37 @@ export class IslandBuilder {
     }
     return n;
   }
+  /** near build: one THREE.LOD per 40 m cell. Level 0 (camera < CELL_FAR from the cell centre): every kit prop, GLB
+   *  placement, scatter and flower drift in the cell. Level 1: the far versions of `far: true` props only (house blocks,
+   *  rocks, cliffs, stacks). Colliders, walks and nav are unaffected. Returns the draw estimate (near level). */
+  private buildCells(): number {
+    const root = new THREE.Group(); root.name = 'cells'; let draws = 0; const C = this.chunkSize;
+    const keys = new Set<string>([...this.chunks.keys(), ...this.farChunks.keys()]);
+    const binned = new Map<string, Map<string, { pts: ScatterPoint[]; o: PropOpts & { shadows?: boolean; variants?: number } }>>();
+    for (const [key, e] of this.scatterPts) for (const p of e.pts) { const k = this.cellKey(p.x, p.z); keys.add(k); let B = binned.get(k); if (!B) binned.set(k, (B = new Map())); let b = B.get(key); if (!b) B.set(key, (b = { pts: [], o: e.o })); b.pts.push(p); }
+    const fl = new Map<string, Map<string, number[][]>>();
+    for (const [kind, L] of this.flowerSpots) for (const sp of L) { const k = this.cellKey(sp[0], sp[2]); keys.add(k); let F = fl.get(k); if (!F) fl.set(k, (F = new Map())); let a = F.get(kind); if (!a) F.set(kind, (a = [])); a.push(sp); }
+    for (const k of this.cellModels.keys()) keys.add(k.slice(0, k.indexOf(':')));
+    const models = (key: string, g: THREE.Group, shadows: boolean) => { const M = this.cellModels.get(key); if (M) for (const [name, e] of M) { g.add(instanceModel(name, e.m, { tints: e.tint, shadows })); } };
+    for (const k of keys) {
+      const [ix, iz] = k.split(',').map(Number); const cx = (ix + 0.5) * C, cz = (iz + 0.5) * C;
+      const near = new THREE.Group(); near.name = 'near'; const far = new THREE.Group(); far.name = 'far';
+      const ks = this.chunks.get(k); if (ks) near.add(...ks.build({ shadows: true }).children.slice());
+      models(k + ':n', near, true);
+      const B = binned.get(k); if (B) for (const [key, { pts, o }] of B) near.add(scatter(key.slice(0, key.indexOf('{')), pts, o));
+      const F = fl.get(k); if (F) for (const [kind, L] of F) near.add(celFlowers(kind, L));
+      const fk = this.farChunks.get(k); if (fk) far.add(...fk.build({ shadows: true }).children.slice());
+      models(k + ':f', far, true);
+      near.traverse((m) => { if ((m as THREE.Mesh).isMesh) draws++; });
+      const lod = new THREE.LOD(); lod.name = 'cell:' + k; lod.position.set(cx, 0, cz); near.position.set(-cx, 0, -cz); far.position.set(-cx, 0, -cz);
+      lod.addLevel(near, 0); lod.addLevel(far, IslandBuilder.CELL_FAR); root.add(lod);
+    }
+    // reeds and lily pads are few and mark water edges: kept whole
+    if (this.reedSpots.length) root.add(reeds(this.reedSpots));
+    if (this.lilySpots.length) root.add(lilyPads(this.lilySpots));
+    this.group.add(root);
+    return draws;
+  }
   /** the carpet in 20 m cells, each a THREE.LOD: full tufts (8 blades) to 20 m from the camera, light tufts at half density
    *  to 48 m, nothing beyond (the terrain's grass colour carries it). Instanced, frustum-culled per cell. */
   private grassLod(): THREE.Group {
@@ -338,25 +385,19 @@ export class IslandBuilder {
     const terrain = this.T.mesh(this.layers, { chunk: this.far ? 1e4 : 64, cutoff: this.far ? -2 : -4.5, shadows: !this.far });
     this.group.add(terrain);
     let draws = terrain.children.length;
-    const statics = new THREE.Group(); statics.name = 'static';
-    for (const ks of this.chunks.values()) { const g = ks.build({ shadows: !this.far }); for (const m of g.children.slice()) { statics.add(m); draws += 1 + m.children.length; } }
-    this.group.add(statics);
-    for (const { pts, o } of this.scatterPts.values()) { if (!pts.length) continue; }
-    const sc = new THREE.Group(); sc.name = 'scatter';
-    for (const [key, { pts, o }] of this.scatterPts) { if (!pts.length) continue; const name = key.slice(0, key.indexOf('{')); const g = scatter(name, pts, o); sc.add(g); draws += g.children.length; }
-    this.group.add(sc);
     if (!this.far && !this.dry && !this.grass.off) this.carpet();
     if (this.grassSpots.length) { const g = this.grassLod(); this.group.add(g); draws += g.children.length; }
-    if (!this.far) {
-      const fl = new THREE.Group(); fl.name = 'flowers';
-      for (const [k, L] of this.flowerSpots) if (L.length) fl.add(celFlowers(k, L));
-      if (this.reedSpots.length) fl.add(reeds(this.reedSpots));
-      if (this.lilySpots.length) fl.add(lilyPads(this.lilySpots));
-      if (fl.children.length) { this.group.add(fl); draws += fl.children.length; }
-    }
-    const mg = new THREE.Group(); mg.name = 'models';
-    for (const [name, e] of this.models) { mg.add(instanceModel(name, e.m, { tints: e.tint, shadows: !this.far })); draws += MODELS[name] ? 1 : 0; }
-    this.group.add(mg);
+    if (this.far) {
+      const statics = new THREE.Group(); statics.name = 'static';
+      for (const ks of this.chunks.values()) { const g = ks.build({ shadows: false }); for (const m of g.children.slice()) { statics.add(m); draws += 1 + m.children.length; } }
+      this.group.add(statics);
+      const sc = new THREE.Group(); sc.name = 'scatter';
+      for (const [key, { pts, o }] of this.scatterPts) { if (!pts.length) continue; const name = key.slice(0, key.indexOf('{')); const g = scatter(name, pts, o); sc.add(g); draws += g.children.length; }
+      this.group.add(sc);
+      const mg = new THREE.Group(); mg.name = 'models';
+      for (const [name, e] of this.models) { mg.add(instanceModel(name, e.m, { tints: e.tint, shadows: false })); draws += MODELS[name] ? 1 : 0; }
+      this.group.add(mg);
+    } else draws += this.buildCells();
     if (this.flora.length) { const fg = floraGroup(this.flora, { shadows: !this.far }); this.group.add(fg); draws += fg.children.length * 2; }
     this.group.add(this.dynamic); this.dynamic.traverse((m) => { if ((m as THREE.Mesh).isMesh) draws++; });
     this.group.add(this.extras);

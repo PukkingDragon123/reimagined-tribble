@@ -342,7 +342,7 @@ export class Creature {
   get rigData() { return this.model.rig; }
   get bonesArr() { return this.B; }
   /** wing flap bursts on the ground (tiny useless wings) */
-  flapBurst(dt: number) { this.flapT -= dt; if (this.flapT < -0.9) this.flapT = 2.5 + Math.random() * 5; return this.flapT < 0 ? Math.sin(-this.flapT * Math.PI / 0.9) : 0; }
+  flapBurst(dt: number) { this.flapT -= dt; if (this.flapT < -0.9) this.flapT = 1.4 + Math.random() * 3.2; return this.flapT < 0 ? Math.sin(-this.flapT * Math.PI / 0.9) : 0; }
 
   private topAct(): Act | null {
     let best: Act | null = null;
@@ -490,7 +490,7 @@ const SPECIES: Partial<Record<CreatureId, SpeciesFn>> = {
     c.rigData.tail.forEach((ti, i) => c.rot(c.bonesArr[ti], -0.22 - i * 0.05, 0, 0));
     // (held half open and raised off the fleece, swept back; a buzz of beats in bursts that lifts nothing)
     const run = Math.min(1, spd / 2), burst = Math.max(c.flapBurst(dt), run);
-    for (const s of [-1, 1]) { const w = c.b('wing' + s); if (w) w.quaternion.setFromEuler(_e.set(0, s * 0.42, s * (0.62 + burst * 0.5 * Math.sin(c.tm * 24 + s)), 'YXZ')); }
+    for (const s of [-1, 1]) { const w = c.b('wing' + s); if (w) w.quaternion.setFromEuler(_e.set(0, s * 0.35, s * (1.0 + burst * 0.5 * Math.sin(c.tm * 24 + s)), 'YXZ')); }
   },
   crabbit: (c, _dt, spd) => {
     // pincers held up in front, twitching open and shut; they swing with the gait

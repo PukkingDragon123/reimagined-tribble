@@ -57,3 +57,14 @@ export const DEALS: DealTemplate[] = [
 export const DEAL = Object.fromEntries(DEALS.map((d) => [d.id, d]));
 /** how many deals a board shows at once */
 export const BOARD_SIZE = 4;
+/** flavour scraps pinned between the real notices (not contracts; just town life). Picked by day. */
+export const BOARD_SCRAPS: Record<string, { title: string; text: string; by: string }[]> = {
+  port_brindle: [
+    { title: 'LOST', text: 'One leg. Wooden. Answers to "Gerald". Last seen walking off on its own.', by: 'a man on a stool' },
+    { title: 'FOR SALE', text: 'Parrot. Knows four words. Three of them are rude. The fourth is "sale".', by: 'enquire at the Rib' },
+    { title: 'NOTICE', text: 'The Harbour Office will be closed for lunch from 11 until it is finished.', by: 'F. Blight, Harbourmaster (Certified)' },
+    { title: 'WANTED', text: 'Someone to tell my husband the sea-giant ribs are NOT a ladder.', by: 'Mrs. Ottery' },
+    { title: 'CHOIR', text: 'Shanty practice Tuesdays. Bring a voice. Or a bucket, if you have no voice.', by: 'Squeezebox Solly' },
+    { title: 'REWARD', text: 'For the return of my dignity. Lost at the Laughing Rib, Tuesday night.', by: 'anonymous (Brask)' },
+  ],
+};

@@ -7,7 +7,7 @@ import type { GGSpec, Props, BoneKey } from './types';
 import type { Dims } from '../humanModel';
 import type { Appearance, RigCondition } from '../humanRig';
 import { ggProps, planBody, type BodyPlan } from './body';
-import { buildMesh, type Face, type Block } from './mesh';
+import { buildMesh, sheetNormal, PADF, type Face, type Block } from './mesh';
 import { makePainters, type Ctx, type Painter } from './paint';
 import { FacePainter, exprParams, EXPRESSIONS, type Expr } from './face';
 
@@ -122,11 +122,34 @@ export class GGSkin {
   /** run a painter over every texel of every (non-face-block) face */
   private walk(out: Uint8Array, fn: Painter, read: boolean, want?: (f: Face) => boolean) {
     const S = this.S, o = new Float32Array(4);
-    const c: Ctx = { x: 0, y: 0, z: 0, i: 0, j: 0, f: null as unknown as Face, part: '', mat: '', bone: '', nx: 0, ny: 0, nz: 0, px: 0, kind: '', e: 0, rb: 0, rt: 0, rh: 0, side: 0 };
+    const c: Ctx = { x: 0, y: 0, z: 0, i: 0, j: 0, f: null as unknown as Face, part: '', mat: '', bone: '', nx: 0, ny: 0, nz: 0, px: 0, kind: '', e: 0, rb: 0, rt: 0, rh: 0, side: 0, gu: 0, gv: 0 };
+    const sp = [0, 0, 0], sn = [0, 0, 0];
     for (const f of this.faces) {
       if (want && !want(f)) continue;
       c.f = f; c.part = f.seg.part; c.mat = f.seg.mat; c.bone = f.seg.bone; c.nx = f.N[0]; c.ny = f.N[1]; c.nz = f.N[2]; c.px = 1 / f.dens;
-      c.kind = f.kind; c.side = f.seg.side;
+      c.kind = f.kind; c.side = f.seg.side; c.gu = 0; c.gv = 0;
+      const SH = f.seg.sheet;
+      if (SH) {
+        // SALTCROWN sheets: every texel is a surface parameter (u, v); the point and normal come from the sheet itself
+        const R = f.rect, Wi = R.w - 2 * PADF, Hi = R.h - 2 * PADF;
+        for (let j = 0; j < R.h; j++) {
+          const tv = Math.min(1, Math.max(0, 1 - (j - PADF + 0.5) / Hi)), v = SH.fold ? tv * 0.5 : tv;
+          for (let i = 0; i < R.w; i++) {
+            const u = Math.min(1, Math.max(0, (i - PADF + 0.5) / Wi));
+            const v0 = SH.vmin ? SH.vmin(u) : 0, v1 = SH.vmax ? SH.vmax(u) : 1, vv = Math.min(v1, Math.max(v0, v));
+            SH.at(u, vv, sp); sheetNormal(SH, u, vv, sn);
+            c.x = sp[0]; c.y = sp[1]; c.z = sp[2]; c.nx = sn[0]; c.ny = sn[1]; c.nz = sn[2];
+            c.i = R.x + i; c.j = R.y + j; c.gu = u; c.gv = vv;
+            c.e = u * 2 - 1; c.rb = (vv - v0) * SH.h; c.rt = (v1 - vv) * SH.h; c.rh = Math.max(1e-4, (v1 - v0) * SH.h);
+            const p = (c.j * S + c.i) * 4;
+            if (read) { o[0] = out[p]; o[1] = out[p + 1]; o[2] = out[p + 2]; o[3] = out[p + 3]; if (o[3] === 0) continue; }
+            else o[3] = 255;
+            fn(c, o);
+            out[p] = o[0] < 0 ? 0 : o[0] > 255 ? 255 : o[0]; out[p + 1] = o[1] < 0 ? 0 : o[1] > 255 ? 255 : o[1]; out[p + 2] = o[2] < 0 ? 0 : o[2] > 255 ? 255 : o[2]; out[p + 3] = o[3];
+          }
+        }
+        continue;
+      }
       const R = f.rect, sw = f.s1 - f.s0, rh = f.r1 - f.r0;
       for (let j = 0; j < R.h; j++) {
         const r = f.r1 - (j - 0.5) / f.dens;
@@ -151,7 +174,7 @@ export class GGSkin {
   private faceOverlay(r: number[]) {
     if (!this.hasOverlay || !this.paint || !this.block || !this.P) return;
     const B = this.block, S = this.S, d = this.data, P = this.P, o = new Float32Array(4);
-    const c: Ctx = { x: 0, y: 0, z: P.zf, i: 0, j: 0, f: { seg: { cut: '' } } as unknown as Face, part: 'cranium', mat: 'head', bone: 'head', nx: 0, ny: 0, nz: 1, px: 1 / B.dens, kind: 'side', e: 0, rb: 0, rt: 0, rh: 1, side: 0 };
+    const c: Ctx = { x: 0, y: 0, z: P.zf, i: 0, j: 0, f: { seg: { cut: '' } } as unknown as Face, part: 'cranium', mat: 'head', bone: 'head', nx: 0, ny: 0, nz: 1, px: 1 / B.dens, kind: 'side', e: 0, rb: 0, rt: 0, rh: 1, side: 0, gu: 0, gv: 0 };
     for (let y = Math.max(B.y, r[1]); y < Math.min(B.y + B.h, r[1] + r[3]); y++) for (let x = Math.max(B.x, r[0]); x < Math.min(B.x + B.w, r[0] + r[2]); x++) {
       c.i = x; c.j = y; c.x = B.x0 + (x - B.x + 0.5) / B.dens; c.y = B.y1 - (y - B.y + 0.5) / B.dens;
       const p = (y * S + x) * 4;

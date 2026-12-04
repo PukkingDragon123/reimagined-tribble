@@ -10,7 +10,7 @@ import { statShelf, tideTube } from './craft/hudthings';
 export type BarKind = 'hp' | 'stamina' | 'energy' | 'xp' | 'hull' | 'enemy';
 export interface BarOpts {
   value?: number; max?: number;
-  /** number of segments (default: one per 10 points, 4..20) */
+  /** number of segments (default: one per 10 points, 4..20); the shelf itself shows as many bottles as fit its width */
   segments?: number;
   /** cap icon (default per kind); null = no cap */
   icon?: string | null;
@@ -47,8 +47,8 @@ export class Bar {
   }
   /** Set the segment count (default from max). */
   segments(n?: number) { const N = n ?? Math.max(4, Math.min(20, Math.round(this.max / 10))); this.el.style.setProperty('--seg', `calc(100% / ${N})`); this.prop?.rebuild(); }
-  /** bottles on the shelf: the segment count, halved (a bottle holds two segments), 3..8 */
-  private segN() { const N = this.o.segments ?? Math.max(4, Math.min(20, Math.round(this.max / 10))); return Math.max(3, Math.min(8, Math.round(N / 2))); }
+  /** bottles on the shelf: as many as fit the plank evenly (each holds max / n) */
+  private segN() { const w = this.el.offsetWidth || this.o.width || 260; return Math.max(3, Math.min(8, Math.round((w - (this.txt ? 74 : 28)) / 30))); }
   /** Set value (and optionally max). Drops leave a ghost; instant skips it. */
   set(v: number, max = this.max, instant = false) {
     const prev = this.value / (this.max || 1);

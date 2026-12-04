@@ -97,6 +97,12 @@ Density (STYLE #5): `B.grass = { pal: keyof GRASS_PAL, spacing?, h?: [min, max],
 0.72 m grid) on every grass-layer ground off paths / rock / props / walks, plus `scatter('grass')` clumps; the terrain's grass colour is
 the palette root (ground = grass root colour). `scatter('flowers', n)` = n drifts of one kind; `flowerPatch(x, z, r, n, kind?)`,
 `reedBed(pts, width, density)`, `lilies(x, z, r, n, y?)`. Flat rock (plateau lips, ledges) grows moss in the terrain shader.
+Budgets / LOD (near build): everything placed is binned into 40 m cells, one `THREE.LOD` each (`IslandBuilder.CELL_FAR` = 64 m
+from the camera): level 0 = all kit props + GLB placements + scatter + flower drifts of the cell; level 1 = only the far versions of
+`far: true` props (cottage blocks, rocks / cliffs / stacks as decimated `<model>_far` GLBs). Grass: 20 m cells, full tufts to 26 m,
+half-density light tufts to 58 m, nothing beyond (terrain grass colour). Flora: own 32 m LOD cells. The distant build (`detail: 'far'`)
+uses `_far` GLBs (rocks, cliffs, driftwood: 250-1000 tris, 256 px) and far flora only. Terrain arrays: albedo 512, normal/ARM 256,
+CPU copies freed after upload. Cottage clutter, planters and window-box plants are kit-built low-poly (60-250 tris) + pixel cards.
 Preload: `await preloadIsland(id)` (GLBs + set pieces + atlas) before `buildIsland`, and `await isl.ready` before trusting colliders /
 walks / navGrid (late GLB set pieces). sea/world.ts and combat should await both.
 Handcrafted layouts and their anchors (`isl.anchors`, shops in `anchors.shops`):

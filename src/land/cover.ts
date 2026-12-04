@@ -61,7 +61,7 @@ export async function groundCover(world: LandWorld, island: string, avoid: THREE
           // one species per patch (noise-picked), a few heads per vertex
           const kind = L.flowers[Math.floor(fbm(x * 0.03 + 9, z * 0.03, 2, 43) * 2.4 * L.flowers.length) % L.flowers.length];
           const fl = cellAt(x, z).flowers; const list = fl[kind] ?? (fl[kind] = []);
-          for (let k = 0; k < 2; k++) { const px = x + (hash2(x, z + k, 29) - 0.5) * 0.9, pz = z + (hash2(x + k, z, 31) - 0.5) * 0.9; list.push([px, world.heightAt(px, pz), pz, 0.8 + hash2(px, pz, 33) * 0.6]); N.flowers++; }
+          for (let k = 0; k < 3; k++) { const px = x + (hash2(x, z + k, 29) - 0.5) * 0.95, pz = z + (hash2(x + k, z, 31) - 0.5) * 0.95; list.push([px, world.heightAt(px, pz), pz, 1 + hash2(px, pz, 33) * 0.7]); N.flowers++; }
         } else if (hash2(x, z, 37) < 0.012 && ok(world, x, z, 0.3)) { cellAt(x, z).pebbles.push({ x, y, z, ry: hash2(x, z, 43) * 6.28, s: 0.16 + hash2(x, z, 47) * 0.2 }); N.pebbles++; }
         // weeds and ferns against walls, fences, rocks (free close by, blocked a little further): lived-in edges
         if (!world.onWalk(x, z) && world.free(x, z, 0.45) && !world.free(x, z, 1.5) && clear(x, z, 1.8)) {

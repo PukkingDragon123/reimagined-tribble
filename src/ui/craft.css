@@ -71,6 +71,7 @@
 /* ---------------------------------------------------------------- pause: the captain's log open on the chart table */
 .pause .ui-veil.craft { background: none; }
 .book.craft { perspective: none; }
+.book.craft > .cv3d { transform: translateZ(-4px); } /* the book is a preserve-3d context: keep the object behind its pages */
 .book.craft .bk-back, .book.craft .bk-corner, .book.craft .bk-ribbon, .book.craft .bk-gutter, .book.craft .bk-cover { display: none; }
 .book.craft .bk-page { background: none !important; box-shadow: none !important; }
 .book.craft .bk-page::after { display: none; }

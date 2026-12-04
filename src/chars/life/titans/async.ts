@@ -15,7 +15,7 @@ import { sculptAnatomy, isTitan } from './builders';
 import { packTitan, unpackGeo, unpackTex, patchRig, type TitanPayload } from './pack';
 
 /** SALTCROWN: bump when a species recipe or the engine changes (cached models are keyed by it); `nocache` in the URL hash skips the cache */
-export const MODEL_CACHE = { version: 'brine-3', off: typeof location !== 'undefined' && /nocache/.test(location.hash) };
+export const MODEL_CACHE = { version: 'brine-10', off: typeof location !== 'undefined' && /nocache/.test(location.hash) };
 const VERSION = MODEL_CACHE.version;
 export const TITAN_BUILD = { mode: (typeof location !== 'undefined' && /(zoo|check)\.html/.test(location.pathname)) || typeof Worker === 'undefined' ? 'sync' : 'async' as 'sync' | 'async' };
 /** a model the async build can upgrade: its live instances, and the hook that grows anything they carry */

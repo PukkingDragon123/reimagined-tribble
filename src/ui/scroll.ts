@@ -5,10 +5,10 @@
 //   await s.unroll(); ... await s.roll();
 import { ui, h } from './ui';
 import { icon } from './icons';
-import { sheetURL } from './textures';
 import { FocusNav, type NavOpts } from './nav';
 import { Prop } from './craft/stage';
-import { roller } from './craft/things';
+import { roller, tw } from './craft/things';
+import { Surf, parchment } from './craft/surf';
 
 export interface ScrollOpts {
   title?: string;
@@ -115,9 +115,12 @@ export class Scroll {
   /** paint the unique sheet once the size is known */
   private paint() {
     if (this.painted) return; this.painted = true;
-    const w = Math.round(this.sheet.offsetWidth / 2), hh = Math.round(this.sheet.offsetHeight / 2);
-    if (w < 8 || hh < 8) return;
-    void sheetURL(w, hh, { tone: 'parch', edge: 'deckle', seed: this.o.seed ?? 7 + w, stains: 2, vignette: 0.8 }).then((u) => { this.sheet.style.backgroundImage = `url("${u}")`; });
+    const w = this.sheet.offsetWidth, hh = this.sheet.offsetHeight;
+    if (w < 16 || hh < 16) { this.painted = false; return; }
+    // pixel-art parchment (the craft painter, same paper as the slips, tags and log pages), crisp at any UI zoom
+    const S = new Surf(tw(w), tw(hh)); parchment(S, 0, 0, S.w, S.h, { seed: this.o.seed ?? 7, torn: 0, tone: 4, age: 1.2 });
+    for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) { const e = Math.min(x, S.w - 1 - x); if (e < 2) S.shift(x, y, e ? -1 : -2); }
+    const cv = S.toCanvas(); this.sheet.style.backgroundImage = `url("${cv.toDataURL()}")`; this.sheet.style.imageRendering = 'pixelated';
   }
 }
 export function scroll(o: ScrollOpts = {}) { return new Scroll(o); }

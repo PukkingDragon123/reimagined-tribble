@@ -6,7 +6,7 @@
 // page region keep working. Painters receive, per texel, the rest-pose surface point.
 import * as THREE from 'three';
 import { REG, PAGE, type RegKey } from '../humanModel';
-import type { Seg, Props, BoneKey } from './types';
+import type { Seg, Props, BoneKey, Sheet } from './types';
 
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface Face {
@@ -16,7 +16,7 @@ export interface Face {
 }
 export interface Block { x: number; y: number; w: number; h: number; x0: number; y1: number; dens: number }
 
-const PADF = 1;
+export const PADF = 1;
 
 type V3 = number[];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -25,8 +25,17 @@ const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 const norm = (a: V3): V3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
 const RX = [1, -1, -1, 1], RZ = [1, 1, -1, -1];
-function ring(y: number, r: number[], ch: number, round = false): V3[] {
+function ring(y: number, r: number[], ch: number, round = false, ell = 0): V3[] {
   const [cx, cz, hx, hz] = r;
+  // SALTCROWN: a superellipse with `ell` sides, a face centred on the front (necks, noses): r[4] front / r[5] back exponent
+  if (ell >= 3) {
+    const ef = r[4] ?? 2.4, eb = r[5] ?? 2.2, out: V3[] = [];
+    for (let i = 0; i < ell; i++) {
+      const a = ((i + 0.5) / ell) * Math.PI * 2, sx = Math.sin(a), sz = Math.cos(a), e = sz >= 0 ? ef : eb;
+      out.push([cx + hx * Math.sign(sx) * Math.abs(sx) ** (2 / e), y, cz + hz * Math.sign(sz) * Math.abs(sz) ** (2 / e)]);
+    }
+    return out;
+  }
   const c = ch * Math.min(hx, hz);
   if (c < 1e-5) return [[cx + hx, y, cz + hz], [cx - hx, y, cz + hz], [cx - hx, y, cz - hz], [cx + hx, y, cz - hz]];
   // SALTCROWN: each chamfer bent into a three-facet arc (16 sides; a near-circle when ch -> 1 on a square ring)
@@ -45,7 +54,8 @@ function ring(y: number, r: number[], ch: number, round = false): V3[] {
 const _m = new THREE.Matrix4(), _e = new THREE.Euler(), _v = new THREE.Vector3();
 /** Faces of one segment (rest pose) with their outward normal and an in-plane basis (U right, V up). */
 function segFaces(s: Seg): Face[] {
-  const B = ring(s.y0, s.b, s.ch, s.round), T = ring(s.y1, s.t, s.ch, s.round);
+  if (s.sheet) return [{ seg: s, kind: s.sheet.kind ?? 'side', pts: [], N: [0, 0, 1], tris: [], U: [1, 0, 0], V: [0, 1, 0], o: [0, 0, 0], s0: 0, s1: s.sheet.w, r0: 0, r1: s.sheet.h, dens: 1, rect: { x: 0, y: 0, w: 0, h: 0 } }];
+  const B = ring(s.y0, s.b, s.ch, s.round, s.ell), T = ring(s.y1, s.t, s.ch, s.round, s.ell);
   if (s.rot) {
     _m.makeRotationFromEuler(_e.set(s.rot.e[0], s.rot.e[1], s.rot.e[2], 'XYZ'));
     for (const p of [...B, ...T]) {
@@ -97,6 +107,22 @@ function segFaces(s: Seg): Face[] {
   return out;
 }
 
+const _sa = [0, 0, 0], _sb = [0, 0, 0], _sc = [0, 0, 0], _sd = [0, 0, 0];
+/** outward unit normal of a sheet at (u, v) by central differences; poles fall back to a nearby normal or sheet.pole */
+export function sheetNormal(S: Sheet, u: number, v: number, out: number[]): number[] {
+  const e = 1e-3;
+  for (let k = 0; k < 3; k++) {
+    const vv = k === 0 ? v : v + (v > 0.5 ? -1 : 1) * 0.015 * k;
+    S.at(u + e, vv, _sa); S.at(u - e, vv, _sb); S.at(u, vv + e, _sc); S.at(u, vv - e, _sd);
+    const ax = _sa[0] - _sb[0], ay = _sa[1] - _sb[1], az = _sa[2] - _sb[2], bx = _sc[0] - _sd[0], by = _sc[1] - _sd[1], bz = _sc[2] - _sd[2];
+    const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, l = Math.hypot(nx, ny, nz);
+    if (l > 1e-13) { const k2 = S.flip ? -1 / l : 1 / l; out[0] = nx * k2; out[1] = ny * k2; out[2] = nz * k2; return out; }
+  }
+  const p = S.pole ?? [0, 1, 0];
+  out[0] = p[0]; out[1] = p[1]; out[2] = p[2];
+  return out;
+}
+
 /** Skyline bottom-left packing of rectangles into W x H (offset by ox, oy); returns false on overflow. */
 function pack(rects: Rect[], W: number, Hh: number, ox: number, oy: number): boolean {
   if (W <= 0 || Hh <= 0) return rects.length === 0;
@@ -140,7 +166,8 @@ export function buildMesh(segs: Seg[], P: Props, k: number, boneIndex: (b: BoneK
   const block: Block = { x: HR.x + PADF, y: HR.y + PADF, w: fw, h: Math.ceil((P.crown - P.chin) * dens) + 1, x0: -P.hw, y1: P.crown, dens: fw / (P.hw * 2) };
   const byReg = new Map<RegKey, Face[]>();
   for (const f of faces) {
-    if (f.seg.block === 'face' && f.kind !== 'bot' && f.N[2] > 0.45) { f.block = true; continue; }
+    if (f.seg.sheet) { if (f.seg.block === 'face') { f.block = true; continue; } }
+    else if (f.seg.block === 'face' && f.kind !== 'bot' && f.N[2] > 0.45) { f.block = true; continue; }
     let a = byReg.get(f.seg.reg); if (!a) byReg.set(f.seg.reg, a = []); a.push(f);
   }
   const sizeAt = (f: Face, scale: number) => {
@@ -197,7 +224,43 @@ export function buildMesh(segs: Seg[], P: Props, k: number, boneIndex: (b: BoneK
       else idx.push(base + f.tris[i], base + f.tris[i + 1], base + f.tris[i + 2]);
     }
   };
-  for (const f of faces) { emit(f, false); if (f.seg.inner) emit(f, true); }
+  /** SALTCROWN: a sheet on its own vertex grid (shared vertices, smooth analytic normals, one continuous texel rect) */
+  const emitSheet = (f: Face, inner: boolean) => {
+    const s = f.seg, S0 = s.sheet!, bone = boneIndex(s.bone), c = inner ? 0.5 : 1, isHat = s.mat === 'hat' || s.mat === 'hat2' ? 1 : 0;
+    const us = S0.us, vs = S0.vs, C = us.length, R = vs.length, base = pos.length / 3;
+    const Wi = f.rect.w - 2 * PADF, Hi = f.rect.h - 2 * PADF, p = [0, 0, 0], n = [0, 0, 0];
+    const flip = !!S0.flip !== inner;
+    for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) {
+      const u = us[i];
+      let v = vs[j];
+      if (S0.vmin) v = Math.max(v, S0.vmin(u));
+      if (S0.vmax) v = Math.min(v, S0.vmax(u));
+      S0.at(u, v, p);
+      sheetNormal(S0, u, v, n);
+      pos.push(p[0], p[1], p[2]);
+      if (inner) nrm.push(-n[0], -n[1], -n[2]); else nrm.push(n[0], n[1], n[2]);
+      let U: number, Vv: number;
+      if (f.block) { U = Math.min(block.x + block.w, Math.max(block.x, block.x + (p[0] - block.x0) * block.dens)); Vv = block.y + (block.y1 - p[1]) * block.dens; }
+      else { const tv = S0.fold ? (v < 0.5 ? 2 * v : 2 - 2 * v) : v; U = f.rect.x + PADF + u * Wi; Vv = f.rect.y + PADF + (1 - tv) * Hi; }
+      uv.push(U / S, 1 - Vv / S);
+      col.push(c, c, c);
+      si.push(bone, 0, 0, 0); sw.push(1, 0, 0, 0);
+      hat.push(isHat);
+    }
+    const P3 = (k: number) => pos.slice((base + k) * 3, (base + k) * 3 + 3);
+    for (let j = 0; j < R - 1; j++) for (let i = 0; i < C - 1; i++) {
+      const a = j * C + i, b = a + 1, d = a + C, e = d + 1;
+      const A = P3(a), B = P3(b), D = P3(d), E = P3(e);
+      const t1 = cross(sub(B, A), sub(E, A)), t2 = cross(sub(E, A), sub(D, A));
+      if (dot(t1, t1) < 1e-16 && dot(t2, t2) < 1e-16) continue;
+      if (flip) idx.push(base + a, base + e, base + b, base + a, base + d, base + e);
+      else idx.push(base + a, base + b, base + e, base + a, base + e, base + d);
+    }
+  };
+  for (const f of faces) {
+    if (f.seg.sheet) { emitSheet(f, false); if (f.seg.inner) emitSheet(f, true); continue; }
+    emit(f, false); if (f.seg.inner) emit(f, true);
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));

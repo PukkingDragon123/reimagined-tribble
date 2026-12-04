@@ -6,7 +6,7 @@ import { G, toast } from '../core/state';
 import { audio } from '../core/audio';
 import { panel, button, h, icon, glyph, scroll, poster, type Panel, ui } from '../ui';
 import { portrait } from '../chars/portrait';
-import { DEAL, type DealTemplate } from '../data/deals';
+import { DEAL, type DealTemplate, BOARD_SCRAPS } from '../data/deals';
 import { ITEMS } from '../data/items';
 import { ISLAND } from '../data/islands';
 import { NPCS } from '../data/town';
@@ -48,6 +48,13 @@ export async function openBoard(ctx: LandCtx): Promise<void> {
     const offers = boardOffers(ctx.id).filter((id) => !(DEAL[id]?.if === 'night') || isNight());
     if (!offers.length) h('div', 'lb-empty', cork, isNight() ? 'Nothing but pinholes. Come back tomorrow.' : 'Nothing but pinholes. The board fills up in the morning. Some notes only go up after dark.');
     offers.forEach((id, i) => { const t = DEAL[id]; if (t) cork.appendChild(note(t, i)); });
+    // town life between the contracts: a couple of old scraps (not clickable)
+    const scraps = BOARD_SCRAPS[ctx.id] ?? [];
+    for (let j = 0; j < Math.min(scraps.length, Math.max(1, 5 - offers.length)); j++) {
+      const sc = scraps[(G.day * 3 + j * 2) % scraps.length]; const el = h('div', 'lb-note lb-slip lb-scrap', cork);
+      h('i', 'spr spr-nail lb-pin', el); h('div', 'lb-stamp', el, sc.title); h('div', 'lb-text', el, sc.text); h('div', 'lb-client', el, sc.by);
+      el.style.setProperty('--tilt', `${((j * 53 + 5) % 9) - 4}deg`); el.style.setProperty('--i', String(offers.length + j));
+    }
     mine.replaceChildren();
     const open = openDeals();
     if (!open.length) h('div', 'lb-none', mine, 'No contracts signed. A free captain. For now.');

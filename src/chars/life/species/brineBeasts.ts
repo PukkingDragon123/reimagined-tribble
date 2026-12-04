@@ -9,13 +9,13 @@ const LEGS = (k: number): number[] => [0.62 * k, 0.72 * k, 0.52 * k, 0.46 * k, 0
 export const BRINE_BEASTS: Record<string, Beast> = {
   woolwyrm: {
     id: 'woolwyrm', name: 'Woolwyrm', latin: 'Ovidraco ventricosus', role: 'grazer', plan: 'quadruped', lineage: 'vertebrate', cover: 'fur',
-    concept: 'A sheep built around a furnace: a barrel of a belly (pink-orange scales where the fleece gives out), stubby hooved legs, a dark Suffolk face with a long Roman nose, heavy-lidded dopey eyes that never quite agree, thick curled ram horns, droopy ears, two tiny bat wings that flap and achieve nothing, and a curled finned tail. Swallows anything; belches fire.',
-    genes: ['vert_quadruped', 'leg_hooved', 'wing_patagium', 'ears', 'eye_camera', 'molars', 'fat_stores', 'tail_fin', 'endotherm', 'live_birth'],
+    concept: 'A sheep built around a furnace: a round barrel of a belly under a cloud of small curls, golden scutes underneath where the fleece gives out, stubby black-stockinged legs on little hooves, a dark Suffolk face, big heavy-lidded dopey eyes that never quite agree, small ram horns curled tight to the head, droopy ears, two stubby leathery wings that flap and achieve nothing, and a short tufted tail. Swallows anything; belches fire.',
+    genes: ['vert_quadruped', 'leg_hooved', 'wing_patagium', 'ears', 'eye_camera', 'molars', 'fat_stores', 'endotherm', 'live_birth'],
     sliders: { size: 0.22, len: 0.45, girth: 1, legLen: 0.0, legThick: 0.9, neck: 0.15, head: 0.5, tail: 0.32 },
     colors: { base: ['bone', 4], belly: ['coral', 4], pattern: ['fur', 1], accent: ['coral', 3], eye: ['fur', 1] }, pattern: 'plain', patScale: 1,
     form: {
-      trunk: [[0.5, 0.55, 0.7], [0.62, 0.6, 0.95], [0.6, 0.56, 0.9], [0.52, 0.55, 0.64]], neckR: 0.62, nAng: 0.38, neckK: 0.7, headK: 0.9, snoutK: 1.05,
-      hK: 1.18, foreK: 0.62, hindK: 0.62, foreT: 1.15, hindT: 1.2, slope: 0.02, tailK: 0.75, scale: 1.7,
+      trunk: [[0.58, 0.56, 0.72], [0.84, 0.64, 0.84], [0.82, 0.6, 0.8], [0.62, 0.56, 0.6]], neckR: 0.62, nAng: 0.38, neckK: 0.7, headK: 0.9, snoutK: 1.05,
+      hK: 1.18, foreK: 1.02, hindK: 1.0, foreT: 1.2, hindT: 1.25, slope: 0.02, tailK: 0.42, scale: 1.7,
       skull: { rx: [0.36, 0.48, 0.52, 0.46, 0.38, 0.32, 0.27, 0.22], ry: [0.38, 0.5, 0.5, 0.44, 0.38, 0.34, 0.3, 0.24], hy: [0.06, 0.16, 0.18, 0.14, 0.08, 0.03, -0.01, -0.05], eye: [0.26, 1.05, 0.95, 0.12], cap: 0.25 },
       eyes: { pupil: 'round' }, fore: LEGS(1.1), hind: LEGS(1.15), parts: [],
     },

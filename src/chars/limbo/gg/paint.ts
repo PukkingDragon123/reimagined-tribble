@@ -17,6 +17,8 @@ const WHITE = [244, 242, 236], INK = [28, 22, 22], GOLD = [214, 170, 70], SILVER
 export interface Ctx {
   x: number; y: number; z: number; i: number; j: number; f: Face; part: string; mat: string; bone: string;
   nx: number; ny: number; nz: number; px: number; kind: string; e: number; rb: number; rt: number; rh: number; side: number;
+  /** SALTCROWN sheets: the texel's surface parameters (0 on ring prisms) */
+  gu: number; gv: number;
 }
 export type Painter = (c: Ctx, o: O4) => void;
 

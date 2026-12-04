@@ -2,7 +2,7 @@
 // builder (anatomy/vertebrate.ts): trunk cross-sections, skull family and its proportions, flat painted eyes, ears,
 // legs, the coat by zone, the kit's parts, and the parts only this species has (`extra`), each placed on the finished
 // surfaces. Nothing is assembled at random: the seed only jitters a cluster's members or a lock's length.
-//   woolwyrm   the belly furnace: fleece, ram horns, Suffolk face, dopey lids, underbite tooth, tiny wings, finned tail
+//   woolwyrm   the belly furnace: curly fleece, golden belly scutes, small ram horns, Suffolk face, dopey lids, underbite tooth, stubby wings, tufted tail
 //   crabbit    rabbit front, crab back: giant ears, coral saddle shell, two pincer arms
 //   bellowhog  the snout is a smith's bellows: pleated leather, brass collar and nozzle on a pumping bone
 //   lanternray a manta of the air: lofted pectoral wings, horn lobes, a whip tail, a belly that glows
@@ -20,7 +20,7 @@ import { Px, RP, h3 } from '../anatomy/paint';
 import { coatPaint, keratinPaint } from '../anatomy/coat';
 import { stalk, horn, sac, curve, fin } from '../anatomy/append';
 import { tooth } from '../anatomy/face';
-import { onTr, onSk, vT, fleshFlat, finPaint } from '../anatomy/vparts';
+import { onTr, onSk, vT, fleshFlat } from '../anatomy/vparts';
 import { newCM, tube, sheetGrid, type Grid, type Ring } from '../cage';
 import { fur, hide, scales, wet } from './util';
 
@@ -70,47 +70,44 @@ function seatBone(X: VCtx, bi: number, p: V3) {
   const move = (i: number) => { X.rest[i] = add(X.rest[i], d); X.rig.bones.forEach((c, k) => { if (c.parent === i) move(k); }); };
   move(bi);
 }
-/** a wool painter: curly locks drawn over a ramp step */
-function woolPaint(X: VCtx, c: C2): Paint {
-  const f = (ch: Chart, _p: Piece, b: Body) => { const px = new Px(ch, b); px.base(() => [RP(c[0]), c[1]]); px.pelt({ len: X.W * 0.07, width: X.W * 0.05, mask: () => 1, tooth: 0.9, clump: 0.3, seed: X.seed }); px.pebbles(X.W * 0.06, { depth: 0.9 }); px.flush(); };
-  (f as unknown as { tone: { ramp: number[]; step: number } }).tone = { ramp: RP(c[0]), step: c[1] };
-  return f;
-}
 
 // ================================================================================================ WOOLWYRM
 export const woolwyrm: SpeciesFn = (_d, rig) => {
   const W = rig.dims.W;
   const spec: VertSpec = {
-    trunk: { chest: [0.5, 0.56, 0.74], barrel: [0.64, 0.6, 1.0], waist: [0.62, 0.56, 0.94], hips: [0.54, 0.56, 0.66], prof: ['shoulder', 'barrel', 'barrel', 'hips'], neck: { r0: 1.05, r1: 0.9, dewlap: 0.25 }, tail: { r0: 0.42, taper: 0.8, flat: 0.75 } },
+    // a barrel of a belly: wide, round and deep, the hips and chest tucked in under the fleece
+    trunk: { chest: [0.58, 0.56, 0.72], barrel: [0.84, 0.64, 0.84], waist: [0.82, 0.6, 0.8], hips: [0.62, 0.56, 0.6], prof: ['shoulder', 'barrel', 'barrel', 'hips'], neck: { r0: 1.05, r1: 0.9, dewlap: 0.25 }, tail: { r0: 0.4, taper: 0.7 } },
     head: {
       skull: 'grazer', len: 0.96, wid: 0.98, hgt: 1.06, muzzle: 0.86, pitch: 0.3,
-      eyes: { r: 0.29, pupil: 'bar', iris: ['ochre', 5], sclera: ['bone', 5], fwd: 0.52, flat: { wide: 1.22, irisK: 0.64, pupilK: 0.56, lowArch: 0.6, proud: 0.08, face: 0.42 } },
+      eyes: { r: 0.34, pupil: 'bar', iris: ['ochre', 5], sclera: ['bone', 5], fwd: 0.52, flat: { wide: 1.04, irisK: 0.56, pupilK: 0.56, lowArch: 0.55, proud: 0.09, face: 0.45 } },
       ears: { len: 0.95, wid: 0.46, up: -0.6, out: 1.0, back: 0.3, cup: 0.4, shape: [0.45, 0.8, 1.0, 0.95, 0.8, 0.55, 0.18], curl: 0.05 },
       nose: 'leather', tongue: 'plain',
     },
     legs: { fore: { kind: 'hoof', r: 1.25 }, hind: { kind: 'hoof', r: 1.3 } },
     coat: {
-      base: ['bone', 4], belly: ['ochre', 5], bellyArc: 0.62,
-      surf: { body: fur(W, 0.45), belly: scales(W, 0.5, 'scute'), limb: fur(W, 0.25), sock: fur(W, 0.18), face: fur(W, 0.15), muzzle: hide(W, 0.22), ear: fur(W, 0.18) },
+      base: ['bone', 4], belly: ['ochre', 5], bellyArc: 0.74,
+      surf: { body: fur(W, 0.3), belly: scales(W, 0.5, 'scute'), limb: fur(W, 0.25), sock: fur(W, 0.18), face: fur(W, 0.15), muzzle: hide(W, 0.22), ear: fur(W, 0.18) },
       socks: { c: ['fur', 1], h: rig.dims.legLen * 0.95 },
       face: { head: ['fur', 1], ear: ['fur', 1], muzzle: ['fur', 2], chin: ['fur', 1], nose: ['ink', 1] }, horn: ['bone', 3], claw: ['basalt', 2],
     },
     parts: [
-      { k: 'fleece', t0: -0.06, t1: 0.94, puff: 1.35, c: ['bone', 4] },
-      { k: 'ramHorns', len: 1.2, r: 0.21, c: ['sand', 4] },
-      { k: 'tailFin', h: 0.6, c: ['coral', 3] },
+      { k: 'tuft', len: 0.62, c: ['bone', 5] },
     ],
-    page: 1024, budget: 14500,
+    page: 1024, budget: 25000,
     extra: (X) => {
-      stubWings(X, ['plum', 3]);
+      // the coat: curls drawn into the wool between the locks, the locks themselves, horns, wings
+      X.tr.paint = coatPaint(X.C, 'trunk', { light: 0.35, extra: (px) => curlMarks(px, X.W * 0.15, X.seed, RP('bone')) });
+      curlCoat(X);
+      curlHorns(X, ['sand', 4]);
+      stubWings(X);
       // the underbite: one blunt lower tooth standing up past the lip, off centre
       const ch = X.chin, hw = X.hw, hh = X.hh;
       const r0: V3 = add(ch, [hw * 0.13, hh * 0.04, -X.hl * 0.05]);
       X.body.add(tooth({ name: 'underbite', ctrl: [add(r0, [0, -hh * 0.06, 0]), add(r0, [hw * 0.01, hh * 0.12, X.hl * 0.01]), add(r0, [hw * 0.03, hh * 0.27, X.hl * 0.025])], r: hw * 0.07, bone: X.iJ, paint: keratinPaint('bone', 5, { glint: false }) })).reg = 6;
       // a topknot of fleece between the horns, spilling over the brow
-      const wp = woolPaint(X, ['bone', 5]);
+      const wp = curlPaint(X.W * 0.11, X.seed + 5);
       const seats: [number, number, number][] = [[0.2, 0.6, 1.0], [0.9, 0.8, 0.85], [0.4, 1.4, 0.8], [1.0, 1.55, 0.62], [0.15, 1.95, 0.55]];
-      seats.forEach(([j, st, k], i) => { for (const s of [-1, 1] as const) { if (j < 0.3 && s > 0) continue; const q = onSk(X, j, s, st), R = X.hw * 0.32 * k; X.body.add(sac({ name: 'topknot' + i + s, at: sub(q.p, scl(q.n, R * 0.15)), n: q.n, up: [0, 0, 1], r: [R, R * 0.9, R * 0.62], sink: 0.35, skin: () => [X.iH, 1], paint: wp, levels: 0 })).reg = 5; } });
+      seats.forEach(([j, st, k], i) => { for (const s of [-1, 1] as const) { if (j < 0.3 && s > 0) continue; const q = onSk(X, j, s, st), R = X.hw * 0.32 * k; X.body.add(sac({ name: 'topknot' + i + s, at: sub(q.p, scl(q.n, R * 0.15)), n: q.n, up: [0, 0, 1], r: [R, R * 0.9, R * 0.62], sink: 0.35, skin: () => [X.iH, 1], paint: wp, levels: 1 })).reg = 5; } });
       // embers banked in the throat: only seen when the jaw drops (the furnace glow; the runtime turns it up to belch)
       const em = mix(X.hinge, X.chin, 0.22);
       X.body.add(sac({ name: 'ember', at: add(em, [0, X.hh * 0.06, 0]), n: [0, 1, 0], up: [0, 0, 1], r: [X.hw * 0.3, X.hw * 0.22, X.hl * 0.2], sink: 0, skin: () => [X.iJ, 0.5, X.iH, 0.5], paint: paintWith('glowAmber', 3, { light: 0, glow: () => true, fn: (px) => px.base((i) => (h3(i, 3, 7) < 0.3 ? [RP('rust'), 4] : undefined)) }), levels: 0 })).reg = 6;
@@ -119,23 +116,118 @@ export const woolwyrm: SpeciesFn = (_d, rig) => {
   return spec;
 };
 
-/** Dumpling's wings: far too small for her. A stubby arm, three thick fingers and a scalloped membrane, about a
- *  fifth of her length across and as deep as it is wide, set high on the shoulders over the fleece. */
-function stubWings(X: VCtx, c: C2) {
+/** an integer hash -> [0, 1) */
+function hi(a: number, b: number, c: number, sd: number) {
+  let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1440662683) + Math.imul(sd, 1274126177)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+/** curly wool drawn into a chart: each cell of a jittered 3D grid (size cs) is one curl, with a lit crown, a groove
+ *  hooked three quarters round it and dark creases where curls meet. `only`: just the texels already on that ramp. */
+function curlMarks(px: Px, cs: number, seed: number, only?: number[]) {
+  const P = px.gb.P, n = px.n, Ri = only ? px.ramp(only) : -1;
+  for (let i = 0; i < n; i++) {
+    if (Ri >= 0 && px.rampI[i] !== Ri) continue;
+    const x = P[i * 3] / cs, y = P[i * 3 + 1] / cs, z = P[i * 3 + 2] / cs, ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+    let d1 = 9, d2 = 9, fx = 0, fy = 0, fz = 0, hk = 0;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+      const cx = ix + a, cy = iy + b, cz = iz + c;
+      const qx = cx + 0.15 + 0.7 * hi(cx, cy, cz, seed), qy = cy + 0.15 + 0.7 * hi(cx, cy, cz, seed + 1), qz = cz + 0.15 + 0.7 * hi(cx, cy, cz, seed + 2);
+      const d = (qx - x) ** 2 + (qy - y) ** 2 + (qz - z) ** 2;
+      if (d < d1) { d2 = d1; d1 = d; fx = x - qx; fy = y - qy; fz = z - qz; hk = hi(cx, cy, cz, seed + 3); } else if (d < d2) d2 = d;
+    }
+    // no crease network (that reads as cobbles): just the curl, a groove hooked round a lit crown, and a shadow
+    // tucked under the hook's open end
+    const e = Math.sqrt(d2) - Math.sqrt(d1), r = Math.sqrt(d1);
+    if (e < 0.1) continue;
+    const ang = Math.atan2(fy, fx + fz) + hk * TAU, sn = Math.sin(ang);
+    let st = px.step[i];
+    if (r > 0.19 && r < 0.3 && sn > -0.35) st -= 1;
+    else if (r < 0.13) st += 1;
+    else if (r > 0.3 && r < 0.38 && sn < -0.6) st -= 1;
+    px.step[i] = cl(st, 0, 5);
+  }
+}
+/** a wool painter: warm cream, lit on top and a step darker underneath, covered in curls */
+function curlPaint(cs: number, seed: number): Paint {
+  const f = (ch: Chart, _p: Piece, b: Body) => {
+    // (almost no light baked in: the scene's light and the toon pass round each lock off softly)
+    const px = new Px(ch, b), N = px.gb.N, B = RP('bone');
+    px.lightK = 0.15;
+    px.base((i) => { const ny = N[i * 3 + 1]; return [B, ny > 0.3 ? 5 : ny > -0.35 ? 4 : 3]; });
+    curlMarks(px, cs, seed);
+    px.flush();
+  };
+  (f as unknown as { tone: { ramp: number[]; step: number } }).tone = { ramp: RP('bone'), step: 4 };
+  return f;
+}
+/** Dumpling's fleece: shingled rows of small rounded locks over the back and flanks, big along the spine and smaller
+ *  toward the fleece's lower edge, each tipped back toward the rump; the golden belly is left bare underneath.
+ *  Two pieces (the top runs and the flanks) so the triangle budget can coarsen the flanks first. */
+function curlCoat(X: VCtx) {
+  const W = X.W, mT = newCM(), mS = newCM(), gT: Grid[] = [], gS: Grid[] = [];
+  const prof: [number, number][] = [[-0.55, 0.88], [0.12, 1.0], [0.66, 0.74]], C = 7;
+  const len = Math.hypot(...sub(onTr(X, 0.5, vT(X, 0)).p, onTr(X, 0.5, vT(X, 1)).p));
+  const rows = Math.max(6, Math.round(len / (W * 0.34)) + 1);
+  for (let r = 0; r < rows; r++) {
+    const t = -0.05 + (r / (rows - 1)) * 1.02, v = vT(X, t), per = 8, off = (r % 2) * 0.5;
+    for (let k = 0; k < per; k++) {
+      const id = r * 31 + k, u = 0.235 + ((k + off) / per) * 0.53 + (h3(id, 1, X.seed) - 0.5) * 0.03;
+      const q = onTr(X, u, v + (h3(id, 2, X.seed) - 0.5) * 0.015);
+      const edge = Math.abs(u - 0.5) / 0.265, end = t < 0.06 || t > 0.93 ? 0.8 : 1;
+      const rr = W * (0.4 - 0.12 * edge) * (0.72 + 0.5 * h3(id, 3, X.seed)) * end, h = rr * 0.56;
+      const ax = nrm(add(q.n, [0, 0, -0.28])), side = nrm(crs(Math.abs(ax[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], ax)), up = crs(ax, side);
+      const at = sub(q.p, scl(q.n, rr * 0.16)), rot = h3(id, 4, X.seed) * TAU;
+      const rings: Ring[] = prof.map(([f, kk]) => ({ c: add(at, scl(ax, f * h)), x: side, y: up, pts: Array.from({ length: C }, (_, j) => { const a = (j / C) * TAU + rot; return [Math.sin(a) * rr * kk, Math.cos(a) * rr * kk * 0.92] as [number, number]; }) }));
+      const top = Math.abs(u - 0.5) < 0.14;
+      (top ? gT : gS).push(tube(top ? mT : mS, rings, { tag: 0, capE: true }));
+    }
+  }
+  const paint = curlPaint(W * 0.13, X.seed + 9);
+  X.body.add(<Piece>{ name: 'woolTop', m: mT, grids: gT, levels: 1, skin: X.spine, paint }).reg = 2;
+  X.body.add(<Piece>{ name: 'woolSide', m: mS, grids: gS, levels: 1, skin: X.spine, paint }).reg = 2;
+}
+/** small ram horns curled close against the head: up from the crown, round over and down behind the ear to the cheek */
+function curlHorns(X: VCtx, c: C2) {
+  const paint = keratinPaint(c[0], c[1], { rings: X.hl * 0.035 });
+  for (const s of [-1, 1] as const) {
+    const q = onSk(X, 1.0, s, 1.6), R = X.hl * 0.3, c0 = q.p, ctrl: V3[] = [];
+    for (let k = 0; k <= 8; k++) {
+      const t = k / 8, a = -0.3 + t * 4.9, r = R * (1 - t * 0.5);
+      ctrl.push(add(c0, [s * (R * 0.1 + t * R * 0.34), Math.sin(a) * r + R * 0.22, -Math.cos(a) * r * 0.85 + R * 0.32]));
+    }
+    X.body.add(horn({ name: 'ram' + s, ctrl: [sub(c0, scl(q.n, R * 0.25)), ...ctrl], r0: X.hl * 0.15, skin: () => [X.iH, 1], paint, rings: 1, flat: 0.72, k: 1.3 })).reg = 5;
+  }
+}
+const segD = (p: V3, a: V3, b: V3) => { const ab = sub(b, a), t = cl(dot(sub(p, a), ab) / (dot(ab, ab) || 1e-9), 0, 1); return Math.hypot(...sub(p, add(a, scl(ab, t)))); };
+/** Dumpling's wings: far too small for her. A stubby arm, four thick finger bones and a scalloped leather membrane,
+ *  dusky rose-brown at the root warming to ochre at the rim (her belly's gold), set high on the shoulders. */
+function stubWings(X: VCtx) {
   for (const wi of X.rig.wings) {
-    const s = Math.sign(X.rig.bones[wi].pos[0]) || 1, wb = X.rest[wi], span = X.L * 0.25, T = X.L * 0.22;
-    const wrist = add(wb, [s * span * 0.4, span * 0.14, T * 0.04]);
-    const tips: V3[] = [add(wb, [s * span * 1.0, span * 0.34, -T * 0.08]), add(wb, [s * span * 0.95, span * 0.02, -T * 0.52]), add(wb, [s * span * 0.62, -span * 0.12, -T * 0.9])];
-    const w: Wt = [wi, 1], R = X.D.lt * 0.26;
-    const bone = fleshFlat(c);
-    X.body.add(stalk({ name: 'sarm' + s, path: curve([add(wb, [-s * R, 0, 0]), add(wb, [s * span * 0.2, span * 0.1, T * 0.04]), wrist], 6), r: (t) => R * (1.25 - t * 0.45), around: 6, skin: () => w, paint: bone, levels: 0 })).reg = 11;
-    tips.forEach((tp, k) => X.body.add(stalk({ name: 'sfing' + s + k, path: curve([wrist, mix(wrist, tp, 0.5), tp], 5), r: (t) => R * 0.7 * (1 - t * 0.7), around: 5, skin: () => w, paint: bone, levels: 0 })).reg = 11);
-    // a thumb claw at the wrist
-    X.body.add(horn({ name: 'sthumb' + s, ctrl: [wrist, add(wrist, [s * R * 0.4, R * 1.6, T * 0.06]), add(wrist, [s * R * 0.2, R * 2.4, T * 0.16])], r0: R * 0.5, skin: () => w, paint: keratinPaint('basalt', 3, { glint: false }), rings: 3 })).reg = 11;
-    const roots: V3[] = [add(wb, [s * span * 0.06, 0, 0]), mix(wb, wrist, 0.5), wrist, wrist, add(wb, [s * span * 0.04, -span * 0.04, -T * 0.55])];
-    const ends: V3[] = [wrist, tips[0], tips[1], tips[2], add(wb, [s * span * 0.24, -span * 0.12, -T * 0.86])];
+    const s = Math.sign(X.rig.bones[wi].pos[0]) || 1, wb = X.rest[wi], span = X.L * 0.17, T = X.L * 0.16;
+    const wrist = add(wb, [s * span * 0.42, span * 0.16, T * 0.04]);
+    const tips: V3[] = [add(wb, [s * span * 1.0, span * 0.4, -T * 0.06]), add(wb, [s * span * 1.02, span * 0.08, -T * 0.42]), add(wb, [s * span * 0.84, -span * 0.08, -T * 0.76]), add(wb, [s * span * 0.52, -span * 0.12, -T * 0.98])];
+    const w: Wt = [wi, 1], R = X.D.lt * 0.25;
+    const bone = fleshFlat(['clay', 3]);
+    X.body.add(stalk({ name: 'sarm' + s, path: curve([add(wb, [-s * R, 0, 0]), add(wb, [s * span * 0.2, span * 0.1, T * 0.04]), wrist], 6), r: (t) => R * (1.1 - t * 0.45), around: 6, skin: () => w, paint: bone, levels: 1 })).reg = 11;
+    tips.forEach((tp, k) => X.body.add(stalk({ name: 'sfing' + s + k, path: curve([wrist, mix(wrist, tp, 0.5), tp], 5), r: (t) => R * 0.38 * (1 - t * 0.6), around: 5, skin: () => w, paint: bone, levels: 1 })).reg = 11);
+    X.body.add(horn({ name: 'sthumb' + s, ctrl: [wrist, add(wrist, [s * R * 0.4, R * 1.3, T * 0.08]), add(wrist, [s * R * 0.1, R * 1.9, T * 0.18])], r0: R * 0.45, skin: () => w, paint: keratinPaint('basalt', 3, { glint: false }), rings: 3 })).reg = 11;
+    const roots: V3[] = [add(wb, [s * span * 0.06, 0, 0]), mix(wb, wrist, 0.5), wrist, wrist, wrist, add(wb, [s * span * 0.04, -span * 0.05, -T * 0.6])];
+    const ends: V3[] = [wrist, tips[0], tips[1], tips[2], tips[3], add(wb, [s * span * 0.22, -span * 0.14, -T * 0.9])];
     const dirs = roots.map((r, k) => nrm(sub(ends[k], r))), lens = roots.map((r, k) => Math.hypot(...sub(ends[k], r)) || 1e-3), side = roots.map(() => [0, 1, 0] as V3);
-    X.body.add(fin({ name: 'smemb' + s, roots, dirs, lens, side, ray: R * 0.3, web: R * 0.12, scallop: 0.46, steps: 4, skin: () => w, paint: finPaint(c, roots, dirs, lens, R * 0.34), levels: 0 })).reg = 11;
+    const segs: [V3, V3][] = tips.map((tp) => [wrist, tp]);
+    const memb: Paint = (ch, _p, b) => {
+      const px = new Px(ch, b), P = px.gb.P;
+      px.base((i) => {
+        const p: V3 = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], t = Math.hypot(...sub(p, wb)) / span;
+        for (const [a, c] of segs) if (segD(p, a, c) < R * 0.32) return [RP('clay'), 2];
+        return t < 0.5 ? [RP('hide'), 3] : t < 0.74 ? [RP('hide'), 4] : t < 0.9 ? [RP('clay'), 5] : [RP('ochre'), 4];
+      });
+      px.creaseInk(0.5);
+      px.flush();
+    };
+    (memb as unknown as { tone: { ramp: number[]; step: number } }).tone = { ramp: RP('hide'), step: 4 };
+    X.body.add(fin({ name: 'smemb' + s, roots, dirs, lens, side, ray: R * 0.28, web: R * 0.12, scallop: 0.42, steps: 4, skin: () => w, paint: memb, levels: 1 })).reg = 11;
   }
 }
 

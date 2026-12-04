@@ -33,6 +33,36 @@ export interface Seg {
   layer?: string;
   /** SALTCROWN: 16-sided rings (each chamfer is a three-facet arc): rounder limbs and trunks (giants' anatomy) */
   round?: boolean;
+  /** SALTCROWN: superellipse rings with this many sides (ring[4] / ring[5]: front / back exponents, default 2.4 / 2.2) */
+  ell?: number;
+  /** SALTCROWN: a crafted sheet (lofted surface) instead of a ring prism: skull, hair, hats (see Sheet) */
+  sheet?: Sheet;
+}
+
+/**
+ * SALTCROWN: a lofted surface S(u, v) (rest pose, metres) meshed on a grid and textured as ONE continuous rectangle
+ * in the segment's region (no per-face padding): skulls, hair shells and locks, brims, crowns. Convention: u runs
+ * round (x = sin a, z = cos a with a growing), v runs up (or outward); cross(dS/du, dS/dv) is the outside (flip
+ * otherwise). The painters get the texel's surface point from `at` (u, v) and c.gu / c.gv.
+ */
+export interface Sheet {
+  at: (u: number, v: number, out: number[]) => void;
+  /** mesh grid parameters (columns in u, rows in v; both include the ends) */
+  us: number[]; vs: number[];
+  /** u wraps round (the last column is u = 1 = u = 0) */
+  wrap?: boolean;
+  /** inside-out orientation */
+  flip?: boolean;
+  /** clip v per column (hairlines, mouth openings): vertices are pulled into [vmin(u), vmax(u)] */
+  vmin?: (u: number) => number; vmax?: (u: number) => number;
+  /** the texture folds at v = 0.5 (a brim's top and underside share texels; v 0..0.5 is the painted side) */
+  fold?: boolean;
+  /** metric size of the texture rect (u length, v length) */
+  w: number; h: number;
+  /** what the painters see as c.kind (default 'side') */
+  kind?: 'side' | 'top' | 'bot';
+  /** fallback normal where the surface degenerates (poles) */
+  pole?: number[];
 }
 
 /** a resolved garment: what the painters need from an Outfit LookPart */

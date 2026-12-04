@@ -53,7 +53,7 @@ const CSS = `
 .parch .uk-cap, .on-paper .uk-cap { color: #8a5a34; text-shadow: none; }
 .uk-glyphs { display: flex; flex-wrap: wrap; gap: 14px 16px; align-items: center; }
 .uk-glyphs .glyph .gl-text { font-size: 16px; }
-.uk-abil { position: absolute; left: 50%; bottom: 26px; display: flex; gap: 10px; transform: translateX(-50%); pointer-events: auto; }
+.uk-abil { position: absolute; left: 760px; bottom: 30px; display: flex; gap: 12px; pointer-events: auto; }
 .uk-abil .slot { width: 72px; height: 72px; }
 .uk-abil .slot .icon { width: 48px !important; height: 48px !important; }
 .uk-abil .slot .glyph { position: absolute; left: -6px; top: -8px; }

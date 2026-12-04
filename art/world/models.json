@@ -609,6 +609,110 @@
      }
     }
    ]
+  },
+  {
+   "id": "coastal_cliff_02",
+   "name": "cliff_b_far",
+   "srcFile": "public/models/world/cliff_b.glb",
+   "tris": 900,
+   "atlas": 256,
+   "note": "distant LOD of cliff_b (islands seen from the sea, far cells)"
+  },
+  {
+   "id": "coastal_cliff_01",
+   "name": "cliff_a_far",
+   "srcFile": "public/models/world/cliff_a.glb",
+   "tris": 900,
+   "atlas": 256,
+   "note": "distant LOD of cliff_a (islands seen from the sea, far cells)"
+  },
+  {
+   "id": "coast_rocks_05",
+   "name": "coast_rocks_far",
+   "srcFile": "public/models/world/coast_rocks.glb",
+   "tris": 500,
+   "atlas": 256,
+   "note": "distant LOD of coast_rocks (islands seen from the sea, far cells)"
+  },
+  {
+   "id": "coast_rocks_02",
+   "name": "coast_rocks_b_far",
+   "srcFile": "public/models/world/coast_rocks_b.glb",
+   "tris": 600,
+   "atlas": 256,
+   "note": "distant LOD of coast_rocks_b (islands seen from the sea, far cells)"
+  },
+  {
+   "id": "coast_rocks_03",
+   "name": "coast_rocks_c_far",
+   "srcFile": "public/models/world/coast_rocks_c.glb",
+   "tris": 500,
+   "atlas": 256,
+   "note": "distant LOD of coast_rocks_c (islands seen from the sea, far cells)"
+  },
+  {
+   "id": "coast_land_rocks_02",
+   "name": "land_rocks_b_far",
+   "srcFile": "public/models/world/land_rocks_b.glb",
+   "tris": 500,
+   "atlas": 256,
+   "note": "distant LOD of land_rocks_b (islands seen from the sea, far cells)"
+  },
+  {
+   "id": "coast_land_rocks_03",
+   "name": "land_rocks_c_far",
+   "srcFile": "public/models/world/land_rocks_c.glb",
+   "tris": 500,
+   "atlas": 256,
+   "note": "distant LOD of land_rocks_c (islands seen from the sea, far cells)"
+  },
+  {
+   "id": "sand_rocks_small_01",
+   "name": "sand_rocks_far",
+   "srcFile": "public/models/world/sand_rocks.glb",
+   "tris": 400,
+   "atlas": 256,
+   "note": "distant LOD of sand_rocks (islands seen from the sea, far cells)"
+  },
+  {
+   "id": "namaqualand_boulder_02",
+   "name": "rock_red_far",
+   "srcFile": "public/models/world/rock_red.glb",
+   "tris": 400,
+   "atlas": 256,
+   "note": "distant LOD of rock_red (islands seen from the sea, far cells)"
+  },
+  {
+   "id": "dead_tree_trunk",
+   "name": "driftwood_far",
+   "srcFile": "public/models/world/driftwood.glb",
+   "tris": 300,
+   "atlas": 256,
+   "note": "distant LOD of driftwood (islands seen from the sea, far cells)"
+  },
+  {
+   "id": "dead_tree_trunk_02",
+   "name": "driftwood_b_far",
+   "srcFile": "public/models/world/driftwood_b.glb",
+   "tris": 400,
+   "atlas": 256,
+   "note": "distant LOD of driftwood_b (islands seen from the sea, far cells)"
+  },
+  {
+   "id": "rock_moss_set_01",
+   "name": "rocks_moss_far",
+   "srcFile": "public/models/world/rocks_moss.glb",
+   "tris": 250,
+   "atlas": 256,
+   "split": {
+    "rock_a_far": "^rock_a$",
+    "rock_b_far": "^rock_b$",
+    "rock_c_far": "^rock_c$",
+    "rock_d_far": "^rock_d$",
+    "rock_e_far": "^rock_e$",
+    "rock_f_far": "^rock_f$"
+   },
+   "note": "distant LOD of rock_a..f"
   }
  ]
 }

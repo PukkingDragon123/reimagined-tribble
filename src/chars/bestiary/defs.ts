@@ -65,7 +65,7 @@ const BASE = (o: Partial<Record<string, ClipCfg>> = {}): Record<string, ClipCfg>
 
 export const CREATURE_CFG: Record<CreatureId, CreatureCfg> = {
   woolwyrm: {
-    height: 1.05, radius: 0.7, glowBase: 0.25,
+    height: 1.12, radius: 0.72, glowBase: 0.25,
     eyes: { lid: 0.42, low: 0.12, off: [[0.18, 0.12], [-0.1, -0.2]] },
     look: { yaw: 38, pitch: 18 }, mouth: { bone: 'jaw', fwd: 0.9 },
     nodes: { nostril_l: ['head', [-0.05, 0.02, 0.42]], nostril_r: ['head', [0.05, 0.02, 0.42]], maw: ['jaw', [0, 0.05, 0.3]] },
