@@ -125,10 +125,10 @@ export class Kit {
     return this.add(g, { uv: 'cyl', ...s }, mat4(x, y, z, rx, ry, rz));
   }
   /** tube along points (ropes, rigging, vines) */
-  tube(pts: THREE.Vector3[], r: number, s: Surf, radial = 4, closed = false) {
+  tube(pts: THREE.Vector3[], r: number, s: Surf, radial = 4, closed = false, segs?: number) {
     if (pts.length < 2) return this;
     const curve = pts.length === 2 ? new THREE.LineCurve3(pts[0], pts[1]) : new THREE.CatmullRomCurve3(pts, closed);
-    const L = curve.getLength(); const seg = Math.max(1, Math.min(64, Math.round(pts.length === 2 ? 1 : L * 1.5 + pts.length)));
+    const L = curve.getLength(); const seg = segs ?? Math.max(1, Math.min(64, Math.round(pts.length === 2 ? 1 : L * 1.5 + pts.length)));
     const g = new THREE.TubeGeometry(curve as any, seg, r, radial, closed); const tl = atlas().tiles[s.t]; const dens = s.d ?? TEXEL;
     return this.add(g, { uv: 'keep', su: (L * dens) / (tl.mw * TEXEL), sv: Math.max(1, Math.round((2 * Math.PI * r * dens) / (tl.mh * TEXEL))), ...s });
   }

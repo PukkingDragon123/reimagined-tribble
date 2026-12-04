@@ -36,13 +36,13 @@ PALETTE = {
     "horn": ["#1d1a16", "#352f27", "#524838", "#71644f", "#918268", "#b0a284", "#cbc0a5"],
     "hoof": ["#0e0d0c", "#1b1917", "#2a2724", "#3b3733", "#4d4843"],
     "udder": ["#3a2c2c", "#574241", "#755a58", "#937470", "#ae8f89"],
-    "kelp": ["#0c0f05", "#141a08", "#1e270c", "#283410", "#344315", "#41521b", "#506323", "#62762d"],
+    "kelp": ["#0d0c06", "#17150a", "#211e0e", "#2c2812", "#383316", "#453f1b", "#544c21", "#645a28", "#766b31"],
     "fin": ["#141a1d", "#1f282d", "#2c383e", "#3a474e", "#4b585f"],
 }
 
 
 # baked per-texel roughness: wet hide, glistening kelp, chalky-wet shell, glossy nose
-ROUGH = [("nose|nostril_[lr]", 0.28), ("eye_[lr]", 0.12), ("style:weed", 0.2), ("style:kelp", 0.25), ("style:barnacle", 0.5),
+ROUGH = [("nose|nostril_[lr]", 0.28), ("eye_[lr]", 0.12), ("style:weed", 0.2), ("style:kelp", 0.25), ("style:barnacle", 0.5), ("style:crust", 0.55),
          ("style:oyster", 0.42), ("style:hide", 0.62), ("style:leg", 0.6), ("style:face", 0.6), ("style:udder", 0.45),
          ("style:horn", 0.5), ("style:hoof", 0.45), ("style:fin", 0.4)]
 
@@ -72,6 +72,10 @@ def styles():
             {"op": "stripes", "axis": "around", "period": 0.166, "width": 0.12, "shift": -1.3},
             {"op": "gradient", "axis": "y", "amount": 1.0},
             {"op": "noise", "scale": 0.4, "amount": 0.8, "seed": 3}]},
+        "crust": {"ramp": "barnacle", "tone": 3.4, "dither": 0.3, "layers": [
+            {"op": "photo", "src": "polyhaven:shell_floor_01", "scale": 2.0, "amount": 1.8},
+            {"op": "patches", "scale": 0.5, "threshold": 0.55, "ramp": "algae", "tone": 3.0, "seed": 2},
+            {"op": "noise", "scale": 0.3, "amount": 1.0, "seed": 5}]},
         "oyster": {"ramp": "oyster", "tone": 4.0, "dither": 0.25, "layers": [
             {"op": "photo", "src": "polyhaven:shell_floor_01", "scale": 3, "amount": 1.5},
             {"op": "stripes", "axis": "path", "period": 0.42, "width": 0.3, "shift": -0.9, "wobble": 0.25},
@@ -97,7 +101,7 @@ def styles():
             {"op": "gradient", "axis": "y", "amount": 1.6}, {"op": "noise", "scale": 0.5, "amount": 1.2, "seed": 2},
             {"op": "stripes", "axis": "x", "period": 0.5, "width": 0.18, "shift": 0.8}]},
         # draped strands (3D ribbons): blade midrib + bubbly bladders, wet
-        "weed": {"ramp": "kelp", "tone": 4.2, "dither": 0.2, "light": 1.0, "layers": [
+        "weed": {"ramp": "kelp", "tone": 3.6, "dither": 0.2, "light": 1.0, "layers": [
             {"op": "band", "id": "rib", "axis": "around", "from": 0.45, "to": 0.55, "shift": -1.2},
             {"op": "stripes", "axis": "path", "period": 0.18, "width": 0.25, "shift": 0.7, "wobble": 0.4},
             {"op": "spots", "count": 30, "radius": [0.1, 0.2], "ramp": "kelp", "tone": 6.0, "seed": 4},
@@ -162,8 +166,8 @@ def crust_cluster(body, ct, ca, rad, cnt, rng):
         r = rad * np.sqrt(rng.random()) * (0.0 if not placed else 1.0)
         ang = rng.random() * 2 * np.pi
         dx, dy = r * np.cos(ang), r * np.sin(ang)
-        d = (2.9 - 1.8 * r / rad) * rng.uniform(0.82, 1.12)
-        if any(np.hypot(dx - px, dy - py) < 0.5 * (d + pd) for px, py, pd in placed):
+        d = (2.7 - 1.6 * r / rad) * rng.uniform(0.8, 1.15)
+        if any(np.hypot(dx - px, dy - py) < 0.4 * (d + pd) for px, py, pd in placed):
             continue
         placed.append((dx, dy, d))
     out = []
@@ -177,19 +181,29 @@ def crust_cluster(body, ct, ca, rad, cnt, rng):
 
 
 def weed_strand(pid, body, z, side, th0, th1, w, rng, n=7):
-    """A flat 3D ribbon of seaweed draped from the back (angle th0) down the flank (th1), riding just off the hide."""
+    """A flat 3D blade of kelp draped from the back (angle th0) down the flank (th1), riding just off the hide, the
+    last stretch hanging free below the flank; it twists and ripples so it never reads as a strap."""
     pts = []
+    ph = rng.random() * 6.0
     for k in range(n):
         f = k / (n - 1)
         th = np.radians(th0 + (th1 - th0) * f)
-        zz = z + 0.6 * np.sin(f * 5.0 + rng.random()) + 0.8 * f
+        zz = z + 0.9 * np.sin(f * 4.2 + ph) + 1.2 * f
         yc, a, b = _ring_at(body, zz)
-        lift = 0.55 + 0.25 * np.sin(f * 9.0)          # rides over the barnacle crust, sags between
+        lift = 0.5 + 0.35 * np.sin(f * 8.0 + ph)       # rides over the crust, sags between
         x = side * (a + lift) * np.cos(th)
         y = yc + (b + lift) * np.sin(th)
         pts.append((x, y, zz))
-    rings = [R(p, [0.16, w * (0.55 if k == 0 else 1.0 - 0.55 * (k / (n - 1)) ** 2)]) for k, p in enumerate(pts)]
-    rings[-1] = R(pts[-1], [0.08, 0.12])
+    x, y, zz = pts[-1]
+    for k, drop in enumerate((1.8, 3.4)):              # free end dangling (wet weight)
+        pts.append((x + side * 0.25 * (k + 1), y - drop, zz + 0.3 * (k + 1)))
+    m = len(pts)
+    rings = []
+    for k, p in enumerate(pts):
+        f = k / (m - 1)
+        wid = w * (0.5 + 0.5 * np.sin(np.pi * min(1.0, f * 1.6 + 0.15))) * (0.85 + 0.3 * np.sin(f * 11 + ph))
+        rings.append(R(p, [0.14, max(0.2, wid)], roll=round(float(35 * np.sin(f * 6.0 + ph)), 1)))
+    rings[-1] = R(pts[-1], [0.06, 0.18])
     return loft(pid, rings, parent="body", pivot=[0, 0, 0], sides=4, rnd=1.0, subdiv=1, style="weed", up=[0, 0, 1])
 
 
@@ -244,17 +258,22 @@ def make_spec(density=DENSITY):
         P.append(barnacle(f"head_b{k}", "head", rng.uniform(0.18, 0.5), [0.12, 0.88, 0.2, 0.8, 0.06][k], d, d * 0.7))
     # barnacle crust: packed 3D clusters (a big central volcano ringed by smaller ones) over the withers, spine, flanks, rump
     body = P[0]
-    clusters = [(0.66, 0.02, 4.2, 15), (0.55, 0.11, 3.4, 11), (0.52, 0.9, 3.2, 10), (0.4, 0.19, 2.8, 8), (0.33, 0.01, 3.6, 13),
-                (0.24, 0.86, 3.0, 9), (0.14, 0.06, 3.0, 10), (0.72, 0.21, 2.4, 6), (0.61, 0.79, 2.6, 7), (0.2, 0.27, 2.2, 5),
-                (0.45, 0.74, 2.4, 6)]
+    clusters = [(0.66, 0.02, 3.4, 13), (0.55, 0.11, 2.8, 9), (0.52, 0.9, 2.6, 9), (0.4, 0.19, 2.2, 6), (0.33, 0.01, 3.0, 12),
+                (0.24, 0.86, 2.4, 8), (0.14, 0.06, 2.4, 8), (0.72, 0.21, 2.0, 5), (0.61, 0.79, 2.0, 6), (0.45, 0.74, 2.0, 5)]
     n = 0
-    for (ct, ca, rad, cnt) in clusters:
+    for ci, (ct, ca, rad, cnt) in enumerate(clusters):
+        # a crusted mound of dead shell under each cluster, so the colony reads as one growth, not loose dots
+        k = rad / 3.0
+        P.append(loft(f"mound_{ci}", [R([0, -0.9 * k, 0], [6.4 * k, 5.6 * k]), R([0, 0.05, 0], [6.6 * k, 5.8 * k]),
+                                      R([0, 0.5 * k, 0], [4.6 * k, 4.0 * k]), R([0, 0.75 * k, 0], [1.6 * k, 1.4 * k])],
+                      parent="body", pivot=[0, 0, 0], sides=8, rnd=2.2, subdiv=0, caps=[False, True], style="crust",
+                      attach={"t": ct, "around": ca, "offset": -0.35, "align": "surface"}, up=[0, 0, 1], rotation=[0, ci * 37 % 90, 0]))
         for (t, a, d, lean) in crust_cluster(body, ct, ca, rad, cnt, rng):
-            P.append(barnacle(f"crust_{n}", "body", t, a, d, d * rng.uniform(0.75, 1.1), offset=-0.22 * d, lean=lean))
+            P.append(barnacle(f"crust_{n}", "body", t, a, d, d * rng.uniform(0.8, 1.15), offset=-0.18 * d + 0.25, lean=lean))
             n += 1
     # wet seaweed strands draped over the crust and hanging down the flanks
-    for k, (z, side, th0, th1, w) in enumerate(((6.0, 1, 84, -28, 1.25), (-1.5, -1, 80, -34, 1.1), (-8.5, 1, 78, -22, 1.0),
-                                                 (-12.0, -1, 70, -16, 0.9), (3.0, -1, 62, 8, 0.8))):
+    for k, (z, side, th0, th1, w) in enumerate(((6.4, 1, 86, -18, 2.1), (-1.2, -1, 84, -22, 1.9), (-8.8, 1, 80, -12, 1.7),
+                                                 (-11.6, -1, 70, -8, 1.5))):
         P.append(weed_strand(f"weed_{k}", body, z, side, th0, th1, w, rng))
     # udder (salty milk)
     P.append(loft("udder", [R([0, 0, 0], [5.0, 4.4]), R([0, -1.4, 0.1], [4.6, 4.0]), R([0, -2.4, 0.2], [3.2, 2.6])],
