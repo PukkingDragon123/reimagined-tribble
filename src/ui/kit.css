@@ -76,7 +76,7 @@
 .btn.ink:hover .btn-face, .btn.ink:focus .btn-face { transform: translateX(6px); filter: none; color: #4a0c0c; }
 .btn.ink .btn-face::after { display: none; }
 .btn .btn-glyph { margin-left: 4px; }
-.btn .btn-glyph .kc { min-width: 26px; height: 26px; padding: 0 5px; font-size: 13px; line-height: 13px; }
+.btn .btn-glyph .glyph { --gh: 30px; }
 
 /* ================================================================== PANEL */
 .panel { position: absolute; display: flex; flex-direction: column; pointer-events: auto; transform-style: preserve-3d;
@@ -220,18 +220,16 @@
 .bar.sm { height: 18px; } .bar.sm .bar-tube { height: 16px; padding: 3px; } .bar.sm .bar-cap { display: none; } .bar.sm .bar-text { display: none; }
 
 /* ================================================================== GLYPHS (keycaps, mouse, pad buttons) */
-.glyph { position: relative; display: inline-flex; align-items: center; vertical-align: middle; flex: none; line-height: 0; }
-.glyph .kc { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px 3px;
-  font-family: var(--font-pixel); font-size: 13px; line-height: 13px; color: #2a2018; letter-spacing: 0; white-space: nowrap;
-  background: linear-gradient(#fbf4e2 0 3px, #ece2c6 3px 70%, #d4c6a2 70%); box-shadow: 0 4px 1px #8a7a5a, 0 7px 4px rgba(0, 0, 0, .4);
-  clip-path: polygon(-4px -2px, calc(100% + 4px) -2px, calc(100% + 4px) calc(100% + 8px), -4px calc(100% + 8px)); transform: translateY(-2px); }
-.glyph .kc .icon { filter: none; }
-.glyph .kc.wide { padding: 0 10px 3px; }
-.glyph .gl-art { display: block; filter: drop-shadow(0 2px 1px rgba(10, 5, 3, .5)); }
+.glyph { --gh: 36px; position: relative; display: inline-flex; align-items: center; vertical-align: middle; flex: none; line-height: 0; }
+.glyph.l { --gh: 54px; }
+/* the photographed prompt (typewriter key, mouse, pad button); wide ones (Shift, LB...) are 2:1 */
+.glyph .gl-art, .glyph .kc { display: block; flex: none; width: var(--gh); height: var(--gh); background: center / contain no-repeat; transition: transform .08s, filter .08s; }
+.glyph .gl-art.w, .glyph .kc.w { width: calc(var(--gh) * 2); }
+/* an unusual key: a blank typewriter key with its legend printed live */
+.glyph .kc { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; padding-bottom: calc(var(--gh) * .16);
+  font-family: var(--font-title); font-size: calc(var(--gh) * .34); line-height: 1; color: #efe4c8; white-space: nowrap; text-shadow: 0 1px 0 rgba(0, 0, 0, .7); }
 .dev-pad .kbm-only, .dev-kbm .pad-only { display: none !important; }
-.glyph.l .kc { min-width: 44px; height: 44px; font-size: 26px; line-height: 26px; padding: 0 12px 4px; }
-.glyph canvas { }
-.glyph.pressed .kc { transform: translateY(2px); box-shadow: 0 1px 1px #8a7a5a; }
+.glyph.pressed .gl-art, .glyph.pressed .kc { transform: translateY(2px) scale(.96); filter: brightness(.82); }
 .glyph .gl-text { margin-left: 8px; font-family: var(--font-title); font-size: 16px; line-height: 16px; color: var(--cream); text-shadow: 0 1px 1px var(--ink), 0 2px 5px rgba(0, 0, 0, .55); }
 .prompt { display: inline-flex; align-items: center; gap: 8px; }
 

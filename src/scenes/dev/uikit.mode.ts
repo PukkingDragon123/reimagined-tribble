@@ -16,8 +16,11 @@ import {
   ui, h, button, panel, tabs, list, grid, tip, showTip, hideTip, bar, slider, toggle, selector, field, ticker, toast, confirm, nameEntry, modal,
   dialogue, scroll, poster, radial, worldLabel, clearWorldLabels, hudResources, crewToken, cooldownOverlay, transition, inkFlood, pauseMenu,
   glyph, keyGlyph, padGlyph, icon, FocusNav, type Tabs, type InkFlood, type WorldLabel,
-  hangAnchor, hangLantern, compassDial, bottleBob, floatIcon, ITEM_ICONS, GLYPH_ICONS, HW_SPRITES, type LiveObject,
+  hangAnchor, hangLantern, compassDial, bottleBob, floatIcon, ITEM_ICONS, GLYPH_ICONS, HW_SPRITES, PROMPT_ICONS, promptURL, type LiveObject,
 } from '../../ui';
+
+import { PROMPT_WIDE } from '../../ui/gen/iconList';
+const PROMPT_WIDE_SET = new Set<string>(PROMPT_WIDE as readonly string[]);
 
 export const MODE_ID = 'uikit';
 const worldMods = import.meta.glob(['../../gfx/sky.ts', '../../gfx/ocean.ts', '../../gfx/props.ts', '../../gfx/island/builder.ts', '../../gfx/island/mercy.ts']);
@@ -294,7 +297,7 @@ class UIKit implements Mode {
     const b = panel({ title: 'Prompts', icon: 'gear', skin: 'wood', width: 500, parent: cols, flow: 'static', nav: false });
     h('div', 'uk-cap', b.body, 'keyboard + mouse');
     const kb = h('div', 'uk-glyphs', b.body);
-    for (const [l, t] of [['E', 'Talk'], ['Space', 'Dodge'], ['Shift', 'Block'], ['Esc', 'Pause'], ['1', ''], ['Tab', '']]) kb.appendChild(keyGlyph(l, { text: t || undefined }));
+    for (const [l, t] of [['E', 'Talk'], ['Space', 'Dodge'], ['Shift', 'Block'], ['Esc', 'Pause'], ['1', ''], ['Tab', ''], ['Home', '']]) kb.appendChild(keyGlyph(l, { text: t || undefined }));
     for (const l of ['LMB', 'RMB', 'MMB']) kb.appendChild(glyph({ kind: 'mouse', label: l }, { text: l === 'LMB' ? 'Attack' : l === 'RMB' ? 'Order' : '' }));
     for (const l of ['↑', '←', '→']) kb.appendChild(keyGlyph(l));
     h('div', 'uk-cap', b.body, 'xbox').style.marginTop = '16px';
@@ -329,7 +332,7 @@ class UIKit implements Mode {
     q.objectives([{ text: 'Find the harbourmaster', done: true }, { text: 'Deliver the turnips (0/11)' }, { text: 'Do not mention the goat' }]);
     q.reward({ gold: 120, items: [{ icon: 'egg', label: 'Pickled Egg' }] });
     q.unroll();
-    const d = scroll({ title: 'Articles of Accord', kind: 'deal', width: 360, parent: L, x: 1160, y: 300, seed: 3 });
+    const d = scroll({ title: 'Articles of Accord', kind: 'deal', width: 360, parent: L, x: Math.max(1160, (L.clientWidth || innerWidth) - 450), y: 300, seed: 3 });
     d.terms(['The Gull keeps the eastern lanes.', 'The Biscuit keeps its sails.', 'Neither party mentions the parrot.']);
     d.signature(['R. Marrowby', G?.captain?.name || 'Wren']);
     this.later(250, () => d.unroll());
@@ -426,6 +429,7 @@ class UIKit implements Mode {
     sec('Cast brass: game-icons.net reliefs', 'gear', 'wood', GLYPH_ICONS, (n) => icon(n, 48, { glyph: true }), 'uk-icons-s');
     sec('Printed: the same glyphs as ink stamps', 'feather', 'parch', GLYPH_ICONS, (n) => icon(n, 40, { finish: 'ink' }), 'uk-icons-s');
     sec('Hardware', 'anchor', 'dark', HW_SPRITES, (n) => { const e = h('span', 'icon'); e.style.cssText = `width:64px;height:64px;background-image:var(--spr-${n})`; return e; });
+    sec('Input prompts: typewriter keys, mouse, pad buttons', 'gamepad', 'wood', PROMPT_ICONS, (n) => { const e = h('span', 'icon'); const w = PROMPT_WIDE_SET.has(n) ? 96 : 48; e.style.cssText = `width:${w}px;height:48px;background-image:url("${promptURL(n, 48)}")`; return e; });
   }
 
   /** physical UI objects and float icons (live 3D, spring physics) */

@@ -48,7 +48,7 @@ export class Poster {
     const c = h('div', 'ps-content', this.inner);
     h('div', 'ps-wanted', c, o.title || 'WANTED');
     const pf = h('div', 'ps-portrait', c);
-    portraitInto(pf, o.portrait || silhouette(o.name, '#c8a060'));
+    portraitInto(pf, o.portrait || silhouette(o.name, '#c8a060', 'print'));
     h('div', 'ps-sub', c, o.sub || 'DEAD OR ALIVE');
     const nm = h('div', 'ps-name', c, o.name); if (o.name.length > 13) nm.classList.add('long');
     const rw = h('div', 'ps-reward', c); rw.appendChild(icon('gold', sz === 'lg' ? 32 : 16));

@@ -2049,6 +2049,7 @@ export function makePainters(sp: GGSpec, P: Props, app: Appearance, cond: RigCon
         if ((k === 'pointed' || k === 'boar') && c.kind === 'side' && Math.abs(c.e) > 1.04 - v * 0.95) o[3] = 0;
         // the thin edge faces follow the cut outline (they only survive where the flap is still full width)
         if (c.kind === 'side' && c.f.s1 - c.f.s0 < 0.07 * hu2 && v > (k === 'round' ? 0.55 : 0.06)) o[3] = 0;
+        if (c.kind === 'top' && (k === 'pointed' || k === 'boar')) o[3] = 0;
         return;
       }
       case 'tail': case 'tailEnd': {

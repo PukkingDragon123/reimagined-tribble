@@ -115,7 +115,7 @@ def tuft(strands, seed, W=512, H=512, n=56):
     items = sorted([(rnd.random(), rnd.choice(strands)) for _ in range(n)], key=lambda x: x[0])
     for depth, s in items:
         h = int(H * rnd.uniform(0.42, 0.98)); w = max(6, int(s.width * h / s.height * rnd.uniform(1.0, 1.6)))
-        b = s.resize((w, h), Image.LANCZOS); b = grade(b, None, rnd.uniform(0.8, 1.05), rnd.uniform(0.72, 1.05) * (0.82 + 0.18 * depth))
+        b = s.resize((w, h), Image.LANCZOS); b = grade(b, 0.2 + rnd.uniform(-0.03, 0.05), rnd.uniform(0.5, 0.75), rnd.uniform(0.72, 1.05) * (0.82 + 0.18 * depth))  # sun-bleached olive, not lawn green
         ang = rnd.uniform(-24, 24); r = b.rotate(ang, resample=Image.BICUBIC, expand=True)
         bx = W // 2 + int(rnd.gauss(0, W * 0.12)); ox = bx - r.width // 2 - int(math.sin(math.radians(ang)) * h / 2); oy = H - r.height
         can.paste(r, (ox, oy), r)
@@ -125,11 +125,19 @@ def tuft(strands, seed, W=512, H=512, n=56):
     return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), 'RGBA')
 
 
+def bleed(img, radius=24):  # fill transparent texels with the nearby leaf colour (no dark / sky-coloured fringes under mipmapping)
+    arr = np.asarray(img, dtype=np.float32); a = arr[..., 3:4] / 255.0
+    pre = Image.fromarray(np.clip(np.concatenate([arr[..., :3] * a, a * 255], -1), 0, 255).astype(np.uint8), 'RGBA')
+    b = np.asarray(pre.filter(ImageFilter.GaussianBlur(radius)), dtype=np.float32); w = np.maximum(b[..., 3:4] / 255.0, 1e-4)
+    fill = b[..., :3] / w; out = arr.copy(); out[..., :3] = arr[..., :3] * a + fill * (1 - a)
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
+
+
 r8, a8 = load('Foliage008'); leaf = blades_rows(r8, a8)
 r6, a6 = load('Foliage006'); strands = blades_cols(r6, a6)
 print('leaflets', len(leaf), 'strands', len(strands))
 fr = Image.new('RGBA', (1024, 1024)); fr.paste(frond(leaf, 3), (0, 0)); fr.paste(frond(leaf, 9, dry=True), (0, 512))
-fr.save(f'{OUT}/frond.png', optimize=True); normal_from(fr).save(f'{OUT}/frond_n.jpg', quality=90)
+fr = bleed(fr); fr.save(f'{OUT}/frond.png', optimize=True); normal_from(fr).save(f'{OUT}/frond_n.jpg', quality=90)
 gr = Image.new('RGBA', (1024, 512)); gr.paste(tuft(strands, 1), (0, 0)); gr.paste(tuft(strands, 2, n=40), (512, 0))
-gr.save(f'{OUT}/grass.png', optimize=True); normal_from(gr, 1.6).save(f'{OUT}/grass_n.jpg', quality=90)
+gr = bleed(gr); gr.save(f'{OUT}/grass.png', optimize=True); normal_from(gr, 1.6).save(f'{OUT}/grass_n.jpg', quality=90)
 print('ok', OUT)

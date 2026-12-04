@@ -46,10 +46,13 @@ export function weaponClass(id: string | null | undefined): WeaponClass { return
 
 // ------------------------------------------------------------------ materials (shared)
 const texCache = new Map<string, THREE.Texture>();
+const texLoads: Promise<unknown>[] = [];
 function tex(file: string, srgb: boolean): THREE.Texture {
   let t = texCache.get(file);
   if (t) return t;
-  t = new THREE.TextureLoader().load('models/weapons/tex/' + file);
+  let done: (v?: unknown) => void = () => {};
+  texLoads.push(new Promise((res) => { done = res; }));
+  t = new THREE.TextureLoader().load('models/weapons/tex/' + file, () => done(), undefined, () => done());
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 8;
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
@@ -250,7 +253,8 @@ export function loadWeapon(id: string | null | undefined): Promise<THREE.Mesh | 
     const d = WEAPONS[id];
     p = d.src === 'glb' ? loadGlb(id === 'knives' ? 'knife' : id)
       : d.src === 'world' ? loadAnchor().catch(() => null)
-        : Promise.resolve(id === 'flintlock' ? buildFlintlock() : id === 'musket' ? buildMusket() : id === 'harpoon' ? buildHarpoon() : buildCane());
+        // the authored ones resolve once their photo textures are in (a portrait shot right away would show them black)
+        : (() => { const m = id === 'flintlock' ? buildFlintlock() : id === 'musket' ? buildMusket() : id === 'harpoon' ? buildHarpoon() : buildCane(); return Promise.all(texLoads).then(() => m); })();
     cache.set(id, p);
   }
   return p;

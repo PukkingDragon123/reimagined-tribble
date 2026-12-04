@@ -132,3 +132,86 @@ Diffuse + OpenGL normal + ARM (AO/rough/metal) sets. `public/models/tex/` 512 px
 
 - glTF-Transform (Don McCurdy, MIT), meshoptimizer (Arseny Kapoulkine, MIT), sharp (Apache-2.0): `tools/world/`.
 - lowpix (owner's tool, repo symmetrical-goggles): `books`, `candlestick`.
+
+## Sea, sky and VFX (GFX-SEA)
+
+### Skies: Poly Haven HDRIs (CC0 1.0, https://polyhaven.com/license)
+
+The 4k HDRs were converted offline into sunless upper-hemisphere panoramas, 4096x1161 JPG, in `public/sky/`. The sun
+disc was removed and its direction and colour measured, so the analytic sun and moon replace it. Used by `src/gfx/sky.ts`.
+
+| sky slot | HDRI | author(s) |
+|---|---|---|
+| dawn | [Citrus Orchard Road (Pure Sky)](https://polyhaven.com/a/citrus_orchard_road_puresky) | Dimitrios Savva, Jarod Guest |
+| day | [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Jarod Guest |
+| afternoon | [Table Mountain 1 (Pure Sky)](https://polyhaven.com/a/table_mountain_1_puresky) | Greg Zaal, Jarod Guest |
+| golden | [Kloppenheim 06 (Pure Sky)](https://polyhaven.com/a/kloppenheim_06_puresky) | Greg Zaal, Jarod Guest |
+| dusk | [Qwantani Dusk 2 (Pure Sky)](https://polyhaven.com/a/qwantani_dusk_2_puresky) | Greg Zaal, Jarod Guest |
+| night | [Kloppenheim 02 (Pure Sky)](https://polyhaven.com/a/kloppenheim_02_puresky) | Greg Zaal, Jarod Guest |
+| storm | [Overcast Soil (Pure Sky)](https://polyhaven.com/a/overcast_soil_puresky) | Jarod Guest, Sergej Majboroda |
+| rain | [Kloofendal Overcast (Pure Sky)](https://polyhaven.com/a/kloofendal_overcast_puresky) | Greg Zaal |
+| fog | [Kloofendal Misty Morning (Pure Sky)](https://polyhaven.com/a/kloofendal_misty_morning_puresky) | Greg Zaal |
+
+### Reused textures (credited above under GFX-WORLD)
+
+- The sea bed seen through the water uses Coast Sand 01 and Coral Ground 02 (2k albedo, `public/models/terrain/`).
+- The 3D debris in `src/gfx/fx/debris.ts` uses Rough Wood, Weathered Planks, Metal Plate (normal) and Coast Land Rocks 01
+  (`public/models/tex/`).
+
+### Procedural (no external assets)
+
+The following are generated in code:
+- Wave, ripple and foam fields.
+- Caustics.
+- The FX sprite atlas (`src/gfx/fx/paint.ts`).
+- Rain, fog banks and lightning.
+- Lens dirt.
+
+## UI (UI agent): textures, icons, input prompts, live UI objects
+Everything in `public/ui`, `public/icons` and `src/ui/gen` is baked from the sources below by `tools/ui-assets` (fetch + bake).
+
+### Photo textures (UI tiles `public/ui/tex`, frames/plates `public/ui/frame`, model maps `public/ui/pbr`), full 1K source resolution
+- Poly Haven, CC0 1.0 (https://polyhaven.com/license): wood_table_worn, wood_cabinet_worn_long, wood_floor_deck, weathered_planks,
+  dark_wooden_planks, dark_wood, smoked_walnut_veneer, fabric_leather_02, brown_leather, rough_linen, velour_velvet, slate_floor.
+- ambientCG, CC0 1.0 (https://ambientcg.com): Metal048B, Metal048C, Metal054A, Metal056C, Leather014, Leather026, Paper001, Paper002, Paper003.
+
+### 3D models photographed by the icon studio (`public/icons/item`) and used live (`public/ui/models`)
+- Poly Haven, CC0 1.0: treasure_chest, wine_barrel_01, barrel_03, Barrel_02, cannon_01, seadogs_compass, oil_tin, small_oil_can_01,
+  Lantern_01 (live lantern; the copy in the owner's Lerfolese repo), wicker_basket_01, wooden_bucket_02, jug_01, wooden_handle_saber,
+  antique_estoc, lambis_shell, brass_pot_01, wooden_bowl_01, carved_wooden_plate, food_apple_01, food_pomegranate_01, lemon, croissant,
+  hamburger_buns, marble_bust_01, can_rusted, kite_shield, dutch_ship_medium, fancy_picture_frame_01, ornate_mirror_01,
+  decorative_book_set_01, vintage_pocket_watch, wooden_crate_01, rubber_duck_toy.
+- From `public/models/world` (credited above under GFX-WORLD): chest.glb, pocket_watch.glb, magnifier.glb, goblets.glb, lifebuoy.glb
+  (Poly Haven, CC0) and anchor.glb ("Old Anchor" by marvelmaster, CC BY 4.0) — the live anchor on its chain.
+- Modelled in code (src/ui/models.ts, no external assets): coins, rolls, bottles + message in a bottle, flintlock, reliefs, hardware
+  (screws, rivets, medal, seal, porthole bezel), pad buttons, mouse, typewriter keys.
+
+### Glyph silhouettes: game-icons.net, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+Cast as brass reliefs (`public/icons/glyph`) and ink stamps (`public/icons/ink`); sources in `public/ui/glyph`.
+- Lorc: anchor, bleeding-wound, broadsword, broken-bone, cannon, cog, compass, crab, cross-mark, crossed-bones, crossed-pistols,
+  crossed-sabres, crown, drop, eyeball, feather, fire-silhouette, fireball, fist, hourglass, key, laurel-crown, lightning-helix,
+  locked-chest, moon, open-book, padlock, paw-print, poison-bottle, quill-ink, return-arrow, ringing-bell, run, scroll-unfurled,
+  skull-crossed-bones, spyglass, star-swirl, sun, trade, treasure-map, waves, whirlwind.
+- Delapouite: arrow-cursor, biceps, cargo-crate, chat-bubble, check-mark, chest-armor, coral, gamepad, heart-wings, keyboard,
+  musical-notes, next-button, pirate-captain, pirate-coat, pirate-flag, pirate-hat, plain-arrow, rolling-dices, sail, scroll-quill,
+  ship-bow, ship-wheel, speaker, sunrise, three-friends, two-coins, wanted-reward.
+- John Colburn: pistol-gun · Sbed: health-normal, shield · Skoll: knockout · Zeromancer: heart-plus.
+
+### Fonts
+- Inter (Rasmus Andersson, SIL Open Font License 1.1): legends printed on the baked prompt stills (keys, pad buttons). Not shipped.
+- Alagard (Hewett Tsoi) and the pixel fonts in `public/fonts`: shipped by the lead (see their credits).
+
+## Characters (CHARS)
+
+- Humans and every race body: the owner's **Limbo Phobia** human pipeline (repo fictional-octo-train @2cc4367,
+  `src/entities`: HumanRig, humanLooks, humanAnim, humanRagdoll, the gg body / face / texel painter), ported to
+  TypeScript in `src/chars/limbo/`. Interim race features (muzzles, beaks, ears, tails, wings, cog parts) are built
+  and painted in that same kit (no external assets).
+- Weapons (`public/models/weapons`, built by `tools/chars/weapons.mjs`, manifest `art/chars/weapons.json`): Poly Haven
+  3D models, CC0 1.0 (https://polyhaven.com/license), original PBR maps: Wooden Handle Saber by Ulan Cabanilla
+  (cutlass), Fish Knife by Mateusz Sadek (knives), Pipe Wrench by Will Evarts (wrench), Brass Pan 01 by Rico Cilliers
+  (pan).
+- Poly Haven textures, CC0 1.0, on the weapons modelled in code (`src/chars/weapons.ts`: flintlock, musket, harpoon,
+  cane): black_walnut_veneer_02, metal_plate_02, hessian_230 (`public/models/weapons/tex`).
+- The anchor weapon reuses `public/models/world/anchor.glb` ("Old Anchor" by marvelmaster, CC BY 4.0; credited above
+  under GFX-WORLD).

@@ -1,9 +1,19 @@
-// Plants, rocks and shore dressing. Foliage = alpha cards in the cutout kit (wind sway weights per vertex: 0 at the
-// root, 1 at the tips) around solid leaf-mass bodies, so silhouettes stay crunchy and the wind moves everything.
+// Plants, rocks and shore dressing. Vegetation is realistic flora (props/flora.ts): code-authored photo-card palms and
+// grass tufts, Poly Haven bush / fern / shrub / broadleaf-tree GLBs (leaf cards decimated, wind, translucency, LODs).
+// Builders only push FloraPlacements into info.flora; islands, scatter() and prop() instance them per kind.
 import * as THREE from 'three';
 import type { Kit, Surf } from './kit';
 import { type PropBuilder, type KitSet, V, TAU, h1 } from './core';
 import type { TexKey } from '../tex';
+import { floraHeight, type FloraKind } from './flora';
+import { MODELS } from '../models';
+
+/** one flora placement at the builder origin (yaw, uniform scale) */
+function plant(ks: KitSet, info: Parameters<PropBuilder>[2], kind: FloraKind, yaw: number, s: number, tint?: string) {
+  const m = new THREE.Matrix4().compose(V(0, 0, 0), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), yaw), V(s, s, s));
+  info.flora.push({ kind, m: ks.solid.top.clone().multiply(m), tint }); return floraHeight(kind) * s;
+}
+const LEAF_TINTS = ['#ffffff', '#eef0dc', '#e2e6cc', '#f4ecd4', '#dcdcc4'];
 
 /** an arching frond / leaf ribbon from `root` toward yaw `a`, length L, elevation e, droop */
 export function frond(c: Kit, root: THREE.Vector3, a: number, L: number, e: number, droop: number, w: number, t: TexKey, col?: string, segs = 6, sway1 = 1) {
@@ -41,45 +51,33 @@ export function bushBlob(ks: KitSet, x: number, y: number, z: number, r: number,
 const ROCK_TINT: Record<string, string> = { warm: '#f0dcc0', grey: '#c4c8d4', dark: '#8a8c98', moss: '#d8e0c0', red: '#e8b090', pale: '#f4f0e8' };
 
 export const NATURE: Record<string, PropBuilder> = {
-  palm(ks, o, info) {
-    const seed = o.seed ?? 1, s = o.scale ?? 1; const H = (o.h ?? 5.5 + h1(seed, 1) * 3.5) * s; const lean = ((o.lean as number) ?? 0.12 + h1(seed, 2) * 0.28);
+  palm(ks, o, info) { // photo-card coconut palm (flora.ts): 4 instanced variants, wind, translucent fronds
+    const seed = o.seed ?? 1, s = (o.scale ?? 1) * (o.h ? (o.h as number) / 9 : 0.85 + h1(seed, 1) * 0.3); const kind = ('palm_' + (((o.v as number) ?? Math.floor(h1(seed, 2) * 4)) % 4)) as FloraKind;
     const yaw = (o.yaw as number) ?? h1(seed, 3) * TAU;
-    ks.at(0, 0, 0, yaw, () => {
-      const top = palmTrunk(ks.solid, H, lean, 0.2 * s, 0.13 * s, o.color ?? '#ffffff');
-      ks.solid.sphere(0.24 * s, 7, 5, { t: 'palmBark', c: '#a08a60' }, top.x, top.y - 0.05, top.z);
-      const n = 8 + Math.floor(h1(seed, 4) * 3);
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * TAU + h1(seed, i + 10) * 0.5; const L = (2.6 + h1(seed, i + 20) * 1.2) * s; const e = 0.25 + h1(seed, i + 30) * 0.55;
-        frond(ks.cutout, top.clone().add(V(0, 0.1, 0)), a, L, e, 0.75 + h1(seed, i + 40) * 0.35, 1.25 * s, 'palmFrond', o.leaf as string | undefined ?? ['#ffffff', '#e8f4c0', '#d0e8a0'][i % 3], 7);
-      }
-      // a few dead brown fronds hanging under the crown
-      for (let i = 0; i < 2; i++) frond(ks.cutout, top.clone(), h1(seed, i + 50) * TAU, 1.8 * s, -0.6, 0.4, 0.9 * s, 'palmFrond', '#a07840', 4, 0.5);
-      if (o.coconuts !== false) for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.4; ks.solid.sphere(0.13 * s, 6, 5, { t: 'bark', c: i % 2 ? '#8a9a40' : '#7a5a30' }, top.x + Math.cos(a) * 0.2 * s, top.y - 0.25 * s, top.z + Math.sin(a) * 0.2 * s); }
-      info.points.top = top.clone().applyAxisAngle(V(0, 1, 0), yaw);
-    });
-    info.colliders.push({ type: 'circle', r: 0.28 * s, h: H }); info.size = [1, 1]; info.h = H + 1;
+    const m = new THREE.Matrix4().compose(V(0, 0, 0), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), yaw), V(s, s, s));
+    info.flora.push({ kind, m: ks.solid.top.clone().multiply(m), tint: o.leaf as string | undefined });
+    info.colliders.push({ type: 'circle', r: 0.26 * s, h: 8 * s }); info.size = [1, 1]; info.h = floraHeight(kind) * s;
   },
-  bush(ks, o, info) {
-    const seed = o.seed ?? 1, s = o.scale ?? 1; const r = (o.r as number ?? 0.7 + h1(seed, 1) * 0.5) * s;
-    const col = o.color ?? ['#ffffff', '#d8ecb0', '#c0d8a0', '#e8f0c8'][Math.floor(h1(seed, 2) * 4)];
-    const fl = o.flowers === true ? ['#ff9ab8', '#ffd070', '#ffffff', '#ff7050'][Math.floor(h1(seed, 3) * 4)] : (o.flowers as string | undefined);
-    bushBlob(ks, 0, 0, 0, r, seed, col, Math.round(7 + r * 4), fl);
-    info.colliders.push({ type: 'circle', r: r * 0.8, h: r * 1.4 }); info.size = [r * 2, r * 2]; info.h = r * 1.6;
+  bush(ks, o, info) { // Poly Haven shrub_02 (4 variants, 1.2-1.7 m): o.r = rough radius (m), o.v variant, o.color leaf tint
+    const seed = o.seed ?? 1; const kind = (['bush_a', 'bush_b', 'bush_c', 'bush_d'] as const)[((o.v as number) ?? Math.floor(h1(seed, 2) * 4)) % 4];
+    const sz = MODELS[kind].size; const s = (o.scale ?? 1) * (o.r ? (2 * (o.r as number)) / Math.max(sz[0], sz[2]) : 0.8 + h1(seed, 1) * 0.55);
+    const h = plant(ks, info, kind, h1(seed, 3) * TAU, s, (o.color as string) ?? LEAF_TINTS[Math.floor(h1(seed, 4) * LEAF_TINTS.length)]);
+    const r = Math.max(sz[0], sz[2]) * s * 0.5; info.colliders.push({ type: 'circle', r: r * 0.7, h }); info.size = [r * 2, r * 2]; info.h = h;
   },
-  fern(ks, o, info) {
-    const seed = o.seed ?? 1, s = o.scale ?? 1; const n = 6 + Math.floor(h1(seed, 1) * 3);
-    for (let i = 0; i < n; i++) frond(ks.cutout, V(0, 0.05, 0), (i / n) * TAU + h1(seed, i) * 0.5, (0.8 + h1(seed, i + 9) * 0.5) * s, 0.7 + h1(seed, i + 3) * 0.4, 0.9, 0.5 * s, 'palmFrond', o.color ?? '#7ab050', 4, 0.6);
-    info.size = [1.4 * s, 1.4 * s]; info.h = 0.7 * s;
+  fern(ks, o, info) { // Poly Haven fern_02 (4 variants) at tropical size (x2.2)
+    const seed = o.seed ?? 1; const kind = (['fern_a', 'fern_b', 'fern_c', 'fern_d'] as const)[((o.v as number) ?? Math.floor(h1(seed, 2) * 4)) % 4];
+    const s = (o.scale ?? 1) * 2.2; info.h = plant(ks, info, kind, h1(seed, 3) * TAU, s, o.color as string | undefined);
+    const sz = MODELS[kind].size; info.size = [sz[0] * s, sz[2] * s];
   },
-  flowers(ks, o, info) {
-    const seed = o.seed ?? 1, s = o.scale ?? 1;
-    for (let i = 0; i < 3; i++) ks.cutout.plane(0.6 * s, 0.6 * s, { t: 'flowerTuft', c: o.color, sway: (_x, y) => (y + 0.5) * 0.4 }, (h1(seed, i) - 0.5) * 0.3, 0.28 * s, (h1(seed, i + 5) - 0.5) * 0.3, 0, (i / 3) * Math.PI + h1(seed, 9), 0);
+  flowers(ks, o, info) { // low leafy ground plants (Poly Haven shrub_03 a-d / shrub_04), x2.4
+    const seed = o.seed ?? 1; const kind = (['shrub_a', 'shrub_b', 'shrub_c', 'shrub_d', 'shrub_low'] as const)[((o.v as number) ?? Math.floor(h1(seed, 2) * 5)) % 5];
+    const s = (o.scale ?? 1) * 2.4; info.h = plant(ks, info, kind, h1(seed, 3) * TAU, s, o.color as string | undefined);
+    const sz = MODELS[kind].size; info.size = [sz[0] * s, sz[2] * s];
+  },
+  grass(ks, o, info) { // photo tuft cards (flora.ts), instanced by scatter(); two tuft variants by seed
+    const seed = o.seed ?? 1, s = o.scale ?? 1; const kind = ('grass_' + (Math.floor(h1(seed, 5) * 2) % 2)) as FloraKind;
+    info.flora.push({ kind, m: ks.solid.top.clone().multiply(new THREE.Matrix4().makeScale(s, s, s)), tint: o.color as string | undefined });
     info.size = [0.6, 0.6]; info.h = 0.5 * s;
-  },
-  grass(ks, o, info) {
-    const seed = o.seed ?? 1, s = o.scale ?? 1; const t = (o.tex as TexKey) ?? 'grassTuft';
-    for (let i = 0; i < 3; i++) ks.cutout.plane(0.7 * s, 0.6 * s, { t, c: o.color, sway: (_x, y) => (y + 0.5) * 0.55 }, 0, 0.27 * s, 0, 0, (i / 3) * Math.PI + h1(seed, i), 0);
-    info.size = [0.6, 0.6]; info.h = 0.55 * s;
   },
   rock(ks, o, info) {
     const seed = o.seed ?? 1, s = o.scale ?? 1; const v = (o.v ?? Math.floor(h1(seed, 1) * 4)) as number; const tint = ROCK_TINT[(o.tint as string) ?? 'warm'] ?? o.tint as string;
@@ -97,20 +95,11 @@ export const NATURE: Record<string, PropBuilder> = {
     for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 1.6 * s + (h1(seed, i) - 0.5) * 0.8, hh = h * (0.6 + h1(seed, i + 9) * 0.5); ks.solid.rock(1.1 * s, hh / 2, 1.0 * s, surf, seed + i * 7, x, hh / 2 - 0.4, (h1(seed, i + 3) - 0.5) * 1.2, h1(seed, i + 4) * TAU, 1, -1); }
     info.colliders.push({ type: 'box', w: n * 1.6 * s + 1, d: 2.2 * s, h }); info.size = [n * 1.6 * s + 1, 2.4 * s]; info.h = h;
   },
-  tree(ks, o, info) { // broadleaf jungle tree: buttress roots, crooked trunk, layered canopy
-    const seed = o.seed ?? 1, s = o.scale ?? 1, H = (o.h ?? 7 + h1(seed, 1) * 4) * s; const col = o.color ?? '#ffffff';
-    const k = ks.solid; const lean = V((h1(seed, 2) - 0.5) * 1.2, 0, (h1(seed, 3) - 0.5) * 1.2).multiplyScalar(s);
-    const top = V(lean.x, H, lean.z), mid = V(lean.x * 0.3 + 0.2, H * 0.5, lean.z * 0.3);
-    k.rod(V(0, -0.3, 0), mid, 0.42 * s, 8, { t: 'bark', c: col }, 0.62 * s); k.rod(mid, top, 0.3 * s, 8, { t: 'bark', c: col }, 0.42 * s);
-    for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + h1(seed, i); k.beam(V(Math.cos(a) * 1.1 * s, -0.1, Math.sin(a) * 1.1 * s), V(Math.cos(a) * 0.2 * s, 1.2 * s, Math.sin(a) * 0.2 * s), 0.12 * s, 0.45 * s, { t: 'bark', c: col }, 0); }
-    const crowns = 3 + Math.floor(h1(seed, 4) * 2);
-    for (let i = 0; i < crowns; i++) {
-      const a = (i / crowns) * TAU + h1(seed, i + 7), d = i ? 2.4 * s : 0; const cp = top.clone().add(V(Math.cos(a) * d, (i ? -0.6 : 0.6) * s, Math.sin(a) * d));
-      if (i) k.rod(top.clone().add(V(0, -1.2 * s, 0)), cp, 0.1 * s, 5, { t: 'bark', c: col }, 0.16 * s);
-      bushBlob(ks, cp.x, cp.y - 1.4 * s, cp.z, (2.2 + h1(seed, i + 12) * 0.8) * s, seed * 7 + i, (o.leaf as string) ?? ['#ffffff', '#d0e4a8', '#b8d090'][i % 3], 10);
-    }
-    if (o.vines !== false) for (let i = 0; i < 3; i++) { const a = h1(seed, i + 70) * TAU; ks.cutout.plane(0.5 * s, 2.2 * s, { t: 'vine', sway: (_x, y) => (0.5 - y) * 0.5 }, top.x + Math.cos(a) * 1.4 * s, H - 1.8 * s, top.z + Math.sin(a) * 1.4 * s, 0, a, 0); }
-    info.colliders.push({ type: 'circle', r: 0.5 * s, h: H }); info.size = [4 * s, 4 * s]; info.h = H + 2 * s;
+  tree(ks, o, info) { // broadleaf island tree (Poly Haven island_tree_01 tall / _02 wide): o.h target height, o.v variant
+    const seed = o.seed ?? 1; const kind = (((o.v as number) ?? Math.floor(h1(seed, 2) * 2)) % 2 ? 'tree_tall' : 'tree_wide') as FloraKind;
+    const s = (o.scale ?? 1) * (o.h ? (o.h as number) / MODELS[kind as 'tree_wide'].h : 1.5 + h1(seed, 1) * 0.5);
+    const h = plant(ks, info, kind, h1(seed, 3) * TAU, s, (o.leaf as string) ?? LEAF_TINTS[Math.floor(h1(seed, 4) * LEAF_TINTS.length)]);
+    info.colliders.push({ type: 'circle', r: 0.35 * s, h }); const w = MODELS[kind as 'tree_wide'].size[0] * s; info.size = [w, w]; info.h = h;
   },
   driftwood(ks, o, info) {
     const seed = o.seed ?? 1, s = o.scale ?? 1, L = (o.len as number ?? 2 + h1(seed, 1) * 1.5) * s;

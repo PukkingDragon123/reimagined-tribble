@@ -34,6 +34,11 @@ export function iconURL(name: string, px = 128, finish: 'brass' | 'ink' | 'auto'
   if (ITEM.has(n)) return uiURL(`icons/item/${n}-${s}.png`);
   return uiURL(`icons/glyph/star-${s}.png`);
 }
+/** the URL of an input prompt still (public/icons/prompt: 48 / 96 px tall) for a prompt `cssH` CSS px tall */
+export function promptURL(name: string, cssH = 34): string {
+  const px = cssH * Math.max(1, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1) * zoomOf();
+  return uiURL(`icons/prompt/${name}-${px <= 52 ? 48 : 96}.png`);
+}
 export interface IconOpts { finish?: 'brass' | 'ink'; glyph?: boolean; cls?: string }
 /** An icon element (a span with the studio still as its background). size: CSS px. */
 export function icon(name: string, size = 32, o: IconOpts | string = {}): HTMLElement {

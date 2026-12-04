@@ -4,6 +4,7 @@
 //          &cam=yaw,pitch,dist[,tx,ty,tz] &walk=<m/s> (walk on the spot) &expr=<expression> &spin=1 &time=<hour>
 //          &atlas=1 (the first character's painted page) &detail=1|2 (texture page) &list=a,b,c (show=anims)
 //          &pers=<personality> (everyone) &weapon=<id|none> (everyone) &frame=head (show=one: head close-up)
+//          &portraits=1 (a strip of portrait() renders) &psize=<px> &ppose=head|bust|full|<anim> &pexpr=<expression>
 // Mouse: LMB drag orbit, wheel zoom. Keys: 1-9 play anims on all, Space cycles every anim, P portraits strip.
 // Pad: RS orbit, LT/RT zoom, A next anim.
 import * as THREE from 'three';
@@ -60,7 +61,7 @@ class CharLab implements Mode {
     this.freeze = p.t != null ? +p.t : -1; this.spin = p.spin === '1'; this.walk = p.walk ? +p.walk : 0;
     const list: Item[] = [];
     const pick = (id?: string) => (id ? (id === 'captain' ? CAPTAIN_LOOK : CREW_POOL.find((c) => c.id === id)?.look ?? PRESETS[id]?.look) : undefined);
-    if (show === 'crew') {
+    if (show === 'crew' || show === 'portraits') {
       list.push({ look: CAPTAIN_LOOK, name: 'Captain', personality: 'cocky' });
       for (const c of CREW_POOL) list.push({ look: c.look, name: c.name.split(' ')[0], personality: CREW_IDLE[c.id] ?? '' });
     } else if (show === 'races') {
@@ -124,7 +125,7 @@ class CharLab implements Mode {
     if (grid) this.target.set(0, 0.9, -Math.floor((n - 1) / cols) * spacing * 0.75);
     if (p.cam) { const [y, pi, d, tx, ty, tz] = p.cam.split(',').map(Number); this.yaw = y; this.pitch = pi; this.dist = d; if (tx != null && !isNaN(tx)) this.target.set(tx, ty, tz); }
     this.sky.setFocus(this.target, Math.max(12, span * 0.8));
-    if (show === 'portraits' || p.portraits === '1') this.portraits();
+    if (show === 'portraits' || p.portraits === '1') this.portraits(p);
     if (p.atlas === '1' && this.actors[0]) this.showAtlas(this.actors[0].obj as Character, +(p.atlas_px || 512));
     (window as unknown as Record<string, unknown>).__charlab = this;
   }
@@ -139,13 +140,14 @@ class CharLab implements Mode {
     this.root.appendChild(c);
   }
 
-  portraits() {
+  portraits(p: Record<string, string> = {}) {
     const bar = el('div', '', this.root);
-    bar.style.cssText = 'position:absolute;left:8px;bottom:8px;display:flex;gap:6px;';
+    bar.style.cssText = 'position:absolute;left:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:6px;';
+    const size = p.psize ? +p.psize : 160;
     for (const it of this.items) {
       if (!it.look) continue;
-      const c = portrait(it.look, { pose: 'bust', expression: 'happy', size: 160 });
-      c.style.cssText = 'width:160px;height:160px;background:#24324a;border:2px solid #d9a441;';
+      const c = portrait(it.look, { pose: p.ppose || 'bust', expression: p.pexpr || 'happy', size });
+      c.style.cssText = `width:${size}px;height:${size}px;background:#24324a;border:2px solid #d9a441;`;
       bar.appendChild(c);
     }
   }

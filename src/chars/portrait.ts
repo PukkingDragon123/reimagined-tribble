@@ -26,6 +26,7 @@ let cam: THREE.PerspectiveCamera;
 let rtHDR: THREE.WebGLRenderTarget | null = null, rtLDR: THREE.WebGLRenderTarget | null = null;
 let quad: THREE.Mesh, quadScene: THREE.Scene, quadCam: THREE.OrthographicCamera, quadMat: THREE.ShaderMaterial;
 const cache = new Map<string, ImageData>();
+const _box = new THREE.Box3();
 
 function setup() {
   if (scene) return;
@@ -111,16 +112,14 @@ function render(look: CharLook, o: PortraitOpts, S: number): Rendered {
   for (let t = 0; t < T; t += 1 / 30) ch.update(1 / 30, {});
   ch.update(1 / 60, {});
   const img = shoot(ch, look, framing, S);
-  let settled = false;
-  const later = Promise.race([ch.ready.then(() => true), new Promise<boolean>((res) => setTimeout(() => res(false), 8000))]).then((ok) => {
-    settled = true;
+  // the weapon / race-part GLBs: repaint once they are in (given up after a minute: the first render stands)
+  const later = Promise.race([ch.ready.then(() => true), new Promise<boolean>((res) => setTimeout(() => res(false), 60000))]).then((ok) => {
     if (!ok) { ch.dispose(); return null; }
     ch.update(1 / 60, {});
     const im = shoot(ch, look, framing, S);
     ch.dispose();
     return im;
   });
-  void settled;
   return { img, later };
 }
 
@@ -137,14 +136,26 @@ function shoot(ch: Character, look: CharLook, framing: string, S: number): Image
   const d = ch.dims, k = ch.spec.scale, s = d.s, rs = d.rest;
   const hat = look.hat && look.hat !== 'none' ? (look.hat === 'chef' ? 0.2 : look.hat === 'bicorne' || look.hat === 'tricorn' ? 0.11 : 0.08) * s * d.headS : 0;
   const crown = rs.head[1] + 0.215 * d.headS * s;
-  const top = (crown + hat + 0.02 * s) * k;
+  const top = (crown + hat + 0.045 * s) * k;
   const bot = (framing === 'head' ? rs.neck[1] - 0.04 * s : framing === 'bust' ? rs.chest[1] - 0.12 * s : 0) * k;
-  const half = Math.abs(rs.uarmL[0]) * 1.65 * k;
+  // half-width: the head (and a hat's brim) for a head shot, the shoulders for a bust
+  let half = framing === 'head' ? 0.2 * s * d.headS * k : Math.abs(rs.uarmL[0]) * 1.65 * k, hi = top;
+  // the measured top of the posed mesh (a mohawk, a chef's hat) ...
+  if (framing !== 'full') { _box.setFromObject(ch.mesh, true); if (!_box.isEmpty()) hi = Math.max(hi, _box.max.y + 0.025 * s * k); }
+  // ... and a race part on the head (a cog's boiler head, a gillfolk's crest) can stand well above the rig's crown
+  if (framing !== 'full' && ch.raceKit) for (const pt of ch.raceKit.parts) {
+    if (pt.def.bone !== 'head' && pt.def.bone !== 'neck') continue;
+    _box.setFromObject(pt.holder, true);
+    if (_box.isEmpty()) continue;
+    hi = Math.max(hi, _box.max.y + 0.02 * s * k);
+    half = Math.max(half, Math.abs(_box.min.x) * 1.15, Math.abs(_box.max.x) * 1.15);
+  }
   const box = new THREE.Box3();
   if (framing === 'full') box.setFromObject(ch.mesh, true);
-  else { box.min.set(-half, bot, -0.12 * s * k); box.max.set(half, top, 0.12 * s * k); }
+  else { box.min.set(-half, bot, -0.12 * s * k); box.max.set(half, hi, 0.12 * s * k); }
   const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
-  const span = Math.max(sz.y, sz.x * 1.05) * 1.08;
+  // full: the whole figure fits; head / bust: framed on the height, broad shoulders run off the sides
+  const span = Math.max(sz.y, sz.x * (framing === 'full' ? 1.05 : 0.78)) * 1.08;
   const dist = span / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
   cam.position.set(c.x, c.y + dist * 0.12, c.z + dist); cam.lookAt(c.x, c.y, c.z); cam.updateProjectionMatrix();
   // render HDR (no tone mapping into a target), then tone-map + encode ourselves

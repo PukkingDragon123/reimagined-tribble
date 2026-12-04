@@ -9,6 +9,7 @@ import { KitSet, newInfo, type PropInfo, type PropOpts, type PropCollider, type 
 import { BUILDERS, isDynamicProp, prop, scatter, type ScatterPoint } from '../props';
 import { NavGrid } from './nav';
 import { instanceModel, MODELS, type ModelName } from '../models';
+import { floraGroup, type FloraPlacement } from '../props/flora';
 
 export interface WorldCollider extends PropCollider { x: number; z: number; rot?: number; prop?: string; ref?: THREE.Object3D }
 export interface WorldWalk extends WalkSurface { upper?: boolean }
@@ -29,6 +30,8 @@ export class IslandBuilder {
   private chunks = new Map<string, KitSet>(); private chunkSize: number;
   /** GLB model placements (island space), instanced per model in finish() */
   readonly models = new Map<ModelName, { m: THREE.Matrix4[]; tint: (string | undefined)[] }>();
+  /** flora placements (palms...), instanced + LOD'd in finish() */
+  readonly flora: FloraPlacement[] = [];
   sea = { x: 0, z: 0, r: 50, rz: 50, rot: 0, shelf: 20 };
   constructor(readonly def: IslandDef, detail: 'near' | 'far') {
     this.far = detail === 'far'; this.rng = new Rng(hashStr(def.id) + (this.far ? 7 : 0));
@@ -81,6 +84,7 @@ export class IslandBuilder {
     const ks = this.kit(x, z); ks.at(x, y, z, ry, () => builder(ks, po, info), o.scale && typeof name !== 'string' ? 1 : 1);
     for (const e of info.extras) { e.position.applyAxisAngle(_up, ry).add(new THREE.Vector3(x, y, z)); e.rotation.y += ry; this.extras.add(e); }
     for (const mm of info.models) { let e = this.models.get(mm.name); if (!e) { e = { m: [], tint: [] }; this.models.set(mm.name, e); } e.m.push(mm.m); e.tint.push(mm.tint); }
+    this.flora.push(...info.flora);
     return this.record(info, x, y, z, ry, o);
   }
   private record(info: PropInfo, x: number, y: number, z: number, ry: number, o: PlaceOpts, ref?: THREE.Object3D): PropInfo {
@@ -160,6 +164,7 @@ export class IslandBuilder {
     const mg = new THREE.Group(); mg.name = 'models';
     for (const [name, e] of this.models) { mg.add(instanceModel(name, e.m, { tints: e.tint, shadows: !this.far })); draws += MODELS[name] ? 1 : 0; }
     this.group.add(mg);
+    if (this.flora.length) { const fg = floraGroup(this.flora, { shadows: !this.far }); this.group.add(fg); draws += fg.children.length * 2; }
     this.group.add(this.dynamic); this.dynamic.traverse((m) => { if ((m as THREE.Mesh).isMesh) draws++; });
     this.group.add(this.extras);
     const ticks: THREE.Object3D[] = []; this.group.traverse((o) => { if (typeof o.userData.tick === 'function') ticks.push(o); });

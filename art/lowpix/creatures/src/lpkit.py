@@ -61,6 +61,20 @@ def loft(pid, rings, parent=None, pivot=(0, 0, 0), sides=10, rnd=2.0, subdiv=1, 
     return p
 
 
+def euler_axes(x_axis, trail):
+    """lowpix Euler degrees (matrix = Rz @ Ry @ Rx) for a joint whose local +X points along `x_axis` and whose
+    local -Z leans toward `trail` (e.g. a wing arm and the way its membrane hangs)."""
+    X = np.asarray(x_axis, float); X /= np.linalg.norm(X)
+    D = np.asarray(trail, float); D = D - X * (D @ X); D /= np.linalg.norm(D)
+    Z = -D
+    Y = np.cross(Z, X)
+    M = np.stack([X, Y, Z], 1)
+    b = math.asin(max(-1.0, min(1.0, -M[2, 0])))
+    a = math.atan2(M[2, 1], M[2, 2])
+    c = math.atan2(M[1, 0], M[0, 0])
+    return [round(math.degrees(v), 2) for v in (a, b, c)]
+
+
 def part(pid, shape, parent=None, pivot=(0, 0, 0), **kw):
     p = {"id": pid, "shape": shape, "pivot": [round(float(v), 3) for v in pivot]}
     if parent:
@@ -375,6 +389,133 @@ def normal_map(model, strength=2.2, sigma=2.5, gutter=GUTTER):
     return Image.fromarray(rgb, "RGB")
 
 
+def _fill_gutter(img, x, y, W, H, g):
+    """Replicate a face's edge texels into its gutter (same rule as the colour atlas)."""
+    for k in range(1, g + 1):
+        img[y - k, x:x + W] = img[y, x:x + W]
+        img[y + H - 1 + k, x:x + W] = img[y + H - 1, x:x + W]
+    for k in range(1, g + 1):
+        img[y - g:y + H + g, x - k] = img[y - g:y + H + g, x]
+        img[y - g:y + H + g, x + W - 1 + k] = img[y - g:y + H + g, x + W - 1]
+
+
+def _hemisphere(k, seed=7):
+    """k cosine-weighted unit directions around +Z (Hammersley set)."""
+    i = np.arange(k)
+    u = (i + 0.5) / k
+    v = np.array([int(bin(j)[2:][::-1], 2) / (1 << len(bin(j)[2:])) if j else 0.0 for j in i])
+    v = (v + np.random.default_rng(seed).random()) % 1.0
+    r, phi = np.sqrt(u), 2 * np.pi * v
+    return np.stack([r * np.cos(phi), r * np.sin(phi), np.sqrt(np.maximum(0, 1 - u))], -1)
+
+
+def orm_map(model, rough=(), default_rough=0.85, ao_dist=None, ao_strength=1.0, ao_min=0.18, cavity=0.9,
+            step=3, rays=24, gutter=GUTTER, seed=3):
+    """Per-texel occlusion / roughness map baked from the atlas layout (glTF ORM packing: R = AO, G = roughness).
+    AO: rest-pose ray marching through a voxelised shell of every face (texel positions + smooth normals), at 1/step
+    of the texel rate and upsampled per face, times a cavity term from the painted relief.
+    Roughness: per part from `rough` rules [(regex on instance id | 'style:<name>', value)], first match wins,
+    varied by the painted relief (crevices rougher, raised lit texels slicker) and a little noise.
+    three.js: aoMap = roughnessMap = this texture (flipY false, NoColorSpace)."""
+    import re
+    from PIL import Image, ImageFilter
+    A = model.atlas
+    AH, AW = A.shape[:2]
+    rules = [(re.compile(p[6:]) if p.startswith("style:") else re.compile(p), p.startswith("style:"), float(v)) for p, v in rough]
+
+    def rough_of(inst):
+        st = str(inst.part.get("style", ""))
+        for rx, by_style, v in rules:
+            if (by_style and rx.fullmatch(st)) or (not by_style and (rx.fullmatch(inst.id) or rx.fullmatch(inst.src_id))):
+                return v
+        return default_rough
+
+    # ---- samples (world rest pose) per face, at 1/step of the texel rate
+    faces = []
+    allp = []
+    for inst in model.instances:
+        R, t = inst.world[:3, :3], inst.world[:3, 3]
+        card = inst.part.get("shape") == "card"
+        for f in inst.faces:
+            w, h = max(2, -(-f.W // step)), max(2, -(-f.H // step))
+            P = f.texel_positions(w, h) @ R.T + t
+            nl = f.texel_attr("n", w, h)
+            N = (nl @ R.T) if nl is not None else np.broadcast_to(R @ f.normal, P.shape)
+            N = N / np.maximum(np.linalg.norm(N, axis=-1, keepdims=True), 1e-9)
+            x, y = f.rect
+            ys = np.clip((np.arange(h) + 0.5) * f.H / h, 0, f.H - 1).astype(int) + y
+            xs = np.clip((np.arange(w) + 0.5) * f.W / w, 0, f.W - 1).astype(int) + x
+            opaque = A[ys[:, None], xs[None, :], 3] >= 128
+            faces.append((inst, f, w, h, P, N, opaque, card))
+            allp.append(P[opaque])
+    pts = np.concatenate([p.reshape(-1, 3) for p in allp])
+    lo, hi = pts.min(0), pts.max(0)
+    size = float((hi - lo).max())
+    ao_dist = float(ao_dist or size * 0.22)
+    vox = max(size / 150.0, 0.08)
+    lo = lo - ao_dist - vox
+    dims = np.ceil((hi + ao_dist + vox - lo) / vox).astype(int) + 1
+    occ = np.zeros(dims, bool)
+    ij = np.floor((pts - lo) / vox).astype(int)
+    occ[ij[:, 0], ij[:, 1], ij[:, 2]] = True
+
+    dirs0 = _hemisphere(rays, seed)
+    nsteps = max(4, int(math.ceil(ao_dist / (vox * 0.8))))
+    ts = vox * 1.0 + np.arange(nsteps) * (ao_dist - vox) / max(nsteps - 1, 1)
+    rng = np.random.default_rng(seed)
+
+    def occlusion(P, N):
+        """P, N: (n, 3) -> AO (n,) in 0..1 (1 = open)."""
+        out = np.empty(len(P))
+        for c0 in range(0, len(P), 3072):
+            p, n = P[c0:c0 + 3072], N[c0:c0 + 3072]
+            a = np.where(np.abs(n[:, 0:1]) < 0.9, np.array([[1.0, 0, 0]]), np.array([[0, 1.0, 0]]))
+            tx = np.cross(n, a); tx /= np.maximum(np.linalg.norm(tx, axis=-1, keepdims=True), 1e-9)
+            ty = np.cross(n, tx)
+            rot = rng.random(len(p)) * 2 * np.pi
+            c, s = np.cos(rot)[:, None], np.sin(rot)[:, None]
+            tx, ty = tx * c + ty * s, ty * c - tx * s
+            d = dirs0[None, :, 0:1] * tx[:, None] + dirs0[None, :, 1:2] * ty[:, None] + dirs0[None, :, 2:3] * n[:, None]
+            start = p + n * vox * 1.1
+            q = start[:, None, None, :] + d[:, :, None, :] * ts[None, None, :, None]
+            k = np.floor((q - lo) / vox).astype(np.int32)
+            k = np.clip(k, 0, dims - 1)
+            hit = occ[k[..., 0], k[..., 1], k[..., 2]]
+            first = np.where(hit.any(-1), hit.argmax(-1), -1)
+            dist = np.where(first >= 0, ts[np.maximum(first, 0)], ao_dist)
+            contrib = np.where(first >= 0, 1.0 - (dist / ao_dist) ** 2, 0.0)
+            out[c0:c0 + 3072] = 1.0 - contrib.mean(-1)
+        return out
+
+    lum = (A[..., :3].astype(np.float32) @ np.array([0.3, 0.59, 0.11], np.float32)) / 255.0
+    im = Image.fromarray((lum * 255).astype(np.uint8))
+    hp = (np.asarray(im.filter(ImageFilter.GaussianBlur(0.8)), np.float32)
+          - np.asarray(im.filter(ImageFilter.GaussianBlur(6)), np.float32)) / 255.0
+    ao_img = np.ones((AH, AW), np.float32)
+    ro_img = np.full((AH, AW), default_rough, np.float32)
+    for inst, f, w, h, P, N, opaque, card in faces:
+        flat_p, flat_n = P.reshape(-1, 3), N.reshape(-1, 3)
+        ao = occlusion(flat_p, flat_n)
+        if card:  # double-sided: average both hemispheres
+            ao = 0.5 * (ao + occlusion(flat_p, -flat_n))
+        ao = ao.reshape(h, w)
+        ao = 1.0 - ao_strength * (1.0 - ao)
+        x, y = f.rect
+        up = np.asarray(Image.fromarray((ao * 255).astype(np.uint8)).resize((f.W, f.H), Image.BILINEAR), np.float32) / 255.0
+        cav = np.clip(1.0 + cavity * 2.5 * hp[y:y + f.H, x:x + f.W], 0.55, 1.0)
+        ao_img[y:y + f.H, x:x + f.W] = np.clip(up * cav, ao_min, 1.0)
+        r0 = rough_of(inst)
+        var = 0.6 * (1 - r0) + 0.25 * r0          # slick surfaces vary less in absolute terms
+        rr = r0 - var * 1.6 * hp[y:y + f.H, x:x + f.W]
+        ro_img[y:y + f.H, x:x + f.W] = np.clip(rr, 0.04, 1.0)
+    for inst, f, *_ in faces:
+        x, y = f.rect
+        _fill_gutter(ao_img, x, y, f.W, f.H, gutter)
+        _fill_gutter(ro_img, x, y, f.W, f.H, gutter)
+    rgb = np.stack([ao_img, ro_img, np.zeros_like(ao_img)], -1)
+    return Image.fromarray((rgb * 255).round().astype(np.uint8), "RGB")
+
+
 def uv_rects(model):
     """part instance id -> [u0, v0, u1, v1] atlas uv bounds of its faces (for eye-strip remapping in the runtime)."""
     AH, AW = model.atlas.shape[:2]
@@ -395,8 +536,9 @@ def write_spec(spec, cid):
     return path
 
 
-def build(spec, cid, quick=False, strips=(), publish=True, eyes=None, nstrength=2.2, views=()):
-    """Build + preview (+ publish to public/models/creatures). quick: density / 4, no publish."""
+def build(spec, cid, quick=False, strips=(), publish=True, eyes=None, nstrength=2.2, views=(), orm=None):
+    """Build + preview (+ publish to public/models/creatures). quick: density / 4, no publish.
+    orm: orm_map kwargs (rough rules, ao_dist...) -> <id>_orm.jpg (R = AO, G = roughness); {} for defaults."""
     import copy
     from lowpix.build import export_model
     from lowpix.render import filmstrip, render
@@ -425,6 +567,12 @@ def build(spec, cid, quick=False, strips=(), publish=True, eyes=None, nstrength=
         slug = "".join(c if c.isalnum() else "_" for c in m.name.lower()).strip("_")
         shutil.copy(os.path.join(out, slug + ".glb"), os.path.join(PUBLIC, cid + ".glb"))
         normal_map(m, nstrength).save(os.path.join(PUBLIC, cid + "_n.jpg"), quality=92)
+        if orm is not None:
+            t1 = __import__("time").time()
+            om = orm_map(m, **orm)
+            om.save(os.path.join(PUBLIC, cid + "_orm.jpg"), quality=90)
+            om.save(os.path.join(out, "orm.png"))
+            print(f"[{cid}] orm baked {__import__('time').time() - t1:.0f}s")
         if eyes is not None:
             eyes.save(os.path.join(PUBLIC, cid + "_eyes.png"), optimize=True)
         with open(os.path.join(out, "meta.json"), "w") as fh:

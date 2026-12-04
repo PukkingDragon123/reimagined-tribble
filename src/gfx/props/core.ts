@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { Kit } from './kit';
 import { addInk, WORLD, type WorldVariant } from './worldmat';
 import type { ModelName } from '../models';
+import type { FloraPlacement } from './flora';
 
 export type KitLayer = 'solid' | 'ink' | 'cutout' | 'cloth' | 'double';
 const LAYER_VARIANT: Record<KitLayer, WorldVariant> = { solid: 'solid', ink: 'solid', cutout: 'cutout', cloth: 'cloth', double: 'double' };
@@ -62,10 +63,12 @@ export interface PropInfo {
   extras: THREE.Object3D[];
   /** GLB model placements (matrix includes the KitSet's at() stack): cloned by prop(), instanced by islands/scatter */
   models: { name: ModelName; m: THREE.Matrix4; tint?: string }[];
+  /** flora placements (palms, grass): instanced + LOD'd by islands / scatter / prop() via flora.ts */
+  flora: FloraPlacement[];
   /** footprint (m) and height, for placement spacing */
   size: [number, number]; h: number;
 }
-export const newInfo = (name: string): PropInfo => ({ name, colliders: [], walk: [], lights: [], fx: [], points: {}, extras: [], models: [], size: [1, 1], h: 1 });
+export const newInfo = (name: string): PropInfo => ({ name, colliders: [], walk: [], lights: [], fx: [], points: {}, extras: [], models: [], flora: [], size: [1, 1], h: 1 });
 
 export interface PropOpts {
   seed?: number;

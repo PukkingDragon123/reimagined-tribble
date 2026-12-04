@@ -1,5 +1,100 @@
 # src/chars
 
+## Characters (humans and the six races)
+
+Every person is the owner's **Limbo Phobia** human (fictional-octo-train @2cc4367 `src/entities`, ported in
+`src/chars/limbo/`): one skinned mesh of chamfered segments on Limbo's rig, painted per texel on Limbo's page (256 px
+in-world, 512 px hd, Nearest, native size, never downscaled), lit PBR (no toon, no outlines). Races are Limbo bodies by
+proportion (giants, tiny round folk, long skyborn, stocky cogborn) plus race features: HEROKIT's GLB parts
+(`herokit/raceparts.ts`) where they exist, else interim features built in Limbo's own kit (`limbo/gg/body.ts`
+`raceSegs`, painted in `paint.ts` `racePx`): boar / raccoon / dog / cat muzzles, gilded crow beak, tusks, ears, tails,
+folded skyborn wings, cog faceplate + antenna + boiler. A HEROKIT part supersedes its interim twin automatically.
+Cost: 1 draw call + ~1.0–1.5k tris per person (+1 per held weapon; HEROKIT parts add their own meshes).
+
+### Build (`character.ts`)
+
+```ts
+buildCharacter(look: CharLook, opts?: CharOpts): Character          // = new Character(look, opts); sync, parts load async
+interface CharOpts {
+  personality?: string;   // idle style: proud cocky serious guard aloof nervous lazy hyper sly cute feral robot ('' = Limbo fidgets)
+  seed?: number; shadows?: boolean;
+  weapon?: string | null; // override look.weapon (null = unarmed)
+  detail?: 1 | 2;         // texture page: 1 = Limbo in-world 256 px (crowds), 2 = Limbo hd 512 px (named chars, close-ups)
+  lod?: number;           // 0 full, 1 coarse body (far crowds)
+  raceParts?: boolean;    // HEROKIT parts (default true)
+  secondary?: boolean;    // coat tails / long hair bones (default true)
+}
+```
+
+### Character
+
+```ts
+root: THREE.Group            // add to the scene; move / turn this (faces +Z)
+rig: HumanRig; mesh; bones: Record<string, Object3D>; dims; spec: BodySpec; look; height; radius (m)
+weapon: WeaponId | null; weaponClass; personality; raceKit: RaceKit | null; racePartIds: string[]
+ready: Promise<void>         // weapon + race parts attached
+onEvent: (e: AnimEvent, anim: string) => void    // 'hit' | 'release' | 'step' | 'land' | 'end'
+update(dt, { velocity?, lookAt?, inWater?, talking?, ground?(x, z) })   // every frame; velocity drives the gait
+play(name, { loop?, speed?, onEvent?, dir?, hold? }): this;  stop(name?); isPlaying(name); anim
+ragdoll(impulse?: Vector3, part = 'torso_u'); ragdolled; recover(): Vector3   // recover returns where it got up
+setExpression(name, holdSec = 0)   // neutral smile happy grin surprised sad angry sleepy pain fear think wink cool dead
+setWet(0..1); flash(color?, dur?, strength?); glow(color?, intensity?); setWings(clip)  // HEROKIT wing clips
+hold(obj | null, hand: 'L' | 'R' = 'R', grip = 'auto'); sheathe(on = true)   // weapon away to hip / back, or drawn
+attach(obj, bone = 'chest'); bonePos(bone, out?); headTop(out?)
+setHeadHidden(v, keepHat = true); replaceHead(obj | null, keepHat = true)     // head swap hook (keeps the neck)
+faceAnim = false                   // stop painted blinks / talk (far crowds)
+dispose()
+```
+
+`attachPart(char, boneName, obj)` hangs `obj` on a bone (bone frame at the rig's unscaled size: metres, +Y up, +Z the
+character's front, +X its left). Bone names: `hips spine chest neck head lids`, `uarmL farmL handL fing1L fing2L thumbL`
+(and `R`), `thighL shinL footL` (and `R`), secondary `hair coat pack badge bust`. `JOINT_NAMES` lists the animated joints.
+
+### Anims (`anims.ts`, `ANIM_LIST`)
+
+Locomotion: `idle stand walk run sprint swim tread` (gait speed from `update`'s velocity). Combat: `attack_slash
+attack_heavy heavy flurry windup tidefist_charge shoot aim throw block dodge hit stagger knockdown getup ko charge dash
+leap dive sweep`. Emotes / talk: `cheer laugh point rally wave wave_off talk serious pose calm shrug salute bow clap
+facepalm flex dance`. Work / life: `repair cook eat carry pick_up climb panic sit sit_idle kneel sleep`. Unknown names
+warn once and idle. Strikes / shots pick the swing for the weapon class (blade, knives, pistol, long, spear, blunt,
+heavy, fists). Events: `hit` (blow lands), `release` (shot / throw leaves), `step`, `land`, `end`.
+Personality idles (`PERSONALITY_IDLE`): hands on hips, folded arms, hands behind, wringing, clasped, cocky lean, bounce,
+feral crouch, robot, lazy slump; contact poses use Limbo's arm IK against the measured body (`rig.bodyExtents()`).
+Harpoons stand upright like a staff and anchors ride the shoulder when nothing else plays.
+
+### Looks, presets, weapons, portraits
+
+```ts
+bodySpec(look): BodySpec                    // looks.ts: CharLook -> Limbo appearance, proportions, outfit (+ RaceDress)
+GRANDPA_WAKE, ROOK_MARROWBY, HESPER_VANE: CharLook      // presets.ts
+PRESETS: Record<id, { name, look, personality?, title? }>   // grandpa rook vane marine1-3 pirate1-2 + ARENA_FIGHTERS
+randomTownsfolk(seed, race?); marineGrunt(seed); pirateLook(seed); raceLineup(seed)
+WEAPONS, WEAPON_IDS, weaponClass(id), loadWeapon(id), preloadWeapons(ids?), seatWeapon(id, mesh, side)  // weapons.ts
+portrait(lookOrChar, { pose?: 'head' | 'bust' | 'full' | <anim>, expression?, size? = 256, bg?, t?, yaw? }): HTMLCanvasElement
+portraitAsync(...): Promise<HTMLCanvasElement>   // resolves once weapon / race parts are in; clearPortraitCache()
+```
+
+Portraits render offscreen (HDR, ACES, own studio lights) to a transparent canvas, cached per look; `portrait()` returns
+at once and repaints the same canvas when the async parts arrive.
+
+```ts
+import { buildCharacter } from '../chars/character';
+import { PRESETS } from '../chars/presets';
+const wake = buildCharacter(PRESETS.grandpa.look, { personality: 'serious' });
+scene.add(wake.root);
+wake.onEvent = (e) => { if (e === 'hit') combat.resolve(wake); };
+wake.play('attack_heavy');
+// every frame:
+wake.update(dt, { velocity, lookAt: target.position, talking });
+```
+
+Dev: `#dev=charlab&show=crew|races|npcs|town|creatures|anims|idles|weapons|portraits|one` (PORT 5131), extras
+`&char=<crewId|preset> &anim= &pers= &weapon=<id|none> &frame=head &expr= &detail=1|2 &t=<sec> &walk=<m/s>
+&cam=yaw,pitch,dist[,tx,ty,tz] &atlas=1 &portraits=1 &psize= &ppose= &pexpr=` (see the header of
+`src/scenes/dev/charlab.mode.ts`). Weapon models: `cd tools/chars && node weapons.mjs` (Poly Haven -> GLB, credits in
+`art/chars/weapons.json`).
+
+
 ## Creatures
 
 Eight hand-authored lowpix creatures (woolwyrm "Dumpling", crabbit, bellowhog, lanternray, barnacow, gulliath,

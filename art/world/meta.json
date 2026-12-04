@@ -1256,5 +1256,667 @@
   "kb": 581,
   "file": "rocks_moss",
   "node": "rock_f"
+ },
+ "bush_a": {
+  "id": "shrub_02",
+  "title": "Shrub 02",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/shrub_02",
+  "license": "CC0",
+  "tris": 2400,
+  "srcTris": 27254,
+  "size": [
+   1.312,
+   1.6873,
+   1.641
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 1973,
+  "file": "bushes",
+  "node": "bush_a"
+ },
+ "bush_b": {
+  "id": "shrub_02",
+  "title": "Shrub 02",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/shrub_02",
+  "license": "CC0",
+  "tris": 2398,
+  "srcTris": 27254,
+  "size": [
+   1.1102,
+   1.5063,
+   1.2799
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 1973,
+  "file": "bushes",
+  "node": "bush_b"
+ },
+ "bush_c": {
+  "id": "shrub_02",
+  "title": "Shrub 02",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/shrub_02",
+  "license": "CC0",
+  "tris": 2395,
+  "srcTris": 27254,
+  "size": [
+   1.7653,
+   1.3128,
+   2.2851
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 1973,
+  "file": "bushes",
+  "node": "bush_c"
+ },
+ "bush_d": {
+  "id": "shrub_02",
+  "title": "Shrub 02",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/shrub_02",
+  "license": "CC0",
+  "tris": 2397,
+  "srcTris": 27254,
+  "size": [
+   1.0802,
+   1.2292,
+   1.098
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 1973,
+  "file": "bushes",
+  "node": "bush_d"
+ },
+ "bush_a_far": {
+  "id": "shrub_02",
+  "title": "Shrub 02",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/shrub_02",
+  "license": "CC0",
+  "tris": 533,
+  "srcTris": 27254,
+  "size": [
+   1.312,
+   1.6742,
+   1.641
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 360,
+  "file": "bushes_far",
+  "node": "bush_a_far"
+ },
+ "bush_b_far": {
+  "id": "shrub_02",
+  "title": "Shrub 02",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/shrub_02",
+  "license": "CC0",
+  "tris": 580,
+  "srcTris": 27254,
+  "size": [
+   1.1102,
+   1.5063,
+   1.2789
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 360,
+  "file": "bushes_far",
+  "node": "bush_b_far"
+ },
+ "bush_c_far": {
+  "id": "shrub_02",
+  "title": "Shrub 02",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/shrub_02",
+  "license": "CC0",
+  "tris": 583,
+  "srcTris": 27254,
+  "size": [
+   1.7653,
+   1.3128,
+   2.2847
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 360,
+  "file": "bushes_far",
+  "node": "bush_c_far"
+ },
+ "bush_d_far": {
+  "id": "shrub_02",
+  "title": "Shrub 02",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/shrub_02",
+  "license": "CC0",
+  "tris": 582,
+  "srcTris": 27254,
+  "size": [
+   1.0802,
+   1.2272,
+   1.0963
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 360,
+  "file": "bushes_far",
+  "node": "bush_d_far"
+ },
+ "shrub_a": {
+  "id": "shrub_03",
+  "title": "Shrub 03",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/shrub_03",
+  "license": "CC0",
+  "tris": 1200,
+  "srcTris": 8287,
+  "size": [
+   0.2006,
+   0.4028,
+   0.1512
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 2341,
+  "file": "shrubs",
+  "node": "shrub_a"
+ },
+ "shrub_b": {
+  "id": "shrub_03",
+  "title": "Shrub 03",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/shrub_03",
+  "license": "CC0",
+  "tris": 1199,
+  "srcTris": 8287,
+  "size": [
+   0.1843,
+   0.3525,
+   0.1226
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 2341,
+  "file": "shrubs",
+  "node": "shrub_b"
+ },
+ "shrub_c": {
+  "id": "shrub_03",
+  "title": "Shrub 03",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/shrub_03",
+  "license": "CC0",
+  "tris": 1199,
+  "srcTris": 8287,
+  "size": [
+   0.0958,
+   0.3044,
+   0.1132
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 2341,
+  "file": "shrubs",
+  "node": "shrub_c"
+ },
+ "shrub_d": {
+  "id": "shrub_03",
+  "title": "Shrub 03",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/shrub_03",
+  "license": "CC0",
+  "tris": 1199,
+  "srcTris": 8287,
+  "size": [
+   0.1128,
+   0.2556,
+   0.0893
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 2341,
+  "file": "shrubs",
+  "node": "shrub_d"
+ },
+ "shrub_a_far": {
+  "id": "shrub_03",
+  "title": "Shrub 03",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/shrub_03",
+  "license": "CC0",
+  "tris": 297,
+  "srcTris": 8287,
+  "size": [
+   0.2006,
+   0.4025,
+   0.1512
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 354,
+  "file": "shrubs_far",
+  "node": "shrub_a_far"
+ },
+ "shrub_b_far": {
+  "id": "shrub_03",
+  "title": "Shrub 03",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/shrub_03",
+  "license": "CC0",
+  "tris": 300,
+  "srcTris": 8287,
+  "size": [
+   0.1843,
+   0.3525,
+   0.1225
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 354,
+  "file": "shrubs_far",
+  "node": "shrub_b_far"
+ },
+ "shrub_c_far": {
+  "id": "shrub_03",
+  "title": "Shrub 03",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/shrub_03",
+  "license": "CC0",
+  "tris": 300,
+  "srcTris": 8287,
+  "size": [
+   0.0958,
+   0.3044,
+   0.1132
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 354,
+  "file": "shrubs_far",
+  "node": "shrub_c_far"
+ },
+ "shrub_d_far": {
+  "id": "shrub_03",
+  "title": "Shrub 03",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/shrub_03",
+  "license": "CC0",
+  "tris": 299,
+  "srcTris": 8287,
+  "size": [
+   0.1125,
+   0.2556,
+   0.0892
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 354,
+  "file": "shrubs_far",
+  "node": "shrub_d_far"
+ },
+ "shrub_low": {
+  "id": "shrub_04",
+  "title": "Shrub 04",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/shrub_04",
+  "license": "CC0",
+  "tris": 1976,
+  "srcTris": 27327,
+  "size": [
+   0.5837,
+   0.2192,
+   0.1461
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 1781
+ },
+ "shrub_low_far": {
+  "id": "shrub_04",
+  "title": "Shrub 04",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/shrub_04",
+  "license": "CC0",
+  "tris": 481,
+  "srcTris": 27327,
+  "size": [
+   0.5779,
+   0.2117,
+   0.136
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 309
+ },
+ "fern_a": {
+  "id": "fern_02",
+  "title": "Fern 02",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/fern_02",
+  "license": "CC0",
+  "tris": 784,
+  "srcTris": 6232,
+  "size": [
+   0.5519,
+   0.2868,
+   0.6134
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 1575,
+  "file": "ferns",
+  "node": "fern_a"
+ },
+ "fern_b": {
+  "id": "fern_02",
+  "title": "Fern 02",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/fern_02",
+  "license": "CC0",
+  "tris": 1199,
+  "srcTris": 6232,
+  "size": [
+   0.989,
+   0.4277,
+   0.8937
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 1575,
+  "file": "ferns",
+  "node": "fern_b"
+ },
+ "fern_c": {
+  "id": "fern_02",
+  "title": "Fern 02",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/fern_02",
+  "license": "CC0",
+  "tris": 1199,
+  "srcTris": 6232,
+  "size": [
+   0.8743,
+   0.349,
+   0.7652
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 1575,
+  "file": "ferns",
+  "node": "fern_c"
+ },
+ "fern_d": {
+  "id": "fern_02",
+  "title": "Fern 02",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/fern_02",
+  "license": "CC0",
+  "tris": 816,
+  "srcTris": 6232,
+  "size": [
+   0.5728,
+   0.2131,
+   0.5933
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 1575,
+  "file": "ferns",
+  "node": "fern_d"
+ },
+ "fern_a_far": {
+  "id": "fern_02",
+  "title": "Fern 02",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/fern_02",
+  "license": "CC0",
+  "tris": 320,
+  "srcTris": 6232,
+  "size": [
+   0.5519,
+   0.2867,
+   0.6134
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 275,
+  "file": "ferns_far",
+  "node": "fern_a_far"
+ },
+ "fern_b_far": {
+  "id": "fern_02",
+  "title": "Fern 02",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/fern_02",
+  "license": "CC0",
+  "tris": 320,
+  "srcTris": 6232,
+  "size": [
+   0.9802,
+   0.4246,
+   0.887
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 275,
+  "file": "ferns_far",
+  "node": "fern_b_far"
+ },
+ "fern_c_far": {
+  "id": "fern_02",
+  "title": "Fern 02",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/fern_02",
+  "license": "CC0",
+  "tris": 320,
+  "srcTris": 6232,
+  "size": [
+   0.8705,
+   0.3449,
+   0.7502
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 275,
+  "file": "ferns_far",
+  "node": "fern_c_far"
+ },
+ "fern_d_far": {
+  "id": "fern_02",
+  "title": "Fern 02",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/fern_02",
+  "license": "CC0",
+  "tris": 320,
+  "srcTris": 6232,
+  "size": [
+   0.5728,
+   0.2131,
+   0.5933
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 275,
+  "file": "ferns_far",
+  "node": "fern_d_far"
+ },
+ "tree_wide": {
+  "id": "island_tree_02",
+  "title": "Island Tree 02",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/island_tree_02",
+  "license": "CC0",
+  "tris": 7983,
+  "srcTris": 111218,
+  "size": [
+   3.8124,
+   3.4292,
+   3.9897
+  ],
+  "tex": [
+   "1024x1024",
+   "512x512"
+  ],
+  "kb": 1935
+ },
+ "tree_wide_far": {
+  "id": "island_tree_02",
+  "title": "Island Tree 02",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/island_tree_02",
+  "license": "CC0",
+  "tris": 2705,
+  "srcTris": 111218,
+  "size": [
+   3.8858,
+   3.4485,
+   4.0365
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 780
+ },
+ "tree_tall": {
+  "id": "island_tree_01",
+  "title": "Island Tree 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/island_tree_01",
+  "license": "CC0",
+  "tris": 7965,
+  "srcTris": 148285,
+  "size": [
+   4.8454,
+   4.9571,
+   4.7232
+  ],
+  "tex": [
+   "1024x1024",
+   "512x512"
+  ],
+  "kb": 1996
+ },
+ "tree_tall_far": {
+  "id": "island_tree_01",
+  "title": "Island Tree 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/island_tree_01",
+  "license": "CC0",
+  "tris": 3812,
+  "srcTris": 148285,
+  "size": [
+   4.9066,
+   4.989,
+   4.7386
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 830
  }
 }

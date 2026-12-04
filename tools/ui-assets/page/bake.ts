@@ -38,7 +38,7 @@ const shots = async (name: string, dir: string, sizes = SIZES): Promise<Out[]> =
 };
 for (const n of Object.keys(ITEM_DEFS)) JOBS['icon:item:' + n] = () => shots(n, 'item/');
 for (const n of GLYPH_LIST) JOBS['icon:glyph:' + n] = () => shots(n, 'glyph/');
-for (const n of Object.keys(HW_DEFS)) JOBS['icon:hw:' + n] = () => shots(n, 'hw/', [32, 64, 128]);
+for (const n of Object.keys(HW_DEFS)) JOBS['icon:hw:' + n] = () => shots(n, 'hw/', HW_DEFS[n].sizes ?? [32, 64, 128]);
 // input prompts (pad buttons, mouse, typewriter keys): stills 48 / 96 device px tall, wide ones twice as wide
 for (const [n, d] of Object.entries(PROMPT_DEFS)) JOBS['icon:prompt:' + n] = async () => {
   const o = await build(n); if (!o) throw new Error('no model for ' + n); const k = d.aspect ?? 1;
@@ -109,12 +109,6 @@ for (const id of ['anchor', 'lantern', 'compass', 'w/chest', 'w/pocket_watch', '
   const o = normalize(g.scene); const b = new (await import('three')).Box3().setFromObject(o); console.log(id, JSON.stringify(b.min), JSON.stringify(b.max));
   let n = 0; o.traverse((m) => { if ((m as any).isMesh) { n++; console.log('  mesh', m.name, (m as any).material?.name, (m as any).geometry?.attributes?.position?.count); } });
   return [png(`tools/ui-assets/.cache/preview/ui-${id.replace('w/', 'w-')}.png`, bake(o, 256, 256, { yaw: 0.5, pitch: 0.35 }))];
-};
-// the compass needle from straight above (which arm is north?)
-JOBS['preview:ui-needle'] = async () => {
-  const { normalize } = await import('../../../src/ui/models'); const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/ui/models/compass.glb');
-  const o = normalize(g.scene); o.traverse((m) => { if (/lid/i.test(m.name)) m.visible = false; if (/needle/i.test(m.name)) m.rotation.y += 3 * Math.PI / 4; });
-  return [png('tools/ui-assets/.cache/preview/ui-needle.png', bake(o, 768, 768, { yaw: 0, pitch: Math.PI / 2 - 0.01, fill: 1.6, shadow: 0, ao: 0 }))];
 };
 // previews of the cached source models (not shipped): tools/ui-assets/.cache/preview/<id>.png
 for (const id of PH_MODELS as string[]) JOBS['preview:' + id] = async () => {

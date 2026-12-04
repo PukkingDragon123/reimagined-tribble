@@ -10,8 +10,8 @@ import { installToasts } from './toast';
 
 export { ui, h, sounds, subst, sleep, frames, SFX, LAYERS, type SfxRole, type LayerName } from './ui';
 export { FocusNav, uiBlocked, topNav, setKbdNav, navHoldKeys, onArrow, type NavOpts } from './nav';
-export { icon, iconURL, itemIcon, setIcon, hasIcon, setIconZoom, ICON_NAMES, type IconOpts } from './icons';
-export { ITEM_ICONS, GLYPH_ICONS, HW_SPRITES } from './gen/iconList';
+export { icon, iconURL, promptURL, itemIcon, setIcon, hasIcon, setIconZoom, ICON_NAMES, type IconOpts } from './icons';
+export { ITEM_ICONS, GLYPH_ICONS, HW_SPRITES, PROMPT_ICONS } from './gen/iconList';
 export { hangAnchor, hangLantern, compassDial, bottleBob, floatIcon, type LiveObject, type HangOpts, type LanternOpts, type DialOpts, type BobOpts, type FloatIconOpts, type FloatIcon } from './live';
 export { bake, shoot, shootInto, studio, devPx, type ShotOpts, type LiveShadow } from './studio';
 export { TEX, installTextures, paperSheet, type SheetOpts } from './textures';

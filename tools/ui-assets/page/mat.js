@@ -40,28 +40,28 @@ export function grade(o, G) {
 // ---------------------------------------------------------------- material table
 // src: cache dir · out: tile px written · ns: normal strength · amb: ambient share · spec/shin: sheen · metal · G: grade
 export const MATS = {
-  walnut: { src: 'ph/wood_table_worn', out: 512, ns: 1.2, spec: 0.22, G: { exp: 0.62, sat: 0.92, tint: [1, 0.93, 0.86], con: 1.08 } },
-  oak: { src: 'ph/wood_cabinet_worn_long', out: 512, ns: 1.2, spec: 0.2, G: { exp: 0.78, sat: 0.86, con: 1.05 } },
-  teak: { src: 'ph/wood_floor_deck', out: 512, ns: 1.1, spec: 0.2, G: { exp: 0.72, sat: 0.72, tint: [1, 0.9, 0.82], con: 1.05 } },
-  drift: { src: 'ph/weathered_planks', out: 512, ns: 1.2, spec: 0.12, G: { exp: 1.05, sat: 0.7 } },
-  deck: { src: 'ph/dark_wooden_planks', out: 512, ns: 1.2, spec: 0.12, G: { exp: 1.0, sat: 0.9, tint: [1, 0.95, 0.88] } },
-  frame: { src: 'ph/dark_wood', out: 512, ns: 1.0, spec: 0.3, G: { exp: 0.62, sat: 0.85, con: 1.1 } },
-  veneer: { src: 'ph/smoked_walnut_veneer', out: 512, ns: 1.0, spec: 0.3, G: { exp: 0.62, sat: 0.9, tint: [0.95, 0.82, 0.68], con: 1.15 } },
-  brass: { src: 'acg/Metal048B', out: 512, ns: 1.2, metal: 1, env: 1.0, G: { exp: 0.56, sat: 1.0, tint: [1.0, 0.78, 0.44], con: 1.2 } },
-  gold: { src: 'acg/Metal048C', out: 512, ns: 1.1, metal: 1, env: 1.1, G: { exp: 0.7, sat: 1.05, tint: [1.0, 0.8, 0.4], con: 1.15 } },
-  iron: { src: 'acg/Metal054A', out: 512, ns: 1.2, metal: 1, env: 0.9, G: { exp: 0.36, sat: 0.4, tint: [0.95, 0.97, 1.0], con: 1.1 } },
-  rust: { src: 'acg/Metal056C', out: 512, ns: 1.2, spec: 0.1, G: { exp: 0.55, sat: 0.75 } },
-  leather: { src: 'ph/fabric_leather_02', out: 512, ns: 1.3, spec: 0.35, shin: 16, G: { exp: 0.7, sat: 0.9, con: 1.05 } },
-  'leather-dark': { src: 'acg/Leather014', out: 512, ns: 1.4, spec: 0.3, shin: 16, G: { exp: 0.9, sat: 0.95, con: 1.05 } },
-  'leather-black': { src: 'acg/Leather026', out: 512, ns: 1.5, spec: 0.35, shin: 18, G: { exp: 1.5, sat: 0.8, tint: [1, 0.95, 0.9] } },
-  'leather-red': { src: 'ph/brown_leather', out: 512, ns: 1.3, spec: 0.3, shin: 16, G: { exp: 0.9, sat: 1.25, tint: [1.15, 0.55, 0.45], con: 1.05 } },
+  walnut: { src: 'ph/wood_table_worn', out: 1024, ns: 1.2, spec: 0.22, G: { exp: 0.62, sat: 0.92, tint: [1, 0.93, 0.86], con: 1.08 } },
+  oak: { src: 'ph/wood_cabinet_worn_long', out: 1024, ns: 1.2, spec: 0.2, G: { exp: 0.78, sat: 0.86, con: 1.05 } },
+  teak: { src: 'ph/wood_floor_deck', out: 1024, ns: 1.1, spec: 0.2, G: { exp: 0.72, sat: 0.72, tint: [1, 0.9, 0.82], con: 1.05 } },
+  drift: { src: 'ph/weathered_planks', out: 1024, ns: 1.2, spec: 0.12, G: { exp: 1.05, sat: 0.7 } },
+  deck: { src: 'ph/dark_wooden_planks', out: 1024, ns: 1.2, spec: 0.12, G: { exp: 1.0, sat: 0.9, tint: [1, 0.95, 0.88] } },
+  frame: { src: 'ph/dark_wood', out: 1024, ns: 1.0, spec: 0.3, G: { exp: 0.62, sat: 0.85, con: 1.1 } },
+  veneer: { src: 'ph/smoked_walnut_veneer', out: 1024, ns: 1.0, spec: 0.3, G: { exp: 0.62, sat: 0.9, tint: [0.95, 0.82, 0.68], con: 1.15 } },
+  brass: { src: 'acg/Metal048B', out: 1024, ns: 1.2, metal: 1, env: 1.0, G: { exp: 0.56, sat: 1.0, tint: [1.0, 0.78, 0.44], con: 1.2 } },
+  gold: { src: 'acg/Metal048C', out: 1024, ns: 1.1, metal: 1, env: 1.1, G: { exp: 0.7, sat: 1.05, tint: [1.0, 0.8, 0.4], con: 1.15 } },
+  iron: { src: 'acg/Metal054A', out: 1024, ns: 1.2, metal: 1, env: 0.9, G: { exp: 0.36, sat: 0.4, tint: [0.95, 0.97, 1.0], con: 1.1 } },
+  rust: { src: 'acg/Metal056C', out: 1024, ns: 1.2, spec: 0.1, G: { exp: 0.55, sat: 0.75 } },
+  leather: { src: 'ph/fabric_leather_02', out: 1024, ns: 1.3, spec: 0.35, shin: 16, G: { exp: 0.7, sat: 0.9, con: 1.05 } },
+  'leather-dark': { src: 'acg/Leather014', out: 1024, ns: 1.4, spec: 0.3, shin: 16, G: { exp: 0.9, sat: 0.95, con: 1.05 } },
+  'leather-black': { src: 'acg/Leather026', out: 1024, ns: 1.5, spec: 0.35, shin: 18, G: { exp: 1.5, sat: 0.8, tint: [1, 0.95, 0.9] } },
+  'leather-red': { src: 'ph/brown_leather', out: 1024, ns: 1.3, spec: 0.3, shin: 16, G: { exp: 0.9, sat: 1.25, tint: [1.15, 0.55, 0.45], con: 1.05 } },
   parch: { src: 'acg/Paper003', out: 1024, ns: 1.1, spec: 0.05, amb: 0.66, G: { exp: 0.84, sat: 1.0, tint: [1.0, 0.83, 0.57], con: 1.06 } },
   poster: { src: 'acg/Paper002', out: 1024, ns: 1.5, spec: 0.05, amb: 0.6, G: { exp: 1.1, sat: 1.1, tint: [1.08, 0.86, 0.56], con: 1.04 } },
-  blueprint: { src: 'acg/Paper001', out: 512, ns: 1.4, spec: 0.04, amb: 0.6, G: { exp: 0.42, sat: 1, tint: [0.42, 0.72, 1.35], con: 1.05 } },
-  canvas: { src: 'ph/rough_linen', out: 512, ns: 1.4, spec: 0.05, G: { exp: 0.95, sat: 0.12, tint: [1.0, 0.94, 0.82] } },
-  rope: { src: 'ph/rough_linen', out: 512, ns: 1.6, spec: 0.05, G: { exp: 0.62, sat: 0.6, tint: [1.0, 0.78, 0.5] } },
-  velvet: { src: 'ph/velour_velvet', out: 512, ns: 1.0, spec: 0.05, G: { exp: 0.55, sat: 0.95, tint: [0.9, 0.8, 0.82] } },
-  stone: { src: 'ph/slate_floor', out: 512, ns: 1.2, spec: 0.25, G: { exp: 0.8, sat: 0.6 } },
+  blueprint: { src: 'acg/Paper001', out: 1024, ns: 1.4, spec: 0.04, amb: 0.6, G: { exp: 0.42, sat: 1, tint: [0.42, 0.72, 1.35], con: 1.05 } },
+  canvas: { src: 'ph/rough_linen', out: 1024, ns: 1.4, spec: 0.05, G: { exp: 0.95, sat: 0.12, tint: [1.0, 0.94, 0.82] } },
+  rope: { src: 'ph/rough_linen', out: 1024, ns: 1.6, spec: 0.05, G: { exp: 0.62, sat: 0.6, tint: [1.0, 0.78, 0.5] } },
+  velvet: { src: 'ph/velour_velvet', out: 1024, ns: 1.0, spec: 0.05, G: { exp: 0.55, sat: 0.95, tint: [0.9, 0.8, 0.82] } },
+  stone: { src: 'ph/slate_floor', out: 1024, ns: 1.2, spec: 0.25, G: { exp: 0.8, sat: 0.6 } },
 };
 
 const mapCache = new Map();
@@ -239,7 +239,7 @@ const EXTRA = { blueprint: blueprintGrid, parch: mottle(0.55, 11), poster: mottl
 for (const k of Object.keys(MATS)) MAT_JOBS['mat:' + k] = async () => [webp(`public/ui/tex/${k}.webp`, await bakeTile(k, EXTRA[k] || null))];
 MAT_JOBS['mat:strap'] = async () => [png('public/ui/tex/strap.png', await bakeBevel({ mat: 'leather', B: 30, P: 2, Pv: 128, R: 6, s: 2, profile: 'pillow', depth: 6, fill: true, extras: stitches([9], 9, 5, 1.8) }))];
 MAT_JOBS['mat:glass'] = async () => { // rain on glass: droplets where the slate's roughness pools, a lit cap and a dark refracting rim
-  const M = await maps('stone', 512); const s = M.size; const c = canvas(s, s); const g = c.getContext('2d'); const im = g.createImageData(s, s); const D = im.data;
+  const M = await maps('stone', 1024); const s = M.size; const c = canvas(s, s); const g = c.getContext('2d'); const im = g.createImageData(s, s); const D = im.data;
   for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
     const r = M.rough[y * s + x]; if (r > 0.4) continue; const up = M.rough[((y + s - 2) % s) * s + x], dn = M.rough[((y + 2) % s) * s + x]; const i = (y * s + x) * 4;
     if (up > 0.4) { D[i] = 236; D[i + 1] = 248; D[i + 2] = 255; D[i + 3] = 150; } else if (dn > 0.4) { D[i] = 10; D[i + 1] = 24; D[i + 2] = 34; D[i + 3] = 90; } else { D[i] = 160; D[i + 1] = 196; D[i + 2] = 214; D[i + 3] = 34; }
@@ -267,10 +267,10 @@ PL('plate-black', { mat: 'leather-black', B: 24, P: 256, Pv: 32, s: 2, R: 10, pr
 for (const k of ['torn', 'burnt', 'deckle']) MAT_JOBS['mask:' + k] = async () => [png(`public/ui/mask/${k}.png`, bakeEdgeMask(k))];
 MAT_JOBS['mask:overlays'] = async () => [png('public/ui/frame/burnt.png', bakeEdgeOverlay('burnt')), png('public/ui/frame/torn.png', bakeEdgeOverlay('torn'))];
 
-// PBR map sets for the 3D models built in code (glyph reliefs, coins, chain, needle...): 512 px JPEG
+// PBR map sets for the 3D models built in code (glyph reliefs, coins, chain, needle...): full source resolution (1K) JPEG
 export const PBR = { brass: 'acg/Metal048B', gold: 'acg/Metal048C', iron: 'acg/Metal054A', rust: 'acg/Metal056C', wood: 'ph/wood_table_worn', darkwood: 'ph/dark_wood', leather: 'ph/fabric_leather_02', leatherred: 'ph/brown_leather', canvas: 'ph/rough_linen', velvet: 'ph/velour_velvet', paper: 'acg/Paper003' };
 for (const [k, src] of Object.entries(PBR)) MAT_JOBS['pbr:' + k] = async () => {
   const outs = [];
-  for (const m of ['diff', 'nor', 'rough']) { try { const im = await loadImg(`/tools/ui-assets/.cache/${src}/${m}.jpg`); outs.push(out(`public/ui/pbr/${k}/${m}.jpg`, resize(im, 512, 512), 'image/jpeg', 0.86)); } catch { /* optional map */ } }
+  for (const m of ['diff', 'nor', 'rough']) { try { const im = await loadImg(`/tools/ui-assets/.cache/${src}/${m}.jpg`); outs.push(out(`public/ui/pbr/${k}/${m}.jpg`, resize(im, im.naturalWidth || 1024, im.naturalHeight || 1024), 'image/jpeg', 0.88)); } catch { /* optional map */ } }
   return outs;
 };

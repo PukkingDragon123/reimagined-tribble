@@ -521,7 +521,10 @@ function bumper(t: string, left: boolean) {
   const ro = (outer: boolean) => (outer ? R : r);
   s.moveTo(x0 + ro(left), y0); s.lineTo(x0 + w - ro(!left), y0); s.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + ro(!left)); s.lineTo(x0 + w, y0 + h - ro(!left)); s.quadraticCurveTo(x0 + w, y0 + h, x0 + w - ro(!left), y0 + h);
   s.lineTo(x0 + ro(left), y0 + h); s.quadraticCurveTo(x0, y0 + h, x0, y0 + h - ro(left)); s.lineTo(x0, y0 + ro(left)); s.quadraticCurveTo(x0, y0, x0 + ro(left), y0);
-  return G(plate(s, 0.2, 0.07, PAD, (g, W, H) => label(g, t, W / 2, H / 2 + H * 0.04, H * 0.62)));
+  return G(plate(s, 0.2, 0.07, PAD, (g, W, H) => {
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(255,255,255,.14)'); gr.addColorStop(0.45, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.25)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    label(g, t, W / 2, H / 2 + H * 0.04, H * 0.46);
+  }));
 }
 function trigger(t: string, left: boolean) {
   const s = new THREE.Shape(), w = 0.86; s.moveTo(-w / 2, -0.5); s.lineTo(w / 2, -0.5); s.lineTo(w / 2, 0.12);
@@ -559,10 +562,10 @@ function mouse(btn: 'l' | 'r' | 'm' | '') {
   const s = new THREE.Shape(), w = 0.62, L = 1.0;   // an egg seen from above: narrow at the buttons
   s.moveTo(0, -L / 2); s.bezierCurveTo(w * 0.62, -L / 2, w * 0.56, L * 0.18, w * 0.44, L * 0.36); s.bezierCurveTo(w * 0.36, L * 0.5, w * 0.12, L * 0.52, 0, L * 0.52);
   s.bezierCurveTo(-w * 0.12, L * 0.52, -w * 0.36, L * 0.5, -w * 0.44, L * 0.36); s.bezierCurveTo(-w * 0.56, L * 0.18, -w * 0.62, -L / 2, 0, -L / 2);
-  const body = plate(s, 0.08, 0.15, 0xe4dac6, (g, W, H) => {
-    const top = H * 0.06, split = H * 0.44, gold = '#e6a93a';
+  const body = plate(s, 0.08, 0.15, 0xcdbf9f, (g, W, H) => {
+    const top = H * 0.06, split = H * 0.44, gold = '#f0a21c';
     const shade = g.createLinearGradient(0, 0, W, H); shade.addColorStop(0, 'rgba(255,255,255,.18)'); shade.addColorStop(1, 'rgba(60,40,20,.25)'); g.fillStyle = shade; g.fillRect(0, 0, W, H);
-    if (btn === 'l' || btn === 'r') { g.fillStyle = gold; g.globalAlpha = 0.92; g.fillRect(btn === 'l' ? 0 : W / 2, 0, W / 2, split); g.globalAlpha = 1; }
+    if (btn === 'l' || btn === 'r') { g.fillStyle = gold; g.fillRect(btn === 'l' ? 0 : W / 2, 0, W / 2, split); }
     g.strokeStyle = 'rgba(40,28,16,.75)'; g.lineWidth = W * 0.012; g.beginPath(); g.moveTo(W / 2, top); g.lineTo(W / 2, split); g.moveTo(W * 0.06, split); g.quadraticCurveTo(W / 2, split + H * 0.05, W * 0.94, split); g.stroke();
     g.fillStyle = '#18120c'; g.fillRect(W / 2 - W * 0.05, H * 0.15, W * 0.1, H * 0.17);
   }, { roughness: 0.42, clearcoat: 0.45 });
@@ -631,9 +634,9 @@ export const KEY_IDS: Record<string, string> = {
   Esc: 'esc', Tab: 'tab', Shift: 'shift', Ctrl: 'ctrl', Alt: 'alt', Space: 'space', Enter: 'enter', Bksp: 'bksp', Caps: 'caps', PgUp: 'pgup', PgDn: 'pgdn',
   '↑': 'up', '↓': 'down', '←': 'left', '→': 'right', '+': 'plus', '-': 'minus', '`': 'grave', '[': 'lbracket', ']': 'rbracket', ';': 'semicolon', "'": 'quote', ',': 'comma', '.': 'period', '/': 'slash', '\\': 'backslash',
 };
-const PP: ShotOpts = { yaw: 0, pitch: 0.78, fill: 0.86, shadow: 0.45, ao: 0.35, rim: 0.4 };
-const PF: ShotOpts = { yaw: 0, pitch: 0.36, fill: 0.9, shadow: 0.45, ao: 0.35, rim: 0.4 };
-const PK: ShotOpts = { yaw: 0, pitch: 0.82, fill: 0.88, shadow: 0.5, ao: 0.4, rim: 0.35 };
+const PP: ShotOpts = { yaw: 0, pitch: 0.78, fill: 0.93, shadow: 0.4, ao: 0.35, rim: 0.4 };
+const PF: ShotOpts = { yaw: 0, pitch: 0.36, fill: 0.95, shadow: 0.4, ao: 0.35, rim: 0.4 };
+const PK: ShotOpts = { yaw: 0, pitch: 0.82, fill: 0.95, shadow: 0.42, ao: 0.4, rim: 0.35 };
 const P = (build: () => Promise<THREE.Object3D | null> | THREE.Object3D, pose: ShotOpts, aspect = 1): IconDef => ({ kind: 'prompt', build: async () => build(), pose, aspect });
 export const PROMPT_DEFS: Record<string, IconDef> = {
   ...Object.fromEntries(Object.entries(XB).map(([k, c]) => ['xbox-' + k, P(() => faceButton(c, letterMark(k.toUpperCase())), PP)])),
@@ -651,17 +654,19 @@ export const PROMPT_DEFS: Record<string, IconDef> = {
 
 // ------------------------------------------------------------------ the porthole: a crew token's brass bezel (two rings, the HP channel open between)
 async function porthole(): Promise<THREE.Object3D> {
-  const m = await mat('brass', { repeat: 1, rough: 0.8 });
-  const outer = planarUV(lathe([[0.4, 0], [0.5, 0], [0.505, 0.03], [0.49, 0.075], [0.47, 0.085], [0.43, 0.08], [0.415, 0.05], [0.4, 0.03]], m, 96), 0.9);
-  const inner = planarUV(lathe([[0.3, 0], [0.345, 0], [0.35, 0.03], [0.34, 0.06], [0.32, 0.065], [0.3, 0.055], [0.29, 0.03]], m, 96), 0.9);
+  const m = await mat('brass', { repeat: 2, rough: 0.74, color: 0xc49c62 });
+  // outer band 0.437-0.507 (flat, a raised outer lip, bolted), inner bezel 0.332-0.39 (frames the portrait);
+  // the HP channel between them stays open
+  const outer = planarUV(lathe([[0.437, 0], [0.505, 0], [0.509, 0.022], [0.505, 0.052], [0.494, 0.062], [0.482, 0.056], [0.462, 0.054], [0.447, 0.05], [0.439, 0.036], [0.437, 0.016]], m, 120), 0.9);
+  const inner = planarUV(lathe([[0.332, 0], [0.388, 0], [0.391, 0.026], [0.384, 0.052], [0.368, 0.06], [0.346, 0.056], [0.335, 0.04]], m, 120), 0.9);
   const g = G(outer, inner);
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; const b = planarUV(lathe(domeProf(0.022, 0.014, 0.004, 10), m, 20), 4); at(b, Math.cos(a) * 0.452, 0.078, Math.sin(a) * 0.452); g.add(b); }
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; const b = planarUV(lathe(domeProf(0.016, 0.012, 0.003, 10), m, 20), 4); at(b, Math.cos(a) * 0.4705, 0.054, Math.sin(a) * 0.4705); g.add(b); }
   return g;
 }
 
 // ------------------------------------------------------------------ the catalogue
 export type IconKind = 'item' | 'glyph' | 'hw' | 'prompt';
-export interface IconDef { kind: IconKind; build: () => Promise<THREE.Object3D | null>; pose?: ShotOpts; /** still width / height (default 1) */ aspect?: number }
+export interface IconDef { kind: IconKind; build: () => Promise<THREE.Object3D | null>; pose?: ShotOpts; /** still width / height (default 1) */ aspect?: number; /** still sizes (device px) when not the family's */ sizes?: number[] }
 const I = (build: () => Promise<THREE.Object3D | null>, pose?: ShotOpts): IconDef => ({ kind: 'item', build, pose });
 const gild = (o: THREE.Object3D | null) => (o ? retint(o, (m) => { m.color = new THREE.Color(0xd09a3c); m.metalness = 1; m.roughness = 0.3; m.map = null; }) : null);
 const rust = (o: THREE.Object3D | null) => (o ? retint(o, (m) => { m.color.multiply(new THREE.Color(0xb07a58)); m.roughness = Math.min(1, m.roughness + 0.3); m.metalness *= 0.5; }) : null);
@@ -713,7 +718,7 @@ export const HW_DEFS: Record<string, IconDef> = {
   rivet: { kind: 'hw', build: rivet, pose: TOP }, nail: { kind: 'hw', build: nail, pose: TOP }, bracket: { kind: 'hw', build: bracket, pose: { ...TOP, pitch: 1.4 } },
   buckle: { kind: 'hw', build: buckle, pose: TOP }, seal: { kind: 'hw', build: seal, pose: TOP }, medal: { kind: 'hw', build: medal, pose: TOP },
   knob: { kind: 'hw', build: knob, pose: { yaw: 0, pitch: 0.05, fill: 0.95, shadow: 0, rim: 0.3 } },
-  porthole: { kind: 'hw', build: porthole, pose: { yaw: 0, pitch: Math.PI / 2 - 0.001, fill: 0.985, shadow: 0.55, ao: 0.5, rim: 0.25 } },
+  porthole: { kind: 'hw', build: porthole, pose: { yaw: 0, pitch: Math.PI / 2 - 0.001, fill: 0.985, shadow: 0, ao: 0.5, rim: 0.25 }, sizes: [96, 192] },
 };
 /** glyph names (game-icons sources in tools/ui-assets/manifest.mjs); each is a cast-brass relief */
 export const GLYPH_POSE: ShotOpts = { yaw: 0.28, pitch: 0.3, fill: 0.84, shadow: 0.5, ao: 0.45, rim: 0.45, key: 1.1 };

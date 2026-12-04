@@ -1,8 +1,6 @@
-// Pixel painter for every procedural UI surface (textures, frames, icons, paper, glyph art).
-// Ported from the owner's PixelCanvas (Lerfolese src/gfx/pixel.js + ui2d/scholar.js) to TS:
-// a Uint32 pixel buffer painted in hand-picked ramps, Bayer/checker dithering on band edges,
-// SDF bevelled shapes lit from the top-left, 1 px dark outlines. Painted at art resolution and
-// shown at integer scale with `image-rendering: pixelated`.
+// LEGACY pixel painter (the superseded pixel pass). The owner ruled out low-res / pixel art in the UI: nothing in
+// src/ui paints with Pix any more; only the hash / noise helpers (h2, vnoise) are still used (poster, transitions).
+// Do not use Pix for new UI art: photograph a model in the studio (studio.ts / models.ts) instead.
 
 export type Ramp = number[];
 

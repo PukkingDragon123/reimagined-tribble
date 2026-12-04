@@ -20,12 +20,15 @@
 .token { position: relative; width: 96px; height: 96px; padding: 0; border: 0; background: none; flex: none; transition: transform .16s var(--ease-pop), filter .2s; }
 .token .tk-portrait { position: absolute; left: 13px; top: 13px; width: 70px; height: 70px; overflow: hidden; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #4a3a4a, #140a10 75%); }
 .token .tk-portrait canvas, .token .tk-portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.token .tk-ring { position: absolute; left: 0; top: 0; width: 96px; height: 96px; filter: drop-shadow(0 3px 1px rgba(10, 5, 3, .55)); }
+.token .tk-hp { position: absolute; left: 0; top: 0; width: 96px; height: 96px; }
+.token .tk-ring { position: absolute; left: 0; top: 0; width: 96px; height: 96px; background: var(--spr-porthole) center / 100% 100% no-repeat; filter: drop-shadow(0 3px 2px rgba(10, 5, 3, .6)); transition: filter .2s; }
+.token.sel .tk-ring { filter: drop-shadow(0 3px 2px rgba(10, 5, 3, .6)) brightness(1.18) sepia(.25); }
+.token.down .tk-ring { filter: drop-shadow(0 3px 2px rgba(10, 5, 3, .6)) grayscale(.85) brightness(.6); }
 .token .tk-pips { position: absolute; left: 50%; bottom: -4px; display: flex; gap: 2px; transform: translateX(-50%); }
 .token .tk-pip { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #1c1014; box-shadow: inset 0 0 0 2px #7b4a1a; animation: pip-in .3s var(--ease-pop) both; }
 @keyframes pip-in { from { transform: scale(0); } }
 .token .tk-key { position: absolute; left: -6px; top: -4px; }
-.token .tk-key .kc { min-width: 26px; height: 26px; padding: 0 6px 2px; }
+.token .tk-key .glyph { --gh: 30px; }
 .token .tk-name { position: absolute; top: 100%; left: 50%; margin-top: 8px; transform: translateX(-50%); white-space: nowrap; font-family: var(--font-title); font-size: 16px; line-height: 16px; color: var(--cream);
   text-shadow: 0 1px 1px #140a06, 0 2px 3px rgba(0, 0, 0, .75), 0 0 8px rgba(0, 0, 0, .35); }
 .token:hover, .token:focus { transform: translateY(-3px); }

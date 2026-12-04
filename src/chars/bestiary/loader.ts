@@ -1,6 +1,7 @@
 // Loads a bestiary creature (lowpix GLB + baked normal map + eye-frame strip) into a shared template:
 // every part node becomes a bone, all part meshes are merged into one SkinnedMesh per material class
-// (solid / card / wet / glow / metal / eyeL / eyeR), so a creature costs ~4-7 draw calls whatever its part count.
+// (solid / fur / card / wet / glow / metal / eyeL / eyeR), so a creature costs ~4-8 draw calls whatever its part count.
+// Maps: <id>.glb atlas (albedo) + <id>_n.jpg (tangent normals) + <id>_orm.jpg (R = baked AO, G = per-texel roughness).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -16,6 +17,7 @@ export interface CreatureTemplate {
   tris: number;
   atlas: THREE.Texture;
   eyeTex: THREE.Texture | null;
+  orm: THREE.Texture | null;
 }
 
 const BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
@@ -43,7 +45,7 @@ export function clearTemplates() {
       const m = o as THREE.SkinnedMesh;
       if (m.isSkinnedMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
     });
-    t.atlas.dispose(); t.eyeTex?.dispose();
+    t.atlas.dispose(); t.eyeTex?.dispose(); t.orm?.dispose();
   }
   ready.clear(); pending.clear();
 }
@@ -59,9 +61,10 @@ function tex(t: THREE.Texture, srgb: boolean, aniso = 8) {
 async function build(id: CreatureId): Promise<CreatureTemplate> {
   const cfg = CREATURE_CFG[id];
   if (!cfg) throw new Error('[bestiary] no cfg for ' + id);
-  const [gltf, nrm, eyes] = await Promise.all([
+  const [gltf, nrm, orm, eyes] = await Promise.all([
     gltfLoader.loadAsync(url(id + '.glb')),
     texLoader.loadAsync(url(id + '_n.jpg')).catch(() => null),
+    texLoader.loadAsync(url(id + '_orm.jpg')).catch(() => null),
     cfg.eyes ? texLoader.loadAsync(url(id + '_eyes.png')).catch(() => null) : Promise.resolve(null),
   ]);
   const json = gltf.parser.json as { nodes: { name: string }[] };
@@ -100,6 +103,7 @@ async function build(id: CreatureId): Promise<CreatureTemplate> {
   if (!atlas) throw new Error('[bestiary] no atlas in ' + id);
   tex(atlas, true);
   if (nrm) tex(nrm, false);
+  if (orm) tex(orm, false);
   if (eyes) tex(eyes, true, 4);
 
   // ---- geometry groups
@@ -160,7 +164,7 @@ async function build(id: CreatureId): Promise<CreatureTemplate> {
     list.forEach((g) => g.dispose());
     geo.computeBoundingSphere();
     tris += (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
-    const mat = makeMat(cfg, kind, card, atlas, nrm, eyes);
+    const mat = makeMat(cfg, kind, card, atlas, nrm, orm, eyes);
     const sm = new THREE.SkinnedMesh(geo, mat);
     sm.name = key;
     sm.userData.kind = kind;
@@ -181,20 +185,30 @@ async function build(id: CreatureId): Promise<CreatureTemplate> {
     clips.set(a.name, new THREE.AnimationClip(a.name, a.duration, tracks));
   }
   scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
-  return { id, cfg, root, clips, tris: Math.round(tris), atlas, eyeTex: eyes };
+  return { id, cfg, root, clips, tris: Math.round(tris), atlas, eyeTex: eyes, orm };
 }
 
 function makeMat(cfg: CreatureCfg, kind: MatKind, card: boolean, atlas: THREE.Texture, nrm: THREE.Texture | null,
-  eyes: THREE.Texture | null): THREE.MeshStandardMaterial {
+  orm: THREE.Texture | null, eyes: THREE.Texture | null): THREE.MeshStandardMaterial {
   const eye = (kind === 'eyeL' || kind === 'eyeR') && !!eyes;
-  const m = new THREE.MeshStandardMaterial({
+  const o = {
     map: eye ? eyes : atlas,
     roughness: cfg.rough[kind] ?? (kind === 'wet' ? 0.25 : kind === 'metal' ? 0.35 : 0.9),
     metalness: kind === 'metal' ? 0.85 : 0,
     side: card || eye ? THREE.DoubleSide : THREE.FrontSide,
     alphaTest: card || eye ? 0.5 : 0,
-  });
+  };
+  // fur / fleece: physical sheen (soft velvet rim) on top of the baked per-texel roughness
+  const m = kind === 'fur' ? new THREE.MeshPhysicalMaterial({ ...o, sheen: cfg.fur?.sheen ?? 1,
+    sheenRoughness: cfg.fur?.roughness ?? 0.55, sheenColor: new THREE.Color(cfg.fur?.color ?? '#fff0d2') })
+    : new THREE.MeshStandardMaterial(o);
   if (nrm && !eye) { m.normalMap = nrm; m.normalScale.set(cfg.normal, -cfg.normal); }
+  if (orm && !eye) {
+    // per-texel roughness + baked occlusion; the class value becomes a multiplier (wet() lowers it further)
+    m.roughnessMap = orm; m.roughness = cfg.ormRough?.[kind] ?? 1;
+    m.aoMap = orm; m.aoMapIntensity = cfg.ao ?? 1;
+    if (kind === 'metal') m.metalness = 0.85;
+  }
   if (kind === 'glow') { m.emissive.set(0xffffff); m.emissiveMap = atlas; m.emissiveIntensity = cfg.glowBase; }
   if (eye) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }
   m.name = 'creature_' + kind;

@@ -7,6 +7,7 @@
 //   keg.userData.explosive === true; keg.userData.collider -> { type: 'circle', r: 0.29 }
 //   scene.add(scatter('grass', points));
 import * as THREE from 'three';
+import { floraGroup, floraInstances, type FloraPlacement } from './props/flora';
 import { KitSet, newInfo, type PropInfo, type PropOpts, type PropBuilder, type PropCollider, type WalkSurface, type PropLight } from './props/core';
 import { ITEMS } from './props/items';
 import { NATURE } from './props/nature';
@@ -51,6 +52,7 @@ export function prop(name: PropName | string, o: PropOpts = {}): THREE.Group {
   const g = ks.build({ name: 'prop:' + name });
   for (const e of info.extras) g.add(e);
   for (const mm of info.models) { const mg = model(mm.name, { tint: mm.tint }); mg.applyMatrix4(mm.m); g.add(mg); }
+  if (info.flora.length) g.add(floraGroup(info.flora));
   applyInfo(g, info);
   if (o.lights) for (const l of info.lights) { const pl = new THREE.PointLight(l.color, l.intensity, l.dist, 2); pl.position.set(l.x, l.y, l.z); pl.userData.night = !!l.night; g.add(pl); }
   return g;
@@ -67,6 +69,7 @@ export function applyInfo(g: THREE.Object3D, info: PropInfo) {
 // ---------------------------------------------------------------- instanced scatter
 export interface ScatterPoint { x: number; y: number; z: number; ry?: number; s?: number; tint?: THREE.ColorRepresentation }
 const glbScatter = new Map<string, { name: import('./models').ModelName; m: THREE.Matrix4; tint?: string }[]>();
+const floraScatter = new Map<string, FloraPlacement[]>();
 const scatterGeo = new Map<string, { layer: string; geo: THREE.BufferGeometry; mat: THREE.Material; depth?: THREE.Material; ink: boolean }[]>();
 /** Instance one prop look over many points: one InstancedMesh per material layer (grass, flowers, ferns, rocks,
  *  shells, bushes...). Per-instance yaw, scale and tint. Shadows off by default for tiny things. */
@@ -87,6 +90,11 @@ export function scatter(name: PropName | string, pts: ScatterPoint[], o: PropOpt
       parts = [];
       for (const c of built.children) { const mesh = c as THREE.Mesh; if (!mesh.isMesh) continue; parts.push({ layer: mesh.name, geo: mesh.geometry, mat: mesh.material as THREE.Material, depth: mesh.customDepthMaterial, ink: mesh.name === 'ink' }); }
       scatterGeo.set(key, parts);
+    }
+    const fl = floraScatter.get(key) ?? floraScatter.set(key, buildProp(name, { ...o, seed: (o.seed ?? 1) + vi * 101 }).info.flora).get(key)!;
+    for (const f of fl) { // flora-backed (grass tufts, palms): instanced + LOD'd per kind
+      const mats = list.map((p) => { q.setFromAxisAngle(up, p.ry ?? 0); const s = p.s ?? 1; return { m: new THREE.Matrix4().compose(v.set(p.x, p.y, p.z), q, sc.set(s, s, s)).multiply(f.m), tint: (p.tint as string) ?? f.tint }; });
+      g.add(floraInstances(f.kind, mats, { shadows: o.shadows }));
     }
     const glb = glbScatter.get(key) ?? glbScatter.set(key, buildProp(name, { ...o, seed: (o.seed ?? 1) + vi * 101 }).info.models).get(key)!;
     for (const mm of glb) { // GLB-backed: one instanced model per placement

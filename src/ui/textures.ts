@@ -1,6 +1,7 @@
 // UI TEXTURES: real CC0 photo materials at full resolution (Poly Haven / ambientCG, baked by tools/ui-assets/bake.mjs
 // into public/ui), exposed as CSS custom properties on :root by installTextures() (ui.init() runs it):
-//   --tex-<k>                 seamless photo tiles, 512 px (parch / poster 1024 px), shown 1:1:  var(--tex-walnut) 0 0 / 512px
+//   --tex-<k>                 seamless photo tiles at the full source resolution (1024 px), shown at 512 CSS px (1:1 at 2x DPR;
+//                             parch / poster at 1024 CSS px):  var(--tex-walnut) 0 0 / 512px
 //                             oak walnut teak drift deck frame veneer brass gold iron rust leather leather-dark leather-black
 //                             leather-red parch poster blueprint canvas rope velvet stone glass strap
 //   --frame-<k>               9-slice frames baked at 2x their CSS border:  border-image: var(--frame-wood) 40 / 20px round
@@ -58,6 +59,7 @@ export function refreshDeviceArt() {
     const need = base * k; const s = need <= 34 ? 32 : need <= 70 ? 64 : 128;
     const u = uiURL(`icons/hw/${name}-${s}.png`); TEX['spr-' + name] = u; root.setProperty('--spr-' + name, css(u));
   }
+  { const u = uiURL(`icons/hw/porthole-${96 * k <= 100 ? 96 : 192}.png`); TEX['spr-porthole'] = u; root.setProperty('--spr-porthole', css(u)); }   // crew-token bezel
   // the cursor shows at 32 CSS px x UI zoom; image-set hands the OS a still at the device size
   const dpr = Math.max(1, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1), want = 32 * zoomF() * dpr;
   const s = [32, 48, 64, 96].find((v) => v >= want * 0.95) ?? 96, scale = s / (32 * zoomF());

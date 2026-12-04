@@ -9,7 +9,7 @@ import type { Mode } from '../../core/modes';
 import { engine } from '../../core/engine';
 import { input } from '../../core/input';
 import { createSky, ENV, type Sky } from '../../gfx/sky';
-import { createOcean, type Ocean } from '../../gfx/ocean';
+import { createOcean, islandFromTerrain, type Ocean } from '../../gfx/ocean';
 import { createWeather, type Weather, type WeatherKind } from '../../gfx/weather';
 import { fx, type FxName } from '../../gfx/fx';
 import { buildIsland, islandSea, type IslandModel } from '../../gfx/island';
@@ -33,7 +33,7 @@ const CAMS: Record<string, CamPreset> = {
   low: { yaw: 2.9, pitch: 0.05, dist: 22, fov: 55 },
   high: { yaw: 1.9, pitch: 0.9, dist: 70, fov: 50 },
   island: { yaw: -0.65, pitch: 0.22, dist: 75, fov: 50 },
-  shore: { yaw: 0.4, pitch: 0.2, dist: 26, fov: 50 },
+  shore: { yaw: 1.85, pitch: 0.2, dist: 24, fov: 50 },
   under: { yaw: 2.0, pitch: -0.18, dist: 10, fov: 60 },
   /** open water beside the sloop, for effects (see spawnFx / window.__fx) */
   fx: { yaw: -2.214, pitch: 0.1, dist: 24, fov: 50 },
@@ -57,6 +57,8 @@ class SeaLab implements Mode {
   private heading = 2.2; private speed = 0; private moving = true; private sailT = 0;
   private yaw = 2.4; private pitch = 0.3; private dist = 30; private camName = 'sail';
   private wIdx = 0; private timeFlow = false; private padFx = 0;
+  /** ms spent measuring the coastlines (islandFromTerrain) */
+  fieldMs = 0;
   private floats: THREE.Object3D[] = [];
   private _v = new THREE.Vector3(); private _t = new THREE.Vector3(); private _f = new THREE.Vector3(); private _w = new THREE.Vector2();
   private drag = false; private lastX = 0; private lastY = 0;
@@ -76,7 +78,10 @@ class SeaLab implements Mode {
       try { const m = buildIsland(def, { detail: d.detail }); m.group.position.set(def.x, 0, def.z); this.scene.add(m.group); this.islands.push(m); }
       catch (e) { console.warn('sealab: island', d.id, e); }
     }
-    this.ocean.setIslands(defs.filter((d) => ISLAND[d.id]).map((d) => islandSea(ISLAND[d.id])));
+    // the sea's shallows, surf and swash follow each island's real coastline (measured from its terrain)
+    const t0 = performance.now();
+    this.ocean.setIslands(this.islands.map((m) => islandFromTerrain(m.group)));
+    this.fieldMs = performance.now() - t0;
     // the ship: the starter (origin on the waterline amidships, bow +z)
     try {
       this.ship = buildShip('starter');
@@ -129,6 +134,15 @@ class SeaLab implements Mode {
   setCam(name: string) {
     const c = CAMS[name] ?? CAMS.sail; this.camName = CAMS[name] ? name : 'sail';
     this.yaw = c.yaw; this.pitch = c.pitch; this.dist = c.dist; this.camera.fov = c.fov; this.camera.updateProjectionMatrix();
+  }
+  /** the waterline east of Mercy Rock (marched out from the centre with the sea's own shore distance) */
+  private shoreT: THREE.Vector3 | null = null;
+  private shorePoint() {
+    if (this.shoreT) return this.shoreT;
+    const s = islandSea(ISLAND.mercy_rock);
+    let d = 0;
+    while (d < s.r * 3 && this.ocean.shoreDist(s.x + d, s.z).sd <= 0) d += 0.5;
+    return (this.shoreT = new THREE.Vector3(s.x + d + 3, 0.8, s.z));
   }
   /** spawn an fx by name at the screen centre (on the water) */
   spawnFx(name: string) {
@@ -208,7 +222,7 @@ class SeaLab implements Mode {
     const fixed = this.camName === 'island' || this.camName === 'shore' || this.camName === 'fx';
     if (this.camName === 'island') tg.set(20, 6, 10);
     if (this.camName === 'fx') tg.set(100, 2.5, 75);
-    if (this.camName === 'shore') { const s = islandSea(ISLAND.mercy_rock); tg.set(s.x + s.r * 0.95, 1.2, s.z + 6); }
+    if (this.camName === 'shore') tg.copy(this.shorePoint());
     const cp = Math.cos(this.pitch), r = this.dist, yaw = this.yaw + (fixed ? 0 : this.heading);
     this.camera.position.set(tg.x + Math.sin(yaw) * cp * r, tg.y + Math.sin(this.pitch) * r, tg.z + Math.cos(yaw) * cp * r);
     if (this.camName !== 'under') this.camera.position.y = Math.max(this.camera.position.y, this.ocean.heightAt(this.camera.position.x, this.camera.position.z) + 0.6);

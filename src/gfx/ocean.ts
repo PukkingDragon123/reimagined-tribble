@@ -164,10 +164,11 @@ export class Swell {
 const _d = new THREE.Vector3(), _r2 = new THREE.Vector2();
 
 // ================================================================================================ islands
-/** An island as the sea sees it: a shoreline circle (or ellipse) and the shallow shelf round it. */
+/** An island as the sea sees it: a shoreline (an exact distance field from the terrain, or a circle / ellipse) and the
+ *  shallow shelf round it. */
 export interface Island {
   x: number; z: number;
-  /** shoreline radius (m) */
+  /** shoreline radius (m) (with a field: the radius of a disc of the same land area; used for sorting) */
   r: number;
   /** ellipse: radius along local z (default r) and rotation (rad) */
   rz?: number; rot?: number;
@@ -175,8 +176,110 @@ export interface Island {
   shelf?: number;
   /** organic shoreline wobble 0..0.15 (keep 0 when the terrain is an exact circle) */
   wobble?: number;
+  /** the real coastline as a signed distance field (islandFromTerrain); overrides the ellipse */
+  field?: ShoreField;
 }
+/** Signed distance to the shore (m, + over water) at the world points (x0 + i * size / (n - 1), z0 + j * size / (n - 1)),
+ *  row-major in j. Outside the square the distance carries on from the nearest edge. */
+export interface ShoreField { x0: number; z0: number; size: number; n: number; sd: Float32Array; half?: Uint16Array }
 export const ISL_MAX = 16;
+/** shore field resolution (texels per side); fields are packed 4 x 4 into one half-float atlas */
+export const FIELD_N = 256;
+const ATLAS_N = FIELD_N * 4;
+
+const _tv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+const _bb = new THREE.Box3();
+/**
+ * Measure an island's real coastline from its terrain: the terrain triangles (meshes whose name matches `match`,
+ * default /terrain/; all meshes when none do) are rasterised into a height grid, the waterline is found between grid
+ * points at sea `level` (sub-texel), and every point gets its exact distance to it (dead-reckoning distance transform).
+ * Coves, bays, headlands and islets all come out right. ~20-60 ms once per island (cache the result).
+ *   ocean.setIslands(islandModels.map((m) => islandFromTerrain(m.group)));
+ */
+export function islandFromTerrain(obj: THREE.Object3D, o: { level?: number; match?: RegExp; margin?: number; shelf?: number } = {}): Island {
+  const level = o.level ?? 0, N = FIELD_N, re = o.match ?? /terrain/i;
+  obj.updateMatrixWorld(true);
+  const meshes: THREE.Mesh[] = [];
+  obj.traverse((m) => { const mm = m as THREE.Mesh; if (mm.isMesh && !(mm as THREE.InstancedMesh).isInstancedMesh && re.test(mm.name)) meshes.push(mm); });
+  if (!meshes.length) obj.traverse((m) => { const mm = m as THREE.Mesh; if (mm.isMesh && !(mm as THREE.InstancedMesh).isInstancedMesh) meshes.push(mm); });
+  const box = new THREE.Box3();
+  for (const m of meshes) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); box.union(_bb.copy(m.geometry.boundingBox!).applyMatrix4(m.matrixWorld)); }
+  if (box.isEmpty()) return { x: obj.position.x, z: obj.position.z, r: 1 };
+  const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
+  const half = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2 + (o.margin ?? 40);
+  const x0 = cx - half, z0 = cz - half, size = half * 2, cell = size / (N - 1);
+  // 1. the terrain's height on the grid (highest surface wins; nothing = deep water)
+  const H = new Float32Array(N * N).fill(level - 30);
+  for (const m of meshes) {
+    const pos = m.geometry.attributes.position as THREE.BufferAttribute, idx = m.geometry.index;
+    const nt = Math.floor((idx ? idx.count : pos.count) / 3);
+    for (let t = 0; t < nt; t++) {
+      for (let k = 0; k < 3; k++) _tv[k].fromBufferAttribute(pos, idx ? idx.getX(t * 3 + k) : t * 3 + k).applyMatrix4(m.matrixWorld);
+      const A = _tv[0], B = _tv[1], C = _tv[2];
+      const ax = (A.x - x0) / cell, az = (A.z - z0) / cell, bx = (B.x - x0) / cell, bz = (B.z - z0) / cell, gx = (C.x - x0) / cell, gz = (C.z - z0) / cell;
+      const det = (bz - gz) * (ax - gx) + (gx - bx) * (az - gz);
+      if (Math.abs(det) < 1e-9) continue;
+      const i0 = Math.max(0, Math.ceil(Math.min(ax, bx, gx))), i1 = Math.min(N - 1, Math.floor(Math.max(ax, bx, gx)));
+      const j0 = Math.max(0, Math.ceil(Math.min(az, bz, gz))), j1 = Math.min(N - 1, Math.floor(Math.max(az, bz, gz)));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const u = ((bz - gz) * (i - gx) + (gx - bx) * (j - gz)) / det, v = ((gz - az) * (i - gx) + (ax - gx) * (j - gz)) / det, w = 1 - u - v;
+        if (u < -1e-6 || v < -1e-6 || w < -1e-6) continue;
+        const y = u * A.y + v * B.y + w * C.y, q = j * N + i;
+        if (y > H[q]) H[q] = y;
+      }
+    }
+  }
+  // 2. seed: where a grid edge crosses the waterline, the crossing point (linear in height) is a point of the coast
+  // (D holds squared distances in grid units until the end)
+  const D = new Float32Array(N * N).fill(1e18), PX = new Float32Array(N * N), PZ = new Float32Array(N * N);
+  let seeded = false, land = 0;
+  const seed = (q: number, i: number, j: number, q2: number, i2: number, j2: number) => {
+    const h0 = H[q] - level, h1 = H[q2] - level;
+    if ((h0 > 0) === (h1 > 0)) return;
+    const t = h0 / (h0 - h1), dx = (i2 - i) * t, dz = (j2 - j) * t, d = dx * dx + dz * dz;
+    if (d < D[q]) { D[q] = d; PX[q] = i + dx; PZ[q] = j + dz; seeded = true; }
+  };
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const q = j * N + i;
+    if (H[q] > level) land++;
+    if (i > 0) seed(q, i, j, q - 1, i - 1, j);
+    if (i < N - 1) seed(q, i, j, q + 1, i + 1, j);
+    if (j > 0) seed(q, i, j, q - N, i, j - 1);
+    if (j < N - 1) seed(q, i, j, q + N, i, j + 1);
+  }
+  const r = Math.max(2, Math.sqrt((land * cell * cell) / Math.PI));
+  if (!seeded) return { x: cx, z: cz, r, shelf: o.shelf };
+  // 3. dead reckoning: carry the nearest coast point across the grid (two sweeps each way)
+  const relax = (q: number, i: number, j: number, nq: number) => {
+    if (D[nq] >= 1e18) return;
+    const dx = PX[nq] - i, dz = PZ[nq] - j, d = dx * dx + dz * dz;
+    if (d < D[q]) { D[q] = d; PX[q] = PX[nq]; PZ[q] = PZ[nq]; }
+  };
+  for (let pass = 0; pass < 2; pass++) {
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const q = j * N + i;
+      if (i > 0) relax(q, i, j, q - 1);
+      if (j > 0) { relax(q, i, j, q - N); if (i > 0) relax(q, i, j, q - N - 1); if (i < N - 1) relax(q, i, j, q - N + 1); }
+    }
+    for (let j = N - 1; j >= 0; j--) for (let i = N - 1; i >= 0; i--) {
+      const q = j * N + i;
+      if (i < N - 1) relax(q, i, j, q + 1);
+      if (j < N - 1) { relax(q, i, j, q + N); if (i < N - 1) relax(q, i, j, q + N + 1); if (i > 0) relax(q, i, j, q + N - 1); }
+    }
+  }
+  const sd = new Float32Array(N * N);
+  for (let q = 0; q < N * N; q++) sd[q] = (H[q] > level ? -1 : 1) * Math.sqrt(D[q]) * cell;
+  return { x: cx, z: cz, r, shelf: o.shelf ?? Math.max(14, r * 0.45), field: { x0, z0, size, n: N, sd } };
+}
+/** CPU twin of the shader's field lookup (bilinear, distance carried on outside the square) */
+function fieldSD(F: ShoreField, x: number, z: number) {
+  const n = F.n, u = (x - F.x0) / F.size, v = (z - F.z0) / F.size;
+  const cu = u < 0 ? 0 : u > 1 ? 1 : u, cv = v < 0 ? 0 : v > 1 ? 1 : v;
+  const gx = cu * (n - 1), gz = cv * (n - 1);
+  const i = Math.min(n - 2, Math.floor(gx)), j = Math.min(n - 2, Math.floor(gz)), fx = gx - i, fz = gz - j, s = F.sd, q = j * n + i;
+  const a = s[q] + (s[q + 1] - s[q]) * fx, b = s[q + n] + (s[q + n + 1] - s[q + n]) * fx;
+  return a + (b - a) * fz + Math.hypot(u - cu, v - cv) * F.size;
+}
 /** depth of the sea bed below the mean level for signed shore distance sd (m, + over water) */
 export function bedDepth(sd: number, shelf: number) {
   if (sd <= 0) return 0;
@@ -196,18 +299,28 @@ uniform vec4 uWq[WAVE_N];
 uniform float uTime, uLevel, uSwellH, uSwash;
 uniform vec4 uIsl[${ISL_MAX}];
 uniform vec4 uIslB[${ISL_MAX}];
+uniform vec4 uIslF[${ISL_MAX}];
+uniform sampler2D uShore;
 uniform int uIslN;
 float shoalK(float depth, float L) { float t = clamp(depth / (L * 0.25), 0.0, 1.0); return 0.15 + 0.85 * t * t * (3.0 - 2.0 * t); }
 float islandSD(vec2 p, out float shelf) {
   float best = 1e5; shelf = 20.0;
   for (int i = 0; i < ${ISL_MAX}; i++) {
     if (i >= uIslN) break;
-    vec4 I = uIsl[i], B = uIslB[i];
-    vec2 q = p - I.xy;
-    q = vec2(q.x * B.y + q.y * B.z, -q.x * B.z + q.y * B.y);
-    q.y /= B.x;
-    float d = (length(q) - I.z) * min(1.0, B.x);
-    if (B.w > 0.0) { float a = atan(q.y, q.x); d -= I.z * B.w * (sin(a * 3.0 + I.x * 0.37) * 0.6 + sin(a * 7.0 + I.y * 0.23) * 0.4); }
+    vec4 I = uIsl[i], B = uIslB[i], F = uIslF[i];
+    float d;
+    if (F.w >= 0.0) {
+      // the measured coastline: a tile of the shore-field atlas (bilinear; the distance carries on outside it)
+      vec2 u = (p - F.xy) / F.z, c = clamp(u, 0.0, 1.0);
+      vec2 tile = vec2(mod(F.w, 4.0), floor(F.w * 0.25 + 0.01));
+      d = texture2D(uShore, (tile + (c * ${FIELD_N - 1}.0 + 0.5) / ${FIELD_N}.0) * 0.25).r + length(u - c) * F.z;
+    } else {
+      vec2 q = p - I.xy;
+      q = vec2(q.x * B.y + q.y * B.z, -q.x * B.z + q.y * B.y);
+      q.y /= B.x;
+      d = (length(q) - I.z) * min(1.0, B.x);
+      if (B.w > 0.0) { float a = atan(q.y, q.x); d -= I.z * B.w * (sin(a * 3.0 + I.x * 0.37) * 0.6 + sin(a * 7.0 + I.y * 0.23) * 0.4); }
+    }
     if (d < best) { best = d; shelf = I.w; }
   }
   return best;
@@ -778,7 +891,7 @@ class WakeMap {
   get texture() { return this.rt[this.i].texture; }
   /** share the sea's wave / island / weather uniforms with the sim (it paints the whitecaps) */
   link(U: Record<string, THREE.IUniform>) {
-    for (const k of ['uWv', 'uWq', 'uTime', 'uLevel', 'uSwellH', 'uSwash', 'uIsl', 'uIslB', 'uIslN', 'uFoamK', 'uStorm']) if (U[k]) this.simU[k] = U[k];
+    for (const k of ['uWv', 'uWq', 'uTime', 'uLevel', 'uSwellH', 'uSwash', 'uIsl', 'uIslB', 'uIslF', 'uShore', 'uIslN', 'uFoamK', 'uStorm']) if (U[k]) this.simU[k] = U[k];
   }
   /** queue a foam / stir ellipse (amounts added this frame) */
   blob(x: number, z: number, dx: number, dz: number, halfW: number, halfL: number, foam: number, stir = foam * 0.6) {
@@ -1052,6 +1165,13 @@ export class Ocean {
   private savedFog: { color: THREE.Color; density: number; near: number; far: number } | null = null;
   private center = new THREE.Vector2();
   private islandsDirty = true;
+  /** shore-field atlas (4 x 4 tiles, R16F) and which field each tile holds */
+  private shoreTex = (() => {
+    const t = new THREE.DataTexture(new Uint16Array(ATLAS_N * ATLAS_N), ATLAS_N, ATLAS_N, THREE.RedFormat, THREE.HalfFloatType);
+    t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
+    return t;
+  })();
+  private tileOwner: (ShoreField | null)[] = new Array(ISL_MAX).fill(null);
   private selfHide: THREE.Object3D[];
   private _n = new THREE.Vector3();
   private _cam = new THREE.Vector3(); private _fwd = new THREE.Vector3();
@@ -1077,6 +1197,8 @@ export class Ocean {
       uTime: { value: 0 }, uLevel: { value: this.level }, uCenter: { value: this.center }, uSwash: { value: 0.12 },
       uIsl: { value: Array.from({ length: ISL_MAX }, () => new THREE.Vector4()) },
       uIslB: { value: Array.from({ length: ISL_MAX }, () => new THREE.Vector4(1, 1, 0, 0)) },
+      uIslF: { value: Array.from({ length: ISL_MAX }, () => new THREE.Vector4(0, 0, 1, -1)) },
+      uShore: { value: this.shoreTex },
       uIslN: { value: 0 },
       uWake: { value: this.wake.texture }, uWakeC: { value: this.wake.center }, uWakeSpan: { value: this.wake.span },
       uShips: { value: Array.from({ length: SHIP_MAX }, () => new THREE.Vector4()) },
@@ -1133,6 +1255,7 @@ export class Ocean {
   shoreDist(x: number, z: number): { sd: number; shelf: number } {
     let best = 1e5, shelf = 20;
     for (const I of this.islands) {
+      if (I.field) { const d = fieldSD(I.field, x, z); if (d < best) { best = d; shelf = I.shelf ?? Math.max(14, I.r * 0.45); } continue; }
       let qx = x - I.x, qz = z - I.z;
       const rot = I.rot ?? 0, c = Math.cos(rot), s = Math.sin(rot);
       const rx = qx * c + qz * s, rz = -qx * s + qz * c;
@@ -1337,13 +1460,24 @@ export class Ocean {
     this.islandsDirty = false;
     let list = this.islands;
     if (list.length > ISL_MAX) list = list.slice().sort((a, b) => (Math.hypot(a.x - cx, a.z - cz) - a.r) - (Math.hypot(b.x - cx, b.z - cz) - b.r)).slice(0, ISL_MAX);
-    const A = this.U.uIsl.value as THREE.Vector4[], B = this.U.uIslB.value as THREE.Vector4[];
+    const A = this.U.uIsl.value as THREE.Vector4[], B = this.U.uIslB.value as THREE.Vector4[], F = this.U.uIslF.value as THREE.Vector4[];
     list.forEach((I, i) => {
       const rot = I.rot ?? 0;
       A[i].set(I.x, I.z, I.r, I.shelf ?? Math.max(14, I.r * 0.45));
       B[i].set((I.rz ?? I.r) / I.r, Math.cos(rot), Math.sin(rot), I.wobble ?? 0);
+      const f = I.field && I.field.n === FIELD_N ? I.field : null;
+      if (f) { F[i].set(f.x0, f.z0, f.size, i); if (this.tileOwner[i] !== f) this.packTile(i, f); } else F[i].set(0, 0, 1, -1);
     });
     this.U.uIslN.value = list.length;
+  }
+
+  /** copy a shore field into atlas tile i (half floats, converted once per field) */
+  private packTile(i: number, f: ShoreField) {
+    this.tileOwner[i] = f;
+    if (!f.half) { f.half = new Uint16Array(f.sd.length); for (let q = 0; q < f.sd.length; q++) f.half[q] = THREE.DataUtils.toHalfFloat(Math.max(-6e4, Math.min(6e4, f.sd[q]))); }
+    const data = this.shoreTex.image.data as Uint16Array, tx = (i % 4) * FIELD_N, ty = Math.floor(i / 4) * FIELD_N;
+    for (let j = 0; j < FIELD_N; j++) data.set(f.half.subarray(j * FIELD_N, (j + 1) * FIELD_N), (ty + j) * ATLAS_N + tx);
+    this.shoreTex.needsUpdate = true;
   }
 
   private applyUnderwater(depthBelow: number) {

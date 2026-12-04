@@ -1,6 +1,7 @@
-// Portrait helpers: put a portrait (canvas / img / URL) into a slot, and a painted fallback silhouette
-// (hooded bust in a colour over a dusk-sea backdrop) for anyone without a render yet.
-import { Pix, pack, mix, R } from './pixel';
+// Portrait helpers: put a portrait (canvas / img / URL) into a slot, and a fallback for anyone without a render
+// yet: the brass captain relief (studio still) over a dusk-sea backdrop in the speaker's colour, at device px.
+import { uiURL } from './models';
+import { devPx } from './studio';
 
 export type PortraitSrc = HTMLCanvasElement | HTMLImageElement | string | null | undefined;
 /** Replace the slot's content with the portrait (canvases are copied, so one source can feed many slots). */
@@ -12,32 +13,35 @@ export function portraitInto(slot: HTMLElement, src: PortraitSrc) {
   slot.appendChild(src);
 }
 function hashStr(s: string) { let x = 2166136261; for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619); return ((x >>> 0) % 1000) / 1000; }
-/** Painted fallback portrait: a hooded bust in the speaker colour over a sea-dusk backdrop. */
-const silCache = new Map<string, HTMLCanvasElement>();
-export function silhouette(who: string, color: string): HTMLCanvasElement {
-  let src = silCache.get(who);
-  if (!src) {
-    const W = 48, H = 48; const p = new Pix(W, H); const col = pack(color); const seed = hashStr(who);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const t = y / H; let c = mix(pack('#2a3a5a'), pack('#c87a4a'), Math.max(0, t - 0.25) * 1.2);
-      if (((x * 7 + y * 13) % 17 === 0) && t < 0.5) c = mix(c, pack('#ffffff'), 0.08);
-      p.set(x, y, c);
-    }
-    const bust = (x: number, y: number) => {
-      const head = Math.hypot((x - 24) / 9.5, (y - 19) / 11) - 1;
-      const sh = Math.hypot((x - 24) / 20, (y - 52) / 17) - 1;
-      return Math.min(head, sh);
-    };
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const d = bust(x + 0.5, y + 0.5); if (d > 0) continue;
-      const lit = x < 22 + (seed - 0.5) * 6 ? 1 : 0;
-      p.set(x, y, mix(pack('#140a06'), col, lit ? 0.32 : 0.16));
-      if (d > -0.08) p.set(x, y, mix(pack('#140a06'), col, 0.7));
-    }
-    // two bright eyes
-    p.set(20, 20, R.gold[6]); p.set(27, 20, R.gold[6]); p.set(20, 21, R.gold[4]); p.set(27, 21, R.gold[4]);
-    src = p.done(); silCache.set(who, src);
+/** Fallback portrait: the brass captain relief over a dusk sea, lit in the speaker's colour (painted at device px). */
+const imgs = new Map<string, Promise<HTMLImageElement | null>>();
+function still(url: string) {
+  let p = imgs.get(url);
+  if (!p) { p = new Promise((res) => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = () => res(null); im.src = url; }); imgs.set(url, p); }
+  return p;
+}
+function rgba(hex: string, a: number) { const n = parseInt(hex.replace('#', '').padEnd(6, '0').slice(0, 6), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+export function silhouette(who: string, color: string, style: 'dusk' | 'print' = 'dusk'): HTMLCanvasElement {
+  const S = Math.round(96 * devPx()), c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d')!;
+  const seed = hashStr(who), hz = S * (0.6 + seed * 0.08);
+  if (style === 'print') {                       // a poster's engraving: the captain stamp inked on pale paper
+    const pg = g.createRadialGradient(S / 2, S * 0.45, S * 0.1, S / 2, S / 2, S * 0.75); pg.addColorStop(0, '#efe0bc'); pg.addColorStop(1, '#b99c68');
+    g.fillStyle = pg; g.fillRect(0, 0, S, S);
+    still(uiURL(`icons/ink/captain-${S > 100 ? 128 : 64}.png`)).then((im) => { if (im) g.drawImage(im, S * 0.1, S * 0.08, S * 0.8, S * 0.8); });
+    return c;
   }
-  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d')!.drawImage(src, 0, 0);
+  const sky = g.createLinearGradient(0, 0, 0, S);
+  sky.addColorStop(0, '#161d33'); sky.addColorStop(hz / S - 0.18, '#3e3350'); sky.addColorStop(hz / S - 0.01, '#c27448'); sky.addColorStop(hz / S + 0.012, '#2c2a3a'); sky.addColorStop(1, '#0d121c');
+  g.fillStyle = sky; g.fillRect(0, 0, S, S);
+  const sun = g.createRadialGradient(S * (0.3 + seed * 0.4), hz, 0, S * (0.3 + seed * 0.4), hz, S * 0.45); sun.addColorStop(0, 'rgba(255,190,120,.45)'); sun.addColorStop(1, 'rgba(255,160,90,0)');
+  g.fillStyle = sun; g.fillRect(0, 0, S, S);
+  const halo = g.createRadialGradient(S * 0.5, S * 0.45, S * 0.05, S * 0.5, S * 0.45, S * 0.52); halo.addColorStop(0, rgba(color, 0.5)); halo.addColorStop(1, rgba(color, 0));
+  g.fillStyle = halo; g.fillRect(0, 0, S, S);
+  const vig = g.createRadialGradient(S / 2, S / 2, S * 0.3, S / 2, S / 2, S * 0.72); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,.6)');
+  g.fillStyle = vig; g.fillRect(0, 0, S, S);
+  still(uiURL(`icons/glyph/captain-${S > 140 ? 256 : 128}.png`)).then((im) => {
+    if (!im) return; g.save(); g.shadowColor = 'rgba(8,4,2,.7)'; g.shadowBlur = S * 0.05; g.shadowOffsetY = S * 0.025;
+    g.drawImage(im, S * 0.13, S * 0.16, S * 0.74, S * 0.74); g.restore();
+  });
   return c;
 }

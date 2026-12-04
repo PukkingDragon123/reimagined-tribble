@@ -37,6 +37,9 @@ SETS = {
     'verdigris':   ('acg', 'Metal058B', 1024, {'metal': True}),
     'brass':       ('acg', 'Metal048C', 1024, {'metal': True}),
     'iron':        ('acg', 'Metal053C', 1024, {'metal': True}),
+    'sand':        ('ph', 'coast_sand_01', 1024, {}),
+    'canvas':      ('ph', 'rough_linen', 1024, {'grade': (0.93, 0.87, 0.74)}),   # sailcloth: the linen photo, desaturated + warm
+    'coralwall':   ('ph', 'coral_fort_wall_01', 2048, {}),
 }
 
 def curl(url, dest):
@@ -85,7 +88,14 @@ def build(name):
     src, sid, px, extra = SETS[name]
     diff, nor, arm, alpha, credit = (ph_set if src == 'ph' else acg_set)(sid, px)
     os.makedirs(OUT, exist_ok=True)
-    fit(diff, px, 'RGB').save(os.path.join(OUT, f'{name}_diff.jpg'), quality=88, optimize=True, progressive=True)
+    d = fit(diff, px, 'RGB')
+    if extra.get('grade'):  # desaturate, keep the photo's luminance detail, re-tint
+        L = d.convert('L'); r, g, b = extra['grade']
+        import statistics
+        m = statistics.fmean(L.getdata()) or 1
+        k = 0.78 * 255 / m
+        d = Image.merge('RGB', [L.point(lambda v, c=c: max(0, min(255, int(v * k * c)))) for c in (r, g, b)])
+    d.save(os.path.join(OUT, f'{name}_diff.jpg'), quality=88, optimize=True, progressive=True)
     fit(nor, px, 'RGB').save(os.path.join(OUT, f'{name}_nor.jpg'), quality=90, optimize=True)
     if isinstance(arm, tuple):
         ao, rough = arm[0], arm[1]

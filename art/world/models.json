@@ -1,5 +1,5 @@
 {
- "about": "World props: Poly Haven (CC0) models -> game-ready GLBs in public/models/world/<name>.glb. Default pipeline: tools/world/phlod.mjs (original PH PBR textures at <= atlas px, meshoptimizer seam-aware simplification to tris, meshopt compression). Alternative: src/gfx/props/pipeline/phconv.py (owner tool lowpix --style realistic + PBR re-bake). Fields: id = Poly Haven asset id, name = model name, tris = triangle budget, atlas = max texture size, optional nodes/skip = node-name regex filters, yaw = degrees, lock = lock borders, weights = simplifier attribute weights [nx,ny,nz,u,v] (default 0.3,0.3,0.3,0,0), split = {model: node regex} keeps several models in one GLB (shared textures; tris is per model), via = 'lowpix' when the item was converted with phconv.py instead (meshopt stalls on its topology).",
+ "about": "World props: Poly Haven (CC0) models -> game-ready GLBs in public/models/world/<name>.glb. Default pipeline: tools/world/phlod.mjs (original PH PBR textures at <= atlas px, meshoptimizer seam-aware simplification to tris, meshopt compression). Alternative: src/gfx/props/pipeline/phconv.py (owner tool lowpix --style realistic + PBR re-bake). Fields: id = Poly Haven asset id, name = model name, tris = triangle budget, atlas = max texture size, optional nodes/skip = node-name regex filters, yaw = degrees, lock = lock borders, weights = simplifier attribute weights [nx,ny,nz,u,v] (default 0.3,0.3,0.3,0,0), split = {model: node regex} keeps several models in one GLB (shared textures; tris is per model), via = 'lowpix' when the item was converted with phconv.py instead (meshopt stalls on its topology). Plants: alpha (merge the PH Alpha map into a PNG base colour), leaves {share: leaf share of tris, maxScale: card growth cap, simplify: reduce card subdivision first, thin: {material regex: keep fraction} for twig parts}, lods [{suffix, tris, atlas, leaves}] -> extra <name><suffix>.glb, srcFile ('lerfolese:<path>' resolves against env LERFOLESE).",
  "items": [
   {
    "id": "wine_barrel_01",
@@ -352,6 +352,168 @@
     "rock_e": "rock05$",
     "rock_f": "rock06$"
    }
+  },
+  {
+   "id": "shrub_02",
+   "name": "bushes",
+   "tris": 2400,
+   "atlas": 1024,
+   "alpha": true,
+   "split": {
+    "bush_a": "shrub_02_a$",
+    "bush_b": "shrub_02_b$",
+    "bush_c": "shrub_02_c$",
+    "bush_d": "shrub_02_d$"
+   },
+   "leaves": {
+    "share": 1,
+    "maxScale": 1.5
+   },
+   "lods": [
+    {
+     "suffix": "_far",
+     "tris": 600,
+     "atlas": 512,
+     "leaves": {
+      "maxScale": 2.2,
+      "err": 0.05
+     }
+    }
+   ]
+  },
+  {
+   "id": "shrub_03",
+   "name": "shrubs",
+   "tris": 1200,
+   "atlas": 1024,
+   "alpha": true,
+   "split": {
+    "shrub_a": "shrub_03_a$",
+    "shrub_b": "shrub_03_b$",
+    "shrub_c": "shrub_03_c$",
+    "shrub_d": "shrub_03_d$"
+   },
+   "leaves": {
+    "share": 1,
+    "maxScale": 1.5
+   },
+   "lods": [
+    {
+     "suffix": "_far",
+     "tris": 300,
+     "atlas": 512,
+     "leaves": {
+      "maxScale": 2.2,
+      "err": 0.05
+     }
+    }
+   ]
+  },
+  {
+   "id": "shrub_04",
+   "name": "shrub_low",
+   "tris": 2000,
+   "atlas": 1024,
+   "alpha": true,
+   "leaves": {
+    "share": 1,
+    "maxScale": 1.6
+   },
+   "lods": [
+    {
+     "suffix": "_far",
+     "tris": 500,
+     "atlas": 512,
+     "leaves": {
+      "maxScale": 2.4,
+      "err": 0.05
+     }
+    }
+   ]
+  },
+  {
+   "id": "fern_02",
+   "name": "ferns",
+   "tris": 1200,
+   "atlas": 1024,
+   "alpha": true,
+   "split": {
+    "fern_a": "fern_02_a$",
+    "fern_b": "fern_02_b$",
+    "fern_c": "fern_02_c$",
+    "fern_d": "fern_02_d$"
+   },
+   "leaves": {
+    "share": 1,
+    "maxScale": 1.3
+   },
+   "lods": [
+    {
+     "suffix": "_far",
+     "tris": 320,
+     "atlas": 512,
+     "leaves": {
+      "maxScale": 1.8,
+      "err": 0.05
+     }
+    }
+   ]
+  },
+  {
+   "id": "island_tree_02",
+   "name": "tree_wide",
+   "srcFile": "lerfolese:assets/models/olive_tree_wide.glb",
+   "tris": 8000,
+   "atlas": 1024,
+   "leaves": {
+    "share": 0.6,
+    "maxScale": 3.0,
+    "simplify": false,
+    "thin": {
+     "branches": 0.1
+    }
+   },
+   "lods": [
+    {
+     "suffix": "_far",
+     "tris": 2400,
+     "atlas": 512,
+     "leaves": {
+      "maxScale": 4.5,
+      "thin": {
+       "branches": 0.03
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "island_tree_01",
+   "name": "tree_tall",
+   "srcFile": "lerfolese:assets/models/olive_tree_tall.glb",
+   "tris": 8000,
+   "atlas": 1024,
+   "leaves": {
+    "share": 0.6,
+    "maxScale": 3.4,
+    "simplify": false,
+    "thin": {
+     "branches": 0.08
+    }
+   },
+   "lods": [
+    {
+     "suffix": "_far",
+     "tris": 2400,
+     "atlas": 512,
+     "leaves": {
+      "maxScale": 5,
+      "thin": {
+       "branches": 0.025
+      }
+     }
+    }
+   ]
   }
  ]
 }

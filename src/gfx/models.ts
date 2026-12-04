@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { foliage, foliageDepth } from './props/foliage';
 
 export interface ModelDef {
   /** height (m) the model is normalised to */ h: number;
@@ -36,6 +37,14 @@ export const MODELS = {
   brass_pot: { h: 0.291, size: [0.299, 0.291, 0.300], tris: 1500, metal: 0.75, rough: 0.5 },
   bucket: { h: 0.548, size: [0.365, 0.548, 0.342], tris: 1500, metal: 0, rough: 0.88 },
   bucket_b: { h: 0.350, size: [0.612, 0.350, 0.615], tris: 1491, metal: 0, rough: 0.88 },
+  bush_a: { h: 1.687, size: [1.312, 1.687, 1.641], tris: 2400, metal: 0, rough: 0.88, file: 'bushes', node: 'bush_a' },
+  bush_a_far: { h: 1.674, size: [1.312, 1.674, 1.641], tris: 533, metal: 0, rough: 0.88, file: 'bushes_far', node: 'bush_a_far' },
+  bush_b: { h: 1.506, size: [1.110, 1.506, 1.280], tris: 2398, metal: 0, rough: 0.88, file: 'bushes', node: 'bush_b' },
+  bush_b_far: { h: 1.506, size: [1.110, 1.506, 1.279], tris: 580, metal: 0, rough: 0.88, file: 'bushes_far', node: 'bush_b_far' },
+  bush_c: { h: 1.313, size: [1.765, 1.313, 2.285], tris: 2395, metal: 0, rough: 0.88, file: 'bushes', node: 'bush_c' },
+  bush_c_far: { h: 1.313, size: [1.765, 1.313, 2.285], tris: 583, metal: 0, rough: 0.88, file: 'bushes_far', node: 'bush_c_far' },
+  bush_d: { h: 1.229, size: [1.080, 1.229, 1.098], tris: 2397, metal: 0, rough: 0.88, file: 'bushes', node: 'bush_d' },
+  bush_d_far: { h: 1.227, size: [1.080, 1.227, 1.096], tris: 582, metal: 0, rough: 0.88, file: 'bushes_far', node: 'bush_d_far' },
   bust: { h: 0.515, size: [0.272, 0.515, 0.299], tris: 3000, metal: 0, rough: 0.45 },
   candleholders: { h: 0.802, size: [1.050, 0.802, 0.363], tris: 2685, metal: 0.7, rough: 0.5 },
   candlestick: { h: 0.220, size: [0.100, 0.220, 0.102], tris: 1199, metal: 0, rough: 0.88 },
@@ -52,6 +61,14 @@ export const MODELS = {
   crate_small: { h: 0.349, size: [0.823, 0.349, 0.408], tris: 1500, metal: 0, rough: 0.88 },
   driftwood: { h: 0.287, size: [3.044, 0.287, 0.277], tris: 2500, metal: 0, rough: 0.88 },
   driftwood_b: { h: 1.051, size: [4.048, 1.051, 1.049], tris: 3998, metal: 0, rough: 0.88 },
+  fern_a: { h: 0.287, size: [0.552, 0.287, 0.613], tris: 784, metal: 0, rough: 0.88, file: 'ferns', node: 'fern_a' },
+  fern_a_far: { h: 0.287, size: [0.552, 0.287, 0.613], tris: 320, metal: 0, rough: 0.88, file: 'ferns_far', node: 'fern_a_far' },
+  fern_b: { h: 0.428, size: [0.989, 0.428, 0.894], tris: 1199, metal: 0, rough: 0.88, file: 'ferns', node: 'fern_b' },
+  fern_b_far: { h: 0.425, size: [0.980, 0.425, 0.887], tris: 320, metal: 0, rough: 0.88, file: 'ferns_far', node: 'fern_b_far' },
+  fern_c: { h: 0.349, size: [0.874, 0.349, 0.765], tris: 1199, metal: 0, rough: 0.88, file: 'ferns', node: 'fern_c' },
+  fern_c_far: { h: 0.345, size: [0.871, 0.345, 0.750], tris: 320, metal: 0, rough: 0.88, file: 'ferns_far', node: 'fern_c_far' },
+  fern_d: { h: 0.213, size: [0.573, 0.213, 0.593], tris: 816, metal: 0, rough: 0.88, file: 'ferns', node: 'fern_d' },
+  fern_d_far: { h: 0.213, size: [0.573, 0.213, 0.593], tris: 320, metal: 0, rough: 0.88, file: 'ferns_far', node: 'fern_d_far' },
   fire_pit: { h: 0.388, size: [1.448, 0.388, 1.433], tris: 3000, metal: 0, rough: 0.88 },
   goblets: { h: 0.273, size: [0.452, 0.273, 0.297], tris: 2000, metal: 0.75, rough: 0.5 },
   ladder: { h: 1.335, size: [0.959, 1.335, 0.500], tris: 1536, metal: 0, rough: 0.88 },
@@ -75,6 +92,16 @@ export const MODELS = {
   rock_red: { h: 0.873, size: [2.514, 0.873, 1.234], tris: 3999, metal: 0, rough: 0.88 },
   roots: { h: 1.502, size: [4.075, 1.502, 2.678], tris: 3991, metal: 0, rough: 0.88 },
   sand_rocks: { h: 0.496, size: [4.625, 0.496, 3.860], tris: 3999, metal: 0, rough: 0.88 },
+  shrub_a: { h: 0.403, size: [0.201, 0.403, 0.151], tris: 1200, metal: 0, rough: 0.88, file: 'shrubs', node: 'shrub_a' },
+  shrub_a_far: { h: 0.403, size: [0.201, 0.403, 0.151], tris: 297, metal: 0, rough: 0.88, file: 'shrubs_far', node: 'shrub_a_far' },
+  shrub_b: { h: 0.352, size: [0.184, 0.352, 0.123], tris: 1199, metal: 0, rough: 0.88, file: 'shrubs', node: 'shrub_b' },
+  shrub_b_far: { h: 0.352, size: [0.184, 0.352, 0.122], tris: 300, metal: 0, rough: 0.88, file: 'shrubs_far', node: 'shrub_b_far' },
+  shrub_c: { h: 0.304, size: [0.096, 0.304, 0.113], tris: 1199, metal: 0, rough: 0.88, file: 'shrubs', node: 'shrub_c' },
+  shrub_c_far: { h: 0.304, size: [0.096, 0.304, 0.113], tris: 300, metal: 0, rough: 0.88, file: 'shrubs_far', node: 'shrub_c_far' },
+  shrub_d: { h: 0.256, size: [0.113, 0.256, 0.089], tris: 1199, metal: 0, rough: 0.88, file: 'shrubs', node: 'shrub_d' },
+  shrub_d_far: { h: 0.256, size: [0.113, 0.256, 0.089], tris: 299, metal: 0, rough: 0.88, file: 'shrubs_far', node: 'shrub_d_far' },
+  shrub_low: { h: 0.219, size: [0.584, 0.219, 0.146], tris: 1976, metal: 0, rough: 0.88 },
+  shrub_low_far: { h: 0.212, size: [0.578, 0.212, 0.136], tris: 481, metal: 0, rough: 0.88 },
   spade: { h: 1.101, size: [0.168, 1.101, 0.045], tris: 800, metal: 0.3, rough: 0.5 },
   statue: { h: 1.740, size: [1.473, 1.740, 1.564], tris: 7991, metal: 0, rough: 0.88 },
   statue_shark: { h: 0.432, size: [0.352, 0.432, 0.760], tris: 4000, metal: 0.65, rough: 0.5 },
@@ -85,6 +112,10 @@ export const MODELS = {
   table: { h: 0.549, size: [1.800, 0.549, 0.657], tris: 952, metal: 0, rough: 0.88 },
   table_round: { h: 1.005, size: [1.399, 1.005, 1.399], tris: 2500, metal: 0, rough: 0.88 },
   tea_set: { h: 0.163, size: [0.917, 0.163, 0.483], tris: 2500, metal: 0, rough: 0.45 },
+  tree_tall: { h: 4.957, size: [4.845, 4.957, 4.723], tris: 7965, metal: 0, rough: 0.88 },
+  tree_tall_far: { h: 4.989, size: [4.907, 4.989, 4.739], tris: 3812, metal: 0, rough: 0.88 },
+  tree_wide: { h: 3.429, size: [3.812, 3.429, 3.990], tris: 7983, metal: 0, rough: 0.88 },
+  tree_wide_far: { h: 3.449, size: [3.886, 3.449, 4.037], tris: 2705, metal: 0, rough: 0.88 },
   vase: { h: 0.440, size: [0.254, 0.440, 0.255], tris: 1544, metal: 0, rough: 0.45 },
   // </models-table>
 } as const satisfies Record<string, ModelDef>;
@@ -92,7 +123,11 @@ export type ModelName = keyof typeof MODELS;
 export const MODEL_NAMES = Object.keys(MODELS) as ModelName[];
 export const isModel = (n: string): n is ModelName => n in MODELS;
 
-export interface ModelPart { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial }
+export interface ModelPart { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial; /** swaying cut-out shadow (plant leaves) */ depth?: THREE.Material }
+/** Poly Haven plants (phlod leaf-card decimation): every part sways in the wind; leaf cards also get translucency,
+ *  two-sided lighting and a cut-out shadow. Far LODs are the same name + '_far'. */
+export const isPlant = (n: string) => /^(bush|shrub|fern|tree)_/.test(n);
+const PLANT_SWAY: [RegExp, number][] = [[/^tree_/, 0.4], [/^bush_/, 0.6], [/^fern_/, 1], [/^shrub_/, 0.8]];
 export interface ModelTemplate { name: ModelName; parts: ModelPart[]; size: THREE.Vector3 }
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -112,13 +147,18 @@ function tidyTex(t: THREE.Texture | null, srgb: boolean) {
   if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
 }
 /** the GLB's own PBR set (albedo + normal + ARM: AO / roughness / metal) on a lit MeshStandardMaterial */
-function litMaterial(src: THREE.Material, d: ModelDef): THREE.MeshStandardMaterial {
+function litMaterial(src: THREE.Material, d: ModelDef, name?: string): THREE.MeshStandardMaterial {
   const m = src as THREE.MeshStandardMaterial;
   const s = m.isMeshStandardMaterial ? m.clone() : new THREE.MeshStandardMaterial({ color: (m as THREE.MeshStandardMaterial).color, map: (m as THREE.MeshStandardMaterial).map ?? null });
   tidyTex(s.map, true); tidyTex(s.normalMap, false); tidyTex(s.roughnessMap, false); tidyTex(s.metalnessMap, false); tidyTex(s.aoMap, false);
   if (!s.roughnessMap) { s.roughness = d.rough; s.metalness = d.metal; }
   const glass = m.transparent && m.opacity < 0.9; // lamp/bottle glass (pipeline turns transmission into alpha blending)
   s.transparent = glass; s.depthWrite = !glass; s.alphaTest = m.alphaTest || 0; s.name = 'model';
+  if (name && isPlant(name) && !location.hash.includes("noplant")) {
+    const sway = PLANT_SWAY.find(([re]) => re.test(name))?.[1] ?? 1;
+    if (s.alphaTest > 0) { s.alphaTest = 0.45; s.roughness = 1; foliage(s, { h: d.h, sway, trans: 0.55 }); }
+    else if (!location.hash.includes("nofol")) foliage(s, { h: d.h, sway, trans: 0, keepSide: true });
+  }
   return s;
 }
 function floatAttr(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): THREE.BufferAttribute {
@@ -152,7 +192,8 @@ function bake(name: ModelName, root: THREE.Object3D): ModelTemplate {
   const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
   const parts: ModelPart[] = [...byMat.keys()].map((m, i) => {
     const g = geos[i]; g.translate(-cx, -box.min.y, -cz); g.scale(k, k, k); g.computeBoundingSphere(); g.computeBoundingBox();
-    return { geo: g, mat: litMaterial(m, d) };
+    const mat = litMaterial(m, d, name);
+    return { geo: g, mat, depth: mat.userData.foliage && mat.alphaTest > 0 ? foliageDepth(mat.map, mat.alphaTest, d.h, PLANT_SWAY.find(([re]) => re.test(name))?.[1] ?? 1) : undefined };
   });
   return { name, parts, size: sz.multiplyScalar(k) };
 }
@@ -191,7 +232,7 @@ export function model(name: ModelName, o: ModelOpts = {}): THREE.Group {
   const g = new THREE.Group(); g.name = 'model:' + name;
   const s = o.h ? o.h / MODELS[name].h : o.scale ?? 1; g.scale.setScalar(s);
   g.userData.size = modelSize(name, s);
-  whenModel(name, (t) => { for (const p of t.parts) { const m = new THREE.Mesh(p.geo, tintMat(p.mat, o.tint)); m.castShadow = o.shadows !== false; m.receiveShadow = true; g.add(m); } });
+  whenModel(name, (t) => { for (const p of t.parts) { const m = new THREE.Mesh(p.geo, tintMat(p.mat, o.tint)); m.castShadow = o.shadows !== false; m.receiveShadow = true; if (p.depth) m.customDepthMaterial = p.depth; g.add(m); } });
   return g;
 }
 /** Many copies in one draw call per material. tints: optional per-instance colour multiplier. */
@@ -204,6 +245,7 @@ export function instanceModel(name: ModelName, mats: THREE.Matrix4[], o: { shado
       mats.forEach((m, i) => im.setMatrixAt(i, m));
       if (o.tints?.some((c) => c != null)) { mats.forEach((_, i) => im.setColorAt(i, col.set(o.tints![i] ?? 0xffffff))); im.instanceColor!.needsUpdate = true; }
       im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = o.shadows !== false; im.receiveShadow = true;
+      if (p.depth) im.customDepthMaterial = p.depth;
       g.add(im);
     }
   });

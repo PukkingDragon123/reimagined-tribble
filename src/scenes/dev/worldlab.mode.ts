@@ -77,6 +77,7 @@ class WorldLab implements Mode {
     if (what === 'glb') return this.buildGlbSheet(p);
     if (what.startsWith('model:')) return this.buildOneModel(what.slice(6).split(','), p);
     if (what === 'cluster') return this.buildCluster(p);
+    if (what === 'grove') return this.buildGrove(p);
     if (what === 'props' || what === 'big') return this.buildPropSheet(what === 'big', p);
     if (what.startsWith('prop:')) return this.buildOneProp(what.slice(5), p);
     if (what.startsWith('island:')) return this.buildIslandView(what.slice(7), p);
@@ -187,6 +188,22 @@ class WorldLab implements Mode {
     const r = Math.max(W, H * 1.6, D); this.target.set(0, H * 0.42, 0); this.targetT.copy(this.target); this.dist = this.distT = r * 1.25 + 0.6; this.pitch = this.pitchT = +(p.pitch ?? 0.38); this.yaw = this.yawT = +(p.yaw ?? 0.55); this.spin = p.spin === '1';
     this.fitShadow(r + 2);
     return ok.map((n) => `${n} ${MODELS[n].tris}t ${MODELS[n].size.map((v) => v.toFixed(2)).join('x')}m`).join('  ') + `  total ${tris} tris`;
+  }
+  /** palm grove on 2k beach sand (vegetation reference shot at ~6 m): instanced palms, grass tufts, rocks, shrubs */
+  async buildGrove(p: Record<string, string>) {
+    const L = new THREE.TextureLoader(); const base = import.meta.env.BASE_URL + 'models/terrain/coast_sand_01_';
+    const T = (suf: string, srgb: boolean) => { const t = L.load(base + suf + '.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(60 / 5, 60 / 5); t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; };
+    const arm = T('arm', false); const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: T('diff', true), normalMap: T('nor', false), roughnessMap: arm, aoMap: arm, color: '#f4ead8' }));
+    floor.receiveShadow = true; this.subject.add(floor);
+    let sd = 7; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    const palms: ScatterPoint[] = [[-2.5, -3], [2.2, -5.5], [5.5, -1.5], [-6, -7], [0.5, -10], [8, -8], [-4, 2.5], [9.5, 2]].map(([x, z], i) => ({ x, y: 0, z, ry: r() * 6.28, s: 0.85 + r() * 0.3 }));
+    palms.forEach((pt, i) => this.subject.add(scatter('palm', [pt], { seed: i + 1, shadows: true })));
+    const grass: ScatterPoint[] = []; for (let i = 0; i < 900; i++) { const x = (r() - 0.5) * 34, z = (r() - 0.62) * 30; if (Math.hypot(x - 1, z + 1) < 3.2) continue; grass.push({ x, y: 0, z, ry: r() * 6.28, s: 0.6 + r() * 0.8, tint: ['#ffffff', '#ece6cc', '#dcdcc0', '#cfc6a2'][i % 4] }); }
+    this.subject.add(scatter('grass', grass, { variants: 2 }));
+    this.subject.add(scatter('rock', [{ x: 3.5, y: 0, z: 1.5, ry: 1, s: 0.5 }, { x: -1.5, y: 0, z: -1.2, ry: 2, s: 0.35 }, { x: 6.5, y: 0, z: -4, ry: 0.3, s: 0.7 }], { variants: 3, tint: 'grey', shadows: true }));
+    this.target.set(0.8, 2.2, -2); this.targetT.copy(this.target); this.dist = this.distT = +(p.dist ?? 6); this.pitch = this.pitchT = +(p.pitch ?? 0.12); this.yaw = this.yawT = +(p.yaw ?? 0.2);
+    this.fitShadow(14);
+    return `grove ${palms.length} palms ${grass.length} tufts`;
   }
   /** dockside prop cluster on 2k weathered planks (before/after reference shot): stacked crates and barrels, one barrel
    *  on its side, chest, cannon, bucket, basket, lantern. Names missing from MODELS are skipped. */

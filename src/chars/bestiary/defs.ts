@@ -6,7 +6,7 @@ import type { CreatureId } from '../creatures';
 export const EYE_FRAMES = ['open', 'blink', 'happy', 'angry', 'ko', 'wide', 'sleep', 'cross'] as const;
 export type EyeFrame = (typeof EYE_FRAMES)[number];
 
-export type MatKind = 'solid' | 'card' | 'wet' | 'glow' | 'metal' | 'eyeL' | 'eyeR';
+export type MatKind = 'solid' | 'fur' | 'card' | 'wet' | 'glow' | 'metal' | 'eyeL' | 'eyeR';
 
 export interface ClipCfg {
   loop?: boolean;
@@ -29,6 +29,12 @@ export interface CreatureCfg {
   /** part-instance id regexes -> material class (first match wins; default solid/card from the GLB) */
   mats: [RegExp, MatKind][];
   rough: Partial<Record<MatKind, number>>;
+  /** roughness multipliers when the baked <id>_orm.jpg is present (default 1: the map carries the value) */
+  ormRough?: Partial<Record<MatKind, number>>;
+  /** baked AO strength (aoMapIntensity, default 1) */
+  ao?: number;
+  /** 'fur' class sheen (MeshPhysicalMaterial): sheen 0..1, sheen roughness, sheen colour */
+  fur?: { sheen?: number; roughness?: number; color?: string };
   normal: number;
   /** emissive strength of glow materials at glow() = 0 */
   glowBase: number;

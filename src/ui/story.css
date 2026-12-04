@@ -50,7 +50,7 @@
   box-shadow: inset 0 2px 1px rgba(255, 220, 170, .12), 0 4px 1px rgba(0, 0, 0, .45); text-shadow: 0 1px 1px rgba(0, 0, 0, .85), 0 2px 5px rgba(0, 0, 0, .5); transition: color .15s, transform .12s; }
 .dlg .dlg-tog:hover { color: #f2e6cf; transform: translateY(-2px); }
 .dlg .dlg-tog.on { color: #ffd44a; box-shadow: inset 0 0 0 2px #ad7826, 0 4px 1px rgba(0, 0, 0, .45), 0 0 12px rgba(255, 200, 80, .35); }
-.dlg .dlg-tog .glyph .kc { min-width: 24px; height: 24px; padding: 0 6px 2px; font-size: 13px; }
+.dlg .dlg-tog .glyph { --gh: 28px; }
 /* choices: paper tags that slide in from the right */
 .dlg .dlg-choices { position: absolute; right: calc(50% - 560px); bottom: 284px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; pointer-events: none; }
 .dlg .dlg-choice { position: relative; display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 6px 30px 8px 18px; border: 0; background: none; cursor: var(--cursor-hot); pointer-events: auto; text-align: left;
@@ -65,7 +65,7 @@
 .dlg .dlg-choice.chosen { animation: dc-chosen .38s ease-out both; }
 @keyframes dc-in { from { opacity: 0; transform: translateX(80px) rotate(2deg); } }
 @keyframes dc-chosen { 30% { transform: translateX(-24px) scale(1.04); color: #9a1a1c; } 100% { transform: translateX(-10px) translateY(-30px); opacity: 0; } }
-.dlg .dlg-choice .glyph .kc { transform: translateY(-1px); }
+.dlg .dlg-choice .glyph { --gh: 30px; }
 
 /* ================================================================== SCROLL */
 .scrl { position: absolute; pointer-events: auto; visibility: hidden; filter: drop-shadow(0 6px 1px rgba(20, 10, 6, .45)) drop-shadow(0 24px 30px rgba(0, 0, 0, .5)); }
