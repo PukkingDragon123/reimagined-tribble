@@ -148,6 +148,22 @@ export class IslandBuilder {
       placed.push([x, z]); this.place(name, x, z, this.r() * Math.PI * 2, { ...o, seed: Math.floor(this.r() * 1e5) }); n++;
     }
   }
+  /** Rock GLBs on steep ground (cliff faces, banks, shelves), sunk into the slope and turned downhill, so cliffs are
+   *  built from scanned rock instead of painted on. Returns the number placed. */
+  cliffRocks(o: { minSlope?: number; spacing?: number; s?: [number, number]; tint?: string; minH?: number; area?: { x0: number; x1: number; z0: number; z1: number }; far?: boolean } = {}) {
+    if (this.dry || !this.T) return 0;
+    const T = this.T; const sp = o.spacing ?? 3.4; const b = o.area ?? T.coast.bounds(); const [s0, s1] = o.s ?? [1.2, 2.4]; let n = 0;
+    for (let z = b.z0; z <= b.z1; z += sp) for (let x = b.x0; x <= b.x1; x += sp) {
+      const jx = x + (this.r() - 0.5) * sp * 0.8, jz = z + (this.r() - 0.5) * sp * 0.8; const roll = this.r();
+      const sl = T.slopeAt(jx, jz), y = T.heightAt(jx, jz);
+      if (sl < (o.minSlope ?? 0.75) || y < (o.minH ?? -0.3) || T.weight('path', jx, jz) > 0.25 || this.blocked(jx, jz, 0.4)) continue;
+      const e = 0.6; const gx = T.heightAt(jx + e, jz) - T.heightAt(jx - e, jz), gz = T.heightAt(jx, jz + e) - T.heightAt(jx, jz - e);
+      const sc = s0 + roll * (s1 - s0) * Math.min(1, sl / 1.2);
+      this.place('rock', jx, jz, Math.atan2(gx, gz), { scale: sc, v: Math.floor(roll * 60) % 6, tint: o.tint ?? 'grey', sink: true, dy: -0.3 * sc, far: o.far ?? true, seed: Math.floor(roll * 1e5) });
+      n++;
+    }
+    return n;
+  }
   onWalk(x: number, z: number) { for (const w of this.walks) if (walkTop(w, x, z) != null) return true; return false; }
   // ------------------------------------------------------------ finish
   finish(): { group: THREE.Group; nav: NavGrid | null; ticks: THREE.Object3D[]; drawEstimate: number } {

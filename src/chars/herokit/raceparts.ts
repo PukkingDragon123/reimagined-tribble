@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { loadLowpix, instanceLowpix, type LowpixInstance } from '../../gfx/lowpix';
 import type { CharLook } from '../../data/types';
+import { mergeRigid, disposeMerged, atlasMaterial, atlasesUsed } from './merge';
 
 export type V3 = [number, number, number];
 
@@ -104,6 +105,8 @@ export interface RaceFit {
 
 export interface RaceKit {
   parts: { def: RacePart; inst: LowpixInstance; holder: THREE.Object3D }[];
+  /** the draw-call merge: one rigidly skinned mesh per atlas (the part meshes above are hidden and drive its bones) */
+  merged: THREE.SkinnedMesh[];
   /** advance every part's clips */
   update(dt: number): void;
   /** play a clip on every part that has it (e.g. 'flap', 'glide', 'flare', 'gasp', 'vent'); returns how many started */
@@ -220,7 +223,8 @@ function fitScale(def: RacePart, f: RaceFit, side: 1 | -1): THREE.Vector3 {
  * Attach race parts to a character: a HumanRig (bones by name, dims for the fit), the old Character (aliased bones)
  * or any Object3D with named bones. `what`: a race id ('gillfolk' | 'skyborn' | 'cogborn' | 'beastkin') or part ids.
  */
-export async function attachRaceParts(character: Boned, what: string | string[], o: RaceFit & { variant?: string; shadows?: boolean } = {}): Promise<RaceKit> {
+export async function attachRaceParts(character: Boned, what: string | string[],
+  o: RaceFit & { variant?: string; shadows?: boolean; /** default true: one draw call per atlas */ merge?: boolean } = {}): Promise<RaceKit> {
   let defs: RacePart[];
   if (Array.isArray(what)) defs = what.map((id) => RACE_PARTS.find((p) => p.id === id)).filter((p): p is RacePart => !!p);
   else {
@@ -233,6 +237,11 @@ export async function attachRaceParts(character: Boned, what: string | string[],
   const fit: RaceFit = { s: o.s ?? dims?.s ?? 1, headS: o.headS ?? dims?.headS ?? 0.955, prop: o.prop };
   const temps = await Promise.all(defs.map((d) => loadLowpix(d.url, { shadows: o.shadows !== false, filter: 'pixel' })
     .catch((e) => { console.warn('[herokit] missing part', d.id, String(e).slice(0, 80)); return null; })));
+  // race sets (cogborn body, gillfolk) share one atlas: the part GLBs carry UVs into it, the set GLB its textures
+  const names = new Set<string>();
+  for (const t of temps) if (t) atlasesUsed(t.root, names);
+  const atlas = new Map<string, THREE.MeshStandardMaterial | null>();
+  await Promise.all([...names].map(async (n) => { atlas.set(n, await atlasMaterial(n)); }));
   const parts: RaceKit['parts'] = [];
   const restore: (() => void)[] = [];
   defs.forEach((def, i) => {
@@ -243,6 +252,11 @@ export async function attachRaceParts(character: Boned, what: string | string[],
       const bone = findBone(character, side === 1 ? def.bone : OTHER(def.bone));
       if (!bone) { console.warn('[herokit] no bone', def.bone, 'for', def.id); continue; }
       const inst = instanceLowpix(tmpl);
+      if (atlas.size) inst.root.traverse((ob) => {
+        const me = ob as THREE.Mesh, a = me.isMesh ? ((me.material as THREE.Material).userData?.herokitAtlas as string | undefined) : undefined;
+        const sm = a ? atlas.get(a) : null;
+        if (sm) me.material = sm;
+      });
       let parent: THREE.Object3D = bone;
       if (def.replacesHead) {
         // collapse the rig's head (skinned to this bone: face, hair, lids, ears) and hang the new head on a
@@ -287,8 +301,18 @@ export async function attachRaceParts(character: Boned, what: string | string[],
       parts.push({ def, inst, holder });
     }
   });
+  // one draw call per atlas: bake the part meshes into rigidly skinned meshes on the character root
+  let merged: THREE.SkinnedMesh[] = [];
+  if (o.merge !== false && parts.length) {
+    const c = character as { root?: THREE.Object3D } & THREE.Object3D;
+    let owner: THREE.Object3D | undefined = c.isObject3D ? c : c.root;
+    if (!owner) { owner = parts[0].holder; while (owner.parent) owner = owner.parent; }
+    const meshes: THREE.Mesh[] = [];
+    for (const p of parts) p.inst.root.traverse((ob) => { if ((ob as THREE.Mesh).isMesh) meshes.push(ob as THREE.Mesh); });
+    merged = mergeRigid(owner, meshes, { shadows: o.shadows !== false });
+  }
   return {
-    parts,
+    parts, merged,
     update(dt) { for (const p of parts) p.inst.mixer.update(dt); },
     play(clip, po = {}) {
       let n = 0;
@@ -296,7 +320,7 @@ export async function attachRaceParts(character: Boned, what: string | string[],
       return n;
     },
     clips() { const s = new Set<string>(); for (const p of parts) for (const k of p.inst.actions.keys()) s.add(k); return [...s]; },
-    dispose() { for (const p of parts) { p.inst.dispose(); p.holder.removeFromParent(); } for (const r of restore) r(); parts.length = 0; },
+    dispose() { disposeMerged(merged); for (const p of parts) { p.inst.dispose(); p.holder.removeFromParent(); } for (const r of restore) r(); parts.length = 0; },
   };
 }
 

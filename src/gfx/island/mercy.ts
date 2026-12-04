@@ -5,10 +5,12 @@ import type { IslandBuilder } from './builder';
 
 export function mercyRock(B: IslandBuilder) {
   const T = B.coast([[-52, 2], [-50, -18], [-40, -38], [-16, -51], [8, -51], [31, -42], [47, -23], [54, 0], [48, 20], [35, 33], [22, 39], [13, 33], [6, 28], [-5, 28], [-13, 34], [-26, 40], [-41, 30], [-50, 17]]);
-  B.profile({ beach: 6, beachH: 1.3, height: 4.3, rise: 13, noise: 1.0, seed: 11 });
-  T.plateau(-4, -30, 40, 21, 11, { edge: 16, clip: 2.5 });                 // the cliff meadow (sheer to the north sea)
-  T.plateau(-5, -39, 16, 9, 13, { edge: 7, clip: 2.5 });                   // lighthouse knoll
-  T.plateau(25, 0, 11, 9, 5.2, { edge: 7 });                               // the clearing's rise
+  B.profile({ beach: 6, beachH: 1.3, height: 4.3, rise: 13, noise: 1.1, seed: 11, relief: 0.7, dunes: 0.65 });
+  T.plateau(-4, -30, 40, 21, 11, { edge: 10, clip: 2.5 });                 // the cliff meadow (sheer to the north sea)
+  T.plateau(-5, -39, 16, 9, 13, { edge: 5, clip: 2.5 });                   // lighthouse knoll
+  T.plateau(25, 0, 11, 9, 5.2, { edge: 4.5 });                             // the clearing's rise (a rocky bank)
+  T.plateau(41, -13, 7, 5, 6.2, { edge: 3, clip: 2, rot: 0.5 });           // a basalt shelf over the east shore
+  T.plateau(-41, -22, 6, 4, 7, { edge: 3, clip: 2, rot: -0.4 });           // and its twin on the west
   T.raise(-36, -8, 14, 2.5); T.raise(36, -20, 12, 3);
   T.flat(-14, 9, 10, 9, 4.0, { fall: 4 });                                  // shack terrace
   T.flat(-25.5, 4, 7, 6, 4.1, { fall: 3 });                                 // garden
@@ -18,7 +20,8 @@ export function mercyRock(B: IslandBuilder) {
   T.path([[-1, 21], [6, 14], [13, 7], [19, 3]], 2.2);
   T.path([[6, 14], [9, 4], [5, -6], [-1, -12], [-7, -19], [-6, -26], [-5, -30]], 2.2);
   T.path([[-11, 13], [-19, 9], [-23, 6]], 1.6);
-  B.shape({ sand: 'sand', grass: 'meadow', path: 'path', rock: 'rock', tints: { rock: '#d0ccc0' } });
+  B.shape({ sand: 'sand', grass: 'meadow', dirt: 'jungle', path: 'dirt', rock: 'rock', sat: 0.88, dry: 0.32, tints: { rock: '#cdc3b2', path: '#e8dcc8' } });
+  B.cliffRocks({ minSlope: 0.72, spacing: 3.2, s: [0.9, 2.3], tint: '#d6cab8' }); // cliffs, banks and shelves are scanned rock
 
   // ---- cove + pier
   const dock = B.place('dock', 0, 22, 0, { len: 20, w: 2.6, y: 1.3, far: true })!;
@@ -69,13 +72,14 @@ export function mercyRock(B: IslandBuilder) {
   B.sprinkle('palm', 6, { x: 0, z: 29, r: 17 }, { layer: 'sand', min: 0.5, spacing: 4.5, far: true, minH: 0.3 });
   B.sprinkle('palm', 6, { x0: 25, x1: 50, z0: 5, z1: 35 }, { layer: 'sand', min: 0.4, spacing: 5, far: true, minH: 0.3 });
   B.sprinkle('palm', 3, { x0: -50, x1: -30, z0: 10, z1: 36 }, { layer: 'sand', min: 0.4, spacing: 5, far: true, minH: 0.3 });
-  B.place('tree', -24, 15, 0.3, { h: 8, far: true }); B.place('tree', 14, -30, 1.2, { h: 9, far: true });
-  B.sprinkle('bush', 22, { x0: -48, x1: 48, z0: -45, z1: 24 }, { layer: 'grass', min: 0.7, spacing: 4 });
-  B.sprinkle('bush', 6, { x0: -40, x1: 40, z0: -45, z1: -20 }, { layer: 'grass', min: 0.7, spacing: 4, flowers: true });
-  B.scatter('grass', 4200, { layer: 'grass', min: 0.65, tints: ['#ffffff', '#e8f0c0', '#d0e0a0', '#f0f8d8'] });
-  B.scatter('flowers', 360, { layer: 'grass', min: 0.75, area: { x0: -40, x1: 40, z0: -46, z1: -10 }, tints: ['#ffffff', '#ffe0f0', '#fff0c0'] });
-  B.scatter('flowers', 90, { layer: 'grass', min: 0.75 });
-  B.scatter('fern', 90, { layer: 'grass', min: 0.7, s: [0.7, 1.2] });
+  for (const [x, z, h, v] of [[-24, 15, 8, 0], [14, -30, 9, 1], [-36, -6, 7, 1], [38, -24, 8, 0], [-19, -21, 7.5, 0], [21, -15, 7, 1], [-31, 24, 6.5, 0]] as const) B.place('tree', x, z, x * 0.37, { h, v, far: true, seed: x * 7 + z });
+  B.sprinkle('bush', 20, { x0: -48, x1: 48, z0: -45, z1: 24 }, { layer: 'grass', min: 0.6, spacing: 5 });
+  B.sprinkle('bush', 9, { x0: -40, x1: 40, z0: -45, z1: -20 }, { layer: 'grass', min: 0.6, spacing: 5 });
+  B.sprinkle('bush', 7, { x0: -50, x1: 50, z0: 8, z1: 36 }, { layer: 'sand', min: 0.2, minH: 1.0, spacing: 6 });   // where the dunes meet the meadow
+  B.scatter('grass', 5200, { layer: 'grass', min: 0.6, tints: ['#ffffff', '#e6e8cc', '#d4d8b4', '#ece4c4', '#c8c8a8'], opts: { variants: 2 } });
+  B.scatter('flowers', 150, { layer: 'grass', min: 0.7, area: { x0: -40, x1: 40, z0: -46, z1: -10 }, opts: { variants: 6 } });
+  B.scatter('flowers', 40, { layer: 'grass', min: 0.7, opts: { variants: 6 } });
+  B.scatter('fern', 90, { layer: 'grass', min: 0.65, s: [0.7, 1.2], opts: { variants: 4 } });
   B.scatter('shell', 40, { layer: 'sand', min: 0.8, maxH: 1.4, minH: 0.2, s: [0.6, 1.2] });
   B.scatter('rock', 70, { layer: 'grass', min: 0.3, s: [0.18, 0.36], opts: { variants: 6, tint: 'grey' } });
 }

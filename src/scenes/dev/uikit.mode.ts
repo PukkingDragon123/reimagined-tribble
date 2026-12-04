@@ -399,7 +399,7 @@ class UIKit implements Mode {
   private art() {
     const sc = h('div', 'uk-scrollbox ui-block', this.pageEl);
     const brd = h('div', 'uk-board', sc); brd.style.flexDirection = 'column';
-    h('div', 'uk-cap', brd, 'surfaces (procedural, 2x)');
+    h('div', 'uk-cap', brd, 'surfaces: CC0 photo textures (Poly Haven, ambientCG), lit, full 1K resolution');
     const sheet = h('div', 'uk-sheet', brd); sheet.style.width = '1400px';
     for (const s of ['oak', 'walnut', 'teak', 'drift', 'deck', 'brass', 'iron', 'leather', 'leather-black', 'parch', 'poster', 'blueprint', 'stone', 'canvas']) { const w = h('div', 'uk-sw', sheet); h('div', 's-' + s, w); h('span', '', w, s); }
     const gl = h('div', 'uk-sw', sheet); const gd = h('div', '', gl); gd.style.background = 'var(--tex-glass) 0 0 / 512px 512px, linear-gradient(#1c4a6a, #0a2030)'; h('span', '', gl, 'wet glass');

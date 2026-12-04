@@ -66,6 +66,8 @@ export const ENV = {
   hour: 12,
   /** metres the camera is below the sea surface (0 = above) */
   underwater: 0,
+  /** the water's colour at a distance under the sea (the ocean sets it with its fog; the sky dome matches it) */
+  uUnderCol: { value: new THREE.Color(0.0045, 0.04, 0.062) },
   /** the live ocean (fx floats debris on it) */
   ocean: null as null | OceanLike,
   /** gust 0..1 (weather) */
@@ -144,7 +146,7 @@ vec3 pano(sampler2D t, vec4 P, vec3 d) {
 void main() {
   vec3 d = normalize(vDir);
   // under the sea, every ray that misses the surface (and everything else) ends in the blue: dark below, lighter up
-  if (uUnder > 0.5) { gl_FragColor = vec4(uUnderCol * (0.18 + 0.82 * smoothstep(-0.8, 0.6, d.y)), 1.0); return; }
+  if (uUnder > 0.5) { gl_FragColor = vec4(uUnderCol * mix(0.3, 1.0, smoothstep(-0.85, 0.0, d.y)), 1.0); return; }
   vec3 c = vec3(0.0); float w = 0.0;
   if (uA.z > 0.0 && uA.w > 0.5) { c += pano(tA, uA, d) * uA.z; w += uA.z; }
   if (uB.z > 0.0 && uB.w > 0.5) { c += pano(tB, uB, d) * uB.z; w += uB.z; }
@@ -237,7 +239,7 @@ export class Sky {
       uA: { value: this.slots[0].U }, uB: { value: this.slots[1].U }, uW: { value: this.slots[2].U },
       uSunDir: ENV.uSunDir, uSunRad: { value: new THREE.Color() }, uMoonDir: { value: new THREE.Vector3(0, 1, 0) }, uMoonRad: { value: new THREE.Color() },
       uBelow: { value: new THREE.Color(0.3, 0.4, 0.5) }, uSunSize: { value: 0.0075 }, uLod: { value: 0 }, uLightning: ENV.uLightning, uDiscs: { value: 1 },
-      uUnder: { value: 0 }, uUnderCol: { value: new THREE.Color() },
+      uUnder: { value: 0 }, uUnderCol: ENV.uUnderCol,
     };
     const dm = new THREE.ShaderMaterial({ uniforms: this.DU, vertexShader: DOME_VS, fragmentShader: DOME_FS, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), dm);
@@ -411,9 +413,8 @@ export class Sky {
     l.position.copy(f).addScaledVector(kd, dist);
     if (sc.right !== R || sc.far !== dist * 2) { sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = dist * 2; sc.updateProjectionMatrix(); }
     l.target.updateMatrixWorld();
-    // ---- under the sea the dome is the deep water (lit by the sky above)
+    // ---- under the sea the dome is the deep water: the ocean's fog colour at the horizon, darker below
     this.DU.uUnder.value = ENV.underwater > 0 ? 1 : 0;
-    if (ENV.underwater > 0) (this.DU.uUnderCol.value as THREE.Color).setRGB(0.014, 0.075, 0.1).multiply(this._c.copy(ENV.uAmbCol.value).multiplyScalar(0.35).add(this._c2.copy(ENV.uKeyCol.value).multiplyScalar(0.12 * Math.max(0, ENV.uLightDir.value.y)))).multiplyScalar(Math.exp(-ENV.underwater * 0.04));
     // ---- dome size from the camera's far plane
     if (camera && (camera as THREE.PerspectiveCamera).far) this.DU.uRadius.value = (camera as THREE.PerspectiveCamera).far * 0.9;
     // ---- re-capture the sky cube (and the PMREM environment) when the blend has moved

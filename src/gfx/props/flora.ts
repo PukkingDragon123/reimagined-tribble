@@ -10,12 +10,13 @@ import { MODELS, instanceModel, type ModelName } from '../models';
 export { foliage } from './foliage';
 
 /** Poly Haven plant GLBs (near model; '<kind>_far' is its LOD) */
-export const PLANT_KINDS = ['bush_a', 'bush_b', 'bush_c', 'bush_d', 'fern_a', 'fern_b', 'fern_c', 'fern_d', 'shrub_a', 'shrub_b', 'shrub_c', 'shrub_d', 'shrub_low', 'tree_wide', 'tree_tall'] as const;
+export const PLANT_KINDS = ['bush_a', 'bush_b', 'bush_c', 'bush_d', 'fern_a', 'fern_b', 'fern_c', 'fern_d', 'shrub_a', 'shrub_b', 'shrub_c', 'shrub_d', 'shrub_low', 'tree_wide', 'tree_tall',
+  'anthurium_a', 'anthurium_b', 'anthurium_c', 'anthurium_d', 'anthurium_e', 'anthurium_f', 'calathea_a', 'calathea_b', 'calathea_c', 'calathea_d', 'calathea_e', 'pachira_a', 'pachira_b', 'pachira_c', 'pachira_d'] as const;
 export type PlantKind = (typeof PLANT_KINDS)[number];
 export const FLORA_KINDS = ['palm_0', 'palm_1', 'palm_2', 'palm_3', 'grass_0', 'grass_1', ...PLANT_KINDS] as const;
 const isPlantKind = (k: string): k is PlantKind => (PLANT_KINDS as readonly string[]).includes(k);
 /** LOD switch / cull distances (m) and far-LOD shadows per plant family */
-const PLANT_LOD: [RegExp, number, number, boolean][] = [[/^tree_/, 70, 1200, true], [/^bush_/, 40, 420, false], [/^fern_/, 28, 160, false], [/^shrub_/, 22, 120, false]];
+const PLANT_LOD: [RegExp, number, number, boolean][] = [[/^tree_/, 70, 1200, true], [/^(bush|pachira)_/, 40, 420, false], [/^(fern|anthurium|calathea)_/, 30, 200, false], [/^shrub_/, 22, 120, false]];
 export type FloraKind = (typeof FLORA_KINDS)[number];
 export const isFlora = (n: string): n is FloraKind => (FLORA_KINDS as readonly string[]).includes(n);
 export interface FloraPlacement { kind: FloraKind; m: THREE.Matrix4; tint?: string }
@@ -40,16 +41,16 @@ function mats() {
   bark.normalScale.set(1.2, -1.2); bark.color.setRGB(1.45, 1.36, 1.22); foliage(bark, { trans: 0 }); bark.side = THREE.FrontSide; bark.shadowSide = THREE.FrontSide;
   const frond = foliage(new THREE.MeshStandardMaterial({ map: ftex('frond.png', true), normalMap: ftex('frond_n.jpg', false), normalScale: new THREE.Vector2(0.6, -0.6), alphaTest: 0.42, roughness: 0.66, vertexColors: true }), { trans: 0.65 });
   const grass = foliage(new THREE.MeshStandardMaterial({ map: ftex('grass.png', true), normalMap: ftex('grass_n.jpg', false), alphaTest: 0.38, roughness: 0.75 }), { trans: 0.5 });
-  grass.onBeforeCompile = ((prev) => (sh: THREE.WebGLProgramParametersWithUniforms, r: THREE.WebGLRenderer) => { // tufts shrink away past 45-70 m (cheap LOD, no popping)
+  grass.onBeforeCompile = ((prev) => (sh: THREE.WebGLProgramParametersWithUniforms, r: THREE.WebGLRenderer) => { // tufts shrink away past 30-50 m (cheap LOD, no popping; the terrain carries grass beyond)
     prev.call(grass, sh, r);
     sh.vertexShader = sh.vertexShader.replace('transformed = folWind(transformed);', `transformed = folWind(transformed);
       { vec4 wp = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);
         #ifdef USE_INSTANCING
           wp = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
         #endif
-        float fd = distance(wp.xyz, cameraPosition); transformed *= 1.0 - smoothstep(45.0, 70.0, fd); }`);
+        float fd = distance(wp.xyz, cameraPosition); transformed *= 1.0 - smoothstep(30.0, 50.0, fd); }`);
   })(grass.onBeforeCompile);
-  grass.customProgramCacheKey = () => 'foliage-grass';
+  grass.customProgramCacheKey = () => 'foliage-grass-v2';
   _mats = { bark, frond, frondDepth: foliageDepth(frond.map!, 0.42, 1), grass, grassDepth: foliageDepth(grass.map!, 0.38, 1) };
   return _mats;
 }

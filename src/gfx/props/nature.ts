@@ -58,20 +58,32 @@ export const NATURE: Record<string, PropBuilder> = {
     info.flora.push({ kind, m: ks.solid.top.clone().multiply(m), tint: o.leaf as string | undefined });
     info.colliders.push({ type: 'circle', r: 0.26 * s, h: 8 * s }); info.size = [1, 1]; info.h = floraHeight(kind) * s;
   },
-  bush(ks, o, info) { // Poly Haven shrub_02 (4 variants, 1.2-1.7 m): o.r = rough radius (m), o.v variant, o.color leaf tint
-    const seed = o.seed ?? 1; const kind = (['bush_a', 'bush_b', 'bush_c', 'bush_d'] as const)[((o.v as number) ?? Math.floor(h1(seed, 2) * 4)) % 4];
-    const sz = MODELS[kind].size; const s = (o.scale ?? 1) * (o.r ? (2 * (o.r as number)) / Math.max(sz[0], sz[2]) : 0.8 + h1(seed, 1) * 0.55);
-    const h = plant(ks, info, kind, h1(seed, 3) * TAU, s, (o.color as string) ?? LEAF_TINTS[Math.floor(h1(seed, 4) * LEAF_TINTS.length)]);
-    const r = Math.max(sz[0], sz[2]) * s * 0.5; info.colliders.push({ type: 'circle', r: r * 0.7, h }); info.size = [r * 2, r * 2]; info.h = h;
+  bush(ks, o, info) { // lush tropical clump: a Poly Haven pachira sapling or shrub_02 core ringed by big-leaf anthuriums /
+    // calatheas and a fern (all instanced flora). o.r rough radius (m), o.color leaf tint.
+    const seed = o.seed ?? 1; const R = (k: number) => h1(seed, k); const r = (o.r as number) ?? 0.8 + R(1) * 0.5; const s = (o.scale ?? 1) * r / 0.9;
+    const tint = (o.color as string) ?? LEAF_TINTS[Math.floor(R(4) * LEAF_TINTS.length)];
+    const at = (kind: FloraKind, x: number, z: number, yaw: number, sc: number) => {
+      const m = new THREE.Matrix4().compose(V(x, 0, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), yaw), V(sc, sc, sc));
+      info.flora.push({ kind, m: ks.solid.top.clone().multiply(m), tint }); return floraHeight(kind) * sc;
+    };
+    const core = (R(2) < 0.7 ? ['pachira_a', 'pachira_c', 'pachira_d', 'pachira_c'][Math.floor(R(3) * 4)] : ['bush_a', 'bush_b', 'bush_d'][Math.floor(R(3) * 3)]) as FloraKind;
+    let h = at(core, 0, 0, R(5) * TAU, s * (core === 'pachira_d' ? 0.9 : 1.15));
+    const ring = 3 + Math.floor(R(6) * 3);
+    for (let i = 0; i < ring; i++) {
+      const a = (i / ring) * TAU + R(10 + i) * 0.8, d = r * (0.45 + R(20 + i) * 0.35) * s;
+      const kind = (R(30 + i) < 0.45 ? ['anthurium_a', 'anthurium_b', 'anthurium_c'][Math.floor(R(40 + i) * 3)] : R(30 + i) < 0.8 ? ['calathea_a', 'calathea_b', 'calathea_c'][Math.floor(R(40 + i) * 3)] : ['fern_b', 'fern_c'][Math.floor(R(40 + i) * 2)]) as FloraKind;
+      h = Math.max(h, at(kind, Math.cos(a) * d, Math.sin(a) * d, R(50 + i) * TAU, s * (kind.startsWith('fern') ? 1.9 : 2.2 + R(60 + i) * 0.8)));
+    }
+    info.colliders.push({ type: 'circle', r: r * 0.6 * s, h }); info.size = [r * 2 * s, r * 2 * s]; info.h = h;
   },
   fern(ks, o, info) { // Poly Haven fern_02 (4 variants) at tropical size (x2.2)
     const seed = o.seed ?? 1; const kind = (['fern_a', 'fern_b', 'fern_c', 'fern_d'] as const)[((o.v as number) ?? Math.floor(h1(seed, 2) * 4)) % 4];
     const s = (o.scale ?? 1) * 2.2; info.h = plant(ks, info, kind, h1(seed, 3) * TAU, s, o.color as string | undefined);
     const sz = MODELS[kind].size; info.size = [sz[0] * s, sz[2] * s];
   },
-  flowers(ks, o, info) { // low leafy ground plants (Poly Haven shrub_03 a-d / shrub_04), x2.4
-    const seed = o.seed ?? 1; const kind = (['shrub_a', 'shrub_b', 'shrub_c', 'shrub_d', 'shrub_low'] as const)[((o.v as number) ?? Math.floor(h1(seed, 2) * 5)) % 5];
-    const s = (o.scale ?? 1) * 2.4; info.h = plant(ks, info, kind, h1(seed, 3) * TAU, s, o.color as string | undefined);
+  flowers(ks, o, info) { // low tropical ground plants (Poly Haven anthurium d-f / calathea d-e / shrub_04), x2-2.6
+    const seed = o.seed ?? 1; const kind = (['anthurium_d', 'anthurium_e', 'anthurium_f', 'calathea_d', 'calathea_e', 'shrub_low'] as const)[((o.v as number) ?? Math.floor(h1(seed, 2) * 6)) % 6];
+    const s = (o.scale ?? 1) * (2 + h1(seed, 5) * 0.6); info.h = plant(ks, info, kind, h1(seed, 3) * TAU, s, o.color as string | undefined);
     const sz = MODELS[kind].size; info.size = [sz[0] * s, sz[2] * s];
   },
   grass(ks, o, info) { // photo tuft cards (flora.ts), instanced by scatter(); two tuft variants by seed

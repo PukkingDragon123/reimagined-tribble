@@ -16,7 +16,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, flatten, join, weld, prune, meshopt, center, clearNodeTransform, compactPrimitive, getBounds, transformMesh } from '@gltf-transform/functions';
+import { dedup, dequantize, flatten, join, weld, prune, meshopt, center, clearNodeTransform, compactPrimitive, getBounds, transformMesh } from '@gltf-transform/functions';
 import { MeshoptSimplifier, MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 import sharp from 'sharp';
 
@@ -76,12 +76,20 @@ function simplifyTo(meshes, budget, flags = [], weights = null, maxErr = 1) {
   return { err: best.err, tris: best.tris };
 }
 
+/** connected components of a primitive (one per leaf card / cluster) */
+function cardCount(p) {
+  const idx = p.getIndices().getArray(), nv = p.getAttribute('POSITION').getCount(); const par = new Int32Array(nv).map((_, i) => i);
+  const find = (a) => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; };
+  for (let t = 0; t < idx.length; t += 3) { const a = find(idx[t]), b = find(idx[t + 1]), c = find(idx[t + 2]); par[b] = a; par[find(c)] = a; }
+  const r = new Set(); for (let t = 0; t < idx.length; t += 3) r.add(find(idx[t])); return r.size;
+}
 /** alpha-card decimation for leaf primitives (alphaMode MASK): each connected component is one leaf card / leaf
  *  cluster; keep a deterministic subset that fits `budget` and grow every kept card about its centroid by 1/sqrt(f)
  *  (capped) so the canopy keeps its coverage. Returns leaf tris. */
 function thinLeaves(prims, budget, maxScale = 1.9) {
   const T0 = prims.reduce((s, p) => s + p.getIndices().getCount() / 3, 0); if (!T0 || T0 <= budget) return T0;
   const f = Math.max(0.04, budget / T0), grow = Math.min(maxScale, 1 / Math.sqrt(f)); let out = 0;
+  if (prims.every((p) => { const n = p.getIndices().getCount() / 3; return n / Math.max(1, cardCount(p)) > 40; }) && budget / T0 > 0.15) return T0; // few big leaves: keep them all
   for (const p of prims) {
     const idx = p.getIndices().getArray(), posA = p.getAttribute('POSITION'), pos = Float32Array.from(posA.getArray()); const nv = pos.length / 3;
     const par = new Int32Array(nv).map((_, i) => i); const find = (a) => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; };
@@ -162,12 +170,18 @@ async function run(item, io) {
   for (const a of root.listAnimations()) a.dispose();
   for (const sk of root.listSkins()) sk.dispose();
   for (const m of root.listMeshes()) for (const p of m.listPrimitives()) for (const sem of p.listSemantics()) if (/^(JOINTS|WEIGHTS)_/.test(sem)) p.setAttribute(sem, null);
-  await doc.transform(dedup(), flatten(), prune());
+  // quantized sources (meshopt GLBs, e.g. Lerfolese): float attributes first (clearNodeTransform zeroes int16 normals)
+  await doc.transform(dequantize(), dedup(), flatten(), prune());
   for (const n of root.listNodes()) if (n.getMesh()) clearNodeTransform(n);
   await doc.transform(join({ keepNamed: !!split }), weld(), prune());
+  if (split) for (const [nm] of split) {
+    const ns = root.listNodes().filter((n) => n.getName() === nm && n.getMesh()); if (ns.length < 2) continue;
+    const parent = doc.createNode(nm); root.listScenes()[0].addChild(parent);
+    ns.forEach((n, i) => { n.setName(nm + '_part' + i); for (const sc of root.listScenes()) sc.removeChild(n); for (const pn of root.listNodes()) if (pn.listChildren().includes(n)) pn.removeChild(n); parent.addChild(n); });
+  }
   if (item.yaw) { const a = (item.yaw * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a); for (const m of root.listMeshes()) transformMesh(m, [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]); }
   const T0 = tris(doc); const flags = item.lock ? ['LockBorder'] : [], wts = WEIGHTS ?? item.weights ?? [0.3, 0.3, 0.3, 0, 0];
-  const groups = split ? split.map(([nm]) => [nm, root.listNodes().filter((n) => n.getName() === nm && n.getMesh()).map((n) => n.getMesh())]) : [[item.name, root.listMeshes()]];
+  const groups = split ? split.map(([nm]) => [nm, root.listNodes().filter((n) => (n.getName() === nm || n.getName().startsWith(nm + '_part')) && n.getMesh()).map((n) => n.getMesh())]) : [[item.name, root.listMeshes()]];
   // foliage: leaf cards (MASK) are thinned, not simplified; wood / stems get the rest of the budget
   const isLeaf = (p) => p.getMaterial()?.getAlphaMode() === 'MASK';
   const simp = new Map(groups.map(([nm, ms]) => {
@@ -176,7 +190,7 @@ async function run(item, io) {
     const leafPrims = ms.flatMap((m) => m.listPrimitives()).filter(isLeaf); for (const p of leafPrims) p.getMaterial().setDoubleSided(true);
     const lb = budget * (item.leaves.share ?? 0.7);
     // thin: { "<material regex>": keep } drops whole small components (twig cards) of opaque parts, without growth
-    for (const [re, keep] of Object.entries(item.leaves.thin ?? {})) { const ps = ms.flatMap((m) => m.listPrimitives()).filter((p) => !isLeaf(p) && new RegExp(re).test(p.getMaterial()?.getName() ?? '')); thinLeaves(ps, ps.reduce((a, p) => a + p.getIndices().getCount() / 3, 0) * keep, 1); }
+    for (const [re, k] of Object.entries(item.leaves.thin ?? {})) { const [keep, grow] = Array.isArray(k) ? k : [k, 1]; const ps = ms.flatMap((m) => m.listPrimitives()).filter((p) => !isLeaf(p) && new RegExp(re).test(p.getMaterial()?.getName() ?? '')); thinLeaves(ps, ps.reduce((a, p) => a + p.getIndices().getCount() / 3, 0) * keep, grow); }
     // bent multi-triangle cards lose their inner subdivision first (UVs stay exact: weights favour uv), then whole cards go
     if (item.leaves.simplify !== false) { const r0 = simplifyTo([{ listPrimitives: () => leafPrims }], lb, [], [0.05, 0.05, 0.05, 1.5, 1.5], item.leaves.err ?? 0.02); console.log(`  leaf cards simplified -> ${r0.tris} tris (err ${r0.err})`); }
     const lt = thinLeaves(leafPrims, lb, item.leaves.maxScale ?? 1.9);

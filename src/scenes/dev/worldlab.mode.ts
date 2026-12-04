@@ -183,7 +183,7 @@ class WorldLab implements Mode {
     const ok = names.filter((n) => isModel(n)) as ModelName[]; await preloadModels(ok);
     let x = 0; const gap = +(p.gap ?? 0.35); const ws = ok.map((n) => MODELS[n].size[0]); const W = ws.reduce((a, b) => a + b, 0) + gap * (ok.length - 1);
     let H = 0, D = 0; let tris = 0;
-    ok.forEach((n, i) => { const m = model(n); m.position.set(x + ws[i] / 2 - W / 2, 0, 0); x += ws[i] + gap; this.subject.add(m); H = Math.max(H, MODELS[n].size[1]); D = Math.max(D, MODELS[n].size[2]); tris += MODELS[n].tris; if (p.names === '1') this.addLabel(n, m.position.clone().add(new THREE.Vector3(0, 0, MODELS[n].size[2] / 2 + 0.1))); });
+    ok.forEach((n, i) => { const m = model(n); if (p.parts) { const keep = p.parts.split(',').map(Number); [...m.children].forEach((c, k) => { if (!keep.includes(k)) m.remove(c); }); } m.position.set(x + ws[i] / 2 - W / 2, 0, 0); x += ws[i] + gap; this.subject.add(m); H = Math.max(H, MODELS[n].size[1]); D = Math.max(D, MODELS[n].size[2]); tris += MODELS[n].tris; if (p.names === '1') this.addLabel(n, m.position.clone().add(new THREE.Vector3(0, 0, MODELS[n].size[2] / 2 + 0.1))); });
     this.ground(Math.max(W, D) * 8 + 6, 0xb8a888);
     const r = Math.max(W, H * 1.6, D); this.target.set(0, H * 0.42, 0); this.targetT.copy(this.target); this.dist = this.distT = r * 1.25 + 0.6; this.pitch = this.pitchT = +(p.pitch ?? 0.38); this.yaw = this.yawT = +(p.yaw ?? 0.55); this.spin = p.spin === '1';
     this.fitShadow(r + 2);
@@ -200,6 +200,9 @@ class WorldLab implements Mode {
     palms.forEach((pt, i) => this.subject.add(scatter('palm', [pt], { seed: i + 1, shadows: true })));
     const grass: ScatterPoint[] = []; for (let i = 0; i < 900; i++) { const x = (r() - 0.5) * 34, z = (r() - 0.62) * 30; if (Math.hypot(x - 1, z + 1) < 3.2) continue; grass.push({ x, y: 0, z, ry: r() * 6.28, s: 0.6 + r() * 0.8, tint: ['#ffffff', '#ece6cc', '#dcdcc0', '#cfc6a2'][i % 4] }); }
     this.subject.add(scatter('grass', grass, { variants: 2 }));
+    [[-7.5, -3.5], [4.2, -9], [-1.5, -6.5], [11, -3]].forEach(([x, z], i) => this.subject.add(scatter('bush', [{ x, y: 0, z, ry: r() * 6.28, s: 0.9 + r() * 0.4 }], { seed: 11 + i * 7, shadows: true })));
+    const low: ScatterPoint[] = []; for (let i = 0; i < 40; i++) { const x = (r() - 0.5) * 30, z = (r() - 0.7) * 24; if (Math.hypot(x - 1, z + 1) < 3.5) continue; low.push({ x, y: 0, z, ry: r() * 6.28, s: 0.8 + r() * 0.5 }); }
+    this.subject.add(scatter('flowers', low, { variants: 6 })); this.subject.add(scatter('fern', low.slice(0, 14).map((q) => ({ ...q, x: q.x + 1.3, z: q.z - 0.8 })), { variants: 4 }));
     this.subject.add(scatter('rock', [{ x: 3.5, y: 0, z: 1.5, ry: 1, s: 0.5 }, { x: -1.5, y: 0, z: -1.2, ry: 2, s: 0.35 }, { x: 6.5, y: 0, z: -4, ry: 0.3, s: 0.7 }], { variants: 3, tint: 'grey', shadows: true }));
     this.target.set(0.8, 2.2, -2); this.targetT.copy(this.target); this.dist = this.distT = +(p.dist ?? 6); this.pitch = this.pitchT = +(p.pitch ?? 0.12); this.yaw = this.yawT = +(p.yaw ?? 0.2);
     this.fitShadow(14);

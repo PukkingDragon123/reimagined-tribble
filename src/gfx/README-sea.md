@@ -10,13 +10,13 @@ Units are metres, with +Y up. The sea surface sits at `ocean.level` (0 by defaul
 
 ```ts
 import { createSky, ENV } from '../gfx/sky';
-import { createOcean } from '../gfx/ocean';
+import { createOcean, islandFromTerrain } from '../gfx/ocean';
 import { createWeather } from '../gfx/weather';
 import { fx } from '../gfx/fx';
 
 const sky = createSky(scene, { time: 10.5 });           // sun + hemi lights, FogExp2, sky dome, env cube (IBL)
 const ocean = createOcean(scene);                        // the sea, with no islands yet
-ocean.setIslands([islandSea(ISLAND.mercy_rock)]);        // shallows, sand, caustics, surf (gfx/island islandSea)
+ocean.setIslands(islandModels.map((m) => islandFromTerrain(m.group)));  // shallows, surf, swash on the REAL coastline
 const weather = createWeather(scene, { sky, ocean });    // one call drives sky + sea + rain + fog banks + lightning
 weather.set('breezy', 0); ocean.snapWeather();
 
@@ -66,6 +66,7 @@ weather.
 | `underwater` | Metres the camera is below the surface |
 | `gust` | 0..1 |
 | `fogK` | Fog amount from fog banks |
+| `uUnderCol` | Underwater fog and horizon colour, set by the ocean |
 | `ocean: OceanLike \| null` | `heightAt`, `splash?`, `addWake?`, `foam?` |
 | `noReflect: Set<Object3D>` | Objects hidden from the mirror and the sky capture |
 
@@ -86,7 +87,12 @@ The ocean is built from:
 ```ts
 createOcean(scene, o?: OceanOpts): Ocean  // { level?, seed?, spokes? (192), far?, wakeSize?, wakeSpan?, reflections?, reflectScale? }
 ocean.update(dt, camera?)                 // after sky.update; also steps floaters
-ocean.setIslands(list: Island[])          // { x, z, r, rz?, rot?, shelf?, wobble? }; the 16 nearest the camera are drawn
+ocean.setIslands(list: Island[])          // { x, z, r, rz?, rot?, shelf?, wobble?, field? }; the 16 nearest the camera are drawn
+islandFromTerrain(obj, { level?, match? (/terrain/), margin? (40), shelf? }): Island
+                                          // measures the real coastline from the terrain meshes: a 256² signed shore-distance
+                                          // field (Island.field: ShoreField), so coves, bays and headlands get the right shallows,
+                                          // surf and swash. ~20-60 ms once per island (cache it). Without a field the shore is
+                                          // the ellipse { x, z, r, rz, rot } (e.g. gfx/island islandSea), which misses irregular coasts.
 ocean.setWeather({ wind?: Vector2, storm?: 0..1, rain?: 0..1 })  // eased (weather.ts calls this for you)
 ocean.snapWeather()                       // jump to the target now (scene start)
 // queries (CPU, match the GPU surface)
@@ -120,7 +126,12 @@ ship.rotation.set(-pose.pitch, heading, pose.roll, 'YXZ');
 ocean.addWake(ship.position, fwd, B, speed / maxSpeed, L);  // every frame, even when slow
 ```
 
-Helper exports: `Swell` (the CPU wave set), `bedDepth(sd, shelf)`, `shoalK`, `WAVE_N`, `ISL_MAX`, `OPEN_DEPTH`.
+Helper exports:
+- `Swell`: the CPU wave set.
+- `bedDepth(sd, shelf)`.
+- `shoalK`.
+- `WAVE_N`, `ISL_MAX`, `OPEN_DEPTH`.
+- `FIELD_N`: up to 16 shore fields are packed 4×4 into one R16F atlas.
 
 ## Weather: `gfx/weather.ts`
 
@@ -297,3 +308,5 @@ Dev hooks: `window.__sealab` (`spawnFx(name)`, `screenCenter()`, `ocean`, `sky`,
 - Reflection is a planar mirror, not SSR.
 - There are no soft particles and no per-sprite depth sort.
 - The hull water mask is a 2D waterline plan, so it ignores pitch and roll.
+- Shore fields come from terrain only. Rocks and props standing in the water get no shallows.
+- The sea bed depth comes from the shore distance, not from the terrain's real underwater slope.

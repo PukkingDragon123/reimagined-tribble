@@ -564,9 +564,12 @@ void main() {
     vec2 fq = vec2(dot(rq, wd), dot(rq, vec2(-wd.y, wd.x))) * vec2(0.062, 0.082) - vec2(t * 0.004, 0.0);
     vec4 f1 = texture2D(uFoamTex, fq), f2 = texture2D(uFoamTex, fq * 2.71 + vec2(0.37, 0.11));
     float pat = clamp((f1.r * 0.6 + f2.r * 0.4 - 0.23) * 1.95, 0.0, 1.0);   // ~uniform 0..1: coverage reads as area
-    float soft = 0.09 + clamp(fwp * 0.4, 0.0, 0.3);
-    foam = smoothstep(1.0 - cov - soft, 1.0 - cov + soft, pat);
-    foamDet = 0.6 + 0.4 * f2.g;
+    // feathered: translucent where the pattern just clears the threshold, dense where it stands well above it, and
+    // broken by fine bubbles (G) so thin lace reads as froth, not as clean white lines
+    float soft = 0.1 + clamp(fwp * 0.4, 0.0, 0.3);
+    foam = smoothstep(1.0 - cov - soft, 1.0 - cov + soft * 2.2, pat);
+    foam *= mix(0.55 + 0.45 * f2.g, 1.0, smoothstep(0.45, 0.9, cov));
+    foamDet = (0.62 + 0.38 * f2.g) * (0.88 + 0.12 * f1.g);
   }
 
   // ---- light
@@ -636,7 +639,7 @@ void main() {
     col = body * (1.0 - F) + sky * F + spec + sss;
     // ---- foam on top: a rough white layer lit by the sun and the sky; thin lace lets the water through
     vec3 foamC = uFoamCol * foamDet * (1.0 / PI) * (Ekey * (max(dot(N, L), 0.0) * 0.75 + 0.25) * mix(0.3, 1.0, sh) + Eamb * 1.1);
-    col = mix(col, foamC, max(foam * (0.42 + 0.58 * clamp(cov * 1.35, 0.0, 1.0)), cov * 0.14));   // thin old lace is milky, fresh foam opaque
+    col = mix(col, foamC, max(foam * (0.22 + 0.78 * clamp(cov * 1.25, 0.0, 1.0)), cov * 0.12));   // thin old lace is milky, fresh foam opaque
   } else {
     // ---- seen from below: Snell's window, total internal reflection outside it
     vec3 Nd = -N;
@@ -763,9 +766,11 @@ void main() {
   float fl = tn(uv * 3.0, 3.0) * 0.6 + tn(uv * 6.0, 6.0) * 0.4;
   vec2 w1 = tw(uv * 9.0 + (vec2(tn(uv * 6.0, 6.0), tn(uv * 6.0 + 3.7, 6.0)) - 0.5) * 0.9, 9.0, 0.9);
   vec2 w2 = tw(uv * 22.0 + (vec2(tn(uv * 11.0 + 5.1, 11.0), tn(uv * 11.0 + 1.9, 11.0)) - 0.5) * 1.1, 22.0, 0.95);
-  float wall1 = 1.0 - smoothstep(0.0, 0.3, w1.y - w1.x), wall2 = 1.0 - smoothstep(0.0, 0.24, w2.y - w2.x);
-  float web = max(wall1, wall2 * 0.75) * (0.35 + 0.65 * smoothstep(0.3, 0.7, fl));
-  float R = clamp(web * 0.55 + fb * 0.45 + (fl - 0.5) * 0.35 - 0.04, 0.0, 1.0);
+  // soft bubble walls, broken into strands and clumps (real lace is never a clean, even web)
+  float wall1 = 1.0 - smoothstep(0.0, 0.42, w1.y - w1.x), wall2 = 1.0 - smoothstep(0.0, 0.34, w2.y - w2.x);
+  float brk = smoothstep(0.28, 0.72, tn(uv * 14.0 + 2.7, 14.0) * 0.6 + tn(uv * 28.0 + 8.1, 28.0) * 0.4);
+  float web = max(wall1, wall2 * 0.7) * (0.3 + 0.7 * smoothstep(0.3, 0.7, fl)) * (0.45 + 0.55 * brk);
+  float R = clamp(web * 0.5 + fb * 0.5 + (fl - 0.5) * 0.35 - 0.02, 0.0, 1.0);
   vec2 w3 = tw(uv * 64.0, 64.0, 0.9);
   float Gc = 0.55 + 0.45 * smoothstep(0.08, 0.32, w3.x) * (0.7 + 0.3 * tn(uv * 128.0, 128.0));
   vec2 c1 = tw(uv * 6.0 + (vec2(tn(uv * 3.0, 3.0), tn(uv * 3.0 + 7.1, 3.0)) - 0.5) * 0.7, 6.0, 0.85);
@@ -1024,10 +1029,11 @@ void main() {
     vec2 Q = vec2(uv.x * uAsp, uv.y) * sc + vec2(uTime * (0.05 + 0.04 * fj), uTime * (0.09 + 0.07 * fj));
     vec2 ci = floor(Q), f = fract(Q) - 0.5 - (vec2(h2(ci), h2(ci + 7.1)) - 0.5) * 0.6;
     f += 0.06 * vec2(sin(uTime * 0.7 + h2(ci + 2.3) * 6.28), cos(uTime * 0.5 + h2(ci + 5.9) * 6.28));
-    float sz = mix(0.035, 0.1, h2(ci + 9.2)) * (1.0 + fj * 0.5);
-    snow += step(0.78, h2(ci + 3.3)) * exp(-dot(f, f) / (sz * sz)) * mix(0.32, 0.5, fj) * (0.6 + 0.4 * h2(ci + 1.7));
+    float sz = mix(0.03, 0.08, h2(ci + 9.2)) * (1.0 + fj * 0.6);
+    snow += step(0.9, h2(ci + 3.3)) * exp(-dot(f, f) / (sz * sz)) * mix(0.16, 0.24, fj) * (0.4 + 0.6 * h2(ci + 1.7));
   }
-  snow *= exp(-uDepth * 0.03);
+  // lit from above: brighter near the surface and toward the top of the view
+  snow *= exp(-uDepth * 0.03) * (0.45 + 0.55 * uv.y);
   c = mix(c, uShaft * 0.9 + uShallow * 0.4, clamp(snow, 0.0, 1.0));
   a = mix(a, min(1.0, a + 0.25), clamp(snow, 0.0, 1.0));
   a = mix(a, min(1.0, a + 0.3), smoothstep(0.35, 0.75, length(uv - 0.5)));
@@ -1488,9 +1494,11 @@ export class Ocean {
       this.underU.uK.value = clamp(0.6 + depthBelow * 0.05, 0, 0.85);
       this.underU.uDepth.value = depthBelow; this.underU.uTime.value = this.time;
       const cv = engine.renderer.domElement; this.underU.uAsp.value = cv.width / Math.max(1, cv.height);
+      // the water's colour at a distance (fog, and the sky dome's horizon below the sea, so the two meet seamlessly)
+      ENV.uUnderCol.value.set(0x0b3a48).multiplyScalar((0.4 + ENV.uDay.value * 0.6) * Math.exp(-depthBelow * 0.02));
       if (fog) {
         if (!this.savedFog) this.savedFog = { color: fog.color.clone(), density: (fog as THREE.FogExp2).density ?? 0, near: (fog as THREE.Fog).near ?? 0, far: (fog as THREE.Fog).far ?? 0 };
-        fog.color.set(0x0b3a48).multiplyScalar(0.4 + ENV.uDay.value * 0.6);
+        fog.color.copy(ENV.uUnderCol.value);
         if ((fog as THREE.FogExp2).isFogExp2) (fog as THREE.FogExp2).density = 0.045 + depthBelow * 0.002;
         else { (fog as THREE.Fog).near = 0.5; (fog as THREE.Fog).far = 28; }
       }

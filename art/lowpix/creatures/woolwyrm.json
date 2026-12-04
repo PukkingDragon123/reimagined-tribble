@@ -1,6 +1,6 @@
 {
  "name": "Woolwyrm",
- "density": 19.0,
+ "density": 17.0,
  "budget": {
   "tris": 8000,
   "colors": 4096
@@ -167,24 +167,24 @@
      "id": "crevice",
      "axis": "y",
      "from": -1.0,
-     "to": -0.5,
-     "wobble": 0.25,
+     "to": -0.38,
+     "wobble": 0.3,
      "wobble_scale": 2.2,
      "ramp": "dirt",
-     "tone": 3.6
+     "tone": 3.4
     },
     {
      "op": "spots",
      "id": "straw",
-     "count": 4,
+     "count": 6,
      "radius": [
-      0.28,
-      0.45
+      0.3,
+      0.5
      ],
      "stretch": [
-      3.2,
-      0.5,
-      0.5
+      3.4,
+      0.45,
+      0.45
      ],
      "where": {
       "y": [
@@ -205,8 +205,8 @@
       "fleece"
      ],
      "relight": 0.5,
-     "tint": "#f7e6c4",
-     "tint_amount": 0.3,
+     "tint": "#f1d9ab",
+     "tint_amount": 0.55,
      "shade": 0.1
     },
     {
@@ -416,7 +416,7 @@
   },
   "membrane": {
    "ramp": "membrane",
-   "tone": 3.4,
+   "tone": 4.0,
    "light": 0.6,
    "dither": 0.3,
    "layers": [
@@ -5737,7 +5737,7 @@
    ],
    "style": "ember",
    "paint": {
-    "tone": 1.6
+    "tone": 0.8
    }
   },
   {
@@ -5762,7 +5762,7 @@
    ],
    "style": "ember",
    "paint": {
-    "tone": 1.6
+    "tone": 0.8
    }
   },
   {
@@ -5903,7 +5903,7 @@
    "shape": "loft",
    "pivot": [
     0.0,
-    -2.0,
+    -2.05,
     4.0
    ],
    "rings": [
@@ -5911,33 +5911,33 @@
      "at": [
       0.0,
       0.0,
-      -2.4
+      -2.2
      ],
      "size": [
-      3.4,
-      1.1
+      2.6,
+      0.9
      ]
     },
     {
      "at": [
       0.0,
       0.05,
-      1.8
+      1.4
      ],
      "size": [
-      3.6,
-      1.5
+      2.8,
+      1.2
      ]
     },
     {
      "at": [
       0.0,
       0.1,
-      3.9
+      3.2
      ],
      "size": [
-      2.8,
-      1.1
+      2.0,
+      0.9
      ]
     }
    ],
@@ -6029,73 +6029,76 @@
    "id": "eye_l",
    "shape": "card",
    "pivot": [
-    3.02,
-    2.15,
-    2.3
+    2.78,
+    2.2,
+    2.75
    ],
    "parent": "head",
    "plane": "xy",
    "rotation": [
     4,
-    54,
+    42,
     7
    ],
    "art": [
-    "...................................................",
-    "...................................................",
-    "...................................................",
-    "...................................................",
-    ".....................mmmmmmmmmmm...................",
-    ".................mmmmmbbbbbbbmmmmmm................",
-    "...............mmmbbbhhhhhhhhhhbbbmmmm.............",
-    ".............mmmbhhhhhbbbbbbbbbhhhhhbmmm...........",
-    "...........mmmbhhhhbhhiilllliiihbhhiihbmm..........",
-    "..........mmbhhhbhillllllllllllgglihhiiibmb........",
-    "........mmmbbbbhilllllllllllllggggggliiiihmb.......",
-    ".......mmbbbbhillllllllllllllggggggggggiiihmh......",
-    "......bmbbbbiiiillllllllllggggggggggggggliihml.....",
-    ".....lmbhbhiiiiiillllllgggggggggggggggggggiihbg....",
-    "....gbbhbiiiiiiiilllllgggggggggggggggggggggiibgg...",
-    "....gbhhiiiiiiiilllllggggggggggggggggggggggghbgg...",
-    "...ggbhlliiiiiiillllgggggghhhhhhlggggggggggglhll...",
-    "...gghlllliihbbmmmmmmjjjjjjjjjjjjjjjjjjmmmbbhiihh..",
-    "..llihibmmjjjjjjjjjjjjjjjjjjnnbbggggjjjjjjjjjjbbb..",
-    "..hhhmjjjjjmgmnaannjjjjjjfnaddaceeeeeeeecccffgbbb..",
-    "..bbbbgfcceeecddddddddddekdddddkkkkkkkkkeeeeefhhh..",
-    "..hhhfeeeeekkkddddddddddddddddekkkkkkkkkkkeefhii...",
-    "..hiihfeekkkkkeddddddddddddddekkkkkkkkkkkecfbill...",
-    "...llibfcekkkkkkddddddddddddekkkkkkkkkkecfibhlg....",
-    "....llhblfcekkkkkkedddddddekkkkkkkkkkecfgbbhll.....",
-    ".....llhhblfccekkkkkkkkkkkkkkkkkkkeccgibbhhil......",
-    "......llihbbhgffcceekkkkkkkkkeeccfglhbbbhil........",
-    ".......llihhhbhilggfffcccccfffglihbbbhhiii.........",
-    ".........iliihhhhhillgggggliihbbbbbhhill...........",
-    "...........iliiiiiiiiiihhhhbbbhhhhilll.............",
-    "..............lllllllllliiiihiiilll................",
-    "..................gggggggllllll....................",
-    "...................................................",
-    "...................................................",
-    "...................................................",
-    "...................................................",
-    "...................................................",
-    "..................................................."
+    "......................................................",
+    "......................................................",
+    "......................................................",
+    "......................................................",
+    ".......................fffffffff......................",
+    "....................ffffffbbbfffffff..................",
+    ".................ffffbbbllllllllbbbffff...............",
+    "...............fffbblllllllllllllmmllbffb.............",
+    ".............fffbblllllbllmnllllllmmnnmbbbb...........",
+    "...........fffbbbbbblmndhhhhhhhhddmlmnnnmbbb..........",
+    "..........fffbbbbblnddhhhhhhhhhhhhhhdnmnnnmbbb........",
+    ".........ffbbbbblnddddhhhhhhhhhhhhhhhhhdmnnnbfb.......",
+    ".......bffbbbblnnndddhhhhhhhhhhhhhhhhhhhhnmnnbfm......",
+    "......mffbbbbnnnndddhhhhhhhhhhhhhhhhhhhhhhdmmmbbh.....",
+    ".....dbflbbmnnnndddhhhhhhhhhhhhhhhhhhhhhhhhhmmmbnh....",
+    ".....dflllnnnnnddddhhhhhdmmmmlllldhhhhhhhhhhhmllmh....",
+    "....hmblldddnndddlbbffaaaaaaaaaaaaaafffbldddddmlnhh...",
+    "...hhnllddddlbfaaaaaaaaaaaaabdlbaaaaaaaaaaafbndlndd...",
+    "...hhnlddbfaaaaaaaaaaaaaaaaaaiggggeegggihaaaaafbmnnn..",
+    "...nnmlfaaaajhiigbaaaaaaaaaaahccgekkeeeeeeggifaaflll..",
+    "..lllbaaaiggeggcciaaaaaaaaaaaicccekkkkkkkeeeeeghfbbb..",
+    "..bbbffigeeeeegcccggggggggegccccgekkkkkkkkkeeeegiblb..",
+    "..bbbigeeeekkkccccccccccccecccccckkkkkkkkkkkeeeglmm...",
+    "..lllmgeeekkkkkgccccccccccccccggkkkkkkkkkkkkeeglndd...",
+    "...nnmhgekkkkkkecccccccccccccccekkkkkkkkkkkeeglmdh....",
+    "...dddldgeekkkkkkcccccccccccgckkkkkkkkkkkkegibmdhh....",
+    "....hhnlligekkkkkkkecccccccekkkkkkkkkkkkegimlmdhh.....",
+    ".....hdnlbligcekkkkkkkkkkkkkkkkkkkkkkegginlmndh.......",
+    "......ddnlbbbhiggekkkkkkkkkkkkkkkkeggihllmnddh........",
+    "........dnmlbbblhiigggeeeeeeeegggiihmllmnddhh.........",
+    ".........nnmllbbbblndhiiiiiiihhnmlbblmnndhh...........",
+    "...........nmmmmllllmmllmmmmlbbbbllmnnddh.............",
+    "..............nnnnnnnnnnmmmllllmmmnndd................",
+    ".................ndddddddnnnnnnnndn...................",
+    "......................dhhddddnn.......................",
+    "......................................................",
+    "......................................................",
+    "......................................................",
+    "......................................................",
+    "......................................................",
+    "......................................................"
    ],
    "paint": {
     "art_key": {
-     "a": "#463310",
-     "b": "#191411",
-     "c": "#624f44",
-     "d": "#94691f",
-     "e": "#a0917f",
-     "f": "#362924",
-     "g": "#231c18",
-     "h": "#1b1613",
-     "i": "#1e1814",
-     "j": "#0a0807",
-     "k": "#d1c7b5",
-     "l": "#201916",
-     "m": "#14100e",
-     "n": "#261c0a"
+     "a": "#090707",
+     "b": "#181311",
+     "c": "#976d26",
+     "d": "#201916",
+     "e": "#a99c8c",
+     "f": "#13100d",
+     "g": "#665034",
+     "h": "#221b17",
+     "i": "#35271e",
+     "j": "#181614",
+     "k": "#d6cdbb",
+     "l": "#1b1612",
+     "m": "#1c1714",
+     "n": "#1e1814"
     },
     "light": 0.0,
     "brush": {
@@ -6107,9 +6110,9 @@
    "id": "lid_l",
    "shape": "loft",
    "pivot": [
-    3.02,
-    2.87,
-    2.25
+    2.836,
+    3.25,
+    2.7
    ],
    "rings": [
     {
@@ -6170,7 +6173,7 @@
    "style": "face",
    "rotation": [
     0,
-    54,
+    42,
     7
    ]
   },
@@ -6178,73 +6181,76 @@
    "id": "eye_r",
    "shape": "card",
    "pivot": [
-    -3.02,
-    1.8,
-    2.3
+    -2.78,
+    1.85,
+    2.75
    ],
    "parent": "head",
    "plane": "xy",
    "rotation": [
     4,
-    -54,
+    -42,
     -3
    ],
    "art": [
-    "...................................................",
-    "...................................................",
-    "...................................................",
-    "...................................................",
-    "...................mmmmmmmmmmm.....................",
-    "................mmmmmbbbbbbbbbmmmm.................",
-    ".............mmmmbbbhhhhhhhhhhhhbbmm...............",
-    "...........mmmbhhhhhbbbbbbbhhhhgghhbmm.............",
-    "..........mmbhhhhbbhhggjjjijgghhhggghbmb...........",
-    "........bmbhghhhhgjjjjjjjjiilllljghggghbm..........",
-    ".......bmbgghhgiijjjjjjjjjiilllllllghgggbbb........",
-    "......hbhghhjlliijjjjjjjjjiilllllllllghgghbb.......",
-    ".....jmhghglllliijjjjjjjjjiilllllllllllggghbg......",
-    "....fbhghillllliijjjjjjjjjiilllllllllllligggbl.....",
-    "...ffbggllllllliijjjjjjjjjiiilllllllllllllgghgf....",
-    "...ffhglllllllliiiiijjjjiiiiiilllllllllllllggbf....",
-    "...llglllllllllllighhhhhhiiiiiiiilllllllllllghff...",
-    "..jjjjgbbmmmaaaaaaaaaaaaaaaaaammmmbbhhjllllllglf...",
-    "..gggmaaaaaaaaamhhhfnnniiiibaaaaaaaaaaaammbhjgjjj..",
-    "..gggfnncccddddcckkkeedkkkkkccccndcccffmaaaaamhhh..",
-    "..jjjnddddeeeedkkknabnaaaaaabckkceeeeddddccnfhbbh..",
-    "...ffjndeeeeeekkkkaaaaaaaaaaafkkkeeeeeeeeedddnhhh..",
-    "...fflgndeeeeedkkkmaaaaaaaaaankkkeeeeeeeeeedchggg..",
-    "....fflglndeeedkkkkkccccccddkkkkceeeeeeeeednbgjj...",
-    ".....fflggfncdekkkkkkkkkkkdkkkkkdeeeeeedcnjbhjj....",
-    "......fflggglfccckkkkkkkkkkkkkkkeeeeddcfibhhgj.....",
-    "........fljghhgfnnccckkkkkkkkkkdddcnflhbhhgjl......",
-    ".........flljgghgjlffnnncnnnnnnfflghhbhhgjji.......",
-    "...........llljggghggjjllllljjghhbhhhggjll.........",
-    ".............lllljgggghhhhhhhhhhhgggjiii...........",
-    "................lllljjggggggggggjjlil..............",
-    "....................llllliiilllll..................",
-    "...................................................",
-    "...................................................",
-    "...................................................",
-    "...................................................",
-    "...................................................",
-    "..................................................."
+    "......................................................",
+    "......................................................",
+    "......................................................",
+    "......................................................",
+    "......................bbbbbbbbb.......................",
+    "..................bbbbbbbbbbbbbbbb....................",
+    "...............bbbbbmmmmmmmlllmmmbbbb.................",
+    ".............bbbbmmmmmmmmmmmmlllllmmbbb...............",
+    "...........bbbmmllmmmmmmmmnlllmmllnnlmmbb.............",
+    "..........bbmmlllmmmnndddddggggdnlllnnnmmbb...........",
+    "........mbbmlllmlndddddddddggggggggnllnnlmbb..........",
+    ".......mbmlnlmndggdddddddddggggggggggdllnnlmb.........",
+    "......nbmnnlndgggggddddddddggggggggggggdllnnmbn.......",
+    ".....gmmnnldgggggggggggggggggggggggggggggnlnnmmd......",
+    "....cgmnnnggggggggggggggggggggggggggggggggdlnnmmg.....",
+    "....cdnndggggggggggggnnllllllddddddddggggggglllbg.....",
+    "...ccgddgggggnmbbbffffffffffffffbbbmlddddggggllmlg....",
+    "...ccgdcglbffffffffffbiiiiiiiffffffffffbmlddgdllngg...",
+    "..gggglbfffffchhahhaaaakaakaaaahhahhcffffffbmddmngd...",
+    "..dddmffbhajjjjjjaakkeeekkkkkkkkaaejjjjahlffffbllnd...",
+    "..nnnmcajjjeeeeeakkkjeeekkkkkkkkkkjeeeeejjjacfffmmll..",
+    "..dddhjjjeeeeeejakkkajejaaaaaakkkaaeeeeeeeejjjhbbmmm..",
+    "...gggajeeeeeeekkkkffffffffffffakkaeeeeeeeeeejjjcmmm..",
+    "...ccggajeeeeeekakkffffffffffffhkkaeeeeeeeeeeejjnlll..",
+    "....ccgdajeeeeekkkkcffffffffffbkkkaeeeeeeeeeeejcddd...",
+    "....cccgnhajeeejakkkkkkkkakkekkkkaaeeeeeeeeejagnggg...",
+    ".....ccggndhajeekkkkkkkkkkkkjkkkkaeeeeeeeejahddgcc....",
+    ".......cggdndcajjaakkkkkkkkkkkkaajeeeeeejahdndgcc.....",
+    "........ccgdnnnchhaaakkkkkkkkkkkjeeejjahcnndggcc......",
+    ".........ccggdnnlngchhaaaaakaaaajaahccnlnndggc........",
+    "...........ccggdnnlllndcchhhhhcccgdnllnndggcc.........",
+    ".............cgggddnnllmmlnnnnlllnnnnddgggc...........",
+    "................ggggddnnnnnnnnnddddggggg..............",
+    "...................ggggddddddgggggggg.................",
+    ".......................ggggggggg......................",
+    "......................................................",
+    "......................................................",
+    "......................................................",
+    "......................................................",
+    "......................................................",
+    "......................................................"
    ],
    "paint": {
     "art_key": {
-     "a": "#090707",
-     "b": "#16120f",
-     "c": "#5e472b",
-     "d": "#928270",
-     "e": "#c6bdad",
-     "f": "#241d18",
-     "g": "#1b1613",
-     "h": "#191411",
-     "i": "#1f1914",
-     "j": "#1e1814",
-     "k": "#956a20",
-     "l": "#201916",
-     "m": "#120e0c",
-     "n": "#382b23"
+     "a": "#6b4e28",
+     "b": "#120f0d",
+     "c": "#251e19",
+     "d": "#1d1714",
+     "e": "#cbc2b1",
+     "f": "#090707",
+     "g": "#1f1915",
+     "h": "#3b2c21",
+     "i": "#1e170a",
+     "j": "#948574",
+     "k": "#9a6e1f",
+     "l": "#1a1412",
+     "m": "#171310",
+     "n": "#1b1613"
     },
     "light": 0.0,
     "brush": {
@@ -6256,9 +6262,9 @@
    "id": "lid_r",
    "shape": "loft",
    "pivot": [
-    -3.02,
-    2.52,
-    2.25
+    -2.836,
+    2.9,
+    2.7
    ],
    "rings": [
     {
@@ -6319,7 +6325,7 @@
    "style": "face",
    "rotation": [
     0,
-    -54,
+    -42,
     -3
    ]
   },
@@ -6661,15 +6667,15 @@
    "id": "wing",
    "shape": "bone",
    "pivot": [
-    3.6,
-    7.4,
-    3.6
+    3.3,
+    9.3,
+    2.6
    ],
    "parent": "body",
    "rotation": [
-    -12.82,
-    17.39,
-    61.29
+    -75.41,
+    8.67,
+    64.74
    ],
    "mirror": true
   },
@@ -6684,7 +6690,7 @@
    "rings": [
     {
      "at": [
-      0.0,
+      -0.6,
       0.0,
       0.0
      ],
@@ -6695,24 +6701,46 @@
     },
     {
      "at": [
-      1.6,
-      0.15,
+      1.2,
+      0.12,
       0.0
      ],
      "size": [
-      1.0,
-      0.85
+      0.82,
+      0.74
      ]
     },
     {
      "at": [
-      3.0,
+      2.3,
+      0.1,
+      0.0
+     ],
+     "size": [
+      0.6,
+      0.55
+     ]
+    },
+    {
+     "at": [
+      3.12,
       0.0,
       0.0
      ],
      "size": [
-      0.62,
-      0.55
+      0.78,
+      0.7
+     ]
+    },
+    {
+     "at": [
+      3.45,
+      0.0,
+      0.0
+     ],
+     "size": [
+      0.3,
+      0.3
      ]
     }
    ],
@@ -6735,83 +6763,69 @@
    "id": "wing_m",
    "shape": "card",
    "pivot": [
-    1.8,
+    1.35,
     -0.05,
-    -1.6
+    -1.25
    ],
    "parent": "wing",
    "plane": "xz",
    "art": [
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmm.mmmm..mm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmm.....m...mm.",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmm.mm............",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmm.m...............",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmm...................",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmm...................",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmm.m...................",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmm......................",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmm........................",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmm........................",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmm........................",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmm..........................",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmm...........................",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmm............................",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmm............................",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmm............................",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmm..............................",
-    "vmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmm...............................",
-    "vmmmmmmmmmmmmmmmmmmmmmm..mmmmmmmmvvmm...............................",
-    "vmmmmmmmmmmmmmmmmmmm.mm...mmm.mmmvv.m...............................",
-    "vmmmmmmmmmmmmmmmmmmm........m.mmmvv.................................",
-    "vmmmmmmmmmmmmmm.m..............mmvv.................................",
-    "vmmmmmmmmmmmm.......................................................",
-    "vmmmmmmmmm..........................................................",
-    "vmmmmmmmmm..........................................................",
-    "vmmmmmmm.m..........................................................",
-    "vmmmmm..............................................................",
-    "vmmmmm..............................................................",
-    "vmmmm...............................................................",
-    "vmm.................................................................",
-    "vmm.................................................................",
-    "v.m.................................................................",
-    "v...................................................................",
-    "....................................................................",
-    "....................................................................",
-    "....................................................................",
-    "....................................................................",
-    "....................................................................",
-    "...................................................................."
+    "........................................................",
+    "........................................................",
+    "........................................................",
+    "........................................................",
+    "........................................................",
+    "........................................................",
+    "........................................................",
+    "........................................................",
+    ".......................................................e",
+    ".....................................................eee",
+    "....................................................eeee",
+    "..................................................eeeeem",
+    ".................................................eeeeemm",
+    "...............................................eeeeemmmm",
+    ".............................................eeeeeemmmmm",
+    "...........................................eeeeeemmmmmmm",
+    ".........................................eeeeeemmmmmmmmm",
+    ".......................................eeeeeemmmmmmmmmmm",
+    "....................................eeeeeeemmmmmmmmmmmmm",
+    ".................................eeeeeeeemmmmmmmmmmmmmmm",
+    "eee...........................eeeeeeeemmmmmmmmmmmmmmmmmm",
+    "eeeeeee..................eeeeeeeeeeemmmmmmmmmmmmmmmmmmmm",
+    "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmvvvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmvvvvvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmvvvmmvvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmvvvmmmmvvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmvvvmmmmmmvvvvvvmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmvvvmmmmmmmmvvvvvvmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmvvvvvvmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmvvvvvvmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmvvvvvvmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmvvvvvvmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmvvvvvvmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmvvvvvvmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmmvvvvv",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmvv",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"
    ],
    "style": "membrane",
    "flip_on_mirror": true,
    "paint": {
     "art_key": {
      "m": "membrane:3",
-     "v": "membrane:1"
+     "v": "membrane:2",
+     "e": "membrane:1"
     }
    }
   },
@@ -6826,8 +6840,8 @@
    "parent": "wing",
    "rotation": [
     0,
-    -14,
-    -22
+    0,
+    -14
    ]
   },
   {
@@ -6841,62 +6855,62 @@
    "parent": "wing_tip",
    "plane": "xz",
    "art": [
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmm.",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmm.mmm.",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmmmmmm.m..m..",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmmmmmm.......",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmmmm...........",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmm.m...........",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmmmm.............",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmm...............",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmmm...............",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvmm................",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvm.................",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmmmmmmmmvvm.................",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmm...mmmvvm.................",
-    "vmmmmmmmmmmmmmmmmmvvmmmmmmmmmmm....mmvv..................",
-    "vmmmmmmmmmmmmmmmmmvvmmmmm.m.m.......mv...................",
-    "vmmmmmmmmmmmmmmmmmvvmmmmm................................",
-    "vmmmmmmmmmmmmmmmmmvvmmmmm................................",
-    "vmmmmmmmmmmmmmmmmmvvmmm..................................",
-    "vmmmmmmmmmmmmmmmmmvvmm...................................",
-    "vmmmmmmmmmmmmmmmmmvvmm...................................",
-    "vmmmmmmmm..mm.mmmmvvm....................................",
-    "vmmmmmmmm........mvvm....................................",
-    "vmmmm.mm..........vv.....................................",
-    "vmmm..............vv.....................................",
-    "vmmm..............vv.....................................",
-    "vm.m.....................................................",
-    "vm.......................................................",
-    "vm.......................................................",
-    "v........................................................",
-    ".........................................................",
-    ".........................................................",
-    ".........................................................",
-    ".........................................................",
-    "........................................................."
+    ".....................................................",
+    ".....................................................",
+    ".....................................................",
+    ".....................................................",
+    ".....................................................",
+    ".....................................................",
+    ".....................................................",
+    ".....................................................",
+    "e....................................................",
+    "ee...................................................",
+    "ee...................................................",
+    "eee..................................................",
+    "eeee.................................................",
+    "meee.................................................",
+    "mmeee................................................",
+    "mmeeee...............................................",
+    "mmmeeee.......................e......................",
+    "mmmmeeeee...................eee......................",
+    "mmmmmmeeeee..............eeeee.......................",
+    "mmmmmmmeeeeeee.......eeeeeeeee.......................",
+    "mmmmmmmmmeeeeeeeeeeeeeeeeeeeee.......................",
+    "mmmmmmmmmvveeeeeeeeeeeeeemmeee.......................",
+    "mmmmmmmmmvvmmmmmmemmmmmmmmmee........................",
+    "mmmmmmmmvvvmmmmmmmmmmmmmmmmee........................",
+    "mmmmmmmmvvmmmmmmmmmmmmmmmmeee........................",
+    "mmmmmmmmvvmmmmmmmmmmmmmmmmeee........................",
+    "mmmmmmmvvmmmmmmmmmmmmmmmmmeee........................",
+    "mmmmmmmvvmmmmmmmmmmmmmmmmmmee........................",
+    "mmmmmmvvvmmmmmmmmmmmmmmmmmmeee.......................",
+    "mmmmmmvvmmmmmmmmmmmmmmmmmmmeee.......................",
+    "mmmmmmvvmmmmmmmmmmmmmmmmmmmeee.......................",
+    "mmmmmvvmmmmmmmmmmmmmmmmmmmmveee......................",
+    "mmmmmvvmmmmmmmmmmmmmmmmmmvvveeee.....................",
+    "mmmmvvvmmmmmmmmmmmmmmmmvvvvmmeeee....................",
+    "mmmmvvmmmmmmmmmmmmmmmvvvvmmmmmeeee...................",
+    "mmmmvvmmmmmmmmmmmmmvvvvmmmmmmmmeeee..................",
+    "mmmvvmmmmmmmmmmmmvvvvmmmmmmmmmmmeeeee................",
+    "mmmvvmmmmmmmmmvvvvvmmmmmmmmmmmmmmeeeeee..............",
+    "mmvvvmmmmmmmvvvvvmmmmmmmmmmmmmmmmmmeeeeee............",
+    "mmvvmmmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmeeeeeeee........",
+    "mmvvmmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeee.....",
+    "mvvmmmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmeee........",
+    "mvvmvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm...........",
+    "vvvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm..............",
+    "vvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.................",
+    "vvvmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm....................",
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.......................",
+    "mmmmmmmmmmmmmmmmmmmm................................."
    ],
    "style": "membrane",
    "flip_on_mirror": true,
    "paint": {
     "art_key": {
      "m": "membrane:3",
-     "v": "membrane:1"
+     "v": "membrane:2",
+     "e": "membrane:1"
     }
    }
   },
@@ -6916,30 +6930,41 @@
       0.0
      ],
      "size": [
-      0.4,
-      0.36
+      0.42,
+      0.38
      ]
     },
     {
      "at": [
-      1.92,
-      0.05,
+      1.705,
+      0.06,
       0.0
      ],
      "size": [
-      0.28,
-      0.26
+      0.3,
+      0.27
      ]
     },
     {
      "at": [
-      3.2,
-      0.0,
+      2.79,
+      0.04,
       0.0
      ],
      "size": [
-      0.05,
-      0.05
+      0.2,
+      0.18
+     ]
+    },
+    {
+     "at": [
+      3.35,
+      -0.12,
+      0.0
+     ],
+     "size": [
+      0.04,
+      0.04
      ]
     }
    ],
@@ -6955,7 +6980,7 @@
    "parent": "wing_tip",
    "rotation": [
     0,
-    4,
+    6,
     0
    ],
    "style": "membrane",
@@ -6979,30 +7004,41 @@
       0.0
      ],
      "size": [
-      0.4,
-      0.36
+      0.42,
+      0.38
      ]
     },
     {
      "at": [
-      1.68,
-      0.05,
+      1.513,
+      0.06,
       0.0
      ],
      "size": [
-      0.28,
-      0.26
+      0.3,
+      0.27
      ]
     },
     {
      "at": [
-      2.8,
-      0.0,
+      2.475,
+      0.04,
       0.0
      ],
      "size": [
-      0.05,
-      0.05
+      0.2,
+      0.18
+     ]
+    },
+    {
+     "at": [
+      3.0,
+      -0.12,
+      0.0
+     ],
+     "size": [
+      0.04,
+      0.04
      ]
     }
    ],
@@ -7018,7 +7054,7 @@
    "parent": "wing_tip",
    "rotation": [
     0,
-    38,
+    44,
     0
    ],
    "style": "membrane",
@@ -7042,26 +7078,100 @@
       0.0
      ],
      "size": [
-      0.4,
-      0.36
+      0.42,
+      0.38
      ]
     },
     {
      "at": [
-      1.38,
-      0.05,
+      1.348,
+      0.06,
       0.0
      ],
      "size": [
-      0.28,
-      0.26
+      0.3,
+      0.27
      ]
     },
     {
      "at": [
-      2.3,
+      2.205,
+      0.04,
+      0.0
+     ],
+     "size": [
+      0.2,
+      0.18
+     ]
+    },
+    {
+     "at": [
+      2.7,
+      -0.12,
+      0.0
+     ],
+     "size": [
+      0.04,
+      0.04
+     ]
+    }
+   ],
+   "profile": {
+    "sides": 5,
+    "round": 2.0
+   },
+   "subdiv": 0,
+   "caps": [
+    true,
+    true
+   ],
+   "parent": "wing_tip",
+   "rotation": [
+    0,
+    90,
+    0
+   ],
+   "style": "membrane",
+   "paint": {
+    "tone": 1.6
+   }
+  },
+  {
+   "id": "wing_thumb",
+   "shape": "loft",
+   "pivot": [
+    0.0,
+    0.05,
+    0.1
+   ],
+   "rings": [
+    {
+     "at": [
+      0.0,
       0.0,
       0.0
+     ],
+     "size": [
+      0.42,
+      0.4
+     ]
+    },
+    {
+     "at": [
+      0.25,
+      0.1,
+      0.45
+     ],
+     "size": [
+      0.26,
+      0.24
+     ]
+    },
+    {
+     "at": [
+      0.1,
+      0.05,
+      0.9
      ],
      "size": [
       0.05,
@@ -7079,15 +7189,7 @@
     true
    ],
    "parent": "wing_tip",
-   "rotation": [
-    0,
-    70,
-    0
-   ],
-   "style": "membrane",
-   "paint": {
-    "tone": 1.6
-   }
+   "style": "claw"
   },
   {
    "id": "tail",
@@ -7111,7 +7213,7 @@
     },
     {
      "at": [
-      1.5,
+      -1.5,
       -2.7,
       -2.5
      ],
@@ -7122,7 +7224,7 @@
     },
     {
      "at": [
-      5.2,
+      -5.2,
       -4.9,
       -3.3
      ],
@@ -7133,7 +7235,7 @@
     },
     {
      "at": [
-      9.2,
+      -9.2,
       -5.9,
       -0.8
      ],
@@ -7144,7 +7246,7 @@
     },
     {
      "at": [
-      11.0,
+      -11.0,
       -6.2,
       3.8
      ],
@@ -7155,7 +7257,7 @@
     },
     {
      "at": [
-      11.3,
+      -11.3,
       -6.3,
       8.4
      ],
@@ -7183,10 +7285,10 @@
       "op": "band",
       "id": "dorsal",
       "axis": "around",
-      "from": 0.74,
+      "from": 0.8,
       "to": 1.0,
-      "ramp": "face",
-      "tone": 3.6,
+      "ramp": "membrane",
+      "tone": 2.6,
       "wobble": 0.05
      },
      {
@@ -7194,9 +7296,9 @@
       "id": "dorsal2",
       "axis": "around",
       "from": 0.0,
-      "to": 0.26,
-      "ramp": "face",
-      "tone": 3.6,
+      "to": 0.2,
+      "ramp": "membrane",
+      "tone": 2.6,
       "wobble": 0.05
      },
      {
@@ -7218,44 +7320,51 @@
    "parent": "tail",
    "plane": "yz",
    "attach": {
-    "t": 0.8,
+    "t": 0.74,
     "around": 0.0,
     "offset": -0.3,
     "align": "tangent"
    },
    "art": [
-    ".............................................................",
-    ".............................................................",
-    ".............................................................",
-    ".............................................................",
-    ".............................................................",
-    ".............................................................",
-    ".............................................................",
-    ".............................................................",
-    ".............................................................",
-    ".......................................ff....................",
-    "....................................ffffff...................",
-    ".................................ffffffffff..................",
-    ".............................sssffffffffffff.................",
-    "....................fffffffffsssfffffffffffff................",
-    "...................ffffffffffsssffffffffffffff...............",
-    "..................fffffffffffsssfffffffffffffff..............",
-    "..................fffffffffffsssffffffffffffffff.............",
-    ".................ffffffffffffsssfffffffffffffffff............",
-    "................fffffffffffffsssffffffffffffffffff...........",
-    "...............ffffffffffffffsssffffffffffffffffffs..........",
-    "..............fffffffffffffffsssffffffffffffffffffss.........",
-    "..............fffffffffffffffsssffffffffffffffffffssf........",
-    ".............ffffffffffffffffsssffffffffffffffffffssff.......",
-    "............fffffffffffffffffsssffffffffffffffffffssfff......",
-    "...........ffffffffffffffffffsssffffffffffffffffffssffff.....",
-    "..........sffffffffffffffffffsssffffffffffffffffffssfffff....",
-    "........fssffffffffffffffffffsssffffffffffffffffffssfffff....",
-    ".......ffssffffffffffffffffffsssffffffffffffffffffssffffff...",
-    ".....ffffssffffffffffffffffffsssffffffffffffffffffssfffffff..",
-    "....fffffssffffffffffffffffffsssffffffffffffffffffssffffffff.",
-    "..fffffffssffffffffffffffffffsssffffffffffffffffffssffffffff.",
-    "fffffffffssffffffffffffffffffsssffffffffffffffffffssfffffffff"
+    ".......................................................................",
+    ".......................................................................",
+    ".......................................................................",
+    ".......................................................................",
+    ".......................................................................",
+    ".......................................................................",
+    ".......................................................................",
+    ".......................................................................",
+    ".......................................................................",
+    ".......................................................................",
+    ".......................................................................",
+    "..............................................ff.......................",
+    "...........................................ffffff......................",
+    "........................................ffffffffff.....................",
+    ".....................................ffffffffffffff....................",
+    "................................ffsssfffffffffffffff...................",
+    ".......................fffffffffffsssffffffffffffffff..................",
+    "......................ffffffffffffsssffffffffffffffff..................",
+    "......................ffffffffffffsssfffffffffffffffff.................",
+    ".....................fffffffffffffsssffffffffffffffffff................",
+    "....................ffffffffffffffsssfffffffffffffffffff...............",
+    "...................fffffffffffffffsssffffffffffffffffffff..............",
+    "...................fffffffffffffffsssfffffffffffffffffffff.............",
+    "..................ffffffffffffffffsssfffffffffffffffffffffs............",
+    ".................fffffffffffffffffsssfffffffffffffffffffffss...........",
+    "................ffffffffffffffffffsssfffffffffffffffffffffsss..........",
+    "...............fffffffffffffffffffsssfffffffffffffffffffffsssf.........",
+    "...............fffffffffffffffffffsssfffffffffffffffffffffsssf.........",
+    "..............ffffffffffffffffffffsssfffffffffffffffffffffsssff........",
+    ".............fffffffffffffffffffffsssfffffffffffffffffffffsssfff.......",
+    "............sfffffffffffffffffffffsssfffffffffffffffffffffsssffff......",
+    "...........ssfffffffffffffffffffffsssfffffffffffffffffffffsssfffff.....",
+    ".........ffssfffffffffffffffffffffsssfffffffffffffffffffffsssffffff....",
+    "........fffssfffffffffffffffffffffsssfffffffffffffffffffffsssfffffff...",
+    ".......ffffssfffffffffffffffffffffsssfffffffffffffffffffffsssffffffff..",
+    ".....ffffffssfffffffffffffffffffffsssfffffffffffffffffffffsssffffffff..",
+    "...ffffffffssfffffffffffffffffffffsssfffffffffffffffffffffsssfffffffff.",
+    "..fffffffffssfffffffffffffffffffffsssfffffffffffffffffffffsssfffffffff.",
+    "fffffffffffssfffffffffffffffffffffsssfffffffffffffffffffffsssffffffffff"
    ],
    "style": "fin",
    "paint": {
@@ -8042,7 +8151,7 @@
        0.1333,
        [
         0.0,
-        2.343,
+        2.539,
         0.0
        ]
       ],
@@ -8050,7 +8159,7 @@
        0.15,
        [
         0.0,
-        3.364,
+        3.637,
         0.0
        ]
       ],
@@ -9347,7 +9456,7 @@
        0.05,
        [
         0.0,
-        0.943,
+        0.995,
         -1.622
        ]
       ],
@@ -9355,7 +9464,7 @@
        0.0667,
        [
         0.0,
-        1.03,
+        1.179,
         -1.795
        ]
       ],
@@ -9363,16 +9472,8 @@
        0.0833,
        [
         0.0,
-        1.0,
+        1.116,
         -1.785
-       ]
-      ],
-      [
-       0.1,
-       [
-        0.0,
-        0.871,
-        -1.725
        ]
       ],
       [
@@ -10083,18 +10184,10 @@
        ]
       ],
       [
-       0.3833,
+       0.4167,
        [
         0.0,
-        0.815,
-        0.0
-       ]
-      ],
-      [
-       0.4,
-       [
-        0.0,
-        1.394,
+        1.459,
         0.0
        ]
       ],
@@ -10102,7 +10195,7 @@
        0.4333,
        [
         0.0,
-        2.805,
+        1.746,
         0.0
        ]
       ],
@@ -10110,15 +10203,7 @@
        0.45,
        [
         0.0,
-        3.464,
-        0.0
-       ]
-      ],
-      [
-       0.4667,
-       [
-        0.0,
-        4.054,
+        1.988,
         0.0
        ]
       ],
@@ -10126,7 +10211,7 @@
        0.4833,
        [
         0.0,
-        4.547,
+        2.367,
         0.0
        ]
       ],
@@ -10134,7 +10219,7 @@
        0.5,
        [
         0.0,
-        4.913,
+        2.471,
         0.0
        ]
       ],
@@ -10142,7 +10227,7 @@
        0.5167,
        [
         0.0,
-        5.129,
+        2.466,
         0.0
        ]
       ],
@@ -10150,7 +10235,7 @@
        0.5333,
        [
         0.0,
-        5.172,
+        2.34,
         0.0
        ]
       ],
@@ -10158,7 +10243,7 @@
        0.55,
        [
         0.0,
-        5.023,
+        2.084,
         0.0
        ]
       ],
@@ -10166,7 +10251,7 @@
        0.5667,
        [
         0.0,
-        4.672,
+        1.692,
         0.0
        ]
       ],
@@ -10174,7 +10259,7 @@
        0.5833,
        [
         0.0,
-        4.137,
+        1.162,
         0.0
        ]
       ],
@@ -10182,7 +10267,7 @@
        0.6,
        [
         0.0,
-        3.444,
+        0.553,
         0.0
        ]
       ],
@@ -10190,7 +10275,7 @@
        0.6167,
        [
         0.0,
-        2.556,
+        0.847,
         0.0
        ]
       ],
@@ -10198,7 +10283,23 @@
        0.6333,
        [
         0.0,
-        2.536,
+        0.779,
+        0.0
+       ]
+      ],
+      [
+       0.65,
+       [
+        0.0,
+        0.554,
+        0.0
+       ]
+      ],
+      [
+       0.6667,
+       [
+        0.0,
+        0.532,
         0.0
        ]
       ],
@@ -10206,7 +10307,7 @@
        0.6833,
        [
         0.0,
-        3.136,
+        0.585,
         0.0
        ]
       ],
@@ -10214,7 +10315,7 @@
        0.7167,
        [
         0.0,
-        3.435,
+        0.949,
         0.0
        ]
       ],
@@ -10222,7 +10323,7 @@
        0.75,
        [
         0.0,
-        3.625,
+        1.161,
         0.0
        ]
       ],
@@ -10230,7 +10331,7 @@
        0.7833,
        [
         0.0,
-        3.686,
+        1.221,
         0.0
        ]
       ],
@@ -10238,23 +10339,15 @@
        0.8167,
        [
         0.0,
-        3.608,
+        1.132,
         0.0
        ]
       ],
       [
-       0.9167,
+       0.9,
        [
         0.0,
-        2.975,
-        0.0
-       ]
-      ],
-      [
-       0.95,
-       [
-        0.0,
-        2.897,
+        0.52,
         0.0
        ]
       ],
@@ -10262,7 +10355,7 @@
        1.3,
        [
         0.0,
-        2.897,
+        0.589,
         0.0
        ]
       ]
@@ -13221,7 +13314,7 @@
        0.2333,
        [
         0.0,
-        3.668,
+        3.67,
         -4.215
        ]
       ],
@@ -13229,7 +13322,7 @@
        0.25,
        [
         0.0,
-        3.644,
+        3.681,
         -4.468
        ]
       ],
@@ -13237,7 +13330,7 @@
        0.2667,
        [
         0.0,
-        3.547,
+        3.609,
         -4.652
        ]
       ],
@@ -13245,7 +13338,7 @@
        0.2833,
        [
         0.0,
-        3.384,
+        3.462,
         -4.763
        ]
       ],
@@ -13253,7 +13346,7 @@
        0.3,
        [
         0.0,
-        3.164,
+        3.246,
         -4.8
        ]
       ],
@@ -13261,16 +13354,24 @@
        0.3167,
        [
         0.0,
-        2.89,
+        2.964,
         -4.808
        ]
       ],
       [
-       0.35,
+       0.3333,
        [
         0.0,
-        2.213,
-        -4.875
+        2.617,
+        -4.834
+       ]
+      ],
+      [
+       0.3833,
+       [
+        0.0,
+        1.452,
+        -5.002
        ]
       ],
       [
@@ -13611,7 +13712,7 @@
        0.0,
        [
         0.0,
-        -0.784,
+        -0.756,
         0.0
        ]
       ],
@@ -13619,7 +13720,7 @@
        3.5833,
        [
         0.0,
-        -0.784,
+        -0.756,
         0.0
        ]
       ]

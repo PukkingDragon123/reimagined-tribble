@@ -1,0 +1,124 @@
+// SETPIECES: hand-made landmark models (lighthouse, docks, huts, the sea-giant's bones, the crab-shell arena, the
+// Skyborn head and shrine, the Bluecoat fort, wrecks). Realistic lit PBR on CC0 photo materials (see mats.ts), real
+// modelling (geo.ts) or CC0 Poly Haven GLBs re-materialed in the house look (glb.ts). API:
+//   const lh = setpiece('lighthouse', { seed: 3, lit: true });  island.add(lh);   // Group, base at y = 0, front +Z
+//   lh.userData -> { setpiece, colliders, collider, walk, lights, fx, points: { door, lamp, gallery, ... }, size, h }
+//   lh.userData.tick?.(dt, night)   (animated parts: the lighthouse beam)       await lh.userData.ready (GLB pieces)
+//   await preloadSetpieces(['dock', 'fort_wall']);                                  // GLBs + textures + warm cache
+//   SETPIECES.lighthouse.size / .h / .anchors                                       // static registry data
+import * as THREE from 'three';
+import { Build, countTris, type AOOpts, type SetpieceInfo, type SetpieceOpts } from './core';
+import { texturesReady } from './mats';
+import { instanceModel, preloadModels, type ModelName } from '../models';
+import { lighthouse, lighthouseLive } from './lighthouse';
+import { loadGlb } from './glb';
+
+export type { SetpieceInfo, SetpieceOpts } from './core';
+export { spMat, texSet, glassMat, lampMat } from './mats';
+
+export interface SetpieceDef {
+  desc: string;
+  /** footprint (local x, z) and height (m) at default options */
+  size: [number, number]; h: number;
+  /** names of the anchor points in userData.points */
+  anchors: string[];
+  /** hero pieces get an automatic far LOD */
+  hero?: boolean;
+  /** GLB files (public/models/setpieces/<f>.glb) the piece needs */
+  glb?: string[];
+  /** dev stage: 'land' (default), 'shore' (built out over the water toward +Z), 'sea' (stands in the sea) */
+  stage?: 'land' | 'shore' | 'sea';
+  /** distance where LOD1 takes over (default 4 x the biggest dimension) */
+  lodDist?: number;
+  ao?: AOOpts | false;
+  build: (b: Build) => void;
+  live?: (g: THREE.Group, info: SetpieceInfo, o: SetpieceOpts) => void;
+}
+
+export const SETPIECES = {
+  lighthouse: {
+    desc: 'Mercy Rock lighthouse: whitewashed rubble tower, gallery, lantern, verdigris dome; beam at night (o.h = height)',
+    size: [7.6, 8.9], h: 18.9, hero: true, anchors: ['door', 'stairs', 'spawn', 'lamp', 'gallery', 'top', 'vane'],
+    ao: { cell: 0.14, dist: 1.6, rays: 24, ground: 0, strength: 1.1 },
+    build: lighthouse, live: lighthouseLive,
+  },
+} satisfies Record<string, SetpieceDef>;
+export type SetpieceName = keyof typeof SETPIECES;
+export const SETPIECE_NAMES = Object.keys(SETPIECES) as SetpieceName[];
+const DEFS = SETPIECES as Record<string, SetpieceDef>;
+
+// ---------------------------------------------------------------------------------------------- templates
+const LOD1_Q = 0.45;
+interface Template { group: THREE.Group; info: SetpieceInfo; models: Build['models']; ms: number }
+const templates = new Map<string, Template>();
+const keyOf = (name: string, o: SetpieceOpts, q: number) => {
+  const { lights: _l, lod: _d, ...rest } = o; void _l; void _d;
+  return name + '|' + q + '|' + JSON.stringify(rest, Object.keys(rest).sort());
+};
+function template(name: string, o: SetpieceOpts, q: number): Template {
+  const key = keyOf(name, o, q); let t = templates.get(key);
+  if (t) return t;
+  const def = DEFS[name]; if (!def) throw new Error('unknown setpiece ' + name);
+  const t0 = performance.now();
+  const b = new Build(name, o, q); def.build(b);
+  const group = b.finish(def.ao ?? {}, { shadows: o.shadows });
+  const info = b.info; info.tris = countTris(group);
+  t = { group, info, models: b.models, ms: performance.now() - t0 };
+  templates.set(key, t);
+  return t;
+}
+/** Gameplay info of a piece (builds/caches its LOD0 template). */
+export function setpieceInfo(name: SetpieceName | string, o: SetpieceOpts = {}): SetpieceInfo { return template(name, o, 1).info; }
+
+// ---------------------------------------------------------------------------------------------- GLB sources
+const glbDone = new Set<string>();
+function loadGlbs(files: string[]): Promise<void> {
+  return Promise.all(files.map((f) => loadGlb(f).then(() => { glbDone.add(f); }))).then(() => undefined);
+}
+
+// ---------------------------------------------------------------------------------------------- instances
+/** A set piece: Group with shared geometry/materials, base on y = 0, front facing +Z, gameplay data in userData. */
+export function setpiece(name: SetpieceName | string, o: SetpieceOpts = {}): THREE.Group {
+  const def = DEFS[name]; if (!def) throw new Error('unknown setpiece ' + name);
+  const root = new THREE.Group(); root.name = 'setpiece:' + name;
+  root.userData.setpiece = name; root.userData.size = def.size; root.userData.h = def.h;
+  const fill = () => {
+    const mode = o.lod ?? (def.hero ? 'auto' : 0);
+    const t0 = template(name, o, mode === 1 ? LOD1_Q : 1);
+    const near = new THREE.Group(); near.add(t0.group.clone());
+    const byModel = new Map<string, { m: THREE.Matrix4[]; tint: (string | undefined)[] }>();
+    for (const mm of t0.models) { let e = byModel.get(mm.name); if (!e) byModel.set(mm.name, (e = { m: [], tint: [] })); e.m.push(mm.m); e.tint.push(mm.tint); }
+    for (const [mn, e] of byModel) near.add(instanceModel(mn as ModelName, e.m, { shadows: o.shadows !== false, tints: e.tint }));
+    let body: THREE.Object3D = near;
+    if (mode === 'auto') {
+      const t1 = template(name, o, LOD1_Q); const lod = new THREE.LOD(); lod.name = 'lod';
+      lod.addLevel(near, 0); lod.addLevel(t1.group.clone(), def.lodDist ?? Math.max(def.size[0], def.size[1], def.h) * 4, 0.05);
+      t0.info.tris1 = t1.info.tris; body = lod;
+    }
+    root.add(body);
+    const I = t0.info;
+    Object.assign(root.userData, {
+      prop: name, colliders: I.colliders, collider: I.colliders[0], walk: I.walk, lights: I.lights, fx: I.fx,
+      points: Object.fromEntries(Object.entries(I.points).map(([k, v]) => [k, v.clone()])), size: I.size, h: I.h, tris: I.tris, tris1: I.tris1, buildMs: t0.ms,
+    });
+    if (o.lights) for (const l of I.lights) {
+      if (o.lit === false && l.night) continue;
+      const pl = new THREE.PointLight(l.color, l.intensity, l.dist, 2); pl.position.set(l.x, l.y, l.z); pl.userData.night = !!l.night; root.add(pl);
+    }
+    def.live?.(root, I, o);
+    const ticks: THREE.Object3D[] = []; root.traverse((c) => { if (c !== root && typeof c.userData.tick === 'function') ticks.push(c); });
+    if (ticks.length) root.userData.tick = (dt: number, night: number) => { for (const c of ticks) c.userData.tick(dt, night); };
+  };
+  if (def.glb && !def.glb.every((f) => glbDone.has(f))) root.userData.ready = loadGlbs(def.glb).then(fill).catch((e) => console.warn('[setpieces]', name, e));
+  else { fill(); root.userData.ready = Promise.resolve(); }
+  return root;
+}
+
+/** Load what the pieces need (GLBs, dressing models, textures) and build their default templates (no hitch later). */
+export async function preloadSetpieces(names: readonly (SetpieceName | string)[] = SETPIECE_NAMES): Promise<void> {
+  const files = [...new Set(names.flatMap((n) => DEFS[n]?.glb ?? []))];
+  await loadGlbs(files);
+  const models = new Set<ModelName>();
+  for (const n of names) { if (!DEFS[n]) continue; const t = template(n, {}, 1); for (const mm of t.models) models.add(mm.name); if (DEFS[n].hero) template(n, {}, LOD1_Q); }
+  await Promise.all([preloadModels([...models]), texturesReady()]);
+}

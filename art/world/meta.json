@@ -1842,18 +1842,18 @@
   ],
   "url": "https://polyhaven.com/a/island_tree_02",
   "license": "CC0",
-  "tris": 7983,
+  "tris": 7992,
   "srcTris": 111218,
   "size": [
-   3.8124,
-   3.4292,
-   3.9897
+   3.895,
+   3.4364,
+   4.0106
   ],
   "tex": [
    "1024x1024",
    "512x512"
   ],
-  "kb": 1935
+  "kb": 1986
  },
  "tree_wide_far": {
   "id": "island_tree_02",
@@ -1864,17 +1864,17 @@
   ],
   "url": "https://polyhaven.com/a/island_tree_02",
   "license": "CC0",
-  "tris": 2705,
+  "tris": 2703,
   "srcTris": 111218,
   "size": [
-   3.8858,
-   3.4485,
-   4.0365
+   3.9104,
+   3.4577,
+   4.0606
   ],
   "tex": [
    "512x512"
   ],
-  "kb": 780
+  "kb": 796
  },
  "tree_tall": {
   "id": "island_tree_01",
@@ -1885,18 +1885,18 @@
   ],
   "url": "https://polyhaven.com/a/island_tree_01",
   "license": "CC0",
-  "tris": 7965,
+  "tris": 7967,
   "srcTris": 148285,
   "size": [
-   4.8454,
-   4.9571,
-   4.7232
+   4.8913,
+   4.9699,
+   4.7673
   ],
   "tex": [
    "1024x1024",
    "512x512"
   ],
-  "kb": 1996
+  "kb": 2045
  },
  "tree_tall_far": {
   "id": "island_tree_01",
@@ -1907,16 +1907,706 @@
   ],
   "url": "https://polyhaven.com/a/island_tree_01",
   "license": "CC0",
-  "tris": 3812,
+  "tris": 3816,
   "srcTris": 148285,
   "size": [
    4.9066,
-   4.989,
+   4.9915,
    4.7386
   ],
   "tex": [
    "512x512"
   ],
-  "kb": 830
+  "kb": 853
+ },
+ "anthurium_a": {
+  "id": "anthurium_botany_01",
+  "title": "Anthurium Botany 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/anthurium_botany_01",
+  "license": "CC0",
+  "tris": 900,
+  "srcTris": 67152,
+  "size": [
+   0.8908,
+   0.4982,
+   1.14
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 2266,
+  "file": "anthuriums",
+  "node": "anthurium_a"
+ },
+ "anthurium_b": {
+  "id": "anthurium_botany_01",
+  "title": "Anthurium Botany 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/anthurium_botany_01",
+  "license": "CC0",
+  "tris": 899,
+  "srcTris": 67152,
+  "size": [
+   0.7554,
+   0.4671,
+   0.5684
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 2266,
+  "file": "anthuriums",
+  "node": "anthurium_b"
+ },
+ "anthurium_c": {
+  "id": "anthurium_botany_01",
+  "title": "Anthurium Botany 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/anthurium_botany_01",
+  "license": "CC0",
+  "tris": 900,
+  "srcTris": 67152,
+  "size": [
+   0.5991,
+   0.3585,
+   0.657
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 2266,
+  "file": "anthuriums",
+  "node": "anthurium_c"
+ },
+ "anthurium_d": {
+  "id": "anthurium_botany_01",
+  "title": "Anthurium Botany 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/anthurium_botany_01",
+  "license": "CC0",
+  "tris": 899,
+  "srcTris": 67152,
+  "size": [
+   0.4792,
+   0.3007,
+   0.3506
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 2266,
+  "file": "anthuriums",
+  "node": "anthurium_d"
+ },
+ "anthurium_e": {
+  "id": "anthurium_botany_01",
+  "title": "Anthurium Botany 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/anthurium_botany_01",
+  "license": "CC0",
+  "tris": 899,
+  "srcTris": 67152,
+  "size": [
+   0.3175,
+   0.1578,
+   0.29
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 2266,
+  "file": "anthuriums",
+  "node": "anthurium_e"
+ },
+ "anthurium_f": {
+  "id": "anthurium_botany_01",
+  "title": "Anthurium Botany 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/anthurium_botany_01",
+  "license": "CC0",
+  "tris": 900,
+  "srcTris": 67152,
+  "size": [
+   0.313,
+   0.1394,
+   0.2783
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 2266,
+  "file": "anthuriums",
+  "node": "anthurium_f"
+ },
+ "anthurium_a_far": {
+  "id": "anthurium_botany_01",
+  "title": "Anthurium Botany 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/anthurium_botany_01",
+  "license": "CC0",
+  "tris": 514,
+  "srcTris": 67152,
+  "size": [
+   0.8908,
+   0.4982,
+   1.14
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 395,
+  "file": "anthuriums_far",
+  "node": "anthurium_a_far"
+ },
+ "anthurium_b_far": {
+  "id": "anthurium_botany_01",
+  "title": "Anthurium Botany 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/anthurium_botany_01",
+  "license": "CC0",
+  "tris": 543,
+  "srcTris": 67152,
+  "size": [
+   0.7554,
+   0.4654,
+   0.5684
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 395,
+  "file": "anthuriums_far",
+  "node": "anthurium_b_far"
+ },
+ "anthurium_c_far": {
+  "id": "anthurium_botany_01",
+  "title": "Anthurium Botany 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/anthurium_botany_01",
+  "license": "CC0",
+  "tris": 332,
+  "srcTris": 67152,
+  "size": [
+   0.595,
+   0.353,
+   0.6537
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 395,
+  "file": "anthuriums_far",
+  "node": "anthurium_c_far"
+ },
+ "anthurium_d_far": {
+  "id": "anthurium_botany_01",
+  "title": "Anthurium Botany 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/anthurium_botany_01",
+  "license": "CC0",
+  "tris": 425,
+  "srcTris": 67152,
+  "size": [
+   0.4792,
+   0.2969,
+   0.3506
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 395,
+  "file": "anthuriums_far",
+  "node": "anthurium_d_far"
+ },
+ "anthurium_e_far": {
+  "id": "anthurium_botany_01",
+  "title": "Anthurium Botany 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/anthurium_botany_01",
+  "license": "CC0",
+  "tris": 343,
+  "srcTris": 67152,
+  "size": [
+   0.3161,
+   0.1559,
+   0.29
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 395,
+  "file": "anthuriums_far",
+  "node": "anthurium_e_far"
+ },
+ "anthurium_f_far": {
+  "id": "anthurium_botany_01",
+  "title": "Anthurium Botany 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/anthurium_botany_01",
+  "license": "CC0",
+  "tris": 390,
+  "srcTris": 67152,
+  "size": [
+   0.313,
+   0.1391,
+   0.2783
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 395,
+  "file": "anthuriums_far",
+  "node": "anthurium_f_far"
+ },
+ "calathea_a": {
+  "id": "calathea_orbifolia_01",
+  "title": "Calathea Orbifolia 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+  "license": "CC0",
+  "tris": 1399,
+  "srcTris": 16688,
+  "size": [
+   0.6006,
+   0.4243,
+   0.5251
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 2448,
+  "file": "calatheas",
+  "node": "calathea_a"
+ },
+ "calathea_b": {
+  "id": "calathea_orbifolia_01",
+  "title": "Calathea Orbifolia 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+  "license": "CC0",
+  "tris": 1400,
+  "srcTris": 16688,
+  "size": [
+   0.3474,
+   0.3032,
+   0.4403
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 2448,
+  "file": "calatheas",
+  "node": "calathea_b"
+ },
+ "calathea_c": {
+  "id": "calathea_orbifolia_01",
+  "title": "Calathea Orbifolia 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+  "license": "CC0",
+  "tris": 1425,
+  "srcTris": 16688,
+  "size": [
+   0.3767,
+   0.285,
+   0.3852
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 2448,
+  "file": "calatheas",
+  "node": "calathea_c"
+ },
+ "calathea_d": {
+  "id": "calathea_orbifolia_01",
+  "title": "Calathea Orbifolia 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+  "license": "CC0",
+  "tris": 1400,
+  "srcTris": 16688,
+  "size": [
+   0.2264,
+   0.1304,
+   0.1631
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 2448,
+  "file": "calatheas",
+  "node": "calathea_d"
+ },
+ "calathea_e": {
+  "id": "calathea_orbifolia_01",
+  "title": "Calathea Orbifolia 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+  "license": "CC0",
+  "tris": 1400,
+  "srcTris": 16688,
+  "size": [
+   0.2128,
+   0.1516,
+   0.2516
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 2448,
+  "file": "calatheas",
+  "node": "calathea_e"
+ },
+ "calathea_a_far": {
+  "id": "calathea_orbifolia_01",
+  "title": "Calathea Orbifolia 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+  "license": "CC0",
+  "tris": 341,
+  "srcTris": 16688,
+  "size": [
+   0.6003,
+   0.4218,
+   0.5238
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 504,
+  "file": "calatheas_far",
+  "node": "calathea_a_far"
+ },
+ "calathea_b_far": {
+  "id": "calathea_orbifolia_01",
+  "title": "Calathea Orbifolia 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+  "license": "CC0",
+  "tris": 350,
+  "srcTris": 16688,
+  "size": [
+   0.3464,
+   0.3013,
+   0.4386
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 504,
+  "file": "calatheas_far",
+  "node": "calathea_b_far"
+ },
+ "calathea_c_far": {
+  "id": "calathea_orbifolia_01",
+  "title": "Calathea Orbifolia 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+  "license": "CC0",
+  "tris": 348,
+  "srcTris": 16688,
+  "size": [
+   0.3752,
+   0.2826,
+   0.3829
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 504,
+  "file": "calatheas_far",
+  "node": "calathea_c_far"
+ },
+ "calathea_d_far": {
+  "id": "calathea_orbifolia_01",
+  "title": "Calathea Orbifolia 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+  "license": "CC0",
+  "tris": 350,
+  "srcTris": 16688,
+  "size": [
+   0.2264,
+   0.1304,
+   0.1631
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 504,
+  "file": "calatheas_far",
+  "node": "calathea_d_far"
+ },
+ "calathea_e_far": {
+  "id": "calathea_orbifolia_01",
+  "title": "Calathea Orbifolia 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/calathea_orbifolia_01",
+  "license": "CC0",
+  "tris": 349,
+  "srcTris": 16688,
+  "size": [
+   0.2124,
+   0.1516,
+   0.2516
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 504,
+  "file": "calatheas_far",
+  "node": "calathea_e_far"
+ },
+ "pachira_a": {
+  "id": "pachira_aquatica_01",
+  "title": "Pachira Aquatica 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/pachira_aquatica_01",
+  "license": "CC0",
+  "tris": 3217,
+  "srcTris": 76914,
+  "size": [
+   0.7043,
+   1.2113,
+   0.6681
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 3159,
+  "file": "pachiras",
+  "node": "pachira_a"
+ },
+ "pachira_b": {
+  "id": "pachira_aquatica_01",
+  "title": "Pachira Aquatica 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/pachira_aquatica_01",
+  "license": "CC0",
+  "tris": 1953,
+  "srcTris": 76914,
+  "size": [
+   0.4723,
+   0.7449,
+   0.3926
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 3159,
+  "file": "pachiras",
+  "node": "pachira_b"
+ },
+ "pachira_c": {
+  "id": "pachira_aquatica_01",
+  "title": "Pachira Aquatica 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/pachira_aquatica_01",
+  "license": "CC0",
+  "tris": 3199,
+  "srcTris": 76914,
+  "size": [
+   0.9426,
+   1.1047,
+   0.9337
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 3159,
+  "file": "pachiras",
+  "node": "pachira_c"
+ },
+ "pachira_d": {
+  "id": "pachira_aquatica_01",
+  "title": "Pachira Aquatica 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/pachira_aquatica_01",
+  "license": "CC0",
+  "tris": 3198,
+  "srcTris": 76914,
+  "size": [
+   1.0843,
+   1.8218,
+   1.0451
+  ],
+  "tex": [
+   "1024x1024"
+  ],
+  "kb": 3159,
+  "file": "pachiras",
+  "node": "pachira_d"
+ },
+ "pachira_a_far": {
+  "id": "pachira_aquatica_01",
+  "title": "Pachira Aquatica 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/pachira_aquatica_01",
+  "license": "CC0",
+  "tris": 920,
+  "srcTris": 76914,
+  "size": [
+   0.281,
+   1.0859,
+   0.4378
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 330,
+  "file": "pachiras_far",
+  "node": "pachira_a_far"
+ },
+ "pachira_b_far": {
+  "id": "pachira_aquatica_01",
+  "title": "Pachira Aquatica 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/pachira_aquatica_01",
+  "license": "CC0",
+  "tris": 814,
+  "srcTris": 76914,
+  "size": [
+   0.302,
+   0.7909,
+   0.394
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 330,
+  "file": "pachiras_far",
+  "node": "pachira_b_far"
+ },
+ "pachira_c_far": {
+  "id": "pachira_aquatica_01",
+  "title": "Pachira Aquatica 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/pachira_aquatica_01",
+  "license": "CC0",
+  "tris": 889,
+  "srcTris": 76914,
+  "size": [
+   0.8978,
+   1.144,
+   0.7044
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 330,
+  "file": "pachiras_far",
+  "node": "pachira_c_far"
+ },
+ "pachira_d_far": {
+  "id": "pachira_aquatica_01",
+  "title": "Pachira Aquatica 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "url": "https://polyhaven.com/a/pachira_aquatica_01",
+  "license": "CC0",
+  "tris": 895,
+  "srcTris": 76914,
+  "size": [
+   1.2609,
+   1.8777,
+   1.1193
+  ],
+  "tex": [
+   "512x512"
+  ],
+  "kb": 330,
+  "file": "pachiras_far",
+  "node": "pachira_d_far"
  }
 }

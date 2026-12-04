@@ -466,8 +466,8 @@
    "tris": 8000,
    "atlas": 1024,
    "leaves": {
-    "share": 0.6,
-    "maxScale": 3.0,
+    "share": 0.65,
+    "maxScale": 3.6,
     "simplify": false,
     "thin": {
      "branches": 0.1
@@ -479,7 +479,7 @@
      "tris": 2400,
      "atlas": 512,
      "leaves": {
-      "maxScale": 4.5,
+      "maxScale": 5.2,
       "thin": {
        "branches": 0.03
       }
@@ -494,8 +494,8 @@
    "tris": 8000,
    "atlas": 1024,
    "leaves": {
-    "share": 0.6,
-    "maxScale": 3.4,
+    "share": 0.65,
+    "maxScale": 4.2,
     "simplify": false,
     "thin": {
      "branches": 0.08
@@ -507,9 +507,104 @@
      "tris": 2400,
      "atlas": 512,
      "leaves": {
-      "maxScale": 5,
+      "maxScale": 6,
       "thin": {
        "branches": 0.025
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "anthurium_botany_01",
+   "name": "anthuriums",
+   "tris": 900,
+   "atlas": 1024,
+   "alpha": true,
+   "split": {
+    "anthurium_a": "_01_a$",
+    "anthurium_b": "_01_b$",
+    "anthurium_c": "_01_c$",
+    "anthurium_d": "_04_d$",
+    "anthurium_e": "_05_e$",
+    "anthurium_f": "_06_f$"
+   },
+   "leaves": {
+    "share": 1,
+    "maxScale": 1.3
+   },
+   "lods": [
+    {
+     "suffix": "_far",
+     "tris": 220,
+     "atlas": 512,
+     "leaves": {
+      "maxScale": 1.8,
+      "err": 0.2
+     }
+    }
+   ]
+  },
+  {
+   "id": "calathea_orbifolia_01",
+   "name": "calatheas",
+   "tris": 1400,
+   "atlas": 1024,
+   "alpha": true,
+   "split": {
+    "calathea_a": "_01_a$",
+    "calathea_b": "_01_b$",
+    "calathea_c": "_01_c$",
+    "calathea_d": "_01_d$",
+    "calathea_e": "_01_e$"
+   },
+   "leaves": {
+    "share": 1,
+    "maxScale": 1.3
+   },
+   "lods": [
+    {
+     "suffix": "_far",
+     "tris": 350,
+     "atlas": 512,
+     "leaves": {
+      "maxScale": 1.8,
+      "err": 0.2
+     }
+    }
+   ]
+  },
+  {
+   "id": "pachira_aquatica_01",
+   "name": "pachiras",
+   "tris": 3200,
+   "atlas": 1024,
+   "split": {
+    "pachira_a": "_(bark|leaves)_a$",
+    "pachira_b": "_(bark|leaves)_b$",
+    "pachira_c": "_(bark|leaves)_c$",
+    "pachira_d": "_(bark|leaves)_d$"
+   },
+   "leaves": {
+    "share": 0,
+    "thin": {
+     "leaves": [
+      0.3,
+      1.5
+     ]
+    }
+   },
+   "lods": [
+    {
+     "suffix": "_far",
+     "tris": 900,
+     "atlas": 512,
+     "leaves": {
+      "thin": {
+       "leaves": [
+        0.1,
+        2.2
+       ]
       }
      }
     }

@@ -65,7 +65,8 @@ export interface SpMatOpts {
   /** triplanar in object space (else geometry uv: metres, divided by m; or raw uv * uvScale) */
   tri?: boolean;
   uvScale?: number;
-  tint?: Col; rough?: number; metal?: number; normal?: number; ao?: number;
+  tint?: Col; /** albedo multiplier on top of tint (photo sets that are darker than the real surface) */ gain?: number;
+  rough?: number; metal?: number; normal?: number; ao?: number;
   /** low-frequency brightness variation (breaks tiling) 0..1; macroScale = 1 / feature size (m) */
   macro?: number; macroScale?: number;
   /** under-layer revealed by noise patches (+ aMask.w): reveal = coverage 0..1, sharp = edge width, scale = 1 / patch size,
@@ -319,7 +320,7 @@ export function spMat(o: SpMatOpts): THREE.MeshStandardMaterial {
     tSpD: { value: maps.diff }, tSpN: { value: maps.nor ?? texSet('slabs').nor }, tSpA: { value: maps.arm ?? texSet('slabs').arm },
     uSp0: { value: new THREE.Vector4(scale, o.normal ?? 1, 0, o.ao ?? 1) },
     uSp1: { value: new THREE.Vector4(o.rough ?? 1, o.metal ?? (metalSet ? 1 : 0), o.macro ?? 0.35, o.macroScale ?? 0.12) },
-    uSpTint: { value: C(o.tint) },
+    uSpTint: { value: C(o.tint).multiplyScalar(o.gain ?? 1) },
     uSpWet: { value: new THREE.Vector4(o.wet?.y ?? 0, o.wet?.h ?? 0.8, o.wet ? o.wet.amt ?? 1 : 0, 0) },
     uSpStreak: { value: new THREE.Vector4(o.salt ?? 0, o.stain ?? 0, o.streakScale ?? 1, 0) },
     uSpLamps: WORLD.lamps,
@@ -382,7 +383,7 @@ export function glassMat(tint: Col = '#cfe2dc', opacity = 0.22): THREE.MeshStand
   const key = 'glass|' + new THREE.Color(tint).getHexString() + opacity;
   let m = matCache.get(key);
   if (!m) {
-    m = new THREE.MeshStandardMaterial({ color: tint, roughness: 0.04, metalness: 0.0, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 2.2 });
+    m = new THREE.MeshStandardMaterial({ color: tint, roughness: 0.05, metalness: 0.0, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.1 });
     m.name = 'sp:glass'; matCache.set(key, m);
   }
   return m;

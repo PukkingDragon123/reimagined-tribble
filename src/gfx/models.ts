@@ -25,6 +25,18 @@ export interface ModelDef {
 export const MODELS = {
   // <models-table>
   anchor: { h: 1.500, size: [1.605, 1.500, 0.185], tris: 1172, metal: 0.6, rough: 0.5 },
+  anthurium_a: { h: 0.498, size: [0.891, 0.498, 1.140], tris: 900, metal: 0, rough: 0.88, file: 'anthuriums', node: 'anthurium_a' },
+  anthurium_a_far: { h: 0.498, size: [0.891, 0.498, 1.140], tris: 514, metal: 0, rough: 0.88, file: 'anthuriums_far', node: 'anthurium_a_far' },
+  anthurium_b: { h: 0.467, size: [0.755, 0.467, 0.568], tris: 899, metal: 0, rough: 0.88, file: 'anthuriums', node: 'anthurium_b' },
+  anthurium_b_far: { h: 0.465, size: [0.755, 0.465, 0.568], tris: 543, metal: 0, rough: 0.88, file: 'anthuriums_far', node: 'anthurium_b_far' },
+  anthurium_c: { h: 0.358, size: [0.599, 0.358, 0.657], tris: 900, metal: 0, rough: 0.88, file: 'anthuriums', node: 'anthurium_c' },
+  anthurium_c_far: { h: 0.353, size: [0.595, 0.353, 0.654], tris: 332, metal: 0, rough: 0.88, file: 'anthuriums_far', node: 'anthurium_c_far' },
+  anthurium_d: { h: 0.301, size: [0.479, 0.301, 0.351], tris: 899, metal: 0, rough: 0.88, file: 'anthuriums', node: 'anthurium_d' },
+  anthurium_d_far: { h: 0.297, size: [0.479, 0.297, 0.351], tris: 425, metal: 0, rough: 0.88, file: 'anthuriums_far', node: 'anthurium_d_far' },
+  anthurium_e: { h: 0.158, size: [0.318, 0.158, 0.290], tris: 899, metal: 0, rough: 0.88, file: 'anthuriums', node: 'anthurium_e' },
+  anthurium_e_far: { h: 0.156, size: [0.316, 0.156, 0.290], tris: 343, metal: 0, rough: 0.88, file: 'anthuriums_far', node: 'anthurium_e_far' },
+  anthurium_f: { h: 0.139, size: [0.313, 0.139, 0.278], tris: 900, metal: 0, rough: 0.88, file: 'anthuriums', node: 'anthurium_f' },
+  anthurium_f_far: { h: 0.139, size: [0.313, 0.139, 0.278], tris: 390, metal: 0, rough: 0.88, file: 'anthuriums_far', node: 'anthurium_f_far' },
   apple: { h: 0.085, size: [0.097, 0.085, 0.096], tris: 800, metal: 0, rough: 0.88 },
   bananas: { h: 0.178, size: [0.599, 0.178, 0.243], tris: 1498, metal: 0, rough: 0.88 },
   barrel: { h: 0.870, size: [0.742, 0.870, 0.756], tris: 3000, metal: 0, rough: 0.88 },
@@ -46,6 +58,16 @@ export const MODELS = {
   bush_d: { h: 1.229, size: [1.080, 1.229, 1.098], tris: 2397, metal: 0, rough: 0.88, file: 'bushes', node: 'bush_d' },
   bush_d_far: { h: 1.227, size: [1.080, 1.227, 1.096], tris: 582, metal: 0, rough: 0.88, file: 'bushes_far', node: 'bush_d_far' },
   bust: { h: 0.515, size: [0.272, 0.515, 0.299], tris: 3000, metal: 0, rough: 0.45 },
+  calathea_a: { h: 0.424, size: [0.601, 0.424, 0.525], tris: 1399, metal: 0, rough: 0.88, file: 'calatheas', node: 'calathea_a' },
+  calathea_a_far: { h: 0.422, size: [0.600, 0.422, 0.524], tris: 341, metal: 0, rough: 0.88, file: 'calatheas_far', node: 'calathea_a_far' },
+  calathea_b: { h: 0.303, size: [0.347, 0.303, 0.440], tris: 1400, metal: 0, rough: 0.88, file: 'calatheas', node: 'calathea_b' },
+  calathea_b_far: { h: 0.301, size: [0.346, 0.301, 0.439], tris: 350, metal: 0, rough: 0.88, file: 'calatheas_far', node: 'calathea_b_far' },
+  calathea_c: { h: 0.285, size: [0.377, 0.285, 0.385], tris: 1425, metal: 0, rough: 0.88, file: 'calatheas', node: 'calathea_c' },
+  calathea_c_far: { h: 0.283, size: [0.375, 0.283, 0.383], tris: 348, metal: 0, rough: 0.88, file: 'calatheas_far', node: 'calathea_c_far' },
+  calathea_d: { h: 0.130, size: [0.226, 0.130, 0.163], tris: 1400, metal: 0, rough: 0.88, file: 'calatheas', node: 'calathea_d' },
+  calathea_d_far: { h: 0.130, size: [0.226, 0.130, 0.163], tris: 350, metal: 0, rough: 0.88, file: 'calatheas_far', node: 'calathea_d_far' },
+  calathea_e: { h: 0.152, size: [0.213, 0.152, 0.252], tris: 1400, metal: 0, rough: 0.88, file: 'calatheas', node: 'calathea_e' },
+  calathea_e_far: { h: 0.152, size: [0.212, 0.152, 0.252], tris: 349, metal: 0, rough: 0.88, file: 'calatheas_far', node: 'calathea_e_far' },
   candleholders: { h: 0.802, size: [1.050, 0.802, 0.363], tris: 2685, metal: 0.7, rough: 0.5 },
   candlestick: { h: 0.220, size: [0.100, 0.220, 0.102], tris: 1199, metal: 0, rough: 0.88 },
   cannon: { h: 0.769, size: [1.233, 0.769, 2.299], tris: 4924, metal: 0.35, rough: 0.5 },
@@ -79,6 +101,14 @@ export const MODELS = {
   lifebuoy: { h: 0.840, size: [0.783, 0.840, 0.155], tris: 1500, metal: 0, rough: 0.88 },
   magnifier: { h: 0.272, size: [0.132, 0.272, 0.027], tris: 1199, metal: 0.4, rough: 0.5 },
   oil_lamp: { h: 0.802, size: [0.220, 0.802, 0.220], tris: 2503, metal: 0.45, rough: 0.5 },
+  pachira_a: { h: 1.211, size: [0.704, 1.211, 0.668], tris: 3217, metal: 0, rough: 0.88, file: 'pachiras', node: 'pachira_a' },
+  pachira_a_far: { h: 1.086, size: [0.281, 1.086, 0.438], tris: 920, metal: 0, rough: 0.88, file: 'pachiras_far', node: 'pachira_a_far' },
+  pachira_b: { h: 0.745, size: [0.472, 0.745, 0.393], tris: 1953, metal: 0, rough: 0.88, file: 'pachiras', node: 'pachira_b' },
+  pachira_b_far: { h: 0.791, size: [0.302, 0.791, 0.394], tris: 814, metal: 0, rough: 0.88, file: 'pachiras_far', node: 'pachira_b_far' },
+  pachira_c: { h: 1.105, size: [0.943, 1.105, 0.934], tris: 3199, metal: 0, rough: 0.88, file: 'pachiras', node: 'pachira_c' },
+  pachira_c_far: { h: 1.144, size: [0.898, 1.144, 0.704], tris: 889, metal: 0, rough: 0.88, file: 'pachiras_far', node: 'pachira_c_far' },
+  pachira_d: { h: 1.822, size: [1.084, 1.822, 1.045], tris: 3198, metal: 0, rough: 0.88, file: 'pachiras', node: 'pachira_d' },
+  pachira_d_far: { h: 1.878, size: [1.261, 1.878, 1.119], tris: 895, metal: 0, rough: 0.88, file: 'pachiras_far', node: 'pachira_d_far' },
   planter: { h: 0.425, size: [0.910, 0.425, 0.413], tris: 2000, metal: 0, rough: 0.88 },
   pocket_watch: { h: 0.076, size: [0.058, 0.076, 0.015], tris: 1197, metal: 0.7, rough: 0.5 },
   pot: { h: 0.372, size: [0.656, 0.372, 0.500], tris: 1500, metal: 0, rough: 0.45 },
@@ -112,10 +142,10 @@ export const MODELS = {
   table: { h: 0.549, size: [1.800, 0.549, 0.657], tris: 952, metal: 0, rough: 0.88 },
   table_round: { h: 1.005, size: [1.399, 1.005, 1.399], tris: 2500, metal: 0, rough: 0.88 },
   tea_set: { h: 0.163, size: [0.917, 0.163, 0.483], tris: 2500, metal: 0, rough: 0.45 },
-  tree_tall: { h: 4.957, size: [4.845, 4.957, 4.723], tris: 7965, metal: 0, rough: 0.88 },
-  tree_tall_far: { h: 4.989, size: [4.907, 4.989, 4.739], tris: 3812, metal: 0, rough: 0.88 },
-  tree_wide: { h: 3.429, size: [3.812, 3.429, 3.990], tris: 7983, metal: 0, rough: 0.88 },
-  tree_wide_far: { h: 3.449, size: [3.886, 3.449, 4.037], tris: 2705, metal: 0, rough: 0.88 },
+  tree_tall: { h: 4.970, size: [4.891, 4.970, 4.767], tris: 7967, metal: 0, rough: 0.88 },
+  tree_tall_far: { h: 4.992, size: [4.907, 4.992, 4.739], tris: 3816, metal: 0, rough: 0.88 },
+  tree_wide: { h: 3.436, size: [3.895, 3.436, 4.011], tris: 7992, metal: 0, rough: 0.88 },
+  tree_wide_far: { h: 3.458, size: [3.910, 3.458, 4.061], tris: 2703, metal: 0, rough: 0.88 },
   vase: { h: 0.440, size: [0.254, 0.440, 0.255], tris: 1544, metal: 0, rough: 0.45 },
   // </models-table>
 } as const satisfies Record<string, ModelDef>;
@@ -126,8 +156,8 @@ export const isModel = (n: string): n is ModelName => n in MODELS;
 export interface ModelPart { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial; /** swaying cut-out shadow (plant leaves) */ depth?: THREE.Material }
 /** Poly Haven plants (phlod leaf-card decimation): every part sways in the wind; leaf cards also get translucency,
  *  two-sided lighting and a cut-out shadow. Far LODs are the same name + '_far'. */
-export const isPlant = (n: string) => /^(bush|shrub|fern|tree)_/.test(n);
-const PLANT_SWAY: [RegExp, number][] = [[/^tree_/, 0.4], [/^bush_/, 0.6], [/^fern_/, 1], [/^shrub_/, 0.8]];
+export const isPlant = (n: string) => /^(bush|shrub|fern|tree|anthurium|calathea|pachira)_/.test(n);
+const PLANT_SWAY: [RegExp, number][] = [[/^tree_/, 0.4], [/^(bush|pachira)_/, 0.6], [/^(fern|anthurium|calathea)_/, 1], [/^shrub_/, 0.8]];
 export interface ModelTemplate { name: ModelName; parts: ModelPart[]; size: THREE.Vector3 }
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -154,10 +184,10 @@ function litMaterial(src: THREE.Material, d: ModelDef, name?: string): THREE.Mes
   if (!s.roughnessMap) { s.roughness = d.rough; s.metalness = d.metal; }
   const glass = m.transparent && m.opacity < 0.9; // lamp/bottle glass (pipeline turns transmission into alpha blending)
   s.transparent = glass; s.depthWrite = !glass; s.alphaTest = m.alphaTest || 0; s.name = 'model';
-  if (name && isPlant(name) && !location.hash.includes("noplant")) {
+  if (name && isPlant(name)) {
     const sway = PLANT_SWAY.find(([re]) => re.test(name))?.[1] ?? 1;
     if (s.alphaTest > 0) { s.alphaTest = 0.45; s.roughness = 1; foliage(s, { h: d.h, sway, trans: 0.55 }); }
-    else if (!location.hash.includes("nofol")) foliage(s, { h: d.h, sway, trans: 0, keepSide: true });
+    else foliage(s, { h: d.h, sway, trans: 0, keepSide: true });
   }
   return s;
 }
