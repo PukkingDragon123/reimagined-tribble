@@ -18,6 +18,8 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _up = new THREE.Vec
 
 export class IslandBuilder {
   readonly far: boolean; readonly rng: Rng;
+  /** dry run (shape only, e.g. for islandSea): place/scatter do nothing */
+  dry = false;
   T!: Terrain; layers!: TerrainLayers;
   readonly group = new THREE.Group(); readonly dynamic = new THREE.Group(); readonly extras = new THREE.Group();
   readonly colliders: WorldCollider[] = []; readonly walks: WorldWalk[] = []; readonly lights: PropLight[] = []; readonly fx: PropInfo['fx'] = [];
@@ -36,13 +38,14 @@ export class IslandBuilder {
   coast(pts: Pt[] | Coast, cell?: number) { const c = pts instanceof Coast ? pts : new Coast(pts, 4); this.T = new Terrain(c, cell ?? (this.far ? 4 : this.def.radius > 70 ? 1.25 : 1)); return this.T; }
   profile(p: BaseProfile) { this.T.profile(p); return this.T; }
   shape(layers: TerrainLayers) { this.layers = layers; this.T.build(); this.fitSea(); return this.T; }
-  private fitSea() { // best-fit ellipse of the coast for the ocean's shallows (ocean.setIslands)
-    const P = this.T.coast.pts; let cx = 0, cz = 0; for (const [x, z] of P) { cx += x; cz += z; } cx /= P.length; cz /= P.length;
+  private fitSea() { // best-fit ellipse of the coast (2nd moments) for the ocean's shallows (ocean.setIslands)
+    const P = this.T.coast.pts; const n = P.length; let cx = 0, cz = 0; for (const [x, z] of P) { cx += x; cz += z; } cx /= n; cz /= n;
     let sxx = 0, szz = 0, sxz = 0; for (const [x, z] of P) { sxx += (x - cx) ** 2; szz += (z - cz) ** 2; sxz += (x - cx) * (z - cz); }
-    const rot = 0.5 * Math.atan2(2 * sxz, sxx - szz); const c = Math.cos(rot), s = Math.sin(rot); let ra = 0, rb = 0;
-    for (const [x, z] of P) { const lx = (x - cx) * c + (z - cz) * s, lz = -(x - cx) * s + (z - cz) * c; ra += Math.abs(lx); rb += Math.abs(lz); }
-    ra = (ra / P.length) * 1.45; rb = (rb / P.length) * 1.45;
-    this.sea = { x: cx, z: cz, r: ra, rz: rb, rot: -rot, shelf: Math.max(14, Math.max(ra, rb) * 0.45) };
+    sxx /= n; szz /= n; sxz /= n;
+    const rot = 0.5 * Math.atan2(2 * sxz, sxx - szz); const m = (sxx + szz) / 2, q = Math.sqrt(((sxx - szz) / 2) ** 2 + sxz * sxz);
+    const ra = Math.sqrt(2 * (m + q)), rb = Math.sqrt(2 * Math.max(1, m - q)); // exact for a parametric ellipse
+    // same convention as ocean.ts: local x = dx cos(rot) + dz sin(rot)
+    this.sea = { x: cx, z: cz, r: ra, rz: rb, rot, shelf: Math.max(14, Math.max(ra, rb) * 0.45) };
   }
   ground(x: number, z: number) { return this.T.heightAt(x, z); }
   /** ground or the top of a (non-upper) walk surface under (x, z) */
@@ -51,7 +54,7 @@ export class IslandBuilder {
   private kit(x: number, z: number) { const k = `${Math.floor(x / this.chunkSize)},${Math.floor(z / this.chunkSize)}`; let ks = this.chunks.get(k); if (!ks) { ks = new KitSet(this.chunks.size * 31 + 7); this.chunks.set(k, ks); } return ks; }
   /** Place a prop (or a custom builder) at island-local (x, z) facing yaw ry. Returns its info in island space. */
   place(name: string | PropBuilder, x: number, z: number, ry = 0, o: PlaceOpts = {}): PropInfo | null {
-    if (this.far && !o.far) return null;
+    if ((this.far && !o.far) || this.dry) return null;
     const pname = typeof name === 'string' ? name : (o.name as string) ?? 'custom';
     let y = o.y ?? this.heightAt(x, z);
     const po: PropOpts = { seed: o.seed ?? Math.floor(this.r() * 1e5), ...o, far: this.far };
@@ -95,7 +98,7 @@ export class IslandBuilder {
   // ------------------------------------------------------------ scatter
   /** Scatter instanced props over the island: candidates are rejected by the filter, by colliders, and by water. */
   scatter(name: string, count: number, o: { area?: { x: number; z: number; r: number } | { x0: number; x1: number; z0: number; z1: number }; layer?: 'sand' | 'grass' | 'path' | 'rock'; min?: number; avoidPath?: boolean; minH?: number; maxH?: number; maxSlope?: number; pad?: number; s?: [number, number]; tints?: string[]; filter?: (x: number, z: number) => boolean; opts?: PropOpts & { shadows?: boolean; variants?: number } } = {}) {
-    if (this.far) return;
+    if (this.far || this.dry) return;
     let entry = this.scatterPts.get(name + JSON.stringify(o.opts ?? {})); if (!entry) { entry = { pts: [], o: o.opts ?? {} }; this.scatterPts.set(name + JSON.stringify(o.opts ?? {}), entry); }
     const b = this.T.coast.bounds(); const A = o.area ?? { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1 };
     let tries = count * 6;
@@ -117,6 +120,7 @@ export class IslandBuilder {
   }
   /** place `count` static props randomly in an area (same filters as scatter), e.g. palms along a beach */
   sprinkle(name: string, count: number, area: { x: number; z: number; r: number } | { x0: number; x1: number; z0: number; z1: number }, o: PlaceOpts & { layer?: 'sand' | 'grass' | 'path' | 'rock'; min?: number; minH?: number; maxH?: number; pad?: number; spacing?: number; filter?: (x: number, z: number) => boolean } = {}) {
+    if (this.dry || (this.far && !o.far)) return;
     const placed: [number, number][] = []; let tries = count * 12;
     for (let n = 0; n < count && tries > 0; tries--) {
       let x: number, z: number;

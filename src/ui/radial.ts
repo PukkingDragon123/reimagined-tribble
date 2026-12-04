@@ -45,7 +45,7 @@ class RadialWheel {
       const b = h('button', 'wh-item' + (it.disabled ? ' off' : ''), disc); b.type = 'button'; b.dataset.navSkip = '';
       b.style.left = Math.round(Math.sin(a) * R) + 'px'; b.style.top = Math.round(-Math.cos(a) * R) + 'px';
       b.style.setProperty('--d', i * 25 + 'ms');
-      b.appendChild(icon(it.icon, 32));
+      b.appendChild(icon(it.icon, 48)); // 3x art px, the medal's own pixel scale
       b.addEventListener('pointerenter', () => this.select(i));
       b.addEventListener('click', () => { if (!it.disabled) this.finish(it.id); else ui.sfx('error'); });
       return b;

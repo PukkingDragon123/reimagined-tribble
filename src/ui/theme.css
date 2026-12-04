@@ -127,7 +127,7 @@ button { font: inherit; color: inherit; }
 .s-iron { background: var(--tex-iron) 0 0 / 128px 128px; image-rendering: pixelated; }
 .s-leather { background: var(--tex-leather) 0 0 / 128px 128px; image-rendering: pixelated; }
 .s-leather-black { background: var(--tex-leather-black) 0 0 / 128px 128px; image-rendering: pixelated; }
-.s-parch { background: var(--tex-parch) 0 0 / 256px 256px; image-rendering: pixelated; color: var(--ink-2); }
+.s-parch { background: var(--tex-parch) 0 0 / 512px 512px; image-rendering: pixelated; color: var(--ink-2); }
 .s-poster { background: var(--tex-poster) 0 0 / 256px 256px; image-rendering: pixelated; color: var(--ink-2); }
 .s-blueprint { background: var(--tex-blueprint) 0 0 / 128px 128px; image-rendering: pixelated; color: #e8f4ff; }
 .s-stone { background: var(--tex-stone) 0 0 / 256px 256px; image-rendering: pixelated; }

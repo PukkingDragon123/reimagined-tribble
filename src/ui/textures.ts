@@ -113,7 +113,7 @@ export function strap(seed = 6): Pix {
 }
 
 // ---------------------------------------------------------------- papers
-export function parchment(seed = 11, S = TILE, Rp: Ramp = R.parch, base = 4.7, rough = 1.0): Pix {
+export function parchment(seed = 11, S = TILE, Rp: Ramp = R.parch, base = 4.7, rough = 1.0, rings = 2): Pix {
   const p = new Pix(S, S); p.wrap = true; const n = Rp.length;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const a = fbm(x, y, 64, 3, seed, S), b = vnoise(x, y, 8, seed + 5, S / 8);
@@ -127,7 +127,7 @@ export function parchment(seed = 11, S = TILE, Rp: Ramp = R.parch, base = 4.7, r
     const cx = h2(i, 7, seed) * S, cy = h2(i, 8, seed) * S, r = 1.2 + h2(i, 9, seed) * 2.2;
     for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) { const d = Math.hypot(x, y * 1.1); if (d <= r) p.tone(Math.round(cx + x), Math.round(cy + y), 0.9); else if (d <= r + 1 && ((x + y) & 1)) p.tone(Math.round(cx + x), Math.round(cy + y), 0.94); }
   }
-  for (let i = 0; i < 2 * rough; i++) { // tide ring (tea stain)
+  for (let i = 0; i < rings; i++) { // tide ring (tea stain)
     const cx = h2(i, 15, seed) * S, cy = h2(i, 16, seed) * S, r = 8 + h2(i, 17, seed) * 12, a0 = h2(i, 18, seed) * 6.28;
     for (let a = 0; a < 4.2; a += 0.02) { const rr = r + Math.sin(a * 5) * 0.8; p.tone(Math.round(cx + Math.cos(a + a0) * rr), Math.round(cy + Math.sin(a + a0) * rr), 0.9); }
   }
@@ -456,7 +456,7 @@ export function installTextures() {
   put('tex-oak', planks(R.oak, 3)); put('tex-walnut', planks(R.walnut, 5)); put('tex-teak', planks(R.teak, 7));
   put('tex-drift', planks(R.drift, 9)); put('tex-deck', planks(R.deck, 11));
   put('tex-brass', brass(3)); put('tex-iron', brass(4, 64, R.iron)); put('tex-leather', leather(5)); put('tex-leather-black', leather(6, 64, R.leatherBlack, 2.6));
-  put('tex-parch', parchment(11)); put('tex-poster', posterPaper(17)); put('tex-blueprint', blueprint(21));
+  put('tex-parch', parchment(11, 256, R.parch, 4.7, 0.8, 0)); // big tile, no rings: repeats stay invisible on wide pages put('tex-poster', posterPaper(17)); put('tex-blueprint', blueprint(21));
   put('tex-stone', stone(31)); put('tex-glass', wetGlass(41)); put('tex-canvas', canvasCloth(8)); put('tex-strap', strap(6));
   const F = frames(); for (const [k, v] of Object.entries(F)) put('frame-' + k, v);
   put('frame-burnt', burntOverlay()); put('frame-torn', tornOverlay());

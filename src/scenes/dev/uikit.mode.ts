@@ -9,8 +9,8 @@ import { engine } from '../../core/engine';
 import { G } from '../../core/state';
 import { ITEMS } from '../../data/items';
 import { INTRO } from '../../data/story';
+import { ISLAND, type IslandDef } from '../../data/islands';
 import type { DialogueLine } from '../../data/types';
-import { toonMat, addOutline } from '../../gfx/toon';
 import {
   ui, h, button, panel, tabs, list, grid, tip, showTip, hideTip, bar, slider, toggle, selector, field, ticker, toast, confirm, nameEntry, modal,
   dialogue, scroll, poster, radial, worldLabel, clearWorldLabels, hudResources, crewToken, cooldownOverlay, transition, inkFlood, pauseMenu,
@@ -18,9 +18,10 @@ import {
 } from '../../ui';
 
 export const MODE_ID = 'uikit';
-const gfxMods = import.meta.glob(['../../gfx/sky.ts', '../../gfx/ocean.ts']);
+const worldMods = import.meta.glob(['../../gfx/sky.ts', '../../gfx/ocean.ts', '../../gfx/props.ts', '../../gfx/island/builder.ts', '../../gfx/island/mercy.ts']);
+interface IslandLike { finish(): { group: THREE.Group }; sea: { x: number; z: number; r: number; rz: number; rot: number; shelf: number } }
 interface SkyLike { update(dt: number, cam: THREE.Camera): void; setTime?(h: number): void; timeSpeed?: number }
-interface OceanLike { update(dt: number, cam: THREE.Camera): void; setIslands?(l: { x: number; z: number; r: number }[]): void; float?(o: THREE.Object3D, opts?: object): unknown }
+interface OceanLike { update(dt: number, cam: THREE.Camera): void; setIslands?(l: { x: number; z: number; r: number; rz?: number; rot?: number; shelf?: number }[]): void; float?(o: THREE.Object3D, opts?: object): unknown }
 
 const PAGES = [
   { id: 'deck', label: 'Deck', icon: 'ship' }, { id: 'kit', label: 'Kit', icon: 'sword' }, { id: 'gauges', label: 'Gauges', icon: 'heart' },
@@ -123,33 +124,39 @@ class UIKit implements Mode {
     this.built = true;
     this.camera.position.set(0, 5.2, 24); this.camera.lookAt(0, 3.2, -40);
     try {
-      const skyM = (await gfxMods['../../gfx/sky.ts']()) as { createSky: (s: THREE.Scene, o?: object) => SkyLike };
-      const ocM = (await gfxMods['../../gfx/ocean.ts']()) as { createOcean: (s: THREE.Scene, o?: object) => OceanLike };
+      const skyM = (await worldMods['../../gfx/sky.ts']()) as { createSky: (s: THREE.Scene, o?: object) => SkyLike };
+      const ocM = (await worldMods['../../gfx/ocean.ts']()) as { createOcean: (s: THREE.Scene, o?: object) => OceanLike };
       this.sky = skyM.createSky(this.scene, { time: 16.6 }); this.sky.setTime?.(16.6); if (this.sky.timeSpeed != null) this.sky.timeSpeed = 0;
       this.ocean = ocM.createOcean(this.scene);
     } catch (e) { console.warn('[uikit] sea/sky unavailable, painted backdrop instead', e); this.sky = null; this.ocean = null; this.fallback(); }
-    // a little island with a lighthouse, a wreck, a barrel to hang prompts on
-    const sand = toonMat('#e0c07a'), grass = toonMat('#5a9a3a'), rock = toonMat('#7a6e64'), wood = toonMat('#8a5a34'), white = toonMat('#f2ede2'), red = toonMat('#c8453a');
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(15, 21, 4, 18, 1), sand); base.position.y = 0.4; this.isle.add(base);
-    const hill = new THREE.Mesh(new THREE.ConeGeometry(13, 11, 14), grass); hill.position.set(-2, 6.5, -1); this.isle.add(hill);
-    const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(4, 0), rock); rk.position.set(9, 2.2, 4); this.isle.add(rk);
-    const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.9, 9, 10), white); tower.position.set(-2, 16, -1); this.isle.add(tower);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.6, 1.6, 10), red); band.position.set(-2, 16.5, -1); this.isle.add(band);
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(1.9, 2.2, 10), red); cap.position.set(-2, 21.6, -1); this.isle.add(cap);
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), toonMat('#ffe9a0', { emissive: '#ffd060', emissiveIntensity: 2.5 })); lamp.position.set(-2, 20.6, -1); this.isle.add(lamp);
-    this.isle.position.set(-26, 0, -70); this.isle.traverse((o) => { (o as THREE.Mesh).castShadow = true; }); addOutline(this.isle, 0x1a1210, 0.01); this.scene.add(this.isle);
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(3, 1.4, 8), wood); hull.rotation.set(0.25, 0.6, 0.35); this.wreck.add(hull);
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 7, 6), wood); mast.position.set(0.5, 3, 0); mast.rotation.z = -0.5; this.wreck.add(mast);
-    this.wreck.position.set(24, 0, -46); addOutline(this.wreck, 0x1a1210, 0.012); this.scene.add(this.wreck);
-    const brl = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.3, 12), toonMat('#9a6a3a')); brl.rotation.z = Math.PI / 2; this.barrel.add(brl);
-    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.06, 4, 14), toonMat('#3a3f4a')); hoop.rotation.y = Math.PI / 2; this.barrel.add(hoop);
-    this.barrel.position.set(5.5, 0, 6); addOutline(this.barrel, 0x1a1210, 0.02); this.scene.add(this.barrel);
-    this.ocean?.setIslands?.([{ x: -26, z: -70, r: 19 }]);
+    await this.buildBackdrop();
     try { this.ocean?.float?.(this.barrel, {}); } catch { /* optional */ }
     if (!this.sky) {
       this.scene.add(new THREE.HemisphereLight(0xa8d4ff, 0xd8b484, 0.9));
       const sun = new THREE.DirectionalLight(0xffe0b0, 2); sun.position.set(-30, 40, 20); this.scene.add(sun);
     }
+  }
+  /** Mercy Rock (GFX-WORLD island kit, far detail) with its lighthouse turned to camera, a wreck and a barrel
+   *  for the world labels. All optional: a missing or changed module only leaves that piece out. */
+  private async buildBackdrop() {
+    const at = { x: -84, z: -215 };
+    try {
+      const [bm, mm] = (await Promise.all([worldMods['../../gfx/island/builder.ts'](), worldMods['../../gfx/island/mercy.ts']()])) as [
+        { IslandBuilder: new (def: IslandDef, detail: 'near' | 'far') => IslandLike }, { mercyRock: (b: IslandLike) => void }];
+      const B = new bm.IslandBuilder(ISLAND.mercy_rock, 'far'); mm.mercyRock(B);
+      this.isle.add(B.finish().group);
+      const s = B.sea; // island-local; the island is turned half a circle so its lighthouse cliffs face the camera
+      this.ocean?.setIslands?.([{ x: at.x - s.x, z: at.z - s.z, r: s.r, rz: s.rz, rot: s.rot, shelf: s.shelf }]);
+    } catch (e) { console.warn('[uikit] island kit unavailable', e); }
+    this.isle.position.set(at.x, 0, at.z); this.isle.rotation.y = Math.PI; this.scene.add(this.isle);
+    try {
+      const pm = (await worldMods['../../gfx/props.ts']()) as { prop: (name: string, o?: object) => THREE.Group };
+      this.wreck.add(pm.prop('wreck_mast', { seed: 3 }));
+      const boat = pm.prop('rowboat', { seed: 5 }); boat.position.set(2.6, -0.5, 1.8); boat.rotation.set(0.35, 0.9, 2.75); this.wreck.add(boat); // capsized
+      const brl = pm.prop('barrel', { seed: 2 }); brl.rotation.z = Math.PI / 2; brl.position.y = -0.45; this.barrel.add(brl);
+    } catch (e) { console.warn('[uikit] props unavailable', e); }
+    this.wreck.position.set(26, -1.2, -52); this.wreck.rotation.y = -0.5; this.scene.add(this.wreck);
+    this.barrel.position.set(5.5, 0, 6); this.scene.add(this.barrel);
   }
   private fallback() {
     const sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -212,8 +219,8 @@ class UIKit implements Mode {
   private labels() {
     const ls: WorldLabel[] = [];
     ls.push(worldLabel(this.barrel, 'Loot', { kind: 'prompt', action: 'interact', offset: [0, 1.6, 0] }));
-    ls.push(worldLabel(this.isle, 'Mercy Rock', { kind: 'name', offset: [0, 26, 0], color: '#ffd44a' }));
-    ls.push(worldLabel(this.wreck, 'Wreck of the Pelican', { kind: 'tag', offset: [0, 7, 0] }));
+    ls.push(worldLabel(this.isle, 'Mercy Rock', { kind: 'name', offset: [0, 34, 0], color: '#ffd44a' }));
+    ls.push(worldLabel(this.wreck, 'Wreck of the Pelican', { kind: 'tag', offset: [0, 9, 0] }));
     this.cleanups.push(() => ls.forEach((l) => l.remove()));
   }
 

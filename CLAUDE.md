@@ -21,6 +21,8 @@ huge battles). Never copy names/designs from existing works. Everything here is 
 - NEVER lazy primitive shapes (raw boxes/cylinders/spheres stuck together) as final art. Models are professional: custom geometry,
   lofted/lathed/extruded forms, bevels, trims, wear, detailed textures. Water is realistic (PBR-ish reflection, depth absorption,
   refraction, SSS crests, foam breakup) with light stylization only. Benchmark: Sea of Thieves / AC Black Flag.
+- Asset pipeline: real CC0 assets first (Poly Haven API: api.polyhaven.com) converted to the house style with the owner's tool
+  lowpix (repo PukkingDragon123/symmetrical-goggles). No asset? Author a detailed lowpix JSON spec. Credit everything in CREDITS.md.
 - No `any`-soup: types are loose (strict off) but keep public APIs typed.
 - Performance target: 60fps on a mid GPU at 1080p. Reuse geometries/materials, instance repeated props, no per-frame allocations in hot loops.
 

@@ -14,6 +14,7 @@ import { atlas, TEX_KEYS, texInfo } from '../../gfx/tex';
 import { Kit } from '../../gfx/props/kit';
 import { MODEL_NAMES, preloadModels, model } from '../../gfx/models';
 import { prop, PROP_NAMES, scatter, type ScatterPoint } from '../../gfx/props';
+import { buildIsland, type IslandModel } from '../../gfx/island';
 
 export const MODE_ID = 'worldlab';
 const oceanMods = import.meta.glob('../../gfx/ocean.ts');
@@ -84,9 +85,38 @@ class WorldLab implements Mode {
     if (what === 'glb') return this.buildGlbSheet(p);
     if (what === 'props' || what === 'big') return this.buildPropSheet(what === 'big', p);
     if (what.startsWith('prop:')) return this.buildOneProp(what.slice(5), p);
+    if (what.startsWith('island:')) return this.buildIslandView(what.slice(7), p);
     return 'unknown subject';
   }
 
+  island: IslandModel | null = null;
+  buildIslandView(id: string, p: Record<string, string>) {
+    const t0 = performance.now();
+    const isl = buildIsland(id, { detail: p.detail === 'far' ? 'far' : 'near' }); this.island = isl;
+    const ms = performance.now() - t0;
+    this.subject.add(isl.group);
+    const R = isl.def.radius;
+    if (p.nav === '1' && isl.navGrid) this.subject.add(isl.navGrid.debugMesh());
+    if (p.anchors === '1') {
+      const mk = (v: THREE.Vector3, c: number) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 6, 6), new THREE.MeshBasicMaterial({ color: c })); m.position.copy(v).add(new THREE.Vector3(0, 3, 0)); this.subject.add(m); };
+      for (const [k, v] of Object.entries(isl.anchors)) { if (v instanceof THREE.Vector3) mk(v, k === 'dock' ? 0x2060ff : k === 'spawn' ? 0x20ff60 : k === 'shrine' ? 0xff20ff : 0xffff20); }
+      for (const v of Object.values(isl.anchors.shops)) mk(v, 0xff4020);
+    }
+    if (p.cols === '1') {
+      const g = new THREE.Group(); const mat = new THREE.MeshBasicMaterial({ color: 0xff3030, wireframe: true });
+      for (const c of isl.colliders) { const m = c.type === 'circle' ? new THREE.Mesh(new THREE.CylinderGeometry(c.r ?? 0.5, c.r ?? 0.5, c.h ?? 2, 12, 1, true), mat) : new THREE.Mesh(new THREE.BoxGeometry(c.w ?? 1, c.h ?? 2, c.d ?? 1), mat); m.position.set(c.x, isl.heightAt(c.x, c.z) + (c.h ?? 2) / 2, c.z); m.rotation.y = c.rot ?? 0; g.add(m); }
+      this.subject.add(g);
+    }
+    const tgt = p.at ? (isl.anchors[p.at] as THREE.Vector3 | undefined) : undefined;
+    this.target.set(tgt?.x ?? isl.sea.x, (tgt?.y ?? 0) + 2, tgt?.z ?? isl.sea.z); this.targetT.copy(this.target);
+    this.dist = this.distT = tgt ? 40 : R * 2.6; this.pitch = this.pitchT = 0.62;
+    this.fitShadow(R * 1.25, new THREE.Vector3(isl.sea.x, 0, isl.sea.z));
+    this.updaters.push((dt) => isl.update(dt, this.night, this.target));
+    let verts = 0; isl.group.traverse((m) => { const g = (m as THREE.Mesh).geometry; if (g && (m as THREE.Mesh).isMesh && !m.userData.isOutline) verts += g.attributes.position.count * ((m as THREE.InstancedMesh).isInstancedMesh ? (m as THREE.InstancedMesh).count : 1); });
+    const nOpen = isl.navGrid ? isl.navGrid.open.reduce((a, b) => a + b, 0) : 0;
+    const anchors = Object.keys(isl.anchors).filter((k) => k !== 'shops').join(' ');
+    return `${isl.def.name}  build ${ms.toFixed(0)}ms  draws~${isl.drawEstimate}  verts ${(verts / 1000).toFixed(0)}k  colliders ${isl.colliders.length}  walks ${isl.walks.length}  lights ${isl.lights.length}  nav ${nOpen}\nanchors: ${anchors}\nshops: ${Object.keys(isl.anchors.shops).join(' ')}`;
+  }
   buildTexSheet() {
     const A = atlas(); const per = 10; const k = new Kit(1);
     TEX_KEYS.forEach((key, i) => { const x = (i % per) * 2.4 - per * 1.2, z = Math.floor(i / per) * 2.4 - 8; const inf = texInfo(key); const asp = inf.h / inf.w; k.plane(2, 2 * asp, { t: key, su: inf.wrap ? 2 * 32 / inf.w : 1, sv: inf.wrap ? 2 * asp * 32 / inf.h : 1 }, x, 0.05, z, -Math.PI / 2); });
@@ -154,6 +184,7 @@ class WorldLab implements Mode {
   }
 
   exit() {
+    engine.renderer.info.autoReset = true; this.island?.dispose(); this.island = null;
     removeEventListener('mousedown', this.onDown); removeEventListener('mouseup', this.onUp); removeEventListener('mousemove', this.onMove);
     this.root?.remove();
   }
@@ -186,8 +217,9 @@ class WorldLab implements Mode {
     for (const f of this.updaters) f(dt);
     if (this.labels.length) { const v = new THREE.Vector3(); for (const l of this.labels) { v.copy(l.pos).project(this.camera); l.el.style.display = v.z > 1 ? 'none' : ''; l.el.style.left = ((v.x + 1) / 2) * innerWidth + 'px'; l.el.style.top = ((1 - v.y) / 2) * innerHeight + 'px'; } }
     this.subject.traverse((o) => { if (o.userData.tick) o.userData.tick(dt, this.night); });
-    const info = engine.renderer.info.render;
-    if (this.label) this.label.dataset.calls = String(info.calls);
+    const R = engine.renderer; R.info.autoReset = false;
+    if (this.label) { this.label.dataset.calls = String(R.info.render.calls); this.label.dataset.tris = String(R.info.render.triangles); }
+    R.info.reset();
   }
 }
 

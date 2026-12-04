@@ -60,7 +60,7 @@
 .btn.red:active .btn-face, .btn.red.pressed .btn-face { box-shadow: inset 0 0 0 2px #e8a820, inset 0 0 0 4px #7a4a0a, inset 0 3px 6px 4px rgba(0, 0, 0, .35), 0 0 0 2px var(--ink), 0 2px 0 #3a0608, 0 2px 0 2px var(--ink); }
 /* paper tag: ink on parchment (choices, menu entries on pages) */
 .btn.paper .btn-face { border-width: 0; justify-content: flex-start; color: var(--ink-2); text-shadow: none; image-rendering: pixelated;
-  background: var(--tex-parch) 0 0 / 256px 256px; -webkit-mask-box-image: var(--mask-deckle) 12 / 24px repeat;
+  background: var(--tex-parch) 0 0 / 512px 512px; -webkit-mask-box-image: var(--mask-deckle) 12 / 24px repeat;
   box-shadow: inset 0 -3px 0 rgba(90, 54, 30, .35); filter: drop-shadow(0 3px 0 rgba(20, 10, 6, .45)) drop-shadow(0 6px 6px rgba(0, 0, 0, .3)); }
 .btn.paper:hover .btn-face, .btn.paper:focus .btn-face { filter: drop-shadow(0 5px 0 rgba(20, 10, 6, .4)) drop-shadow(0 10px 10px rgba(0, 0, 0, .3)) brightness(1.06); }
 .btn.paper:active .btn-face { filter: drop-shadow(0 1px 0 rgba(20, 10, 6, .5)) brightness(.95); }
@@ -85,7 +85,7 @@
   box-shadow: inset 0 10px 14px -6px rgba(0, 0, 0, .65), inset 0 -6px 10px -6px rgba(0, 0, 0, .4), inset 8px 0 10px -8px rgba(0, 0, 0, .4), inset -8px 0 10px -8px rgba(0, 0, 0, .4); }
 .panel.wood > .pn-board > .pn-body { background: var(--tex-walnut) 0 0 / 256px 256px; color: var(--cream); }
 .panel.oak > .pn-board > .pn-body { background: var(--tex-oak) 0 0 / 256px 256px; color: var(--cream); }
-.panel.parch > .pn-board > .pn-body { background: var(--tex-parch) 0 0 / 256px 256px; color: var(--ink-2);
+.panel.parch > .pn-board > .pn-body { background: var(--tex-parch) 0 0 / 512px 512px; color: var(--ink-2);
   box-shadow: inset 0 10px 14px -6px rgba(40, 20, 6, .55), inset 0 -6px 10px -6px rgba(40, 20, 6, .35), inset 8px 0 14px -8px rgba(40, 20, 6, .45), inset -8px 0 14px -8px rgba(40, 20, 6, .45); }
 .panel.leather > .pn-board { border: 16px solid transparent; border-image: var(--frame-leather) 8 / 16px repeat; }
 .panel.leather > .pn-board > .pn-body { background: var(--tex-leather) 0 0 / 128px 128px; color: var(--cream); }
@@ -235,7 +235,7 @@
 
 /* ================================================================== TOOLTIP (a slip of paper on the cursor) */
 .tip { position: absolute; left: 0; top: 0; z-index: 1; width: max-content; max-width: 360px; padding: 14px 18px 16px; pointer-events: none; color: var(--ink-2);
-  background: var(--tex-parch) 0 0 / 256px 256px; image-rendering: pixelated; -webkit-mask-box-image: var(--mask-deckle) 12 / 24px repeat;
+  background: var(--tex-parch) 0 0 / 512px 512px; image-rendering: pixelated; -webkit-mask-box-image: var(--mask-deckle) 12 / 24px repeat;
   filter: drop-shadow(0 4px 0 rgba(20, 10, 6, .55)) drop-shadow(0 10px 14px rgba(0, 0, 0, .45)); opacity: 0; transform: translateY(6px) rotate(-.6deg); transition: opacity .14s, transform .18s var(--ease-pop); }
 .tip.on { opacity: 1; transform: translateY(0) rotate(-.6deg); }
 .tip .tip-title { display: flex; align-items: center; gap: 8px; font-family: var(--font-title); font-size: 16px; line-height: 16px; color: #3a1608; margin-bottom: 4px; }

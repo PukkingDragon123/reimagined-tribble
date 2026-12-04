@@ -71,7 +71,8 @@
   background: var(--spr-medal) 0 0 / 100% 100%; image-rendering: pixelated; filter: drop-shadow(0 4px 0 rgba(10, 5, 3, .6)); transition: transform .14s var(--ease-pop), filter .14s;
   animation: wh-item .32s var(--ease-pop) both; animation-delay: var(--d, 0ms); }
 @keyframes wh-item { from { transform: scale(0); } }
-.wheel .wh-item .icon { width: 32px !important; height: 32px !important; }
+.wheel .wh-item::before { content: ''; position: absolute; inset: 12px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255, 228, 168, .34), rgba(255, 228, 168, .1) 55%, rgba(255, 228, 168, 0) 72%); }
+.wheel .wh-item .icon { position: relative; width: 48px !important; height: 48px !important; }
 .wheel .wh-item.on { transform: scale(1.28); z-index: 2; filter: drop-shadow(0 4px 0 rgba(10, 5, 3, .6)) drop-shadow(0 0 10px rgba(255, 212, 74, .85)) brightness(1.12); }
 .wheel .wh-item.off { filter: grayscale(1) brightness(.55); }
 .wheel .wh-mid { position: absolute; left: 0; top: 214px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 260px; }
@@ -95,5 +96,5 @@
 .wlabel.prompt .wl-in::after { content: ''; position: absolute; left: 50%; top: 100%; width: 12px; height: 8px; margin: 2px 0 0 -6px; background: #140a06; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 @keyframes wl-bob { from { margin-bottom: 0; } to { margin-bottom: 4px; } }
 .wlabel.name .wl-text { font-size: 16px; }
-.wlabel.tag .wl-in { padding: 4px 10px 5px; background: var(--tex-parch) 0 0 / 256px 256px; image-rendering: pixelated; box-shadow: 0 0 0 2px #2a1810, 0 3px 0 rgba(0, 0, 0, .4); }
+.wlabel.tag .wl-in { padding: 4px 10px 5px; background: var(--tex-parch) 0 0 / 512px 512px; image-rendering: pixelated; box-shadow: 0 0 0 2px #2a1810, 0 3px 0 rgba(0, 0, 0, .4); }
 .wlabel.tag .wl-text { font-family: var(--font-pixel); font-size: 13px; line-height: 13px; color: var(--ink-2); text-shadow: none; }

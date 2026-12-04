@@ -15,6 +15,7 @@ import { icon } from './icons';
 import { glyph, keyGlyph } from './glyph';
 import { FocusNav } from './nav';
 import { silhouette, portraitInto } from './portrait';
+import { paperSheet } from './textures';
 
 export interface DialogueOpts {
   /** extra {key} substitutions (cap / ship come from the run) */
@@ -32,6 +33,9 @@ export interface DialogueResult { choices: number[]; last: number; to?: string }
 export type PortraitFn = (who: string, mood?: string) => HTMLCanvasElement | HTMLImageElement | string | null | undefined;
 
 const CPS = 46; // characters per second at textSpeed 1
+let dlgPaperUrl = '';
+/** the page inside the frame: 1140 x 176 css px = 570 x 88 art px (2x), painted once */
+function dlgPaper() { return dlgPaperUrl || (dlgPaperUrl = paperSheet(570, 88, { tone: 'parch', edge: 'clean', seed: 23, folds: 0, stains: 2, vignette: 0.45 }).toDataURL()); }
 const PAUSE: Record<string, number> = { ',': 0.1, ';': 0.14, ':': 0.14, '.': 0.24, '!': 0.24, '?': 0.24, '—': 0.16 };
 
 class DialogueBox {
@@ -101,7 +105,8 @@ class DialogueBox {
     const box = h('div', 'dlg-box', root);
     this.board = h('div', 'dlg-board', box);
     for (const c of ['tl', 'tr', 'bl', 'br']) h('i', 'spr spr-bracket ' + c, box);
-    this.page = h('div', 'dlg-page', this.board);
+    this.page = h('div', 'dlg-page sheet', this.board);
+    this.page.style.backgroundImage = `url("${dlgPaper()}")`; // one unique sheet, no visible tiling
     this.text = h('div', 'dlg-text', this.page);
     this.shownNode = document.createTextNode(''); this.text.appendChild(this.shownNode);
     this.hiddenEl = h('span', 'dlg-hidden', this.text);
