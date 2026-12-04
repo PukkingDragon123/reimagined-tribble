@@ -56,7 +56,9 @@ huge battles). Never copy names/designs from existing works. Everything here is 
 - Mood: handcrafted, cinematic, strange, funny, dangerous. Comedy in animation timing and writing; danger in lighting and sound.
 - UI is physical and realistic: real wood grain, worn brass, stitched leather, aged parchment, bounty posters, blueprint tables,
   compass parts. Real shadows, depth/parallax, buttons press down, paper unrolls. Context-specific UI per activity.
-  Never flat default HTML. Never emoji. Icons hand-drawn pixel art or 3D renders.
+  Never flat default HTML. Never emoji. UI textures from real CC0 photo sources (Poly Haven, ambientCG). Item icons = 3D renders of
+  real models (pre-rendered to public/icons). Glyph icons = game-icons.net (CC BY, credited) rendered embossed/stamped with real lighting.
+  Nothing may look AI-generated or programmer-drawn.
 
 ## World canon (keep consistent)
 - Sea: **the Wide Brine**, ringed by the **Wall of Weather**. Slice region: **the Cradle Shoals**.
