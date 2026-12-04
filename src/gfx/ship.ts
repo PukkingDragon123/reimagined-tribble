@@ -604,7 +604,7 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
   }
   if (!far && w < 5) { // small boats: old rope fenders hung over the side on short lanyards from the cap rail
     const prof = [[0.001, -0.16], [0.05, -0.15], [0.075, -0.1], [0.078, 0], [0.075, 0.1], [0.05, 0.15], [0.001, 0.16]];
-    for (const side of [-1, 1]) for (const s0 of side > 0 ? [0.3, 0.64] : [0.36, 0.7]) {
+    for (const side of [-1, 1]) for (const s0 of side > 0 ? [0.2, 0.64] : [0.24, 0.7]) {
       const rim = S.pt(s0, 1, side), c = S.pt(s0, 0.78, side); const hx = Math.max(Math.abs(rim.x), Math.abs(c.x)) + 0.09;
       const fc = V3(side * hx, c.y, c.z); k.at(fc.x, fc.y, fc.z, 0, () => k.lathe(prof, 8, { t: 'rope', c: '#7a6650' }), side * 0.06, 0);
       rope(V3(side * (Math.abs(rim.x) + 0.02), rim.y + F.bul + 0.07, rim.z), fc.clone().add(V3(0, 0.15, 0)), 0.009, false, 0);
