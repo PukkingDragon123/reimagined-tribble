@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { studio, devPx } from '../studio';
 import { ui } from '../ui';
 import { disposeTree } from './geo';
+import { stylize } from '../../gfx/style';
 
 // ---------------------------------------------------------------- springs
 export class Spring {
@@ -46,8 +47,8 @@ export interface PropOpts {
   pad?: number | { t?: number; r?: number; b?: number; l?: number };
   /** hanging: the hinge sits this many CSS px above the element's top edge (null = mounted, wobbles in place) */
   hang?: number | null;
-  /** hinge x offset from the element centre (CSS px) */
-  hangX?: number;
+  /** hinge x offset from the element centre (CSS px), or a function of the element width */
+  hangX?: number | ((w: number) => number);
   /** react to hover / focus / press (default true) */
   hover?: boolean;
   /** hover lift toward the camera (CSS px) */
@@ -119,7 +120,7 @@ export class Prop {
   sleep() { if (this.asleep) return; this.asleep = true; this.clear(); this.needBuild = true; }
   private clear() { disposeTree(this.body); this.body.clear(); disposeTree(this.fixed); this.fixed.clear(); }
   /** hinge x offset from the element centre (CSS px) */
-  get hx() { return this.o.hangX ?? 0; }
+  get hx() { const v = this.o.hangX; return typeof v === 'function' ? v(this.w) : v ?? 0; }
 
   // ------------------------------------------------------------ per frame
   step(dt: number): boolean {
@@ -131,7 +132,7 @@ export class Prop {
   render() {
     const el = this.el; const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) return false;
     if (w !== this.w || h !== this.h) { this.w = w; this.h = h; this.needBuild = true; }
-    if (this.needBuild) { this.clear(); this.asleep = false; this.needBuild = false; try { this.build(this); } catch (e) { console.error('[ui] craft build', e); } }
+    if (this.needBuild) { this.clear(); this.asleep = false; this.needBuild = false; try { this.build(this); stylize(this.body); stylize(this.fixed); } catch (e) { console.error('[ui] craft build', e); } }
     const r = studio(); if (!r) return false;
     const P = this.pad, cw = w + P.l + P.r, ch = h + P.t + P.b, dp = devPx();
     const W = Math.max(2, Math.round(cw * dp)), H = Math.max(2, Math.round(ch * dp));

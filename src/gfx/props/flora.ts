@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { foliage, foliageDepth } from './foliage';
 import { MODELS, instanceModel, type ModelName } from '../models';
+import { Grove, treeGeo, TREE_KINDS, type GroveKind } from './grove';
 export { foliage } from './foliage';
 
 /** Poly Haven plant GLBs (near model; '<kind>_far' is its LOD) */
@@ -173,6 +174,25 @@ function plantInstances(kind: PlantKind, list: { m: THREE.Matrix4; tint?: string
 }
 /** Group placements by kind and instance each (islands, scatter, standalone props). */
 export function floraGroup(list: FloraPlacement[], o: { shadows?: boolean } = {}): THREE.Group {
-  const by = new Map<FloraKind, { m: THREE.Matrix4; tint?: string }[]>(); for (const f of list) (by.get(f.kind) ?? by.set(f.kind, []).get(f.kind)!).push(f);
-  const g = new THREE.Group(); g.name = 'flora'; for (const [k, l] of by) g.add(floraInstances(k, l, o)); return g;
+  const by = new Map<FloraKind, { m: THREE.Matrix4; tint?: string }[]>(); const gv = new Grove(o.shadows !== false);
+  const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), e = new THREE.Euler();
+  for (const f of list) {
+    const gks = GROVE_OF[f.kind];
+    if (gks) { // stylized branch + leaf-card flora (grove.ts) stands in for the scanned trees / bushes / ferns, at their size
+      f.m.decompose(p, q, s); e.setFromQuaternion(q, 'YXZ'); const hsh = Math.abs(Math.floor(p.x * 3.1 + p.z * 7.7)); const gk = gks[hsh % gks.length]; const v = hsh % 3;
+      const lod = o.shadows === false ? 1 : 0; const tree = TREE_KINDS.includes(gk);
+      gv.add(gk, p.x, p.y, p.z, { s: (s.x * MODELS[f.kind as ModelName].h / treeGeo(gk, v, lod).h) * (tree ? 1.3 : 1.05), ry: e.y, lod, v, tint: f.tint });
+      continue;
+    }
+    (by.get(f.kind) ?? by.set(f.kind, []).get(f.kind)!).push(f);
+  }
+  const g = new THREE.Group(); g.name = 'flora'; for (const [k, l] of by) g.add(floraInstances(k, l, o));
+  if (gv.list.length) g.add(gv.build());
+  return g;
 }
+/** scanned plant kinds drawn by the stylized grove instead (variety picked per position) */
+const GROVE_OF: Partial<Record<string, GroveKind[]>> = {
+  tree_wide: ['almond', 'seagrape', 'frangipani'], tree_tall: ['kapok', 'almond', 'kapok'],
+  bush_a: ['hibiscus', 'shrub'], bush_b: ['grapebush', 'shrub'], bush_c: ['shrub', 'bougain'], bush_d: ['bougain', 'hibiscus'],
+  fern_a: ['fern'], fern_b: ['fern'], fern_c: ['fern'], fern_d: ['fern'], shrub_a: ['fern'], shrub_b: ['fern'], shrub_c: ['fern'], shrub_d: ['fern'], shrub_low: ['fern'],
+};

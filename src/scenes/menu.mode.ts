@@ -45,6 +45,9 @@ const CAM0 = new THREE.Vector3(Math.cos(CAM_A) * CAM_D, 1.75, Math.sin(CAM_A) * 
 const LOOK0 = new THREE.Vector3(0, 5.6, 0);
 const FWD = LOOK0.clone().sub(CAM0).setY(0).normalize();
 const RIGHT = new THREE.Vector3(-FWD.z, 0, FWD.x);
+/** the King's size on the menu stone (1 = a man) */
+const KING_SCALE = 2.3;
+const isUnder = (o: THREE.Object3D, root: THREE.Object3D) => { for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p === root) return true; return false; };
 const UP = new THREE.Vector3(0, 1, 0);
 const at = (f: number, r: number, y = 0) => CAM0.clone().addScaledVector(FWD, f).addScaledVector(RIGHT, r).setY(y);
 const HERO = at(4.6, -2.35);
@@ -122,7 +125,18 @@ class MenuMode implements Mode {
       S.add(set.root); this.set = set;
       set.root.updateMatrixWorld(true);
       this.seat.copy(set.seat).applyMatrix4(set.root.matrixWorld); // set.seat was taken before we moved the set
+      const K = set.king;
+      if (K) {
+        // god-sized here: from the hollow's rim a man-sized void is a speck on the stone. Grow him about his hips so he
+        // stays on the throne (hips pinned in world space).
+        const h1 = K.char.bonePos('hips', new THREE.Vector3());
+        K.root.scale.setScalar(KING_SCALE); K.root.updateMatrixWorld(true);
+        const d = h1.sub(K.char.bonePos('hips', new THREE.Vector3()));
+        K.root.position.add(d.applyQuaternion(set.root.getWorldQuaternion(new THREE.Quaternion()).invert()));
+        K.root.updateMatrixWorld(true);
+      }
       set.root.traverse((o) => {
+        if (K && isUnder(o, K.root)) return; // the void keeps its own materials and casts no shadow
         const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
         if ((o as THREE.Mesh).isMesh && m?.isMeshStandardMaterial && !this.stoneMats.some((x) => x.m === m) && !(m.alphaTest > 0)) this.stoneMats.push({ m, r: m.roughness, c: m.color.clone() });
         if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; }
@@ -173,7 +187,7 @@ class MenuMode implements Mode {
     const gy = (x: number, z: number) => this.forest?.groundY(x, z) ?? 0;
     this.signing.group.position.set(SIGN_AT.x, gy(SIGN_AT.x, SIGN_AT.z), SIGN_AT.z);
     const lc = CAM0.clone().addScaledVector(FWD, 7);
-    this.litter = new LitterFx(lc, 12, gy);
+    this.litter = new LitterFx(lc, 12, gy); this.litter.avoid = CAM0;
     this.buildLantern();
     if (this.set) { await fontsReady; this.carveTitle(this.set); this.stageKing(); }
     S.updateMatrixWorld(true);
@@ -302,7 +316,7 @@ class MenuMode implements Mode {
     ENV.noReflect.add(halo);
     this.scene.add(halo); this.halo = halo;
     const rim = new THREE.SpotLight(0xffd6a8, 520, 46, 0.42, 0.85, 1.3);
-    rim.position.copy(seat).addScaledVector(FWD, 16).add(new THREE.Vector3(0, 9, 0)); rim.target.position.copy(seat).add(new THREE.Vector3(0, 1.5, 0));
+    rim.position.copy(seat).addScaledVector(FWD, 16).add(new THREE.Vector3(0, 9, 0)); rim.target.position.copy(seat).add(new THREE.Vector3(0, 2.6, 0));
     this.scene.add(rim, rim.target); this.rimSpot = rim;
     // the canopy's light leans in toward him (shafts slant at the seat from wherever they fall)
     for (const m of this.shafts.group.children) {

@@ -75,10 +75,10 @@ export function tex(path: string, srgb: boolean, rep = 1): THREE.Texture {
 }
 
 // ------------------------------------------------------------------------------------------------ house style
-// OWNER STYLE #5 (Lerfolese's "PS2-3 era detailed"): pixel-art textures, soft toon light, thin coloured ink, vivid
-// natural colour, MATTE. Every photo map is drawn down to a small crisp texel grid (colour: a vivid posterised ramp,
-// shadows drifting cool, lights warm), shown NEAREST when magnified; stylize() makes a lit material matte and bands
-// its direct light softly; the ink is the overlay's pass (overlay.ts).
+// OWNER STYLE #5 ("PS2-3 era detailed": pixel-art textures, soft toon light, thin coloured ink, vivid, matte). Every
+// photo map is drawn down to a small crisp texel grid here (a vivid posterised ramp with stretched contrast so the
+// pattern reads on a 150 px card, shadows cool, lights warm), NEAREST when magnified (gfx/style pixelMap then leaves it
+// alone); materials get the game's style layer (gfx/style.ts) in card.ts; the ink is the overlay's own pass.
 const PIX = 128;
 function pixelize(t: THREE.Texture, srgb: boolean) {
   const img = t.image as CanvasImageSource & { width: number; height: number };
@@ -104,27 +104,8 @@ function pixelize(t: THREE.Texture, srgb: boolean) {
   t.image = c; t.needsUpdate = true;
 }
 
-// soft toon light: the direct light's N.L in three soft bands (patched into three's physical lighting chunk)
-const TOON_NL = `float dotNL = saturate( dot( geometryNormal, directLight.direction ) );
-	dotNL = 0.34 * smoothstep( 0.0, 0.1, dotNL ) + 0.36 * smoothstep( 0.3, 0.42, dotNL ) + 0.3 * smoothstep( 0.66, 0.78, dotNL );`;
-let toonChunk = '';
-const styled = new WeakSet<THREE.Material>();
-/** the house look on a lit material (idempotent; clone() drops it: call again on clones) */
-export function stylize<T extends THREE.Material>(m: T): T {
-  const s = m as unknown as THREE.MeshPhysicalMaterial;
-  if (!s.isMeshStandardMaterial || styled.has(m) || m.userData.noStyle) return m;
-  styled.add(m);
-  if (!toonChunk) toonChunk = THREE.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', TOON_NL);
-  s.roughnessMap = null; s.roughness = Math.min(1, Math.max(0.74, s.roughness * 0.45)); s.metalness = Math.min(s.metalness, 0.32);
-  if (s.isMeshPhysicalMaterial) { s.clearcoat = 0; s.iridescence = 0; s.sheen = 0; s.specularIntensity = 0.6; }
-  s.envMapIntensity = 0.7;
-  if (s.normalMap) s.normalScale.multiplyScalar(0.75);
-  const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
-  m.onBeforeCompile = (sh, r) => { prev.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', toonChunk); };
-  m.customProgramCacheKey = () => key + '|toon';
-  m.needsUpdate = true;
-  return m;
-}
+// the light model is the game's style layer (src/gfx/style.ts stylize(root)): card.ts applies it to every card mesh
+
 /** resolves once every texture requested so far has loaded (or failed) */
 export function texturesReady(): Promise<void> { return Promise.all(pending.slice()).then(() => undefined); }
 

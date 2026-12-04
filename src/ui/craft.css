@@ -1,0 +1,54 @@
+/* CRAFT UI: DOM elements keep layout, focus and text; a crafted 3D object (src/ui/craft) is drawn behind their content.
+   Text is set INTO the object: carved into oak, engraved into brass, gilded on lacquer, burned into planks, inked on paper. */
+.craft { isolation: isolate; }
+.craft > .cv3d { position: absolute; pointer-events: none; z-index: -1; display: block; }
+
+/* ---------------------------------------------------------------- buttons = plaques */
+.btn.craft { padding: 0; }
+.btn.craft .btn-face, .btn.craft:hover .btn-face, .btn.craft:focus .btn-face, .btn.craft:active .btn-face, .btn.craft.pressed .btn-face {
+  border-image: none !important; background: none !important; box-shadow: none !important; filter: none; border-color: transparent; transition: none; }
+.btn.craft .btn-face::after, .btn.craft .btn-face::before { display: none; }
+.btn.craft .btn-face > .rv { display: none; }
+.btn.craft .btn-face { padding: 0 26px; }
+.btn.craft.sm .btn-face { padding: 0 14px; }
+.btn.craft.square .btn-face { padding: 0; }
+/* carved into oak: a dark V-cut with a lit lower lip */
+.btn.craft.wood .btn-face { color: #2c1408; text-shadow: 0 1px 0 rgba(255, 214, 150, .5), 0 -1px 0 rgba(20, 8, 2, .45); }
+.btn.craft.wood:hover .btn-face, .btn.craft.wood:focus .btn-face { color: #3a1a08; }
+/* engraved into brass */
+.btn.craft.brass .btn-face, .btn.craft.gold .btn-face, .btn.craft.teal .btn-face { color: #34180a; text-shadow: 0 1px 0 rgba(255, 244, 190, .65), 0 -1px 0 rgba(60, 24, 4, .35); }
+/* gold leaf on red lacquer */
+.btn.craft.red .btn-face { color: #ffd65a; text-shadow: 0 1px 0 #7a3a0a, 1px 2px 0 rgba(30, 4, 6, .7); }
+/* stamped iron, tooled leather, bone paint on tar */
+.btn.craft.iron .btn-face { color: #f0e6d2; text-shadow: 0 1px 0 #0c0a10, 0 2px 1px rgba(0, 0, 0, .5); }
+.btn.craft.leather .btn-face { color: #ffcf62; text-shadow: 0 1px 0 #2a1006, 0 -1px 0 rgba(0, 0, 0, .4); }
+.btn.craft.black .btn-face { color: #f2e4c2; text-shadow: 0 1px 0 rgba(0, 0, 0, .7), 0 0 1px rgba(0, 0, 0, .5); }
+.btn.craft.paper .btn-face { color: #2a1a14; text-shadow: none; padding-left: 30px; }
+.btn.craft[disabled] > .cv3d { filter: grayscale(.75) brightness(.62); }
+.btn.craft[disabled] .btn-face { opacity: .55; }
+.nav-kbd .btn.craft:focus > .cv3d, .btn.craft:focus-visible > .cv3d { filter: brightness(1.12) saturate(1.1) drop-shadow(0 0 0 #ffd44a); }
+
+/* ---------------------------------------------------------------- panels = boards */
+.panel.craft > .pn-board { border-image: none !important; box-shadow: none !important; background: none !important; }
+.panel.craft > .pn-board > .pn-body { background: none !important; box-shadow: none !important; }
+.panel.craft > .spr-bracket, .panel.craft > .pn-strap { display: none; }
+.panel.craft.parch > .pn-board > .pn-body, .panel.craft.blueprint > .pn-board > .pn-body, .panel.craft.glass > .pn-board > .pn-body { text-shadow: none; }
+.panel.craft.glass > .pn-board > .pn-body { color: #2a2016; }
+.panel.craft.blueprint > .pn-board > .pn-body { color: #e8f0f8; }
+.pn-title.craft { background: none !important; border-image: none !important; box-shadow: none !important; }
+.pn-title.craft > .spr-screw { display: none; }
+.pn-title.craft.brass { color: #34180a; text-shadow: 0 1px 0 rgba(255, 244, 190, .65), 0 -1px 0 rgba(60, 24, 4, .35); }
+.pn-title.craft.plank { color: #2a1206; text-shadow: 1px 1px 0 rgba(120, 52, 12, .45), 0 0 2px rgba(80, 30, 6, .35); }
+
+/* ---------------------------------------------------------------- toasts = tags on twine */
+.toast.craft { padding-left: 40px; background: none; filter: none; box-shadow: none; }
+.toast.craft::before, .toast.craft > .spr-nail { display: none; }
+.toast.craft .ts-med { background: none; }
+.toast.craft .ts-main { color: #2a1a14; }
+.toast.craft.good .ts-main { color: #1e4a1a; }
+.toast.craft.bad .ts-main { color: #7a0e12; }
+.toast.craft.gold .ts-main { color: #ffd65a; text-shadow: 0 1px 0 #2a1006; }
+.toast.craft.gold .ts-sub { color: #e0b070; }
+.toast.craft.codex .ts-main { color: #e8ecee; text-shadow: 0 1px 0 #0c0e14; }
+.toast.craft.codex .ts-head { color: #b4bac4; }
+.toast.craft.codex .ts-sub { color: #9aa4b4; }

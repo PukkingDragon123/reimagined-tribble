@@ -75,21 +75,25 @@ void main() {
   float fr = 1.0 - abs( dot( n, v ) );
   // metres on a camera-facing plane through the chest: the inside is a window, it does not follow the surface
   vec2 q = vV.xy - uCenter.xy;
-  // the rim frays in drifting ink
-  float fn = vk_f( q * 11.0 + vec2( 0.0, -uTime * 0.32 ) );
-  if ( fr > 0.58 + 0.45 * fn ) discard;
-  // faint deep blue-black depth
-  float d = vk_f( q * 2.3 + vec2( uTime * 0.013, uTime * 0.021 ) );
-  vec3 col = vec3( 0.0012, 0.0016, 0.0034 ) + vec3( 0.003, 0.007, 0.02 ) * smoothstep( 0.42, 0.95, d );
-  // a few pale ledger lines: ruled rows drifting up, broken into short glinting runs
-  float row = q.y * 7.5 - uTime * 0.04;
-  float id = floor( row ), ly = abs( fract( row ) - 0.5 );
-  float line = clamp( 1.0 - ly / max( fwidth( row ) * 0.9, 0.004 ), 0.0, 1.0 );
-  float sx = q.x * 2.6 + vk_h( vec2( id, 1.0 ) ) * 17.0 + uTime * 0.05 * ( vk_h( vec2( id, 3.0 ) ) - 0.5 );
-  float run = step( 0.8, vk_h( vec2( id, floor( sx ) ) ) ) * smoothstep( 0.0, 0.25, fract( sx ) ) * ( 1.0 - smoothstep( 0.55, 1.0, fract( sx ) ) );
-  float tw = 0.45 + 0.55 * sin( uTime * 0.55 + id * 2.3 + floor( sx ) * 1.7 );
-  col += vec3( 0.5, 0.56, 0.64 ) * line * run * max( tw, 0.0 ) * 0.45 * ( 1.0 - fr );
-  gl_FragColor = vec4( col, 1.0 );
+  // the rim frays in drifting ink: big slow tatters plus fine chewed edges
+  float fn = vk_f( q * 6.0 + vec2( 0.0, -uTime * 0.22 ) ) * 0.65 + vk_f( q * 23.0 + vec2( uTime * 0.05, -uTime * 0.5 ) ) * 0.35;
+  if ( fr > 0.3 + 0.62 * fn ) discard;
+  // faint deep blue-black depth: slow clouds far behind the surface, darkest at the rim
+  float d = vk_f( q * 2.1 + vec2( uTime * 0.013, uTime * 0.021 ) );
+  float d2 = vk_f( q * 5.3 - vec2( uTime * 0.02, uTime * 0.035 ) );
+  vec3 col = vec3( 0.0015, 0.002, 0.0045 ) + vec3( 0.006, 0.014, 0.05 ) * smoothstep( 0.38, 0.92, d ) * ( 0.6 + 0.4 * d2 );
+  col *= 1.0 - 0.8 * smoothstep( 0.1, 0.6, fr );
+  // a few pale ledger lines: ruled rows drifting slowly up, broken into short glinting runs
+  float row = q.y * 6.0 - uTime * 0.035;
+  float id = floor( row ), ly = abs( fract( row ) - 0.5 ) / 6.0;
+  float line = 1.0 - smoothstep( 0.0018, 0.0018 + fwidth( q.y ) * 1.2, ly );
+  float sx = q.x * 2.2 + vk_h( vec2( id, 1.0 ) ) * 17.0 + uTime * 0.06 * ( vk_h( vec2( id, 3.0 ) ) - 0.5 );
+  float fx = fract( sx );
+  float run = step( 0.72, vk_h( vec2( id, floor( sx ) ) ) ) * smoothstep( 0.0, 0.2, fx ) * ( 1.0 - smoothstep( 0.45, 0.9, fx ) );
+  float tw = max( 0.0, 0.35 + 0.65 * sin( uTime * 0.45 + id * 2.3 + floor( sx ) * 1.7 ) );
+  col += vec3( 0.55, 0.62, 0.72 ) * line * run * tw * 0.9 * ( 1.0 - smoothstep( 0.05, 0.4, fr ) );
+  // no ink outline (the style layer's composite reads alpha 0.995 as "leave me alone")
+  gl_FragColor = vec4( col, 0.995 );
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
@@ -134,8 +138,8 @@ void main() {
     gl_FragColor = vec4( 0.62, 0.68, 0.76, a );
   } else {
     // an ink blot, torn at the edge
-    float e = r + ( vk_f( c * 5.0 + vSeed * 13.0 ) - 0.5 ) * 0.42;
-    float a = ( 1.0 - smoothstep( 0.12, 0.46, e ) ) * vA * 0.5;
+    float e = r + ( vk_f( c * 6.0 + vSeed * 13.0 ) - 0.5 ) * 0.5;
+    float a = ( 1.0 - smoothstep( 0.2, 0.34, e ) ) * vA * 0.62;
     if ( a < 0.01 ) discard;
     gl_FragColor = vec4( 0.001, 0.0016, 0.005, a );
   }
@@ -198,7 +202,7 @@ class Wisps {
     this.vel[i * 3] = Math.cos(a) * out; this.vel[i * 3 + 1] = (glint ? 0.08 : 0.04) + Math.random() * 0.06 + speed * 0.5; this.vel[i * 3 + 2] = Math.sin(a) * out;
     this.age[i] = 0;
     this.life[i] = glint ? 1.2 + Math.random() * 1.6 : 2.2 + Math.random() * 2.4;
-    this.size0[i] = (glint ? 0.05 + Math.random() * 0.05 : 0.07 + Math.random() * 0.09) * k;
+    this.size0[i] = (glint ? 0.05 + Math.random() * 0.05 : 0.04 + Math.random() * 0.06) * k;
     this.c[i] = glint ? 1 : 0;
   }
   /** n fresh particles at a root-local point (glints or ink), flung outward */
@@ -228,7 +232,7 @@ class Wisps {
       V[i * 3] *= dr; V[i * 3 + 1] *= dr; V[i * 3 + 2] *= dr;
       P[i * 3] += V[i * 3] * dt; P[i * 3 + 1] += V[i * 3 + 1] * dt; P[i * 3 + 2] += V[i * 3 + 2] * dt;
       this.t[i] = u;
-      this.s[i] = this.size0[i] * (this.c[i] > 0.5 ? 1 : 1 + 2.2 * u);
+      this.s[i] = this.size0[i] * (this.c[i] > 0.5 ? 1 : 1 + 1.4 * u);
     }
     const g = this.points.geometry;
     for (const n of ['position', 'aT', 'aS', 'aC']) (g.getAttribute(n) as THREE.BufferAttribute).needsUpdate = true;
@@ -297,9 +301,9 @@ export async function buildVoidKing(): Promise<VoidKing> {
   }
   if (!isFinite(zf)) zf = 0.1;
   const rh = rig.dims.rest.head;
-  const eg = eyePlates(hw * 0.38, ey - rh[1], zf - rh[2] + 0.004, hw * 0.36);
+  const eg = eyePlates(hw * 0.44, ey - rh[1], zf - rh[2] + 0.006, hw * 0.62);
   eg.translate(-rh[0], 0, 0);
-  const eyeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.86, 0.9, 0.95).multiplyScalar(1.5), side: THREE.DoubleSide });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.86, 0.91, 0.97).multiplyScalar(3.2), side: THREE.DoubleSide });
   const eyes = new THREE.Mesh(eg, eyeMat);
   eyes.name = 'voidKingEyes';
   const eyeC = new THREE.Vector3(0, ey - rh[1], zf - rh[2] + 0.01);

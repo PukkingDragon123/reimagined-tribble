@@ -13,7 +13,7 @@ export interface MatOpts { k?: number; side?: THREE.Side; alphaTest?: number; tr
 /** matte pixel-art material (Lambert, no specular, not tone-mapped) */
 export function matte(map: THREE.Texture | null, o: MatOpts = {}) {
   const m = new THREE.MeshLambertMaterial({ map, color: o.color ?? new THREE.Color().setScalar(LK * (o.k ?? 1)), side: o.side ?? THREE.FrontSide, alphaTest: o.alphaTest ?? 0, transparent: o.transparent ?? false, opacity: o.opacity ?? 1 });
-  m.toneMapped = false; m.userData.own = true; return m;
+  m.toneMapped = false; m.userData.own = true; m.userData.noPixel = true; return m;
 }
 const sideMats = new Map<string, THREE.MeshLambertMaterial>();
 /** shared side material (end grain / brushed edge) in world-unit UVs (one texel per TEXEL css px) */

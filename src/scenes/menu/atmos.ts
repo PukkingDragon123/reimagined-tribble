@@ -242,6 +242,8 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 export class LitterFx {
   private leafAcc = 0; private rainAcc = 0;
   private p = new THREE.Vector3();
+  /** leaves never fall within avoidR (xz) of this point (the camera: a leaf at the lens is a giant smudge) */
+  avoid: THREE.Vector3 | null = null; avoidR = 5;
   constructor(public center: THREE.Vector3, public radius = 14, public groundY: (x: number, z: number) => number = () => 0) {}
   update(dt: number, wind: THREE.Vector2, o: { leaves?: number; rain?: number; puddles?: [number, number, number][] } = {}) {
     this.leafAcc += dt * (o.leaves ?? 0.8);
@@ -249,6 +251,7 @@ export class LitterFx {
       this.leafAcc -= 1;
       const a = Math.random() * Math.PI * 2, d = Math.random() * this.radius;
       this.p.set(this.center.x + Math.cos(a) * d, this.center.y + 7 + Math.random() * 5, this.center.z + Math.sin(a) * d);
+      if (this.avoid && Math.hypot(this.p.x - this.avoid.x, this.p.z - this.avoid.z) < this.avoidR) continue;
       fx.sprite('leaf', this.p, { vx: wind.x * 0.25, vy: -0.7 - Math.random() * 0.5, vz: wind.y * 0.25, grav: 0.05, drag: 0.6, spin: (Math.random() - 0.5) * 3, wobble: 0.9, fade: 0.2, scale: 0.8 + Math.random() * 0.6, ramp: 'leaf', land: 1 });
     }
     this.rainAcc += dt * (o.rain ?? 0) * 22;

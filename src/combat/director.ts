@@ -80,7 +80,7 @@ export class Director {
   /** frame one or more units. Without a yaw: a two-shot goes side-on; the side (and a 3/4 nudge) is picked so the
    *  camera does not stare into a low sun (a wall of glowing fog) and no tree, hut or mast stands in between. The
    *  distance backs off until everyone fits across the frame. */
-  frame(units: Unit | Unit[], o: { dist?: number; height?: number; yaw?: number; t?: number; fov?: number } = {}) {
+  frame(units: Unit | Unit[], o: { dist?: number; height?: number; yaw?: number; t?: number; fov?: number; lift?: number } = {}) {
     const list = Array.isArray(units) ? units : [units]; if (!list.length) return;
     const pts = list.map((u) => this.b.stage.toVisual(u.region, u.pos, V()));
     const c = V(); for (const p of pts) c.add(p); c.divideScalar(list.length); c.y += 1.2;
@@ -113,7 +113,9 @@ export class Director {
         if (score < best) { best = score; yaw = y; }
       }
     }
-    this.shot(V(c.x + Math.sin(yaw) * d, c.y + hgt, c.z + Math.cos(yaw) * d), c, { t: o.t ?? 1.2, fov });
+    // aim a little below the faces: they sit in the upper frame, clear of the dialogue box, with the ground under them
+    const look = V(c.x, c.y - (o.lift ?? 0.75), c.z);
+    this.shot(V(c.x + Math.sin(yaw) * d, c.y + hgt, c.z + Math.cos(yaw) * d), look, { t: o.t ?? 1.2, fov });
   }
   /** teleport a unit (set-up beats before the first shot): position, region, ground height; false over water */
   place(u: Unit, p: THREE.Vector3): boolean {

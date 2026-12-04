@@ -49,7 +49,7 @@ export const BRINE_BEASTS: Record<string, Beast> = {
   lanternray: {
     id: 'lanternray', name: 'Lanternray', latin: 'Lucerniraja vespera', role: 'flyer', plan: 'quadruped', lineage: 'vertebrate', cover: 'skin',
     concept: 'A manta that swims through dusk air: a flat diamond of a body almost all wing, two curled horn-lobes either side of a wide mouth, eyes set out on the corners of its head, a whip tail, a dark slate back with pale freckles and a belly that glows like a ship\'s lantern through its skin.',
-    genes: ['vert_quadruped', 'wing_patagium', 'eye_camera', 'filter_feeder', 'endotherm', 'live_birth'],
+    genes: ['vert_quadruped', 'wing_patagium', 'eye_camera', 'biolum', 'endotherm', 'live_birth'],
     sliders: { size: 0.18, len: 0.4, girth: 1, legLen: 0.1, legThick: 0.4, neck: 0.0, head: 0.55, tail: 0.95 },
     colors: { base: ['slate', 2], belly: ['glowAmber', 3], pattern: ['sky', 4], accent: ['glowAmber', 4], eye: ['ink', 1] }, pattern: 'spots', patScale: 0.8,
     form: {
@@ -75,7 +75,7 @@ export const BRINE_BEASTS: Record<string, Beast> = {
   gulliath: {
     id: 'gulliath', name: 'Gulliath', latin: 'Larus rapax maximus', role: 'stalker', plan: 'biped', lineage: 'vertebrate', cover: 'fur',
     concept: 'A herring gull the size of a rowboat and the manners of a tax collector: white head and breast, slate-grey mantle, black wingtips with white mirrors, a long yellow hooked bill with the red spot, pink webbed feet, and a pale, narrow, judging eye.',
-    genes: ['vert_biped', 'wing_patagium', 'beak', 'eye_camera', 'endotherm', 'eggs'],
+    genes: ['vert_biped', 'wing_patagium', 'beak', 'eye_camera', 'endotherm', 'egg_clutch'],
     sliders: { size: 0.12, len: 0.5, girth: 0.6, legLen: 0.25, legThick: 0.45, neck: 0.35, head: 0.5, tail: 0.3 },
     colors: { base: ['snow', 5], belly: ['snow', 5], pattern: ['slate', 4], accent: ['ochre', 6], eye: ['straw', 5] }, pattern: 'plain', patScale: 1,
     form: {
@@ -88,7 +88,7 @@ export const BRINE_BEASTS: Record<string, Beast> = {
   puffgrouse: {
     id: 'puffgrouse', name: 'Puffgrouse', latin: 'Tetrao follis', role: 'mite', plan: 'biped', lineage: 'vertebrate', cover: 'fur',
     concept: 'A plump meadow grouse that answers every fright by gulping air: a speckled brown teardrop with a red eyebrow comb, a stubby beak, a fanned barred tail and feathered legs, whose whole body balloons into a tight round ball (a bare orange air sac showing between the feathers) and floats off on the wind.',
-    genes: ['vert_biped', 'wing_patagium', 'beak', 'eye_camera', 'endotherm', 'eggs'],
+    genes: ['vert_biped', 'wing_patagium', 'beak', 'eye_camera', 'endotherm', 'egg_clutch'],
     sliders: { size: 0.0, len: 0.15, girth: 1, legLen: 0.12, legThick: 0.55, neck: 0.12, head: 0.55, tail: 0.25 },
     colors: { base: ['soil', 4], belly: ['sand', 4], pattern: ['soil', 2], accent: ['coral', 4], eye: ['ink', 1] }, pattern: 'spots', patScale: 0.7,
     form: {
@@ -101,7 +101,7 @@ export const BRINE_BEASTS: Record<string, Beast> = {
   snapjaw: {
     id: 'snapjaw', name: 'Snapjaw Eel', latin: 'Muraena voratrix', role: 'stalker', plan: 'quadruped', lineage: 'vertebrate', cover: 'slime',
     concept: 'A reef moray that is seventy percent mouth: a thick muscular olive-brown eel mottled ochre with dark spots and a pale belly, a long dorsal fin ridge running into the tail, a huge hinged jaw lined with needle teeth that never quite closes, tube nostrils and small mean eyes set high behind the gape.',
-    genes: ['vert_quadruped', 'leg_sprawl', 'eye_camera', 'carnassials', 'tail_fin', 'amphib_skin', 'spawn'],
+    genes: ['vert_quadruped', 'eye_camera', 'carnassials', 'tail_fin', 'amphib_skin', 'spawn'],
     sliders: { size: 0.1, len: 0.5, girth: 0.55, legLen: 0.0, legThick: 0.3, neck: 0.6, head: 0.85, tail: 1.0 },
     colors: { base: ['olive', 3], belly: ['straw', 4], pattern: ['ochre', 4], accent: ['ink', 1], eye: ['straw', 5] }, pattern: 'mottled', patScale: 0.8,
     form: {

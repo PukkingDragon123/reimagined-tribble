@@ -42,8 +42,9 @@ our own play holds that until its cooldown starts (combat queues out-of-range pl
   (screen copy for the transition) -> cards into an HDR target -> composite. Default INK pass (`overlay.pixel = 1`):
   full-res, 1-px coloured outline round solid silhouettes + depth-step contours + lit lip + ACES + ordered dither.
   `overlay.pixel = 2+` = chunky pixel art; `0` = smooth 4x MSAA, no ink. Costs nothing while nothing retains it.
-- `assets.ts stylize(material)`: matte (no clearcoat / iridescence / sheen, rough, low metal), direct light in soft toon
-  bands; every photo map is pixelised at load (128 px, vivid posterised ramp, NEAREST magnification).
+- Look: every card mesh and the diorama scene get the game's style layer (`gfx/style.ts stylize(root)`: toon terminator,
+  colour lift, rim, matte floor); `assets.ts` pixelises every photo map at load (128 px, stretched contrast, posterised
+  vivid ramp, NEAREST) so style.ts' pixelMap leaves them alone.
 - `art.ts`: one world scene of diorama stages, 2048x912 atlas (256x304 tiles), round-robin 2 tiles / frame, priority for
   hovered / flying cards, paused when hidden. Creatures (GLB) can take ~20 s to appear under SwiftShader.
 - `play.ts`: lift -> fly to the performer while flipping (diorama camera swings to the world camera) -> edge-on the window
@@ -55,6 +56,7 @@ our own play holds that until its cooldown starts (combat queues out-of-range pl
 `&arm=<slot>` · `&play=<slot>&at=<s>` · `&slow=0.15` · `&cd=<slot>:<frac>`. `window.__cardlab`, `window.__cardHand` (DEV).
 
 ## Known gaps
-- The engine's own stylizer (src/gfx/style.ts) does not reach the overlay scene (own pass): cards carry their own toon /
-  ink; the diorama world scene will follow whatever style.ts does to world materials.
+- The overlay is outside engine.view / postfx: its ink is the overlay's own pass (not POSTU.uInk*); dioramas get no ink.
+- Combat HUD captain panel (bottom left) covers slot 1 at 1280x720: pass `offsetX` from Battle.mountCards or shrink the panel.
+- Creature GLBs (Dumpling, boar) take ~20 s to show in card windows under SwiftShader.
 - Key glyph tags are DOM (ui/glyph prompts) above the cards; deck title is DOM text.

@@ -90,7 +90,7 @@ await d.once('dodged', (e) => e.u === battle.sim.captain, 3); d.prompt(null);
 - events: `on(type | '*', fn) → off` · `once(type, match?, timeout?) → Promise<event | null>`
 - stage: `pause(on)` · `player(on)` · `hud(on)` · `cinematic(on)` (letterbox, no HUD, no control) · `slowmo(k, s)` ·
   `shake(a, decay)` · `flash(color, alpha)`
-- camera: `shot(pos, look, { fov, t })` · `frame(units, { dist, height, yaw, t, fov })` · `freeCam()`
+- camera: `shot(pos, look, { fov, t })` · `frame(units, { dist, height, yaw, t, fov, lift })` · `freeCam()`
   (`frame` without `yaw`: a two-unit frame goes side-on, on the side that does not look into the sun)
 - talk: `say(lines, { pause = true })` (ui dialogue; `line.anim` / `line.mood` play on the speaker) · `who(id)` (`cap`,
   crew id, foe id, `wake`, `dumpling`) · `prompt(text | null, actions)` (live KB/pad glyphs) · `bark(u, text)` · `callout(text)`

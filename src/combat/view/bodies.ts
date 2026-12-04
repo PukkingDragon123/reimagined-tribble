@@ -40,6 +40,8 @@ export class Body {
       this.root = this.ch.root;
     }
     this.root.position.copy(u.pos); this.root.rotation.y = u.facing;
+    // combatants part the stylized grass as they fight through it (gfx/style.ts celGrass)
+    this.root.userData.grassPush = true; this.root.userData.grassPushR = Math.max(0.6, u.radius * 2.2 * (u.scale || 1));
     this.visPos.copy(u.pos); this.vprev.copy(u.pos);
     stage.scene.add(this.root);
   }

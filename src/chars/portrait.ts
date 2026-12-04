@@ -1,12 +1,15 @@
-// Portrait renders: a character posed and lit in a private studio scene (key, rim, a room environment for the PBR
-// reflections), rendered offscreen in HDR, then tone-mapped (ACES, like the game) and encoded to sRGB in our own
-// pass -> transparent HTMLCanvasElement. The character is built at Limbo's hd page (detail 2). portrait() returns at
-// once and repaints the same canvas when the weapon / race parts have loaded; portraitAsync() resolves after that.
+// Portrait renders: a character posed and lit in a private studio scene (warm key, cool rim, sky fill), stylized like
+// the game (gfx/style stylize(): pixel albedo, painted terminator, matte), rendered offscreen in HDR, then tone-mapped
+// (ACES, like the game), given the coloured ink silhouette line and encoded to sRGB in our own pass -> transparent
+// HTMLCanvasElement. The character wears Limbo's painted pixel face page at detail 2 (512 px, flat 2D eyes).
+// portrait() returns at once and repaints the same canvas when the weapon / race parts have loaded; portraitAsync()
+// resolves after that.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { CharLook } from '../data/types';
 import { engine } from '../core/engine';
 import { Character, lookKey } from './character';
+import { stylize } from '../gfx/style';
 
 export interface PortraitOpts {
   /** framing 'head' | 'bust' | 'full', or an anim id (posed at t, full framing) */
@@ -41,10 +44,10 @@ function setup() {
   scene.environmentIntensity = 0.45;
   pm.dispose();
   quadMat = new THREE.ShaderMaterial({
-    uniforms: { tSrc: { value: null }, uExposure: { value: 1.0 } },
+    uniforms: { tSrc: { value: null }, uExposure: { value: 1.0 }, uTexel: { value: new THREE.Vector2(1 / 256, 1 / 256) } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: /* glsl */ `
-      uniform sampler2D tSrc; uniform float uExposure; varying vec2 vUv;
+      uniform sampler2D tSrc; uniform float uExposure; uniform vec2 uTexel; varying vec2 vUv;
       vec3 RRTAndODTFit(vec3 v){ vec3 a = v*(v+0.0245786)-0.000090537; vec3 b = v*(0.983729*v+0.4329510)+0.238081; return a/b; }
       vec3 aces(vec3 c){
         const mat3 iM = mat3(vec3(0.59719,0.07600,0.02840), vec3(0.35458,0.90834,0.13383), vec3(0.04823,0.01566,0.83777));
@@ -56,7 +59,13 @@ function setup() {
         vec4 s = texture2D(tSrc, vUv);
         float a = clamp(s.a, 0.0, 1.0);
         vec3 c = a > 0.001 ? s.rgb / a : vec3(0.0);
-        gl_FragColor = vec4(toSRGB(aces(c)), a);
+        c = aces(c);
+        // the game's coloured ink line on the silhouette: a deep, cooler shade of the colour it outlines
+        float n = min(min(texture2D(tSrc, vUv + vec2(uTexel.x, 0.0)).a, texture2D(tSrc, vUv - vec2(uTexel.x, 0.0)).a),
+                      min(texture2D(tSrc, vUv + vec2(0.0, uTexel.y)).a, texture2D(tSrc, vUv - vec2(0.0, uTexel.y)).a));
+        float edge = a > 0.5 ? 1.0 - smoothstep(0.2, 0.6, n) : 0.0;
+        c = mix(c, c * vec3(0.26, 0.24, 0.34) + vec3(0.02, 0.015, 0.04), edge * 0.85);
+        gl_FragColor = vec4(toSRGB(c), a);
       }`,
     depthTest: false, depthWrite: false,
   });
@@ -103,6 +112,7 @@ interface Rendered { img: ImageData; later?: Promise<ImageData | null> }
 function render(look: CharLook, o: PortraitOpts, S: number): Rendered {
   setup();
   const ch = new Character(look, { shadows: false, seed: 3, detail: 2, personality: '' });
+  stylize(ch.root);
   ch.root.rotation.y = o.yaw ?? 0.32;
   const pose = o.pose || 'bust';
   const framing = pose === 'head' || pose === 'bust' || pose === 'full' ? pose : 'full';
@@ -116,6 +126,7 @@ function render(look: CharLook, o: PortraitOpts, S: number): Rendered {
   const later = Promise.race([ch.ready.then(() => true), new Promise<boolean>((res) => setTimeout(() => res(false), 60000))]).then((ok) => {
     if (!ok) { ch.dispose(); return null; }
     ch.update(1 / 60, {});
+    stylize(ch.root);
     const im = shoot(ch, look, framing, S);
     ch.dispose();
     return im;
@@ -164,6 +175,7 @@ function shoot(ch: Character, look: CharLook, framing: string, S: number): Image
   r.setRenderTarget(rtHDR); r.setClearColor(0x000000, 0); r.clear(true, true, true);
   r.render(scene!, cam);
   quadMat.uniforms.tSrc.value = rtHDR!.texture;
+  quadMat.uniforms.uTexel.value.set(1 / S, 1 / S);
   r.setRenderTarget(rtLDR); r.clear(true, true, true);
   r.render(quadScene, quadCam);
   const buf = new Uint8Array(S * S * 4);

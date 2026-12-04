@@ -178,7 +178,7 @@ void main(){
   else if (f < vBar.w) col = vec3(0.98, 0.9, 0.72);
   if (!edge && mod(p.x, 5.0) < 0.5) col *= 0.7;                                              // segment notches
   if (edge) col = vBar.z > 0.5 ? vec3(1.0, 0.84, 0.36) : ink;
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(col, 0.995); // alpha < 0.9975: the post ink pass leaves it alone
 }`;
 
 export class PixelBars {
@@ -192,7 +192,7 @@ export class PixelBars {
     this.bar = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.bar.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('aAnchor', this.anchor); g.setAttribute('aBar', this.bar); g.instanceCount = 0;
     this.mat = new THREE.ShaderMaterial({
-      vertexShader: BAR_VERT, fragmentShader: BAR_FRAG, depthTest: false, depthWrite: false, toneMapped: false,
+      vertexShader: BAR_VERT, fragmentShader: BAR_FRAG, transparent: true, blending: THREE.NoBlending, depthTest: false, depthWrite: false, toneMapped: false,
       uniforms: { uView: VIEW, uSize: { value: new THREE.Vector2(52, 10) }, uPix: { value: new THREE.Vector2(26, 5) } },
     });
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; Object.assign(this.mesh.userData, NO_STYLE);
@@ -225,8 +225,14 @@ void main(){
   vec2 p = s + position.xy * uSize;
   gl_Position = vec4(p / uView * 2.0 - 1.0, 0.0, 1.0);
 }`;
+// opaque (alpha 0.995 = "no ink" for the post pass); fades by an ordered dither, which suits pixel art anyway
 const TAG_FRAG = `uniform sampler2D uMap; uniform float uAlpha; varying vec2 vUv;
-void main(){ vec4 t = texture2D(uMap, vUv); if (t.a < 0.5) discard; gl_FragColor = vec4(t.rgb, uAlpha); }`;
+const float B4[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
+void main(){
+  vec4 t = texture2D(uMap, vUv); if (t.a < 0.5) discard;
+  ivec2 q = ivec2(mod(gl_FragCoord.xy, 4.0)); if (uAlpha < (B4[q.x + q.y * 4] + 0.5) / 16.0) discard;
+  gl_FragColor = vec4(t.rgb, 0.995);
+}`;
 
 export type TagStyle = 'bark' | 'foe' | 'card' | 'name';
 const STYLE: Record<TagStyle, { fill: string; ink: string; font: string; px: number }> = {
@@ -247,7 +253,8 @@ export class PixelTags {
     const c = document.createElement('canvas'); c.width = TW; c.height = TH; const g = c.getContext('2d', { willReadFrequently: true })!;
     const tex = new THREE.CanvasTexture(c); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.SRGBColorSpace;
     const U = { uMap: { value: tex }, uAlpha: { value: 1 }, uView: VIEW, uSize: { value: new THREE.Vector2() }, uOff: { value: new THREE.Vector2() }, uAnchor: { value: new THREE.Vector3() } };
-    const mat = new THREE.ShaderMaterial({ vertexShader: TAG_VERT, fragmentShader: TAG_FRAG, uniforms: U, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
+    // transparent (drawn after smoke and decals) but unblended: the 0.995 ink-mask alpha must land as is
+    const mat = new THREE.ShaderMaterial({ vertexShader: TAG_VERT, fragmentShader: TAG_FRAG, uniforms: U, transparent: true, blending: THREE.NoBlending, depthTest: false, depthWrite: false, toneMapped: false });
     const mesh = new THREE.Mesh(this.geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 21; mesh.visible = false; Object.assign(mesh.userData, NO_STYLE);
     this.group.add(mesh);
     return { mesh, U, g, tex, w: 0, h: 0, t: 0, life: 0, key: null, anchor: () => null, style: 'bark', text: '' };
@@ -297,11 +304,11 @@ export class PixelTags {
       const T = this.live[i]; T.t += dt;
       const a = T.anchor();
       if (T.t >= T.life || !a) { T.mesh.visible = false; this.live.splice(i, 1); this.pool.push(T); continue; }
-      this.place(T, a, s, T.style === 'bark' ? 0 : Math.min(1, T.t * 3) * 14 * s);
+      this.place(T, a, s, (T.style === 'bark' ? 8 : 8 + Math.min(1, T.t * 3) * 14) * s); // clear of the HP bar
       T.U.uAlpha.value = Math.min(1, T.t * 10, (T.life - T.t) * 4);
     }
     const N = this.nameTag;
-    if (N && this.nameOn) { const a = N.anchor(); if (a) this.place(N, a, s, 0); else N.mesh.visible = false; }
+    if (N && this.nameOn) { const a = N.anchor(); if (a) this.place(N, a, s, 4 * s); else N.mesh.visible = false; } // clears the bar
   }
   private place(T: Tag, a: THREE.Vector3, s: number, rise: number) {
     (T.U.uAnchor.value as THREE.Vector3).copy(a);

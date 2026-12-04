@@ -9,7 +9,8 @@ import * as THREE from 'three';
 import { SKILLS } from '../data/skills';
 import type { SkillDef, SkillType } from '../data/types';
 import { glyphShapes } from '../ui/models';
-import { stylize, STYLE, typeKit, commonMats, tex, clawMaps, jewel } from './assets';
+import { stylize as houseStyle } from '../gfx/style';
+import { STYLE, typeKit, commonMats, tex, clawMaps, jewel } from './assets';
 import * as Geo from './geometry';
 import { nameDecal, costDecal, statDecal, backTexture, fontsReady, countCanvas, type Decal } from './text';
 import { acquireArt, TILE_W, TILE_H, type ArtHandle } from './art';
@@ -167,8 +168,9 @@ export class Card {
   /** a per-card copy of a material that dims with the card (clone = false: take ownership of a new one) */
   private dimmable<T extends Std>(m: T, clone = true): T { const c = clone ? (m.clone() as T) : m; this.mats.push({ m: c, c: c.color.clone(), e: c.emissiveIntensity }); this.own.push(c); return c; }
   private mesh(g: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0, s = 1) {
-    if (Array.isArray(m)) m.forEach((x) => stylize(x)); else stylize(m);
-    const me = new THREE.Mesh(g, m); me.position.set(x, y, z); me.scale.setScalar(s); this.face.add(me); return me;
+    const me = new THREE.Mesh(g, m); me.position.set(x, y, z); me.scale.setScalar(s); this.face.add(me);
+    houseStyle(me); // the game's look (gfx/style): toon terminator, colour lift, rim, matte floor
+    return me;
   }
   private build() {
     const k = typeKit(this.type);

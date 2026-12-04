@@ -4,6 +4,7 @@ import './theme.css';
 import './kit.css';
 import './story.css';
 import './hud.css';
+import './craft.css';
 import { ui } from './ui';
 import { installTransitions } from './transitions';
 import { installToasts } from './toast';

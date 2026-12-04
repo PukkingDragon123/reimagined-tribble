@@ -21,9 +21,13 @@ const FRAG_DECL = `
 varying float vCbY; uniform float uCbY0, uCbLen, uCbAmt;
 const float cbBayer[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);`;
 const FRAG_BODY = `
-  { float cbK = clamp((vCbY - uCbY0) / uCbLen, 0.0, 1.0) * uCbAmt;
-    if (cbK > 0.0) { ivec2 cbP = ivec2(mod(gl_FragCoord.xy, 4.0)); if (cbK >= (cbBayer[cbP.x + cbP.y * 4] + 0.5) / 16.0) discard; } }
+  float cbK = clamp((vCbY - uCbY0) / uCbLen, 0.0, 1.0) * uCbAmt;
+  if (cbK > 0.0) { ivec2 cbP = ivec2(mod(gl_FragCoord.xy, 4.0)); if (cbK >= (cbBayer[cbP.x + cbP.y * 4] + 0.5) / 16.0) discard; }
 `;
+// dissolving parts get no ink (gfx/style.ts writes the ink mask into alpha right after opaque_fragment; this line lands
+// after it): an outline around every surviving dither pixel would be noise
+const FRAG_TAIL = `
+  if (cbK > 0.01) gl_FragColor.a = min(gl_FragColor.a, 0.995);`;
 
 type AnyMat = THREE.Material & { isMeshStandardMaterial?: boolean; isMeshPhongMaterial?: boolean; isMeshLambertMaterial?: boolean; isMeshBasicMaterial?: boolean };
 
@@ -39,7 +43,8 @@ export function addHeightFade(root: THREE.Object3D, U: FadeUniforms, made: THREE
       prev.call(m, sh, r);
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_DECL).replace('#include <project_vertex>', '#include <project_vertex>' + VERT_BODY);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_DECL).replace('#include <clipping_planes_fragment>', FRAG_BODY + '#include <clipping_planes_fragment>');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_DECL).replace('#include <clipping_planes_fragment>', FRAG_BODY + '#include <clipping_planes_fragment>')
+        .replace('#include <opaque_fragment>', '#include <opaque_fragment>' + FRAG_TAIL);
     };
     c.customProgramCacheKey = () => prevKey.call(m) + '|cbfade';
     c.userData = m.userData; // live uniform refs (damage), which clone() would have JSON-copied
@@ -48,5 +53,6 @@ export function addHeightFade(root: THREE.Object3D, U: FadeUniforms, made: THREE
   root.traverse((o) => {
     const me = o as THREE.Mesh; if (!me.isMesh || (filter && !filter(me))) return;
     me.material = Array.isArray(me.material) ? me.material.map((x) => conv(x as AnyMat)) : conv(me.material as AnyMat);
+    me.userData.cbFade = true; // gfx/style.ts patches these in place and chains onBeforeCompile: the fade survives
   });
 }

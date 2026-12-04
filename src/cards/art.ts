@@ -17,6 +17,7 @@ import { marineGrunt } from '../chars/presets';
 import { FxSystem } from '../gfx/fx';
 import { model, type ModelName } from '../gfx/models';
 import { overlay } from './overlay';
+import { stylize as houseStyle } from '../gfx/style';
 
 export const TILE_W = 256, TILE_H = 304, COLS = 8, ROWS = 3;
 const STAGE_Y = 300, STAGE_GAP = 400;
@@ -364,6 +365,7 @@ if (import.meta.env?.DEV) (window as unknown as Record<string, unknown>).__cardA
 let rr = 0, hooked = false, frameNo = 0;
 /** tiles rendered per frame besides the priority ones */
 export let artBudget = 2;
+const _prevCol = new THREE.Color();
 export function setArtBudget(n: number) { artBudget = Math.max(1, n | 0); }
 
 function prepare(r: THREE.WebGLRenderer, dt: number) {
@@ -374,7 +376,9 @@ function prepare(r: THREE.WebGLRenderer, dt: number) {
   for (let i = 0; i < slots.length; i++) { const s = slots[i]; if (s && s.users <= 0) { s.idleT += dt; if (s.idleT > 20) { s.dispose(); slots[i] = null; bySkill.delete(s.def.id); } } }
   if (!any) return;
   ensureEnv(r);
-  const prevTarget = r.getRenderTarget(), prevCol = r.getClearColor(new THREE.Color()), prevA = r.getClearAlpha();
+  // the dioramas are never engine.view'ed: give them the game's look ourselves (new actors / props load async)
+  if (frameNo % 20 === 1) houseStyle(w.scene);
+  const prevTarget = r.getRenderTarget(), prevCol = r.getClearColor(_prevCol), prevA = r.getClearAlpha();
   w.fx.update(dt);
   for (const s of slots) if (s && s.users > 0 && s.visible) s.step(dt);
   let n = 0;

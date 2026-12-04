@@ -250,7 +250,7 @@ export class Presenter {
   /** pixel text over a unit's head: 'bark' (speech) or 'card' / 'foe' (skill call-out) */
   say(u: Unit, text: string, style: TagStyle) {
     if (!text) return; this.body(u);
-    this.tags.say(() => this.anchor(u, 0.55), text, style, style === 'bark' ? u : null);
+    this.tags.say(() => this.anchor(u, 0.3), text, style, style === 'bark' ? u : null);
   }
   /** a point over the head (body head bone) for in-world labels; null once the body is gone */
   anchor(u: Unit, up: number): THREE.Vector3 | null {
