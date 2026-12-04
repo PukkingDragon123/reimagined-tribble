@@ -210,6 +210,11 @@ export interface RigOpts {
   /** unclamped body height multiple for the bone layout (0.85..1.15); scale the root for giants / tiny folk */
   height?: number;
   metal?: number; rough?: number;
+  /**
+   * Proportion pass: called on every freshly built body (bind pose, base measurements) to stretch / scale the
+   * geometry in place; returns the measurements the skeleton, gait and ragdoll then use (src/chars/limbo/reshape.ts).
+   */
+  reshape?: (geo: THREE.BufferGeometry, base: Dims) => Dims;
 }
 
 /**
@@ -233,6 +238,9 @@ export class HumanRig {
   anim = new HumanAnimator();
   readonly emotes: readonly string[] = EMOTES;
   tris = 0;
+  /** measurements the body is built from (rigDims) */
+  baseDims: Dims;
+  /** measurements of the posed skeleton (after the proportion pass) */
   dims: Dims;
   readonly mesh: THREE.SkinnedMesh;
   private skeleton: THREE.Skeleton;
@@ -244,6 +252,8 @@ export class HumanRig {
   private sole = 0;
   private seed: number;
   private o: RigOpts;
+  /** keep the eyes at least this closed (sleep, knocked out, squints) */
+  lidsHold = 0;
   ragdoll: Ragdoll | null = null;
   ragW = 0;
   ragWorld: RagWorld | null = null;
@@ -263,7 +273,8 @@ export class HumanRig {
     for (const b of BONES) { const g = new THREE.Group(); g.name = b; this.bones[b] = g; }
     for (const b of BONES) { const p = BONE_PARENT[b]; (p ? this.bones[p] : this.body).add(this.bones[b]); }
     for (const jn of JOINTS) this.j[jn] = this.bones[jn];
-    this.dims = this.makeDims();
+    this.baseDims = this.makeDims();
+    this.dims = this.baseDims;
     this.placeBones();
     this.j.handR.add(this.heldR);
     this.j.handL.add(this.heldL);
@@ -295,6 +306,11 @@ export class HumanRig {
     const inv = BONES.map((b) => { const r = this.dims.rest[b]; return new THREE.Matrix4().makeTranslation(-r[0], -r[1], -r[2]); });
     return new THREE.Skeleton(BONES.map((b) => this.bones[b]) as unknown as THREE.Bone[], inv);
   }
+  private syncBind() {
+    BONES.forEach((b, i) => { const r = this.dims.rest[b]; this.skeleton.boneInverses[i].makeTranslation(-r[0], -r[1], -r[2]); });
+    this.placeBones();
+    this.placeAttach();
+  }
 
   /** Rebuild the body for an outfit (cheap when nothing visible changed). */
   setOutfit(o: Outfit) {
@@ -307,7 +323,8 @@ export class HumanRig {
     const gk = JSON.stringify([this.app, looks, sh, cond.splint, cond.bandage ? Object.keys(cond.bandage) : 0, this.o.head, this.o.height]);
     if (gk !== this.geoKey) {
       this.geoKey = gk; this.texKey = '';
-      const res = buildBody(this.app, full, sh, this.dims, { splints: new Set(cond.splint || []), bandages: new Set(Object.keys(cond.bandage || {})) });
+      const res = buildBody(this.app, full, sh, this.baseDims, { splints: new Set(cond.splint || []), bandages: new Set(Object.keys(cond.bandage || {})), severed: cond.sev?.length ? new Set(cond.sev) : undefined });
+      if (this.o.reshape) { this.dims = this.o.reshape(res.geometry, this.baseDims); this.syncBind(); }
       const old = this.mesh.geometry;
       this.mesh.geometry = res.geometry;
       old.dispose();
@@ -357,10 +374,8 @@ export class HumanRig {
       this.bones[('fing2' + side) as BoneName].rotation.set(0, 0, -k * g * 1.6);
       this.bones[('thumb' + side) as BoneName].rotation.set(g * 0.5, k * g * 0.6, -k * g * 0.55);
     }
-    // eyelids: the lids bone drops over the eyes
-    const bl = clampN(p.blink ?? 0, 0, 1);
-    this.bones.lids.scale.set(1, 1 - bl * 0.0 + 1e-3, 1);
-    this.bones.lids.position.y = this.dims.off.lids[1] - bl * 0.012 * this.dims.s;
+    // eyelids: the lid strips hang from the lid line and unroll down over the eyes (collapsed when open)
+    this.bones.lids.scale.set(1, Math.max(1e-3, clampN(Math.max(p.blink ?? 0, this.lidsHold), 0, 1)), 1);
   }
 
   /** Animate with the rig's own animator and apply the pose. */
@@ -377,7 +392,10 @@ export class HumanRig {
     if (!this.ragdoll) this.ragdoll = new Ragdoll();
     this.root.updateMatrixWorld(true);
     this.flat.y = this.root.getWorldPosition(_rv).y;
-    this.ragdoll.start(this.bones, this.dims, vel, imp, part, 1, recoverAfter === Infinity || !!opts.slack);
+    // the particles live in world space: hand it the measurements at the rig's world scale (giants, tiny folk)
+    const k = this.root.getWorldScale(_rv).x, d = this.dims;
+    const wd: Dims = k === 1 ? d : { ...d, s: d.s * k, hipY: d.hipY * k, rest: Object.fromEntries(Object.entries(d.rest).map(([b, r]) => [b, [r[0] * k, r[1] * k, r[2] * k]])) as Dims['rest'] };
+    this.ragdoll.start(this.bones, wd, vel, imp, part, 1, recoverAfter === Infinity || !!opts.slack);
     this.ragW = 1; this.ragRecover = recoverAfter; this.ragBlend = 0.65; this.ragFrom = 1;
   }
   stopRagdoll() { this.ragdoll?.stop(); this.ragW = 0; this.ragRecover = Infinity; this.anim.resetFeet(); this.anim.holdBlend = false; }

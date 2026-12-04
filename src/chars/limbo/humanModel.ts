@@ -907,6 +907,10 @@ function shoeRows(kind: OutfitShape['feet']): { rows: FootRow[]; soleH: number; 
       { z: -0.07, rx: 0.033, top: 0.02 }, { z: -0.055, rx: 0.039, top: 0.04 }, { z: -0.02, rx: 0.044, top: 0.05 },
       { z: 0.03, rx: 0.047, top: 0.02 }, { z: 0.085, rx: 0.052, top: -0.012 }, { z: 0.13, rx: 0.055, top: -0.03 },
       { z: 0.163, rx: 0.051, top: -0.038 }, { z: 0.185, rx: 0.038, top: -0.046 }] };
+    case 'tallboot': return { soleH: 0.026, lip: 0.005, toe: 0.19, shaft: 0.4, rows: [
+      { z: -0.07, rx: 0.033, top: 0.03 }, { z: -0.055, rx: 0.039, top: 0.05 }, { z: -0.02, rx: 0.043, top: 0.06 },
+      { z: 0.03, rx: 0.046, top: 0.03 }, { z: 0.085, rx: 0.05, top: -0.012 }, { z: 0.13, rx: 0.051, top: -0.03 },
+      { z: 0.163, rx: 0.046, top: -0.04 }, { z: 0.185, rx: 0.032, top: -0.048 }] };
     case 'dress': return { soleH: 0.016, lip: 0.003, toe: 0.2, shaft: 0, rows: [
       { z: -0.068, rx: 0.027, top: -0.015 }, { z: -0.054, rx: 0.033, top: 0.008 }, { z: -0.018, rx: 0.037, top: 0.02 },
       { z: 0.03, rx: 0.041, top: 0.004 }, { z: 0.085, rx: 0.045, top: -0.024 }, { z: 0.135, rx: 0.045, top: -0.04 },
@@ -982,8 +986,21 @@ function foot(B: SkinBuilder, d: Dims, side: 'L' | 'R', k: number, sh: OutfitSha
       B.box([fp[0], fp[1] + ht.top + 0.012 * s, fp[2] + zt * fs], [ht.rx * 0.95, 0.03 * s, 0.006 * s], new THREE.Matrix4().makeRotationX(-0.35), reg, [Ft, 0.5, S, 0.5], [0.44, 0.6, 0.56, 0.72]);
     }
   }
+  // tall riding boots (SALTCROWN): a soft leather shaft up to just under the knee, the top folded down into a cuff
+  if (sh.feet === 'tallboot') {
+    const shp = d.rest[('shin' + side) as BoneName];
+    const ys = [-0.86, -0.8, -0.72, -0.63, -0.55, -0.5, -0.478, -0.462, -0.452];
+    const tk = [0.009, 0.01, 0.011, 0.012, 0.013, 0.014, 0.026, 0.03, 0.026];
+    const rr = ys.map((y, i) => {
+      const r = sampleRows(LEG_ROWS, Math.max(-0.86, y));
+      const pts = ellRing(shp[1] + (y + 0.43) * s, 0, shp[2] + 0.004, (r.rx + tk[i]) * s, (r.rf + tk[i]) * s, (r.rb + tk[i] + (i >= 6 ? 0.004 : 0)) * s, 8, 2.2, k);
+      for (const p of pts) p[0] += shp[0];
+      return { pts, v: 0.74 + 0.26 * (i / (ys.length - 1)), w: (y < -0.8 ? [Ft, 0.6, S, 0.4] : [S, 1]) as Wt };
+    });
+    B.loft(rr, usFor(8), reg, 64 + (k > 0 ? 0 : 1), { double: true, alt: true });
+  }
   // boot shaft around the ankle / lower shin: a padded collar at the top, a pull tab behind
-  if (spec.shaft) {
+  else if (spec.shaft) {
     const shp = d.rest[('shin' + side) as BoneName];
     const ys = [-0.86, -0.8, -0.752, -0.738, -0.728];
     const over = sh.legKind === 'pants' && !sh.tuckPants ? 0.013 : 0;
