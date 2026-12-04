@@ -27,7 +27,7 @@ export const CREW_POOL: CrewTemplate[] = [
   },
   {
     id: 'gorrumble', name: 'Gorrumble Oakbelly', title: 'the Quiet Keel', race: 'giant', job: 'shipwright', role: 'tank',
-    look: look({ race: 'giant', height: 2.5, build: 1.5, head: 0.7, arms: 1.25, legs: 0.85, shoulders: 1.5, skin: '#b9906b', hair: 'topknot', hairColor: '#3b3530', beard: 'braided', eyes: 'sleepy', outfit: 'harness', colors: ['#6b4a2e', '#3c5a3a', '#c8a050'], hat: 'none', weapon: 'anchor' }),
+    look: look({ race: 'giant', height: 2.5, build: 1.5, head: 0.85, arms: 1.25, legs: 0.85, shoulders: 1.5, skin: '#b9906b', hair: 'topknot', hairColor: '#3b3530', beard: 'braided', eyes: 'sleepy', outfit: 'harness', colors: ['#6b4a2e', '#3c5a3a', '#c8a050'], hat: 'none', weapon: 'anchor' }),
     personality: 'Gentle, slow-spoken, counts to ten before every sentence. Carves tiny animals from driftwood.',
     dream: 'Build a ship big enough that he can stand up straight below deck.',
     fear: 'Small dark rooms. Was trapped in a collapsed mine for nine days.',

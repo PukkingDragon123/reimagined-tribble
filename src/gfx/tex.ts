@@ -803,16 +803,22 @@ let _atlas: Atlas | null = null;
 const photoBase = () => import.meta.env.BASE_URL + 'models/tex/';
 /** hero photo sets (what the camera meets up close: decks, planking, beams, hulls, paint, plaster, roofs) get 5x5 blocks
  *  (704 px per repeat) from 1k sources in public/models/tex1k (falls back to the 512 set) */
+/** photo albedos flattened toward their mean before posterising (0..1): calm washes instead of blotchy grime */
+const SOFT: Partial<Record<TexKey, number>> = { plaster: 0.6, paintWhite: 0.35, paintBlue: 0.35, fortWall: 0.4, skystone: 0.25 };
 const BIG: Partial<Record<TexKey, 1>> = { deck: 1, wood: 1, woodDark: 1, beam: 1, hull: 1, paintWhite: 1, paintBlue: 1, plaster: 1, roof: 1 };
 const photo1kBase = () => import.meta.env.BASE_URL + 'models/tex1k/';
 /** Photo -> pixel art (the house look, same recipe as style.ts pixelMap): box-downscale to P x P, posterise luminance
  *  into 7 hue-shifted bands (cool shade, warm light). `post` false: plain downscale (normal / ARM maps on the same grid). */
-export function pixelArt(im: CanvasImageSource, P: number, o: { tint?: string; post?: boolean } = {}): HTMLCanvasElement {
+export function pixelArt(im: CanvasImageSource, P: number, o: { tint?: string; post?: boolean; soft?: number } = {}): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = c.height = P; const g = c.getContext('2d', { willReadFrequently: true })!;
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, P, P);
   if (o.tint) { g.globalCompositeOperation = 'multiply'; g.fillStyle = o.tint; g.fillRect(0, 0, P, P); g.globalCompositeOperation = 'source-over'; }
   if (o.post === false) return c;
   const id = g.getImageData(0, 0, P, P), d = id.data; const BANDS = 7;
+  if (o.soft) { // flatten the photo's blotches toward its mean (lime wash, paint): pixel art wants calm big shapes
+    let mr = 0, mg = 0, mb = 0; const n = d.length / 4; for (let i = 0; i < d.length; i += 4) { mr += d[i]; mg += d[i + 1]; mb += d[i + 2]; } mr /= n; mg /= n; mb /= n;
+    const k = 1 - o.soft; for (let i = 0; i < d.length; i += 4) { d[i] = mr + (d[i] - mr) * k; d[i + 1] = mg + (d[i + 1] - mg) * k; d[i + 2] = mb + (d[i + 2] - mb) * k; }
+  }
   for (let i = 0; i < d.length; i += 4) {
     const r = d[i], gg = d[i + 1], b = d[i + 2]; const L = (r * 0.3 + gg * 0.59 + b * 0.11) / 255;
     const q = Math.min(BANDS - 1, Math.floor(L * BANDS)); const f = (0.1 + ((q + 0.5) / BANDS) * 0.88) / Math.max(L, 1e-3);
@@ -885,7 +891,7 @@ export function atlas(): Atlas {
       // pixel art: every photo set is resampled onto one pixel grid (albedo posterised), drawn back with nearest
       const P = pixelGrid(C, ph.m);
       const tile = (c2: CanvasRenderingContext2D, im: HTMLImageElement | null, x: number, y: number, size: number, g: number, tint?: string, post = false) => {
-        if (!im) return; const src = pixelArt(im, post ? P : Math.max(8, Math.round(P * size / C)), { tint, post });
+        if (!im) return; const src = pixelArt(im, post ? P : Math.max(8, Math.round(P * size / C)), { tint, post, soft: post ? SOFT[key] : undefined });
         c2.save(); c2.beginPath(); c2.rect(x - g, y - g, size + g * 2, size + g * 2); c2.clip(); c2.imageSmoothingEnabled = false;
         for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) c2.drawImage(src, x + i * size, y + j * size, size, size);
         c2.restore();

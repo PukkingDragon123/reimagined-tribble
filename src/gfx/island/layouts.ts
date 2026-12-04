@@ -5,6 +5,9 @@ import { mercyRock } from './mercy';
 import { gullSpit, wreckReef } from './secrets';
 import { portBrindle } from './brindle';
 import { clawhold } from './clawhold';
+import { mossjaw } from './mossjaw';
+import { furrowback } from './furrowback';
+import { bluecoatWatch } from './bluecoat';
 
 export const LAYOUTS: Record<string, (B: IslandBuilder) => void> = {
   mercy_rock: mercyRock,
@@ -12,6 +15,9 @@ export const LAYOUTS: Record<string, (B: IslandBuilder) => void> = {
   wreck_reef: wreckReef,
   port_brindle: portBrindle,
   clawhold,
+  mossjaw,
+  furrowback,
+  bluecoat_watch: bluecoatWatch,
 };
 
 /** fallback for ids without a handcrafted layout: a wobbly palm islet with a pier */

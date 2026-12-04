@@ -27,22 +27,27 @@ export function designFor(id: string): ShipDesign {
   return JSON.parse(JSON.stringify(src));
 }
 
-/** Sails that set and furl: canvas below the line (1 - out) of each sail is cut away, a stowed band stays at the head. */
+/** Sails that set and furl: canvas below the line (1 - out) of each sail is cut away, a stowed band stays at the head.
+ *  The hole test is done here (alphaTest 0): the style layer then treats the canvas as solid cloth (inked, no leaf glow). */
 function furlable(model: ShipModel, out: { value: number }) {
   const mesh = model.group.getObjectByName('sails') as THREE.Mesh;
-  if (!mesh) return;
+  if (!mesh) return null;
   const m = mesh.material as THREE.MeshStandardMaterial;
+  const cut = (m.alphaTest || 0.5).toFixed(3);
+  m.alphaTest = 0;
   const prev = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => {
     prev.call(m, sh, r);
     sh.uniforms.uSailOut = out;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSailOut;')
-      .replace('#include <alphatest_fragment>', `if (vRope < 0.5) { float fv = clamp((fract(vAlphaMapUv.y * 4.0) - 0.02) / 0.96, 0.0, 1.0); if (fv < 0.92 - uSailOut * 0.92) discard; }
+      .replace('#include <alphatest_fragment>', `if (diffuseColor.a < ${cut}) discard;
+        if (vRope < 0.5) { float fv = clamp((fract(vAlphaMapUv.y * 4.0) - 0.02) / 0.96, 0.0, 1.0); if (fv < 0.92 - uSailOut * 0.92) discard; }
         else if (uSailOut < 0.55) discard;
         #include <alphatest_fragment>`);
   };
-  m.customProgramCacheKey = () => 'ship-sail-v2-furl';
+  m.customProgramCacheKey = () => 'ship-sail-v3-furl';
   m.needsUpdate = true;
+  return mesh;
 }
 
 export class Vessel {
@@ -88,6 +93,8 @@ export class Vessel {
   fires: { cell: number; t: number; e: FxEmitter[] }[] = [];
   private smoke: FxEmitter | null = null;
   readonly sailOut = { value: 1 };
+  /** the detailed model's canvas (its shadow goes with it when furled) */
+  private nearSails: THREE.Mesh | null = null;
   lod: 'near' | 'far' = 'near';
   /** called once when she slips under */
   onSunk: ((v: Vessel) => void) | null = null;
@@ -125,7 +132,7 @@ export class Vessel {
     const n = (this.near = buildShip(this.design, { detail: 'near' }));
     n.group.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh) { me.castShadow = true; me.receiveShadow = true; } });
     this.root.add(n.group);
-    furlable(n, this.sailOut);
+    this.nearSails = furlable(n, this.sailOut);
     this.length = n.length; this.beam = n.beam; this.deckY = n.deckY; this.mastTop = n.bounds.max.y - 1.2;
     this.mountGuns(n);
     this.dmgU = null;
@@ -465,6 +472,7 @@ export class Vessel {
     if (want !== this.lod && (want === 'far' || d2 < (L * 0.92) ** 2 || this.isPlayer)) this.setLod(want);
     // sails: set fraction, billow by pressure, flutter when luffing
     this.sailOut.value = damp(this.sailOut.value, clamp(this.sail, 0, 1), 6, dt);
+    if (this.nearSails) this.nearSails.castShadow = this.sailOut.value > 0.35;
     const w = ENV.uWind.value as THREE.Vector2, c = Math.cos(this.heading), s = Math.sin(this.heading);
     _w2.set(w.x * c - w.y * s, w.x * s + w.y * c);
     const strength = clamp((w.length() / 12) * (1 - this.luff * 0.92) * (0.35 + 0.65 * this.drive), 0.02, 1);

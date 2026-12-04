@@ -333,7 +333,7 @@ export function latch(get: () => boolean): Builder {
     const bolt = mesh(slab(Math.round(w * 0.7), 6, 5, { shape: 'rect', bevel: 1.2 }), [matte(bt, { k: 1.04 }), sideMat('brass')], B, { ink: 0.7, inkColor: INKC.brass });
     nailHead(bolt, -w * 0.16, 0, 2.5, 1.1, 'brass');
     const sp = new Spring(get() ? 1 : 0, 30, 0.42); let last = NaN;
-    const place = () => { bolt.position.set(-w * 0.12 + sp.x * w * 0.2, 0, 4.5); };
+    const place = () => { bolt.position.set(-w * 0.2 + sp.x * w * 0.28, 0, 4.5); };
     place();
     p.onFrame = (dt) => { sp.target = get() ? 1 : 0; if (sp.rest && sp.x === last) return false; sp.update(Math.min(dt, 1 / 30)); if (sp.rest) sp.snap(); last = sp.x; place(); return true; };
   };

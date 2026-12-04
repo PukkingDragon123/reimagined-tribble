@@ -316,7 +316,9 @@ void tLayer(int i, vec2 wuv, float macro) {
       float ws = 0.0; vec3 col = vec3(0.0), nT = vec3(0.0), armT = vec3(0.0);
       // grass drifts between lush (deeper green) and sun-bleached (straw) over tens of metres
       vec3 gTint = mix(vec3(0.66, 0.8, 0.56), vec3(1.0, 0.98, 0.8), smoothstep(0.3, 0.9, mac2)) * (0.9 + 0.2 * tvn(vWPos.xz * 0.11 + 1.0));
-      for (int i = 0; i < 5; i++) { float k = max(hb[i] - hmax + 0.1, 0.0) * step(0.01, w[i]); if (k > 0.0) { ws += k; col += (i == 1 ? uGrassCol * (0.45 + 1.5 * dot(tAlb[i], vec3(0.3, 0.59, 0.11))) * mix(vec3(1.0), gTint, 0.5) : tAlb[i] * uTints[i]) * k; nT += tNrm[i] * k; armT += tArm[i] * k; } }
+      // rock that lies flat (plateau lips, ledges) grows moss: it reads as turf over stone, not grey paint
+      float rMoss = smoothstep(0.55, 0.85, an.y) * clamp(0.65 + lo * 0.8 + lo2 * 0.6, 0.0, 1.0) * step(0.5, vWPos.y);
+      for (int i = 0; i < 5; i++) { float k = max(hb[i] - hmax + 0.1, 0.0) * step(0.01, w[i]); if (k > 0.0) { ws += k; col += (i == 1 ? uGrassCol * (0.45 + 1.5 * dot(tAlb[i], vec3(0.3, 0.59, 0.11))) * mix(vec3(1.0), gTint, 0.5) : i == 4 ? mix(tAlb[i] * uTints[i], uGrassCol * (0.4 + 1.2 * dot(tAlb[i], vec3(0.3, 0.59, 0.11))), rMoss) : tAlb[i] * uTints[i]) * k; nT += tNrm[i] * k; armT += tArm[i] * k; } }
       col /= max(ws, 1e-4); nT /= max(ws, 1e-4); armT /= max(ws, 1e-4);
       col *= 0.92 + 0.16 * macro;                                          // brightness drift (no two tiles alike)
       col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, uSat);      // natural, slightly bleached palette
@@ -339,7 +341,7 @@ void tLayer(int i, vec2 wuv, float macro) {
         vec3 mapN = normalize(nT); normal = normalize(mat3(T * sc, Bt * sc, normal) * mapN); }`)
       .replace('#include <aomap_fragment>', '{ float ao = mix(1.0, tAO, 0.85); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao; }');
   };
-  m.customProgramCacheKey = () => 'terrain-pbr2k-v3';
+  m.customProgramCacheKey = () => 'terrain-pbr2k-v4';
   keepPatch(m);
   tmats.set(key, m);
   return m;

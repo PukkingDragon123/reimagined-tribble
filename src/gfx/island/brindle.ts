@@ -142,6 +142,13 @@ export function portBrindle(B: IslandBuilder) {
   for (let z = 40, i = 0; z > -36; z -= 11, i++) if (z > 13 || z < -9) B.place('lantern', i % 2 ? 4.7 : -4.7, z, 0, { post: true, lit: true });
   for (const [x, z, r] of [[-4.8, 35, 0], [4.8, 28, 1], [-4.8, 20.5, 2], [4.8, -16, 3], [-4.8, -23, 4], [4.8, -29.5, 5]] as const) B.place(r % 2 ? 'crate' : 'barrel', x, z, r, { v: r % 2 });
   B.place('bench', 4.8, 34.5, -Math.PI / 2); B.place('bench', -4.8, -16, Math.PI / 2);
+  // street life in the middle of the lane: an outdoor table under the bunting, a net mended on trestles, stacked
+  // crates waiting for a cart, sacks, a fish trough, a dropped bucket
+  B.place('table', -2.6, 31.6, 0.4, { v: 1 }); B.place('stool', -1.7, 30.8, 0.9); B.place('stool', -3.4, 32.5, 0.2);
+  B.place('crate_stack', 3.2, 22.2, 0.3, { seed: 4 }); B.place('sack', 2.4, 23.6, 1.1); B.place('sack', 4.0, 21.0, 0.2);
+  B.place('net', -2.4, 18.5, 0.3); B.place('bucket', 1.2, 36.4, 0.6); B.place('trough', 3.6, -12.8, Math.PI / 2);
+  B.place('barrel', -3.0, -19.6, 0); B.place('barrel', -2.3, -20.4, 1); B.place('crate', 2.6, -27.4, 0.5, { v: 0 });
+  B.place('table', 2.4, -31.8, -0.3, { v: 0 }); B.place('stool', 1.4, -31.2, 0.4);
   B.place('bunting', -5.6, 14.5, 0, { len: 11.2, y: TOWN + 4.6 }); B.place('bunting', -5.6, -8.2, 0, { len: 11.2, y: TOWN + 4.4, seed: 2 });
   line(new THREE.Vector3(-5.9, TOWN + 5.2, 28), new THREE.Vector3(5.9, TOWN + 5.0, 27.4), 0.6, 71);
   line(new THREE.Vector3(-5.9, TOWN + 5.0, -22.8), new THREE.Vector3(5.9, TOWN + 5.3, -23.4), 0.6, 72);

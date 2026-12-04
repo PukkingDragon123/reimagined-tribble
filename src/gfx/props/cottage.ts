@@ -42,7 +42,7 @@ const V2 = (x: number, y: number) => new THREE.Vector2(x, y);
 const col = (hex: string, f: number) => new THREE.Color(hex).multiplyScalar(f);
 
 // sun-faded lime washes, shutter paints, terracotta, thatch, bleached timber, painted clapboard
-const LIME = ['#f0e8d8', '#f3dfbd', '#eed0b8', '#dfe8dc', '#d4e2e6', '#efe2ae', '#e9d4cc', '#f6f0e4', '#eacda4', '#d9e4c8'];
+const LIME = ['#f0e8d8', '#f3dfbd', '#eed0b8', '#f2e6cc', '#d4e2e6', '#efe2ae', '#e9d4cc', '#f6f0e4', '#eacda4', '#f0d8c0'];
 const PAINT = ['#2f7f84', '#7e2f28', '#5f8a5c', '#c08a32', '#2f4a6a', '#3f7fa6', '#8a8a74', '#2b6650', '#a2482e', '#6a4c8a'];
 const TERRA = ['#d0744a', '#c4683f', '#d98c5c', '#bc6a46', '#cf7f58'];
 const THATCH = ['#e2cf9c', '#d6c090', '#cbbb8e', '#ddc996'];

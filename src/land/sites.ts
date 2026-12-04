@@ -149,7 +149,7 @@ function brindle(S: Sites) {
   S.set('bar', barShop, -Math.PI / 2, 1, [{ p: barBack, face: Math.PI / 2 + 0.2 }], true);
   const seats: Spot[] = [];
   for (const [x, z, ry] of [[-14, 44, 0.3], [-13.5, 39.5, -0.2], [-16.5, 41.5, 0.9]] as const) {
-    const t = put('table_round', x, z, ry, {}, 1.4); const tq = t.obj.position;
+    const t = put('table', x, z, ry, { v: 1 }, 1.4); const tq = t.obj.position;
     for (let i = 0; i < 3; i++) { const a = ry + i * 2.1; const sx = tq.x + Math.sin(a) * 1.05, sz = tq.z + Math.cos(a) * 1.05; const st = w.dress('stool', sx, sz, a, { seed: i }); for (const c of st.colliders) c.h = 0.1; seats.push({ p: st.obj.position.clone(), face: a + Math.PI, anim: 'sit_idle' }); }
   }
   put('barrel', -17.6, 49.5, 0, { seed: 7 }, 0.6); put('barrel', -18.2, 50.4, 0, { seed: 8 }, 0.6); put('crate', -17.8, 37, 0.4, {}, 0.7);
@@ -214,6 +214,7 @@ function ownTown(S: Sites) {
     const k = ground(S, a.clone().addScaledVector(out, 0.25));
     S.set(id, ground(S, a.clone().addScaledVector(out, 1.9)), Math.atan2(-out.x, -out.z), 1.4, [{ p: k, face: Math.atan2(out.x, out.z) }]);
   }
+  marketLife(S);
   // the harbourmaster beside the notices
   const bs = S.get('board');
   if (bs) {
@@ -235,7 +236,7 @@ function ownTown(S: Sites) {
     for (const side of [-1, 1]) {
       const q = w.freeSpot(centre.x + r.x * side * 3.4, centre.z + r.z * side * 3.4, 1.5, 2.5);
       if (Math.hypot(q.x - centre.x, q.z - centre.z) > 6) continue;
-      const t = w.dress('table_round', q.x, q.z, side * 0.4, {});
+      const t = w.dress('table', q.x, q.z, side * 0.4, { v: 1 });
       for (let i = 0; i < 3; i++) { const a = side * 0.4 + i * 2.1; const sx = q.x + Math.sin(a) * 1.05, sz = q.z + Math.cos(a) * 1.05; if (!w.free(sx, sz, 0.2)) continue; const st = w.dress('stool', sx, sz, a, { seed: i + (side > 0 ? 3 : 0) }); for (const c of st.colliders) c.h = 0.1; seats.push({ p: st.obj.position.clone(), face: a + Math.PI, anim: 'sit_idle' }); }
       void t;
     }
@@ -267,4 +268,61 @@ function houseDoors(S: Sites): THREE.Vector3[] {
     out.push(ground(S, p));
   }
   return out;
+}
+
+/** The square on a GFX-WORLD town: shoppers browse at the stalls (customer side), knots of two or three gossip around
+ *  the square, so the crowd spreads out instead of piling on the well. Plus a little market clutter by the stalls. */
+function marketLife(S: Sites) {
+  const w = S.world; const pl = S.get('plaza'); if (!pl) return;
+  const c0 = pl.pos; const spots: Spot[] = []; const shops = ['stall:provisions', 'stall:weapons', 'stall:animals', 'stall:tailor', 'stall:curios'].map((id) => S.get(id)).filter(Boolean) as Site[];
+  const stalls = w.island.colliders.filter((c) => c.prop === 'market_stall' && Math.hypot(c.x - c0.x, c.z - c0.z) < 26);
+  let k = 0;
+  for (const c of stalls) {
+    // customer side: toward the shop anchor if one sits by this stall, else the stall's front
+    const shop = shops.find((s) => Math.hypot(s.pos.x - c.x, s.pos.z - c.z) < 3.2);
+    let f = front(c); if (shop) { const d = V(shop.pos.x - c.x, 0, shop.pos.z - c.z); if (d.lengthSq() > 0.01) f = d.normalize(); }
+    const r = V(f.z, 0, -f.x); const half = (c.type === 'box' ? Math.max(c.w ?? 2, c.d ?? 2) : (c.r ?? 1) * 2) / 2;
+    for (const side of [-0.7, 0.8]) {
+      const x = c.x + f.x * (half + 0.9) + r.x * side, z = c.z + f.z * (half + 0.9) + r.z * side;
+      if (!w.walkable(x, z) || !w.free(x, z, 0.35)) continue;
+      spots.push({ p: ground(S, V(x, 0, z)), face: Math.atan2(-f.x, -f.z) + side * 0.25 });
+    }
+    // clutter: a sack, a basket-bucket or a crate tucked at the stall's back corners (seeded, not on the customer side)
+    for (const sd of [-1, 1]) {
+      const h = Math.abs(Math.sin(c.x * 12.9 + c.z * 78.2 + sd * 3.1)) % 1; if (h < 0.35) continue;
+      const x = c.x - f.x * (half + 0.45) + r.x * sd * (half * 0.8), z = c.z - f.z * (half + 0.45) + r.z * sd * (half * 0.8);
+      if (!w.free(x, z, 0.45) || !w.walkable(x, z)) continue;
+      w.dress(h > 0.8 ? 'crate' : h > 0.6 ? 'sack' : 'barrel', x, z, h * 6.28, { seed: ++k });
+    }
+  }
+  // gossip knots: three spots facing a shared middle, on free ground around the square
+  for (let g = 0; g < 4; g++) {
+    const a = g * 1.9 + 0.6, R = 4.5 + (g % 2) * 2.5;
+    const m = w.freeSpot(c0.x + Math.sin(a) * R, c0.z + Math.cos(a) * R, 1.3, 3);
+    if (Math.hypot(m.x - c0.x, m.z - c0.z) > 11 || !w.walkable(m.x, m.z)) continue;
+    for (let i = 0; i < (g % 2 ? 2 : 3); i++) {
+      const b = a + i * (Math.PI * 2 / (g % 2 ? 2 : 3)); const x = m.x + Math.sin(b) * 0.8, z = m.z + Math.cos(b) * 0.8;
+      if (w.free(x, z, 0.3)) spots.push({ p: ground(S, V(x, 0, z)), face: b + Math.PI });
+    }
+  }
+  if (spots.length >= 4) { pl.spots = spots; pl.r = Math.max(pl.r, 8); }
+  // market edge: goods piled against walls and stalls around the square (only where something already stands close by,
+  // so the lanes stay open)
+  const KITS: [string, Record<string, unknown>][][] = [
+    [['crate_stack', {}], ['sack', {}], ['barrel', {}]], [['net', {}], ['rope_coil', {}], ['bucket', {}]], [['hay_bale', {}], ['sack', {}]],
+    [['barrel', {}], ['barrel', {}], ['crate', {}]], [['bench', {}], ['bucket', {}]], [['crate', {}], ['sack', {}], ['sack', {}]],
+  ];
+  let placed = 0;
+  for (let i = 0; i < 40 && placed < 7; i++) {
+    const a = i * 2.399, R = 8 + (i % 5) * 1.3; const x = c0.x + Math.sin(a) * R, z = c0.z + Math.cos(a) * R;
+    if (!w.walkable(x, z) || !w.free(x, z, 0.9) || w.free(x, z, 2.4) || w.onWalk(x, z)) continue;
+    if (spots.some((sp) => Math.hypot(sp.p.x - x, sp.p.z - z) < 2.2)) continue;
+    const kit = KITS[placed % KITS.length]; let j = 0;
+    for (const [name, o] of kit) {
+      const b = a + j * 1.7; const px = x + Math.sin(b) * (j ? 0.75 : 0), pz = z + Math.cos(b) * (j ? 0.75 : 0); j++;
+      if (j > 1 && !w.free(px, pz, 0.35)) continue;
+      w.dress(name, px, pz, a + j, { ...o, seed: 40 + placed * 7 + j });
+    }
+    placed++;
+  }
 }

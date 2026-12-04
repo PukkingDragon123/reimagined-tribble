@@ -41,6 +41,7 @@ export function mercyRock(B: IslandBuilder) {
   B.place('fence', -25.5, 1.3, 0.08, { len: 6.2, v: 2 }); B.place('fence', -28.8, 4.2, Math.PI / 2 + 0.08, { len: 5.6, v: 2 }); B.place('fence', -25.6, 6.9, 0.08, { len: 6.2, v: 2 });
   B.place('training_dummy', -27.8, 5.2, 0.4, { static: true, scale: 0.85 });   // the scarecrow
   B.anchor('garden', -22, 4.5);
+  for (const [x, z, n] of [[-19, 12.5, 10], [-8.5, 4.6, 8], [-21.5, 0.5, 8], [-29.6, 7.8, 7]] as const) B.flowerPatch(x, z, 1.2, n);
   B.place('well', -19.5, -1.5, 0.4);
   B.place('stool', -10.5, 14.2, 0); B.place('stool', -11.3, 15, 0.6);
   // ---- tutorial clearing
@@ -58,10 +59,17 @@ export function mercyRock(B: IslandBuilder) {
   if (sh) B.anchors.shrine = sh.points.use;
   B.place('bench', -11.5, -31, 0.9); B.place('flag', 1.5, -36.5, 0, { flag: 'flag_biscuit', h: 5 });
   B.anchor('meadow', 12, -24);
+  // the keeper's clutter round the tower foot (oil, rope, a spare lens crate, a mended net) and a garden gone wild:
+  // hibiscus / bougainvillea hedges hugging the knoll, ferns in the rock cracks, drifts of flowers on the yard
+  B.place('crate', 0.6, -40.2, 0.4, { v: 1 }); B.place('barrel', 1.4, -41.6, 0); B.place('barrel', 0.9, -42.6, 0.7);
+  B.place('rope_coil', -10.4, -39.4, 0.3); B.place('net', -11.8, -42.8, 1.2); B.place('lantern', -1.2, -37.6, 0.4, {}); B.place('bucket', -9.4, -37.6, 0.2);
+  for (let i = 0; i < 14; i++) { const a = 0.5 + (i / 14) * Math.PI * 2, r = 8.6 + (i % 3) * 1.4; const x = -5 + Math.cos(a) * r * 1.4, z = -40 + Math.sin(a) * r * 0.75; if (Math.abs(x + 5) < 4 && z > -36) continue; B.place('bush', x, z, a, { r: 0.8 + (i % 3) * 0.25, seed: 900 + i, far: i % 2 === 0 }); }
+  for (const [x, z, n] of [[-12, -35, 18], [2, -33.5, 16], [-9, -45, 12], [5, -44, 12], [-16, -40, 14], [-1, -29, 10]] as const) B.flowerPatch(x, z, 1.8, n);
+  B.scatter('fern', 60, { area: { x: -5, z: -40, r: 15 }, min: 0.2, s: [0.8, 1.4], pad: 0.4, opts: { variants: 4 } });
   // ---- shoreline rocks / sea stacks
   const stacks: [number, number, number, number][] = [[-30, -48, 2.2, 1], [14, -56, 1.6, 2], [41, -36, 1.8, 3], [-52, -14, 1.4, 4], [57, 8, 1.2, 5], [-44, 34, 1.1, 6], [30, 44, 0.9, 7]];
   for (const [x, z, s, seed] of stacks) B.place('sea_stack', x, z, seed, { h: 6 + s * 3.5, y: -2.2, far: true, seed, v: seed, tint: 'grey' });
-  for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2 + B.r() * 0.3; const r = 48 + B.r() * 6; const x = Math.cos(a) * r * 1.02, z = Math.sin(a) * r * 0.9; if (z > 24 && Math.abs(x) < 14) continue; B.place('rock', x, z, B.r() * 6, { v: Math.floor(B.r() * 6), scale: 0.8 + B.r() * 1.2, tint: 'grey', dy: -0.3, seed: i }); }
+  for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2 + B.r() * 0.3; const r = 48 + B.r() * 6; const x = Math.cos(a) * r * 1.02, z = Math.sin(a) * r * 0.9; if (z > 24 && Math.abs(x) < 14) continue; const sc = 0.8 + B.r() * 1.2; B.place('rock', x, z, B.r() * 6, { v: Math.floor(B.r() * 6), scale: sc, tint: 'grey', dy: -0.3, seed: i, far: sc > 1.4 }); }
   // scanned outcrops at the foot of the north cliffs, wave-cut shelves in the shallows, pebble patches on the beaches
   for (const [x, z, s, v] of [[-38, -40, 0.9, 0], [24, -47, 0.8, 2], [47, -14, 0.7, 3], [-50, -2, 0.7, 1]] as const) B.place('outcrop', x, z, v * 1.3, { scale: s, v, seed: v, tint: 'grey', far: true });
   B.place('reef', -24, -58, 0.4, { scale: 0.55, seed: 1, far: true }); B.place('reef', 48, -40, 2.2, { scale: 0.5, seed: 2, far: true });

@@ -65,7 +65,7 @@ const BASE = (o: Partial<Record<string, ClipCfg>> = {}): Record<string, ClipCfg>
 
 export const CREATURE_CFG: Record<CreatureId, CreatureCfg> = {
   woolwyrm: {
-    height: 1.1, radius: 0.62, glowBase: 0.25,
+    height: 1.05, radius: 0.7, glowBase: 0.25,
     eyes: { lid: 0.42, low: 0.12, off: [[0.18, 0.12], [-0.1, -0.2]] },
     look: { yaw: 38, pitch: 18 }, mouth: { bone: 'jaw', fwd: 0.9 },
     nodes: { nostril_l: ['head', [-0.05, 0.02, 0.42]], nostril_r: ['head', [0.05, 0.02, 0.42]], maw: ['jaw', [0, 0.05, 0.3]] },
@@ -87,7 +87,7 @@ export const CREATURE_CFG: Record<CreatureId, CreatureCfg> = {
     pool: { node: 'maw', r: 1.4, color: '#ff6a1f', base: 0.03 },
   },
   crabbit: {
-    height: 0.66, radius: 0.42, glowBase: 0,
+    height: 0.6, radius: 0.36, glowBase: 0,
     eyes: { lid: 0.08, low: 0.08 },
     look: { yaw: 45, pitch: 20 }, mouth: { bone: 'jaw', fwd: 0.7 },
     loco: { walk: 0.9, run: 2.6 },
@@ -99,7 +99,7 @@ export const CREATURE_CFG: Record<CreatureId, CreatureCfg> = {
     special: 'snip',
   },
   bellowhog: {
-    height: 0.86, radius: 0.55, glowBase: 0,
+    height: 0.86, radius: 0.6, glowBase: 0,
     eyes: { lid: 0.3, low: 0.15 },
     look: { yaw: 30, pitch: 15 }, mouth: { bone: 'nozzle', fwd: 0.35 },
     loco: { walk: 0.9, run: 3.0 },
@@ -110,7 +110,7 @@ export const CREATURE_CFG: Record<CreatureId, CreatureCfg> = {
     special: 'pump',
   },
   lanternray: {
-    height: 1.15, radius: 0.95, glowBase: 0.9,
+    height: 1.2, radius: 0.85, glowBase: 0.9,
     eyes: { lid: 0.18, low: 0.1 },
     look: { yaw: 22, pitch: 10 }, mouth: { bone: 'head', fwd: 0.6 },
     nodes: { body: ['chest', [0, 0, 0]] },
@@ -129,7 +129,7 @@ export const CREATURE_CFG: Record<CreatureId, CreatureCfg> = {
     pool: { node: 'body', r: 1.45, color: '#ffa640', base: 0.3 },
   },
   barnacow: {
-    height: 1.55, radius: 0.95, glowBase: 0,
+    height: 1.5, radius: 0.95, glowBase: 0,
     eyes: { lid: 0.34, low: 0.14 },
     look: { yaw: 35, pitch: 15 }, mouth: { bone: 'jaw', fwd: 0.9 },
     loco: { walk: 0.8, run: 2.6, swim: true },
@@ -143,7 +143,7 @@ export const CREATURE_CFG: Record<CreatureId, CreatureCfg> = {
     special: 'headbutt',
   },
   gulliath: {
-    height: 1.45, radius: 0.7, glowBase: 0,
+    height: 1.3, radius: 0.75, glowBase: 0,
     eyes: { lid: 0.36, low: 0.22 },
     look: { yaw: 50, pitch: 25 }, mouth: { bone: 'jaw', fwd: 1.2 },
     nodes: { beak: ['head', [0, 0, 0.3]] },
@@ -162,7 +162,7 @@ export const CREATURE_CFG: Record<CreatureId, CreatureCfg> = {
     special: 'dive_steal',
   },
   puffgrouse: {
-    height: 0.62, radius: 0.32, glowBase: 0,
+    height: 0.6, radius: 0.34, glowBase: 0,
     eyes: { lid: 0.12, low: 0.08 },
     look: { yaw: 60, pitch: 25 }, mouth: { bone: 'jaw', fwd: 0.8 },
     loco: { walk: 0.7, run: 4.2 },
@@ -177,7 +177,7 @@ export const CREATURE_CFG: Record<CreatureId, CreatureCfg> = {
     special: 'inflate',
   },
   snapjaw: {
-    height: 0.75, radius: 0.6, glowBase: 0,
+    height: 0.5, radius: 0.55, glowBase: 0,
     eyes: { lid: 0.3, low: 0.2 },
     look: { yaw: 35, pitch: 20 }, mouth: { bone: 'jaw', fwd: 1.0 },
     loco: { walk: 0.9, run: 2.4, swim: true },

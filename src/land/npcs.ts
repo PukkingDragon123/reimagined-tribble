@@ -30,6 +30,8 @@ export class NpcActor {
   barkCd = 8 + Math.random() * 20; wanderT = 4 + Math.random() * 8; step: RoutineStep | null = null;
   pending = false;
   /** queued route (one path per frame): destination, arrival callback, inside spot (ghosted last step) and its facing */
+  /** where this step put them (wandering stays near it) */
+  home = new THREE.Vector3();
   dest: THREE.Vector3 | null = null; arrive: (() => void) | null = null; inside = false; insideFace = 0;
   constructor(public id: string, public def: NpcDef | null, public idx: number, look: CharLook, o: { personality?: string; crowd?: boolean; recruit?: string } = {}) {
     this.actor = new Actor({ look, personality: o.personality ?? def?.personality ?? '', detail: def?.id === 'wake' ? 2 : 1, name: def?.name, weapon: look.weapon === 'none' ? null : undefined });
@@ -99,6 +101,7 @@ export class Town {
     // seats are shared: crowd members without a seat stand near the site instead
     const seated = !!spot?.anim && !this.npcs.some((o) => o !== n && o.mode !== 'off' && o.site === site && o.actor.state === spot.anim && o.actor.pos.distanceToSquared(spot.p) < 0.2);
     const useDest = spot && (seated || !spot.anim) ? dest : ctx.sites.pointIn(site, n.idx * 5 + 2, new THREE.Vector3())!;
+    n.home.copy(useDest);
     const arrive = () => {
       n.mode = site === 'offstage' ? 'off' : 'idle';
       if (n.mode === 'off') { n.actor.setVisible(false); return; }
@@ -165,7 +168,7 @@ export class Town {
       if (a.engaged) { a.drive(dt, ctx.world, 0, 0); continue; } // in a conversation: stand and talk
       if (n.mode === 'idle' && n.step?.wander && !a.moving && !n.pending && !a.talking) {
         n.wanderT -= dt;
-        if (n.wanderT <= 0) { n.wanderT = 6 + Math.random() * 10; const s = ctx.sites.get(n.site); if (s) { _v.set(s.pos.x + (Math.random() - 0.5) * 2 * n.step.wander, 0, s.pos.z + (Math.random() - 0.5) * 2 * n.step.wander); if (ctx.world.walkable(_v.x, _v.z) && ctx.world.free(_v.x, _v.z, a.radius)) { a.setState(''); a.walk([_v.clone()], () => { a.setState(n.step?.anim && n.step.anim !== 'sit_idle' ? n.step.anim : ''); }); } } }
+        if (n.wanderT <= 0) { n.wanderT = 6 + Math.random() * 10; const s = ctx.sites.get(n.site); if (s) { const wr = Math.min(n.step.wander, 2.5); _v.set(n.home.x + (Math.random() - 0.5) * 2 * wr, 0, n.home.z + (Math.random() - 0.5) * 2 * wr); if (ctx.world.walkable(_v.x, _v.z) && ctx.world.free(_v.x, _v.z, a.radius)) { a.setState(''); a.walk([_v.clone()], () => { a.setState(n.step?.anim && n.step.anim !== 'sit_idle' ? n.step.anim : ''); }); } } }
       }
       a.update(dt, ctx.world, a.camDist < 30 ? walkers : undefined);
       // notice the captain
