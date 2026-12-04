@@ -209,7 +209,11 @@ export class Kit {
   merge(o: Kit, m?: THREE.Matrix4) {
     const full = m ? _m.multiplyMatrices(this.top, m) : _m.copy(this.top); _n3.getNormalMatrix(full); const base = this.pos.length / 3;
     for (let i = 0; i < o.pos.length; i += 3) { _v.set(o.pos[i], o.pos[i + 1], o.pos[i + 2]).applyMatrix4(full); this.pos.push(_v.x, _v.y, _v.z); _nv.set(o.nrm[i], o.nrm[i + 1], o.nrm[i + 2]).applyMatrix3(_n3).normalize(); this.nrm.push(_nv.x, _nv.y, _nv.z); }
-    this.uv.push(...o.uv); this.col.push(...o.col); this.tile.push(...o.tile); this.fx.push(...o.fx);
+    // loops, not push(...spread): a merged town chunk holds hundreds of thousands of values (call stack limit)
+    for (let i = 0; i < o.uv.length; i++) this.uv.push(o.uv[i]);
+    for (let i = 0; i < o.col.length; i++) this.col.push(o.col[i]);
+    for (let i = 0; i < o.tile.length; i++) this.tile.push(o.tile[i]);
+    for (let i = 0; i < o.fx.length; i++) this.fx.push(o.fx[i]);
     for (const i of o.idx) this.idx.push(base + i);
     return this;
   }

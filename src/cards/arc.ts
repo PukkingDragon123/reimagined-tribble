@@ -29,8 +29,12 @@ void main(){
   float chev = smoothstep(0.0, 0.07, ch) * smoothstep(0.36, 0.24, ch) * smoothstep(1.0, 0.7, y);
   float core = exp(-y * y * 9.0);
   float ends = smoothstep(0.0, 0.1, vUv.x) * smoothstep(1.0, 0.94, vUv.x);
-  float a = clamp(chev * 0.95 + core * 0.3, 0.0, 1.0) * ends * uA;
-  gl_FragColor = vec4(uCol * a * (0.5 + chev * 1.2), a * 0.8);
+  // a dark under-stroke keeps the chevrons legible over bright decks and sails
+  float body = clamp(chev + core * 0.35, 0.0, 1.0);
+  float under = smoothstep(1.0, 0.55, y) * 0.35 * (1.0 - chev);
+  float a = clamp(body + under, 0.0, 1.0) * ends * uA;
+  vec3 col = uCol * (0.35 + chev * 0.9) * body;
+  gl_FragColor = vec4(col * ends * uA, a * 0.9);
 }`;
 const RING_FS = /* glsl */`
 uniform vec3 uCol; uniform float uTime, uA;
@@ -40,8 +44,9 @@ void main(){
   // dashed ring turning slowly, a soft glow under it
   float dash = smoothstep(0.08, 0.16, fract(vUv.x * 24.0 - uTime * 0.6)) * smoothstep(0.62, 0.54, fract(vUv.x * 24.0 - uTime * 0.6));
   float line = smoothstep(1.0, 0.35, y);
-  float a = (line * (0.35 + 0.65 * dash) + exp(-y * y * 2.0) * 0.18) * uA;
-  gl_FragColor = vec4(uCol * a * 1.3, a * 0.75);
+  float lit = line * (0.3 + 0.7 * dash);
+  float a = clamp(lit + smoothstep(1.0, 0.2, y) * 0.3, 0.0, 1.0) * uA;
+  gl_FragColor = vec4(uCol * lit * uA * 0.9, a * 0.8);
 }`;
 const RING_VS = /* glsl */`
 attribute vec3 aIn; attribute float aS; attribute float aT;
@@ -71,7 +76,7 @@ export class TargetArc {
     for (let i = 0; i <= SEG; i++) { t[i * 2] = t[i * 2 + 1] = i / SEG; s[i * 2] = -1; s[i * 2 + 1] = 1; if (i < SEG) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((SEG + 1) * 6), 3));
     g.setAttribute('aT', new THREE.BufferAttribute(t, 1)); g.setAttribute('aS', new THREE.BufferAttribute(s, 1)); g.setIndex(idx);
-    this.arcU = { uP0: { value: new THREE.Vector3() }, uP1: { value: new THREE.Vector3() }, uP2: { value: new THREE.Vector3() }, uW0: { value: 7 }, uW1: { value: 13 },
+    this.arcU = { uP0: { value: new THREE.Vector3() }, uP1: { value: new THREE.Vector3() }, uP2: { value: new THREE.Vector3() }, uW0: { value: 11 }, uW1: { value: 18 },
       uCol: { value: new THREE.Vector3(1, 1, 1) }, uTime: { value: 0 }, uLen: { value: 400 }, uA: { value: 0 } };
     const am = new THREE.ShaderMaterial({ uniforms: this.arcU, vertexShader: ARC_VS, fragmentShader: ARC_FS, ...blend });
     const arc = new THREE.Mesh(g, am); arc.frustumCulled = false; arc.renderOrder = 51; this.group.add(arc); this.own.push(g, am);
@@ -81,7 +86,7 @@ export class TargetArc {
     const rs = new Float32Array(n), rt = new Float32Array(n), ri: number[] = [];
     for (let i = 0; i <= RING; i++) { rs[i * 2] = -1; rs[i * 2 + 1] = 1; rt[i * 2] = rt[i * 2 + 1] = i / RING; if (i < RING) { const k = i * 2; ri.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
     rg.setAttribute('position', this.ringPos); rg.setAttribute('aIn', this.ringIn); rg.setAttribute('aS', new THREE.BufferAttribute(rs, 1)); rg.setAttribute('aT', new THREE.BufferAttribute(rt, 1)); rg.setIndex(ri);
-    this.ringU = { uCol: this.arcU.uCol, uTime: this.arcU.uTime, uA: { value: 0 }, uW: { value: 3.5 } };
+    this.ringU = { uCol: this.arcU.uCol, uTime: this.arcU.uTime, uA: { value: 0 }, uW: { value: 4.5 } };
     const rm = new THREE.ShaderMaterial({ uniforms: this.ringU, vertexShader: RING_VS, fragmentShader: RING_FS, ...blend });
     this.ringMesh = new THREE.Mesh(rg, rm); this.ringMesh.frustumCulled = false; this.ringMesh.renderOrder = 50; this.group.add(this.ringMesh); this.own.push(rg, rm);
     this.group.visible = false;

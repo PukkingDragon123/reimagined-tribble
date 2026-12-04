@@ -307,9 +307,18 @@ export interface ForestOpts {
   view?: { x: number; z: number; yaw: number };
   /** puddles: [x, z, r] */
   puddles?: [number, number, number][];
+  /** whole trees grown giant (Poly Haven tree models, scaled): [x, z, scale, 0 = tall | 1 = wide] */
+  giants?: [number, number, number, number][];
+  /** a hollow in the floor: flat bottom (depth below 0) inside r0, rising to the rim at r1 */
+  bowl?: { x: number; z: number; r0: number; r1: number; depth: number };
   shadows?: boolean;
 }
-export interface Forest { group: THREE.Group; trunks: THREE.Mesh[]; update(dt: number): void; dispose(): void }
+export interface Forest {
+  group: THREE.Group; trunks: THREE.Mesh[];
+  /** floor height at (x, z) */
+  groundY(x: number, z: number): number;
+  update(dt: number): void; dispose(): void;
+}
 
 export async function buildForest(o: ForestOpts): Promise<Forest> {
   const R = new Rng((o.seed ?? 7) * 104729 + 3);
@@ -318,6 +327,13 @@ export async function buildForest(o: ForestOpts): Promise<Forest> {
   const clear = o.clear ?? [];
   const isClear = (x: number, z: number, pad = 0) => clear.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r + pad) || o.trunks.some((t) => Math.hypot(x - t.x, z - t.z) < t.r * 1.15 + pad);
   const view = o.view ?? { x: 0, z: 30, yaw: Math.PI };
+  const bowl = o.bowl;
+  const groundY = (x: number, z: number) => {
+    const flat = Math.min(...clear.map(([cx, cz, r]) => clamp((Math.hypot(x - cx, z - cz) - r) / 10)), 1);
+    let y = ((valueNoise(x * 0.06, z * 0.06, 4) - 0.5) * 1.6 + (valueNoise(x * 0.2, z * 0.2, 5) - 0.5) * 0.35) * flat - 0.05;
+    if (bowl) { const k = clamp((Math.hypot(x - bowl.x, z - bowl.z) - bowl.r0) / (bowl.r1 - bowl.r0)); y -= bowl.depth * (1 - k * k * (3 - 2 * k)); }
+    return y;
+  };
   /** a random ground point in the view wedge: distance d0..d1, half-angle spread */
   const inView = (d0: number, d1: number, spread: number) => {
     const d = d0 + (d1 - d0) * Math.pow(R.next(), 0.8), a = view.yaw + (R.next() - 0.5) * 2 * spread;
@@ -330,30 +346,26 @@ export async function buildForest(o: ForestOpts): Promise<Forest> {
   for (const s of o.trunks) {
     const g = trunkGeometry(s); disposables.push(g);
     const m = new THREE.Mesh(g, bark); m.castShadow = o.shadows !== false; m.receiveShadow = true; m.name = 'trunk';
+    // stand on the floor's lowest point under the trunk (the uphill side buries its flare)
+    let low = groundY(s.x, s.z);
+    for (let k = 0; k < 8; k++) low = Math.min(low, groundY(s.x + Math.cos(k * 0.785) * s.r * 0.9, s.z + Math.sin(k * 0.785) * s.r * 0.9));
+    m.position.y = low;
     group.add(m); trunks.push(m);
   }
 
   // ---- floor: leaf litter with moss drifts, gently undulating, wet
   const gg = new THREE.PlaneGeometry(260, 260, 130, 130).rotateX(-Math.PI / 2);
   const gp = gg.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < gp.count; i++) {
-    const x = gp.getX(i), z = gp.getZ(i);
-    const flat = Math.min(...clear.map(([cx, cz, r]) => clamp((Math.hypot(x - cx, z - cz) - r) / 10)), 1);
-    gp.setY(i, ((valueNoise(x * 0.06, z * 0.06, 4) - 0.5) * 1.6 + (valueNoise(x * 0.2, z * 0.2, 5) - 0.5) * 0.35) * flat - 0.05);
-  }
+  for (let i = 0; i < gp.count; i++) gp.setY(i, groundY(gp.getX(i), gp.getZ(i)));
   gg.computeVertexNormals();
   const garm = forestTex('models/terrain/forest_leaves_02_arm.jpg', false, 52);
   const groundMat = new THREE.MeshStandardMaterial({
     map: forestTex('models/terrain/forest_leaves_02_diff.jpg', true, 52), normalMap: forestTex('models/terrain/forest_leaves_02_nor.jpg', false, 52),
     roughnessMap: garm, aoMap: garm, color: 0xb0a898, normalScale: new THREE.Vector2(1.3, 1.3),
   });
-  mossWet(groundMat, forestTex('models/terrain/mossy_rock_diff.jpg', true), { scale: 0.18, tint: new THREE.Color(0.85, 0.95, 0.7), attr: false });
+  mossWet(groundMat, forestTex('models/terrain/mossy_rock_diff.jpg', true), { scale: 0.18, tint: new THREE.Color(0.52, 0.6, 0.42), attr: false });
   const ground = new THREE.Mesh(gg, groundMat); ground.receiveShadow = true; ground.name = 'forestFloor';
   group.add(ground); disposables.push(gg, groundMat);
-  const groundY = (x: number, z: number) => {
-    const flat = Math.min(...clear.map(([cx, cz, r]) => clamp((Math.hypot(x - cx, z - cz) - r) / 10)), 1);
-    return ((valueNoise(x * 0.06, z * 0.06, 4) - 0.5) * 1.6 + (valueNoise(x * 0.2, z * 0.2, 5) - 0.5) * 0.35) * flat - 0.05;
-  };
 
   // ---- puddles (rain rings)
   const pm = puddleMaterial(); disposables.push(pm);
@@ -404,8 +416,9 @@ export async function buildForest(o: ForestOpts): Promise<Forest> {
   for (let i = 0; i < 34; i++) {
     const [x, z] = inView(26, 120, 1.25);
     if (isClear(x, z, 6)) continue;
-    put(L, i % 3 ? 'tree_wide' : 'tree_tall', x, z, R.range(0, TAU), R.range(2.6, 4.2), 0.08, '#6f7a62');
+    put(L, i % 3 ? 'tree_wide' : 'tree_tall', x, z, R.range(0, TAU), R.range(2.6, 4.2), 0.08, '#4f5a46');
   }
+  for (const [x, z, sc, kind] of o.giants ?? []) put(L, kind ? 'tree_wide_far' : 'tree_tall_far', x, z, R.range(0, TAU), sc, 0.04, '#3e4838', -0.4);
   for (const [name, k] of L) group.add(instanceModel(name, k.m, { shadows: o.shadows !== false && !name.startsWith('bush') && !name.startsWith('fern'), tints: k.t }));
 
   const [gr, fe] = await plantsP;
@@ -413,7 +426,7 @@ export async function buildForest(o: ForestOpts): Promise<Forest> {
 
   let t = 0;
   return {
-    group, trunks,
+    group, trunks, groundY,
     update(dt) { t += dt; pm.userData.U.uRipT.value = t; },
     dispose() {
       group.removeFromParent();

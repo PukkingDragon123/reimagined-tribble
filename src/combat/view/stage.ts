@@ -28,7 +28,7 @@ function pbr(dir: string, id: string, rep: number, o: THREE.MeshStandardMaterial
   return new THREE.MeshStandardMaterial({ map: pbrTex(dir, id, 'diff', true, rep), normalMap: pbrTex(dir, id, 'nor', false, rep), roughnessMap: pbrTex(dir, id, 'arm', false, rep), aoMap: pbrTex(dir, id, 'arm', false, rep), roughness: 1, metalness: 0, ...o });
 }
 
-export interface ShipView { slot: ShipSlot; model: ShipModel; pitch: number; roll: number; heave: number; mat: THREE.Matrix4; inv: THREE.Matrix4; sails: THREE.Mesh | null; fade: FadeUniforms }
+export interface ShipView { slot: ShipSlot; model: ShipModel; pitch: number; roll: number; heave: number; mat: THREE.Matrix4; inv: THREE.Matrix4; sails: THREE.Mesh | null; fade: FadeUniforms; sailFade: FadeUniforms; rigFade: FadeUniforms }
 interface RopeView { link: Link; mesh: THREE.Mesh; end: THREE.Vector3 }
 
 export class Stage {
@@ -44,7 +44,7 @@ export class Stage {
   sim!: Sim;
   bobScale = 0.32;
   private t = 0;
-  private fadeMats: THREE.Material[] = [];
+  private fadeMats: THREE.Material[] = []; private ropeFade = fadeUniforms();
 
   /** sky / sea / weather / island: before the sim (island arenas need the ground) */
   prepare(def: EncounterDef) {
@@ -80,10 +80,16 @@ export class Stage {
       model.group.position.set(s.x, 0, s.z);
       model.group.traverse((o) => { const mm = o as THREE.Mesh; if (mm.isMesh) { mm.castShadow = true; mm.receiveShadow = true; } });
       this.scene.add(model.group);
-      let sails: THREE.Mesh | null = null; model.group.traverse((o) => { if (o.name === 'sails') sails = o as THREE.Mesh; });
+      let sails: THREE.Mesh | null = null, rig: THREE.Object3D | null = null;
+      model.group.traverse((o) => { if (o.name === 'sails') sails = o as THREE.Mesh; else if (o.name === 'rigging') rig = o; });
       // the rig above head height dissolves under the high camera (shadows keep the full rig)
-      const fade = fadeUniforms(); addHeightFade(model.group, fade, this.fadeMats);
-      const sv: ShipView = { slot: s, model, pitch: 0, roll: 0, heave: 0, mat: new THREE.Matrix4(), inv: new THREE.Matrix4(), sails, fade };
+      // (the canvas goes first and lowest: a sail is a wall between the camera and the deck)
+      // (long diagonal rigging would read as dotted lines through a tall fade band: it goes just above the rails)
+      const fade = fadeUniforms(), sailFade = fadeUniforms(), rigFade = fadeUniforms();
+      if (sails) addHeightFade(sails, sailFade, this.fadeMats);
+      if (rig) addHeightFade(rig, rigFade, this.fadeMats);
+      addHeightFade(model.group, fade, this.fadeMats, (me) => me !== sails && me !== rig);
+      const sv: ShipView = { slot: s, model, pitch: 0, roll: 0, heave: 0, mat: new THREE.Matrix4(), inv: new THREE.Matrix4(), sails, fade, sailFade, rigFade };
       this.ships.push(sv);
       for (const r of s.rails) if (r?.broken) model.rails[r.i]?.break();
     }
@@ -122,7 +128,7 @@ export class Stage {
   private rope(L: Link) {
     const mat = pbr('models/ship', 'rough_linen', 1, { color: 0xb39a6a });
     const g = new THREE.CylinderGeometry(0.028, 0.028, 1, 6, 1, true); g.translate(0, 0.5, 0);
-    const mesh = new THREE.Mesh(g, mat); mesh.castShadow = true; this.scene.add(mesh);
+    const mesh = new THREE.Mesh(g, mat); mesh.castShadow = true; this.scene.add(mesh); addHeightFade(mesh, this.ropeFade, this.fadeMats);
     const r: RopeView = { link: L, mesh, end: L.a.clone().setY(L.a.y + 1.1) };
     this.ropes.push(r);
   }
@@ -184,9 +190,12 @@ export class Stage {
       m.update(dt, night);
       // the rig dissolves from just above head height; a low (cutscene) camera sees the whole ship
       const deckW = g.position.y + m.deckY, above = camera.position.y - deckW;
-      v.fade.uCbY0.value = deckW + 2.4; v.fade.uCbLen.value = 4.5;
-      v.fade.uCbAmt.value = damp(v.fade.uCbAmt.value, THREE.MathUtils.smoothstep(above, 4.5, 8.5), 4, dt);
+      v.fade.uCbY0.value = deckW + 2.2; v.fade.uCbLen.value = 2.4;
+      v.fade.uCbAmt.value = damp(v.fade.uCbAmt.value, THREE.MathUtils.smoothstep(above, 4.0, 7.5), 4, dt);
+      v.sailFade.uCbY0.value = deckW + 0.5; v.sailFade.uCbLen.value = 1.2; v.sailFade.uCbAmt.value = v.fade.uCbAmt.value;
+      v.rigFade.uCbY0.value = deckW + 1.0; v.rigFade.uCbLen.value = 0.7; v.rigFade.uCbAmt.value = v.fade.uCbAmt.value;
     }
+    if (this.ships.length) { const f = this.ships[0].fade, r = this.ropeFade; r.uCbY0.value = f.uCbY0.value + 0.3; r.uCbLen.value = 0.9; r.uCbAmt.value = f.uCbAmt.value; }
     // planks ride between the hulls
     for (const o of this.planks) { const L = o.userData.link as Link; const va = this.shipView(L.ra), vb = this.shipView(L.rb); if (!va || !vb) continue; o.position.y = (va.heave + vb.heave) / 2 + (L.a.y + L.b.y) / 2 + 0.04; }
     // ropes: from the pivot to whoever swings on them, else tied off at the near end

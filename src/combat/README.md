@@ -109,7 +109,8 @@ B dodge · LB block · X interact/throw · Y companion · RB cycle crew · LT wh
 ## Modes
 - `combat` (src/scenes/combat.mode.ts): params `{ enc, seed?, ret?, retParams?, autoplay? }`; on end goes to `ret`
   (default `'sail'`, else menu) with `{ ...retParams, battle: BattleResult }`; defeat goes to `'rewind'` if registered.
-- `combatlab` (src/scenes/dev/combatlab.mode.ts): `#dev=combatlab&enc=<id>&seed=&auto=1&hud=0&zoom=&yaw=&freeze=<s>&slow=<k>&loop=0&script=0`.
+- `combatlab` (src/scenes/dev/combatlab.mode.ts): `#dev=combatlab&enc=<id>&seed=&auto=1&hud=0&zoom=&yaw=&freeze=<s>&slow=<k>&loop=0&script=0&ff=<k>&warp=<s>`
+  (`ff` = sim fast-forward x k, `warp` = run the whole battle s seconds ahead on load: headless SwiftShader renders ~1-3 fps).
   Keys N/B next/prev encounter, K kill foes, H HUD, T captain autopilot. `window.__combat = { battle, sim, cards, director,
   presenter, restart(enc?), next(d) }`.
 
@@ -118,7 +119,8 @@ B dodge · LB block · X interact/throw · Y companion · RB cycle crew · LT wh
   AI (roles, targets, morale, barks), skills (crew cards + foe specials with telegraphs), physics chaos (knockback,
   launch/ragdoll, overboard + swim + climb, breakables, fire spread + rain/water, kegs, throwables, ropes, planks).
   Emits `SimEvent`s; `Battle.update` forwards them to `director.dispatch`, the bus, then `presenter.drain()`.
-- `view/`: `stage` (sea/ships/island/ring + sim to bobbing-deck transform), `bodies` (chars rigs / creatures, ragdoll),
+- `view/`: `stage` (sea/ships/island/ring + sim to bobbing-deck transform; `fade.ts` dissolves each ship's rig above head
+  height with an ordered dither on cloned materials so the deck stays readable from the high camera), `bodies` (chars rigs / creatures, ragdoll),
   `presenter` (events to anims, VFX, SFX, hitstop, numbers, barks), `decals` (telegraphs, rings), `camera`, `player`, `hud`.
 - Hitstop: engine dt is 0 during hitstop, so sim, bodies and FX freeze; the camera runs on real dt.
 - Headless test: `node src/combat/test/run.mjs` (bundles sim.test.ts with rolldown; runs every encounter on autoplay, a

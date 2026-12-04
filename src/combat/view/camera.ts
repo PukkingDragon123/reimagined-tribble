@@ -9,7 +9,7 @@ export interface CamShot { pos: THREE.Vector3; look: THREE.Vector3; fov?: number
 export class BattleCamera {
   cam = new THREE.PerspectiveCamera(38, 16 / 9, 0.3, 3000);
   focus = new THREE.Vector3(); look = new THREE.Vector3();
-  yaw = 2.55; pitch = 0.9; dist = 17; minD = 8; maxD = 34;
+  yaw = 2.55; pitch = 0.88; dist = 15.5; minD = 8; maxD = 34;
   tactical = false; tac = 0;
   /** scripted shot (director); null = gameplay camera */
   shot: CamShot | null = null; private shotK = 0; private from = { pos: new THREE.Vector3(), look: new THREE.Vector3() };

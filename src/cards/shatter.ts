@@ -28,7 +28,7 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0);
 }`;
 const SHARD_FS = /* glsl */`
-uniform sampler2D tSnap; uniform vec3 uKey, uN0, uEdge; uniform float uT, uBurn; uniform vec2 uIgn;
+uniform sampler2D tSnap; uniform vec3 uKey, uN0, uEdge; uniform float uT, uBurn, uSpec; uniform vec2 uIgn;
 varying vec2 vUv, vP; varying float vA; varying vec3 vN;
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -39,7 +39,10 @@ void main(){
   if (s.a < 0.01) discard;
   vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
   float l0 = 0.4 + 0.6 * max(dot(uN0, uKey), 0.0), l1 = 0.4 + 0.6 * max(dot(N, uKey), 0.0);
-  vec3 c = gl_FrontFacing ? s.rgb * (l1 / l0) : uEdge * s.a * (0.25 + 0.4 * l1);
+  vec3 c = gl_FrontFacing ? s.rgb * (l1 / l0) : s.rgb * 0.3 * (0.4 + l1) + uEdge * s.a * 0.06;
+  // metal / glass pieces flash as they turn through the key light's mirror angle
+  vec3 Rv = reflect(vec3(0.0, 0.0, -1.0), N);
+  c += mix(uEdge, vec3(1.0), 0.5) * pow(max(dot(Rv, uKey), 0.0), 18.0) * 2.5 * uSpec * s.a * step(0.001, uT);
   float a = s.a * vA;
   if (uBurn > 0.0) {
     // an ember front eats the card from the ignition point; a char band and a glowing lip run ahead of the hole
@@ -137,25 +140,25 @@ function tear(r: () => number): V2[][] {
 
 // ------------------------------------------------------------------------------------------------ kinds
 interface Spray { kind: 0 | 1 | 2 | 3; n: number; col: [number, number, number]; col2?: [number, number, number]; size: [number, number]; speed: [number, number]; life: [number, number]; up?: number; g?: number; spread?: number; from?: 'edge' | 'all' | 'centre' }
-interface Recipe { pieces(r: () => number): V2[][]; ox: number; oy: number; speed: [number, number]; spin: number; life: [number, number]; g: number; out?: number; dir?: [number, number]; burn?: number; sprays: Spray[] }
+interface Recipe { pieces(r: () => number): V2[][]; ox: number; oy: number; speed: [number, number]; spin: number; life: [number, number]; g: number; out?: number; dir?: [number, number]; burn?: number; spec?: number; sprays: Spray[] }
 const RECIPES: Record<ShatterKind, Recipe> = {
-  splinter: { pieces: (r) => strips(r, -0.95, 8, 2, 0.35), ox: -0.1, oy: 0.1, speed: [0.5, 1.4], spin: 9, life: [0.6, 0.9], g: 3.2, dir: [0.55, -0.35],
-    sprays: [{ kind: 0, n: 46, col: [3.2, 3.4, 4.2], col2: [3.6, 2.4, 1.1], size: [3, 6], speed: [1.2, 3.2], life: [0.2, 0.45], g: 2, from: 'edge' }] },
-  powder: { pieces: (r) => radial(r, 0.16, -0.12, 11, [0, 0.16, 0.38, 0.62, 1.6]), ox: 0.16, oy: -0.12, speed: [0.9, 2.2], spin: 8, life: [0.55, 0.85], g: 2.6, out: 1,
+  splinter: { pieces: (r) => strips(r, -0.95, 8, 2, 0.35), ox: -0.1, oy: 0.1, speed: [0.9, 2.1], spin: 11, life: [0.45, 0.75], g: 4.5, dir: [0.55, -0.35], spec: 1.4,
+    sprays: [{ kind: 0, n: 56, col: [3.2, 3.4, 4.2], col2: [3.6, 2.4, 1.1], size: [4, 8], speed: [1.6, 3.8], life: [0.2, 0.45], g: 2, from: 'edge' }] },
+  powder: { pieces: (r) => radial(r, 0.16, -0.12, 11, [0, 0.16, 0.38, 0.62, 1.6]), ox: 0.16, oy: -0.12, speed: [1.2, 2.8], spin: 9, life: [0.5, 0.8], g: 3.4, out: 1, spec: 0.6,
     sprays: [{ kind: 1, n: 26, col: [0.32, 0.3, 0.28], size: [22, 46], speed: [0.25, 0.8], life: [0.6, 1.1], up: 0.35, g: -0.25, from: 'centre' },
       { kind: 0, n: 30, col: [4, 2.2, 0.7], size: [3, 6], speed: [1.5, 3.5], life: [0.15, 0.35], g: 1.5, from: 'centre' }] },
-  burst: { pieces: (r) => radial(r, 0, 0.04, 9, [0, 0.24, 0.55, 1.6]), ox: 0, oy: 0.04, speed: [1.0, 2.0], spin: 7, life: [0.55, 0.85], g: 3, out: 1,
+  burst: { pieces: (r) => radial(r, 0, 0.04, 9, [0, 0.24, 0.55, 1.6]), ox: 0, oy: 0.04, speed: [1.3, 2.6], spin: 8, life: [0.5, 0.8], g: 4, out: 1, spec: 0.15,
     sprays: [{ kind: 2, n: 22, col: [0.28, 0.17, 0.1], size: [5, 9], speed: [0.8, 2.2], life: [0.4, 0.7], g: 3.5, from: 'all' },
       { kind: 1, n: 10, col: [0.5, 0.42, 0.34], size: [26, 40], speed: [0.2, 0.5], life: [0.4, 0.7], g: -0.2, from: 'centre' }] },
-  claw: { pieces: (r) => strips(r, 1.05, 4, 2, 0.25), ox: 0.1, oy: -0.1, speed: [0.6, 1.5], spin: 6, life: [0.6, 0.9], g: 3.2, dir: [-0.5, -0.4],
+  claw: { pieces: (r) => strips(r, 1.05, 4, 2, 0.25), ox: 0.1, oy: -0.1, speed: [0.9, 1.9], spin: 7, life: [0.5, 0.8], g: 4, dir: [-0.5, -0.4], spec: 0.1,
     sprays: [{ kind: 2, n: 20, col: [0.36, 0.24, 0.14], size: [4, 8], speed: [0.8, 2.0], life: [0.4, 0.7], g: 3.5, from: 'all' }] },
-  planks: { pieces: (r) => strips(r, 0, 7, 2, 0.15), ox: 0, oy: 0.2, speed: [0.4, 1.1], spin: 5, life: [0.7, 1.0], g: 4.2, out: 0.6,
+  planks: { pieces: (r) => strips(r, 0, 7, 2, 0.15), ox: 0, oy: 0.2, speed: [0.6, 1.5], spin: 6, life: [0.6, 0.9], g: 5, out: 0.6, spec: 0.1,
     sprays: [{ kind: 2, n: 26, col: [0.34, 0.24, 0.15], col2: [0.55, 0.42, 0.28], size: [4, 9], speed: [0.8, 2.2], life: [0.4, 0.8], g: 4, from: 'all' },
       { kind: 1, n: 8, col: [0.45, 0.4, 0.34], size: [24, 36], speed: [0.15, 0.4], life: [0.5, 0.8], g: -0.15, from: 'all' }] },
   burn: { pieces: () => [rect()], ox: 0, oy: -0.62, speed: [0, 0], spin: 0, life: [1.2, 1.2], g: 0, burn: 1.45,
     sprays: [{ kind: 0, n: 70, col: [4.2, 1.6, 0.35], col2: [3.4, 0.9, 0.18], size: [3, 6], speed: [0.2, 0.7], life: [0.5, 1.0], up: 1.1, g: -0.6, from: 'all' },
       { kind: 1, n: 12, col: [0.16, 0.13, 0.12], size: [30, 52], speed: [0.15, 0.4], life: [0.7, 1.2], up: 0.5, g: -0.4, from: 'all' }] },
-  splash: { pieces: (r) => radial(r, 0, 0.1, 10, [0, 0.3, 0.7, 1.6]), ox: 0, oy: 0.1, speed: [0.9, 1.8], spin: 6, life: [0.3, 0.5], g: 3.5, out: 1,
+  splash: { pieces: (r) => radial(r, 0, 0.1, 10, [0, 0.3, 0.7, 1.6]), ox: 0, oy: 0.1, speed: [1.1, 2.2], spin: 7, life: [0.3, 0.5], g: 4, out: 1, spec: 1.2,
     sprays: [{ kind: 3, n: 70, col: [1.3, 1.7, 1.8], col2: [0.5, 1.1, 1.2], size: [4, 10], speed: [1.0, 2.8], life: [0.35, 0.7], up: 0.6, g: 5, from: 'all' }] },
   tear: { pieces: (r) => tear(r), ox: 0, oy: 0, speed: [0.35, 0.6], spin: 2.2, life: [0.8, 1.0], g: 2.4,
     sprays: [{ kind: 2, n: 14, col: [0.92, 0.86, 0.72], size: [4, 7], speed: [0.4, 1.2], life: [0.4, 0.8], g: 2.5, from: 'centre' }] },
@@ -238,7 +241,7 @@ export function shatter(card: Card, kind: ShatterKind = STYLE[card.type].shatter
   g.setAttribute('aW', new THREE.Float32BufferAttribute(AW, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(AD, 2));
   const n0 = new THREE.Vector3(0, 0, 1).transformDirection(M);
   const U = { tSnap: { value: snap.rt.texture }, uT: { value: 0 }, uG: { value: R.g }, uKey: { value: overlay.lights.key.position.clone().normalize() }, uN0: { value: n0 },
-    uEdge: { value: new THREE.Color(st.edge) }, uBurn: { value: R.burn ?? 0 }, uIgn: { value: new THREE.Vector2(R.ox, R.oy) } };
+    uEdge: { value: new THREE.Color(st.edge) }, uBurn: { value: R.burn ?? 0 }, uSpec: { value: R.spec ?? 0 }, uIgn: { value: new THREE.Vector2(R.ox, R.oy) } };
   const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: SHARD_VS, fragmentShader: SHARD_FS, side: THREE.DoubleSide, transparent: true, depthWrite: false,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 40; group.add(mesh); own.push(g, m);

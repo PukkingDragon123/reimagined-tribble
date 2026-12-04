@@ -46,6 +46,9 @@ export function wreckReef(B: IslandBuilder) {
   wreck.group.userData.dispose = () => wreck.dispose();
   if (!B.dry) { B.extras.add(wreck.group); B.colliders.push({ type: 'box', w: wreck.beam * 0.9, d: wreck.length * 0.85, h: 4, x: 6, z: -31, rot: 2.6, prop: 'wreck' }); }
   B.anchor('wreck', 4, -24);
+  // the second ship to die here: her snapped mast, fallen yard and torn sail on the west beach (set piece), ribs in the sand
+  const wm = B.piece('wreck_mast', -15.5, 11.5, -0.75, { dy: -0.25, far: true });
+  if (wm) { B.anchors.mast = wm.points.spawn; B.anchors.salvage = wm.points.loot; }
   // her cargo, washed up the south beach
   B.anchor('spawn', 3, 19); B.anchors.dock = new THREE.Vector3(4, 0, 27);
   B.place('cannon', -2.5, 13.5, 2.2, { dy: -0.12 }); B.place('cannonball_pile', -1, 12, 0.4);

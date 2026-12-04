@@ -8,15 +8,15 @@
 import * as THREE from 'three';
 import type { IslandDef } from '../data/islands';
 import { ISLAND } from '../data/islands';
-import { IslandBuilder, walkTop, type WorldCollider, type WorldWalk, type IslandAnchors } from './island/builder';
-import type { NavGrid } from './island/nav';
+import { IslandBuilder, walkTop, type WorldCollider, type WorldWalk, type IslandAnchors, type IslandPiece } from './island/builder';
+import { NavGrid } from './island/nav';
+import { setpiece } from './setpieces';
 import type { PropInfo, PropLight } from './props/core';
 import { WORLD } from './props/worldmat';
 import { LAYOUTS, genericIsland } from './island/layouts';
 
-export type { WorldCollider, WorldWalk, IslandAnchors };
-export { IslandBuilder };
-export { NavGrid } from './island/nav';
+export type { WorldCollider, WorldWalk, IslandAnchors, IslandPiece };
+export { IslandBuilder, NavGrid };
 
 export interface IslandSea { x: number; z: number; r: number; rz: number; rot: number; shelf: number }
 export interface IslandModel {
@@ -35,7 +35,13 @@ export interface IslandModel {
   colliders: WorldCollider[];
   walks: WorldWalk[];
   anchors: IslandAnchors;
+  /** 1 m walkability grid + A* (near only); rebuilt once late GLB set pieces have filled in (see ready) */
   navGrid: NavGrid | null;
+  /** the set pieces on the island (lighthouse, docks, ribs, arena, fort...): name, object, island-space points */
+  pieces: IslandPiece[];
+  /** resolves when every set piece is complete (GLB pieces load async unless preloadIsland() ran first): colliders,
+   *  walks, anchors and navGrid are final then. Already resolved when nothing was pending. */
+  ready: Promise<void>;
   lights: PropLight[];
   fx: PropInfo['fx'];
   /** best-fit shoreline ellipse, island-local (see islandSea for world space) */
@@ -47,6 +53,25 @@ export interface IslandModel {
 }
 
 const _cache = new Map<string, IslandSea>();
+const nextTick = () => new Promise<void>((r) => setTimeout(r, 0));
+/** Load + build everything an island's set pieces need (GLBs, templates for the exact options it uses), so that
+ *  buildIsland() is complete at once (no late fill, no hitch). Call it on a loading screen / transition. */
+export async function preloadIsland(def: IslandDef | string): Promise<void> {
+  const D = typeof def === 'string' ? ISLAND[def] : def; if (!D) return;
+  const B = new IslandBuilder(D, 'far'); B.dry = true; B.collectAll = true; (LAYOUTS[D.id] ?? genericIsland)(B);
+  if (!_cache.has(D.id)) _cache.set(D.id, { ...B.sea });
+  const seen = new Set<string>();
+  for (const u of B.pieceUse) {
+    const k = u.name + JSON.stringify(u.o); if (seen.has(k)) continue; seen.add(k);
+    try {
+      const g = u.make ? u.make() : setpiece(u.name, u.o); const rd: Promise<unknown>[] = [];
+      g.traverse((c) => { if (c.userData.ready) rd.push(c.userData.ready as Promise<unknown>); }); await Promise.all(rd);
+    } catch (e) { console.warn('[island] preload', u.name, e); }
+    await nextTick();
+  }
+}
+/** preloadIsland for several islands (default: every island) */
+export async function preloadIslands(ids: string[] = Object.keys(ISLAND)): Promise<void> { for (const id of ids) await preloadIsland(id); }
 /** world-space shoreline ellipse for GFX-SEA's ocean.setIslands (cheap: cached per island; builds the terrain once). */
 export function islandSea(def: IslandDef): IslandSea {
   let s = _cache.get(def.id);
@@ -59,7 +84,7 @@ export function buildIsland(def: IslandDef | string, o: { detail?: 'near' | 'far
   const detail = o.detail ?? 'near';
   const B = new IslandBuilder(D, detail);
   (LAYOUTS[D.id] ?? genericIsland)(B);
-  const { group, nav, ticks, drawEstimate } = B.finish();
+  const fin = B.finish(); const { group, ticks, drawEstimate } = fin; let nav = fin.nav;
   _cache.set(D.id, { ...B.sea });
   group.userData.island = D.id;
 
@@ -70,18 +95,21 @@ export function buildIsland(def: IslandDef | string, o: { detail?: 'near' | 'far
   const lights = B.lights; let pick: PropLight[] = []; let repick = 0; const lastFocus = new THREE.Vector3(1e9, 0, 0);
   const fireish = (l: PropLight) => !l.night; // fires/braziers burn all day; lanterns only at night
   // ---- lamp glows: one additive point sprite per light (cheap night silhouette for far islands too)
-  const glow = makeGlows(lights, detail === 'far' ? 2.6 : 1.4); if (glow) group.add(glow);
+  let glow = makeGlows(lights, detail === 'far' ? 2.6 : 1.4); if (glow) group.add(glow);
   let t = 0;
+  const pieces = B.placed;
 
   const model: IslandModel = {
     def: D, detail, group, dynamic: B.dynamic,
     heightAt: (x, z) => B.heightAt(x, z), groundAt: (x, z) => B.ground(x, z),
     surfaceAt: (x, z, y, step = 0.6) => { let best = B.ground(x, z); for (const w of B.walks) { const h = walkTop(w, x, z); if (h != null && h <= y + step && h > best) best = h; } return best; },
     walkable: (x, z) => (nav ? nav.walkable(x, z) : B.ground(x, z) > 0),
-    colliders: B.colliders, walks: B.walks, anchors: B.anchors, navGrid: nav, lights, fx: B.fx, sea: { ...B.sea },
+    colliders: B.colliders, walks: B.walks, anchors: B.anchors, navGrid: nav, lights, fx: B.fx, sea: { ...B.sea }, pieces,
+    ready: Promise.resolve(),
     update(dt, night, focus) {
       t += dt;
       for (const o of ticks) o.userData.tick(dt, night);
+      for (let i = 0; i < pieces.length; i++) (pieces[i].obj.userData.tick as ((dt: number, n: number) => void) | undefined)?.(dt, night);
       if (glow) (glow.material as THREE.PointsMaterial).opacity = Math.min(1, night * 1.15) * (detail === 'far' ? 1 : 0.75);
       if (!pool.length) return;
       const f = focus ?? lastFocus.set(B.anchors.spawn.x, 0, B.anchors.spawn.z);
@@ -99,6 +127,8 @@ export function buildIsland(def: IslandDef | string, o: { detail?: 'near' | 'far
     },
     drawEstimate: drawEstimate + (glow ? 1 : 0),
     dispose() {
+      // set pieces share their geometry/materials (setpieces template cache): only their instance buffers go
+      group.getObjectByName('pieces')?.traverse((m) => { if ((m as THREE.InstancedMesh).isInstancedMesh) (m as THREE.InstancedMesh).dispose(); });
       for (const name of ['terrain', 'static', 'dynamic']) group.getObjectByName(name)?.traverse((m) => { const g = (m as THREE.Mesh).geometry; if (g) g.dispose(); });
       group.getObjectByName('extras')?.traverse((m) => (m.userData.dispose as (() => void) | undefined)?.());
       if (glow) glow.geometry.dispose();
@@ -106,6 +136,14 @@ export function buildIsland(def: IslandDef | string, o: { detail?: 'near' | 'far
     },
   };
   WORLD.lamps; // lamp emissives follow WORLD.lamps (set it from the time of day: 0 day .. 1 night)
+  if (B.pending.length) {
+    // GLB set pieces filled late: their colliders/walks/lights are recorded now -> new nav grid + lamp glows
+    model.ready = Promise.all(B.pending).then(() => {
+      if (detail === 'near') { nav = NavGrid.build(B); model.navGrid = nav; }
+      if (glow) { group.remove(glow); glow.geometry.dispose(); }
+      glow = makeGlows(lights, detail === 'far' ? 2.6 : 1.4); if (glow) group.add(glow);
+    });
+  }
   return model;
 }
 

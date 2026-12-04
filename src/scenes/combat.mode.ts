@@ -5,7 +5,7 @@ import type { Mode } from '../core/modes';
 import { modes } from '../core/modes';
 import { engine } from '../core/engine';
 import { pauseMenu } from '../ui';
-import { startBattle, type Battle, type BattleResult } from '../combat';
+import { startBattle, ENCOUNTERS, type Battle, type BattleResult } from '../combat';
 
 export const MODE_ID = 'combat';
 
@@ -29,13 +29,15 @@ class CombatMode implements Mode {
   }
 
   private done(r: BattleResult, p: CombatParams) {
+    // a training bout you cannot really lose (lose: 'never', the prologue) just goes again; a real defeat is the Ledger King's
+    if (r.outcome === 'lose' && ENCOUNTERS[r.encounter]?.lose === 'never') { modes.go(MODE_ID, p, { transition: 'ink' }); return; }
     if (r.outcome === 'lose' && modes.has('rewind')) { modes.go('rewind', { from: 'combat', battle: r }, { transition: 'ink' }); return; }
     const ret = p.ret && modes.has(p.ret) ? p.ret : modes.has('sail') ? 'sail' : 'menu';
     modes.go(ret, { ...(p.retParams ?? {}), battle: r }, { transition: 'fade' });
   }
 
   update(dt: number, realDt: number) {
-    if (pauseMenu.poll()) return;
+    if (this.battle ? this.battle.pausePoll() : pauseMenu.poll()) return;
     this.battle?.update(dt, realDt);
   }
 

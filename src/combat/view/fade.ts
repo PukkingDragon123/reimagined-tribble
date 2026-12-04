@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 
 export interface FadeUniforms { uCbY0: { value: number }; uCbLen: { value: number }; uCbAmt: { value: number } }
-export const fadeUniforms = (): FadeUniforms => ({ uCbY0: { value: 1e5 }, uCbLen: { value: 4 }, uCbAmt: { value: 0 } });
+export const fadeUniforms = (): FadeUniforms => ({ uCbY0: { value: 1e5 }, uCbLen: { value: 4 }, uCbAmt: { value: 1 } });
 
 const VERT_DECL = '\nvarying float vCbY;';
 const VERT_BODY = `
@@ -27,8 +27,8 @@ const FRAG_BODY = `
 
 type AnyMat = THREE.Material & { isMeshStandardMaterial?: boolean; isMeshPhongMaterial?: boolean; isMeshLambertMaterial?: boolean; isMeshBasicMaterial?: boolean };
 
-/** swap every mesh material under root for a faded clone (made collects the clones for dispose) */
-export function addHeightFade(root: THREE.Object3D, U: FadeUniforms, made: THREE.Material[]) {
+/** swap every mesh material under root (that pass the filter) for a faded clone (made collects the clones for dispose) */
+export function addHeightFade(root: THREE.Object3D, U: FadeUniforms, made: THREE.Material[], filter?: (m: THREE.Mesh) => boolean) {
   const map = new Map<THREE.Material, THREE.Material>();
   const conv = (m: AnyMat): THREE.Material => {
     let c = map.get(m); if (c) return c;
@@ -46,7 +46,7 @@ export function addHeightFade(root: THREE.Object3D, U: FadeUniforms, made: THREE
     map.set(m, c); made.push(c); return c;
   };
   root.traverse((o) => {
-    const me = o as THREE.Mesh; if (!me.isMesh) return;
+    const me = o as THREE.Mesh; if (!me.isMesh || (filter && !filter(me))) return;
     me.material = Array.isArray(me.material) ? me.material.map((x) => conv(x as AnyMat)) : conv(me.material as AnyMat);
   });
 }

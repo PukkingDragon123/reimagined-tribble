@@ -96,7 +96,7 @@ export const SEA = {
   /** the Wall of Weather: storm from `soft`, pushed back from `hard` (m from the centre) */
   wall: { soft: 840, hard: 930 },
   /** LOD switch distances (m) */
-  lod: { ship: 260, island: 420, crew: 140 },
+  lod: { ship: 260, island: 250, crew: 140 },
   /** anchoring: within this range of an island's moorings (m, from the island radius) and below this speed */
   anchor: { range: 95, speed: 4.5 },
   /** fog of war grid (cells across the world) and reveal radius (m) */

@@ -354,10 +354,11 @@ export class Vessel {
     this.refreshDamage();
   }
 
-  private dmgQueued = false;
+  private dmgQueued = false; private dmgReset = false;
   private dmgU: { value: number }[] | null = null;
   /** push design.damage into the models (sail holes, broken rails, scorch) at most once a frame */
-  refreshDamage() {
+  refreshDamage(reset = false) {
+    if (reset) this.dmgReset = true;
     if (this.dmgQueued) return; this.dmgQueued = true;
     queueMicrotask(() => {
       this.dmgQueued = false;
@@ -370,8 +371,22 @@ export class Vessel {
         for (const m of [this.near, this.far]) if (m) m.group.traverse((o) => { const mm = (o as THREE.Mesh).material as THREE.Material; const u = mm && !Array.isArray(mm) ? (mm.userData?.dmg as { value: number }) : null; if (u) set.add(u); });
         this.dmgU = [...set];
       }
-      for (const u of this.dmgU) u.value = Math.max(u.value, wear);
+      for (const u of this.dmgU) u.value = this.dmgReset ? wear : Math.max(u.value, wear);
+      this.dmgReset = false;
     });
+  }
+
+  /** the shipwright's work: hull to at least `frac`; full = canvas, rails and scorch too */
+  repair(frac: number) {
+    if (!this.alive) return;
+    this.hp = Math.max(this.hp, this.maxHp * Math.min(1, frac)); this.design.hp = Math.round(this.hp);
+    if (frac >= 1) {
+      const d = this.design.damage; d.sails = 0; d.railings = []; d.floors = []; d.flooded = []; d.missing = [];
+      for (const f of this.fires) for (const e of f.e) e.stop();
+      this.fires = []; d.fire = [];
+    } else this.design.damage.sails = Math.min(this.design.damage.sails ?? 0, 1 - frac);
+    this.struck = false;
+    this.refreshDamage(true);
   }
 
   ignite() {

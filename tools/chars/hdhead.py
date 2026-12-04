@@ -656,7 +656,7 @@ def make_beards(V, F, head, land, Ds):
     cen = (a + b + c) / 3
     styles = {
         'full': dict(zone='full', count=150, length=(0.16, 0.34), width=(0.16, 0.24), droop=0.75, slot='beard', seg=2),
-        'long': dict(zone='full', count=115, length=(0.3, 1.15), width=(0.2, 0.32), droop=1.0, slot='beard2', seg=3, chinlong=True),
+        'long': dict(zone='full', count=115, length=(0.3, 1.15), width=(0.26, 0.38), droop=1.0, slot='beard2', seg=3, chinlong=True),
         'braided': dict(zone='full', count=120, length=(0.16, 0.34), width=(0.11, 0.16), droop=0.8, slot='beard', seg=2, braid=True),
         'moustache': dict(zone='moustache', count=40, length=(0.12, 0.22), width=(0.09, 0.13), droop=0.55, slot='beard', seg=2),
         'handlebar': dict(zone='moustache', count=44, length=(0.14, 0.3), width=(0.09, 0.13), droop=0.2, slot='beard', seg=3, curl=True),
@@ -689,7 +689,9 @@ def make_beards(V, F, head, land, Ds):
             if st.get('chinlong'):
                 # long under the chin and jaw, short on the cheeks
                 low = np.clip((land['mouthY'] - root[1]) / 0.5, 0, 1)
-                ln = 0.18 + (ln - 0.18) * low ** 0.7
+                # ... and longest at the middle, so the beard ends in a rounded point rather than a straight fringe
+                mid = np.clip(1 - abs(root[0]) / 0.75, 0.15, 1) ** 0.6
+                ln = 0.18 + (ln - 0.18) * low ** 0.7 * mid
             down = np.array([0, -1, 0.0])
             g = st['droop']
             # growth: out of the skin, then falling down/forward

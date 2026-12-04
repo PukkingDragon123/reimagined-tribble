@@ -11,6 +11,7 @@ import { ui, h, icon, glyph, bar, crewToken, cooldownOverlay, type Bar, type Cre
 import { portrait } from '../../chars/portrait';
 import { buildCreature } from '../../chars/creatures';
 import { SKILLS } from '../../data/skills';
+import { fx } from '../../gfx/fx';
 import type { Sim } from '../sim/sim';
 import type { Unit, Outcome } from '../sim/types';
 import type { CardHand } from '../cards';
@@ -59,7 +60,7 @@ interface HpTag { el: HTMLElement; fill: HTMLElement; u: Unit | null }
 export class BattleHud {
   root: HTMLElement;
   /** set false when the 3D card hand (src/cards) draws the cards */
-  private _showCards = true;
+  private _showCards = true; private slowT = 0; private lastRk = -1; private targetOn = false;
   private capTok: CrewToken | null = null; private hpBar: Bar | null = null; private stBar: Bar | null = null; private enBar: Bar | null = null;
   private capHp = -1; private capSt = -1; private capEn = -1;
   private crew: CrewRow[] = [];
@@ -177,6 +178,8 @@ export class BattleHud {
   /** victory / defeat / escape banner with the haul; resolves when the player continues */
   banner(outcome: Outcome, loot: { gold: number; bounty: number; xp: number }, sub = ''): Promise<void> {
     const B = this.bannerEl; B.replaceChildren(); B.className = 'cb-banner on ' + outcome;
+    // the board owns the screen: no stray damage numbers / health tags over it
+    fx.numbers.clear(); document.body.classList.add('cb-banner-on');
     const board = h('div', 'cb-banner-board ui-block', B);
     h('div', 'cb-banner-title', board, outcome === 'win' ? 'Victory' : outcome === 'lose' ? 'Defeated' : 'Escaped');
     h('div', 'cb-banner-sub', board, sub || (outcome === 'win' ? 'The deck is yours.' : outcome === 'lose' ? 'The Ledger King turns the page...' : 'Live to fight another tide.'));
@@ -204,8 +207,10 @@ export class BattleHud {
       if (Math.abs(cap.stamina - this.capSt) >= 1) { this.capSt = cap.stamina; this.stBar!.set(cap.stamina, cap.maxStamina); }
       if (Math.abs(cap.energy - this.capEn) >= 0.5) { this.capEn = cap.energy; this.enBar!.set(cap.energy, cap.maxEnergy); }
     }
-    const rk = this.player.retreatK; this.retreatEl.classList.toggle('on', rk > 0.02); this.retreatEl.style.setProperty('--k', rk.toFixed(3));
-    this.retreatEl.classList.toggle('blocked', !sim.def.canRetreat);
+    const rk = this.player.retreatK;
+    if (Math.abs(rk - this.lastRk) > 0.004 || (rk === 0) !== (this.lastRk === 0)) { this.lastRk = rk; this.retreatEl.classList.toggle('on', rk > 0.02); this.retreatEl.style.setProperty('--k', rk.toFixed(3)); }
+    // text / status / boss lookups at 5 Hz (strings + DOM text are not per-frame work)
+    this.slowT -= realDt; const slow = this.slowT <= 0; if (slow) { this.slowT = 0.2; this.retreatEl.classList.toggle('blocked', !sim.def.canRetreat); }
     // crew
     for (const c of this.crew) {
       const u = c.u;
@@ -214,26 +219,39 @@ export class BattleHud {
       c.tok.setSelected(this.player.selected === u);
       const ord = u.alive && u.order.kind !== 'none' ? u.order.kind : '';
       if (ord !== c.ord) { c.ord = ord; c.order.replaceChildren(); if (ord && ORDER_ICON[ord]) c.order.appendChild(icon(ORDER_ICON[ord], 24, { finish: 'brass' })); c.order.classList.toggle('on', !!ord); c.order.classList.remove('stamp'); void c.order.offsetWidth; c.order.classList.add('stamp'); }
-      let st = ''; for (const k in u.status) if (u.status[k as keyof typeof u.status] > 0 && STATUS_ICON[k]) st += k + ',';
-      if (st !== c.st) { c.st = st; c.tok.setStatus(st.split(',').filter(Boolean).map((k) => STATUS_ICON[k])); }
+      if (slow) {
+        let st = ''; for (const k in u.status) if (u.status[k as keyof typeof u.status] > 0 && STATUS_ICON[k]) st += k + ',';
+        if (st !== c.st) { c.st = st; c.tok.setStatus(st.split(',').filter(Boolean).map((k) => STATUS_ICON[k])); }
+      }
     }
     // wave / timer
-    const W = sim.def.waves?.length ?? 0; const win = sim.def.win ?? 'eliminate';
-    let sub = '';
-    if (win.startsWith('survive:')) { const left = Math.max(0, +win.slice(8) - sim.t); sub = `Hold out ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`; }
-    else if (W) sub = `Wave ${Math.min(W + 1, sim.waveIdx + 1)} / ${W + 1}`;
-    else { let n = 0; for (const u of sim.units) if (u.alive && u.team === 1) n++; sub = n ? `${n} foe${n > 1 ? 's' : ''} standing` : ''; }
-    if (this.waveEl.textContent !== sub) this.waveEl.textContent = sub;
-    // boss bar
-    if (!this.boss || this.boss.out) { this.boss = sim.units.find((u) => u.team === 1 && u.boss && !u.out) ?? null; this.bossEl.classList.toggle('on', !!this.boss); if (this.boss) { this.bossName.textContent = this.boss.title ? `${this.boss.name}, ${this.boss.title}` : this.boss.name; this.bossBar?.el.remove(); this.bossBar = bar('enemy', { value: this.boss.hp, max: this.boss.maxHp, width: 560, segments: 20, parent: this.bossEl }); } }
+    if (slow) this.slowUpdate();
     if (this.boss && this.bossBar && Math.abs(this.bossBar.value - Math.max(this.boss.hp, 0)) >= 0.5) this.bossBar.set(Math.max(0, this.boss.hp), this.boss.maxHp);
     // target frame (hovered or attacked foe, not the boss)
     const tg = (this.player.hover && this.player.hover.team === 1 ? this.player.hover : cap?.intent.target) ?? null;
     const showT = !!tg && tg.alive && tg !== this.boss;
     if (tg !== this.target) { this.target = tg; if (tg) { this.targetName.textContent = tg.title ? `${tg.name} - ${tg.title}` : tg.name; this.targetBar.set(tg.hp, tg.maxHp, true); } }
     if (showT && tg) this.targetBar.set(Math.max(0, tg.hp), tg.maxHp);
-    this.targetEl.classList.toggle('on', showT);
+    if (showT !== this.targetOn) { this.targetOn = showT; this.targetEl.classList.toggle('on', showT); }
     this.updateTags();
+  }
+
+  private slowUpdate() {
+    const sim = this.sim;
+    const W = sim.def.waves?.length ?? 0; const win = sim.def.win ?? 'eliminate';
+    let sub = '';
+    if (win.startsWith('survive:')) { const left = Math.max(0, +win.slice(8) - sim.t); sub = `Hold out ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`; }
+    else if (W) sub = `Wave ${Math.min(W + 1, sim.waveIdx + 1)} / ${W + 1}`;
+    else { let n = 0; for (const u of sim.units) if (u.alive && u.team === 1) n++; sub = n ? `${n} foe${n > 1 ? 's' : ''} standing` : ''; }
+    if (this.waveEl.textContent !== sub) this.waveEl.textContent = sub;
+    // boss bar: the first standing boss
+    if (!this.boss || this.boss.out) {
+      let b: Unit | null = null; for (const u of sim.units) if (u.team === 1 && u.boss && !u.out) { b = u; break; }
+      if (b !== this.boss) {
+        this.boss = b; this.bossEl.classList.toggle('on', !!b);
+        if (b) { this.bossName.textContent = b.title ? `${b.name}, ${b.title}` : b.name; this.bossBar?.el.remove(); this.bossBar = bar('enemy', { value: b.hp, max: b.maxHp, width: 560, segments: 20, parent: this.bossEl }); }
+      }
+    }
   }
 
   /** small HP bars over heads: foes that were hit lately or are hovered, hurt crew */
@@ -256,5 +274,5 @@ export class BattleHud {
   }
 
   hide(on: boolean) { this.root.classList.toggle('hidden', on); }
-  dispose() { this.offCards(); this.root.remove(); }
+  dispose() { this.offCards(); this.root.remove(); document.body.classList.remove('cb-banner-on'); }
 }

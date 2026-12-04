@@ -66,7 +66,7 @@ export class Director {
   pause(on = true) { this.b.sim.paused = on; }
   /** player control on / off (cutscenes) */
   player(on: boolean) { const cap = this.b.sim.captain; this.b.player.enabled = on; if (!on && cap) { const I = cap.intent; I.move.set(0, 0, 0); I.attack = false; I.block = false; I.target = null; I.point = null; } }
-  hud(on: boolean) { this.b.hud?.hide(!on); }
+  hud(on: boolean) { this.b.hud?.hide(!on); this.b.showHand(on); }
   /** letterbox + no HUD + no player control */
   cinematic(on: boolean) { engine.letterbox(on); this.hud(!on); this.player(!on); }
   slowmo(scale: number, dur: number) { engine.slowmo(scale, dur); }

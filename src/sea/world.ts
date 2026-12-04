@@ -6,8 +6,7 @@ import { createSky, ENV, type Sky } from '../gfx/sky';
 import { createOcean, islandFromTerrain, type Ocean, type Island } from '../gfx/ocean';
 import { createWeather, type Weather, type WeatherKind } from '../gfx/weather';
 import { buildIsland, type IslandModel } from '../gfx/island';
-import { ISLANDS, WORLD_RADIUS } from '../data/islands';
-import type { IslandDef } from '../data/types';
+import { ISLANDS, WORLD_RADIUS, type IslandDef } from '../data/islands';
 import { SEA } from '../data/sea';
 import { G } from '../core/state';
 import { clamp } from '../core/util';
@@ -33,12 +32,14 @@ export class SeaWorld {
   /** 0 inside, 0..1 through the soft rim, >1 past the hard wall */
   wallK = 0;
   private weatherT = 0;
+  private streamT = 0;
   private forced: WeatherKind | null = null;
   private baseKind: WeatherKind = 'clear';
 
   constructor(readonly scene: THREE.Scene) {}
 
-  /** builds everything (progressively: yields frames so a transition keeps animating) */
+  /** builds the sky, the sea and every island's far silhouette; coastlines are measured from the far terrain (the
+   *  detailed model is streamed in by distance: streamNear). Yields frames so a transition keeps animating. */
   async build(progress?: (k: number) => void) {
     if (this.built) return;
     this.sky = createSky(this.scene);
@@ -48,25 +49,39 @@ export class SeaWorld {
     let i = 0;
     for (const def of ISLANDS) {
       const s: SeaIsland = { def, far: null, near: null, field: null, showingNear: false, dist: 1e9 };
-      try { s.far = buildIsland(def, { detail: 'far' }); s.far.group.position.set(def.x, 0, def.z); this.scene.add(s.far.group); }
-      catch (e) { console.warn('[sea] far island', def.id, e); }
-      this.islands.push(s);
-      progress?.((++i / n) * 0.4);
-      await nextFrame();
-    }
-    i = 0;
-    for (const s of this.islands) {
       try {
-        const m = buildIsland(s.def, { detail: 'near' });
-        m.group.position.set(s.def.x, 0, s.def.z); m.group.visible = false; this.scene.add(m.group); s.near = m;
-        m.group.updateMatrixWorld(true);
-        s.field = islandFromTerrain(m.group);
-      } catch (e) { console.warn('[sea] near island', s.def.id, e); }
-      progress?.(0.4 + (++i / n) * 0.6);
+        s.far = buildIsland(def, { detail: 'far' }); s.far.group.position.set(def.x, 0, def.z); this.scene.add(s.far.group);
+        s.far.group.updateMatrixWorld(true);
+        s.field = islandFromTerrain(s.far.group);
+      } catch (e) { console.warn('[sea] far island', def.id, e); }
+      this.islands.push(s);
+      progress?.(++i / n);
       await nextFrame();
     }
     this.ocean.setIslands(this.islands.filter((s) => s.field).map((s) => s.field!));
     this.built = true;
+  }
+
+  /** the detailed model of an island (built once on approach, dropped when far astern) */
+  private loadNear(s: SeaIsland) {
+    if (s.near) return;
+    try {
+      const m = buildIsland(s.def, { detail: 'near' });
+      m.group.position.set(s.def.x, 0, s.def.z); m.group.visible = false; this.scene.add(m.group); s.near = m;
+      m.group.updateMatrixWorld(true);
+      // the real coastline from the detailed terrain
+      s.field = islandFromTerrain(m.group);
+      this.ocean.setIslands(this.islands.filter((x) => x.field).map((x) => x.field!));
+    } catch (e) { console.warn('[sea] near island', s.def.id, e); }
+  }
+  private dropNear(s: SeaIsland) {
+    if (!s.near) return;
+    s.near.group.removeFromParent(); s.near.dispose(); s.near = null;
+    if (s.showingNear) { s.showingNear = false; if (s.far) s.far.group.visible = true; }
+  }
+  /** detailed models near `p` now (scene start: no pop-in) */
+  streamNow(p: THREE.Vector3) {
+    for (const s of this.islands) { const d = Math.hypot(p.x - s.def.x, p.z - s.def.z) - s.def.radius; if (d < SEA.lod.island + 80) this.loadNear(s); }
   }
 
   /** set the clock + weather from the run */
@@ -123,9 +138,14 @@ export class SeaWorld {
     this.ocean.update(dt, camera);
     const night = this.night;
     const cp = camera.position;
+    this.streamT -= dt;
+    let loaded = false;
     for (const s of this.islands) {
       const d = Math.hypot(cp.x - s.def.x, cp.z - s.def.z) - s.def.radius;
       s.dist = d;
+      // stream: one detailed island per half second at most, well before the LOD switch
+      if (!s.near && !loaded && this.streamT <= 0 && d < SEA.lod.island + 80) { this.loadNear(s); loaded = true; this.streamT = 0.5; }
+      else if (s.near && d > SEA.lod.island + 380) this.dropNear(s);
       const near = !!s.near && d < SEA.lod.island + (s.showingNear ? 30 : 0);
       if (near !== s.showingNear) {
         s.showingNear = near;

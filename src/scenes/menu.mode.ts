@@ -32,15 +32,21 @@ import './menu/menu.css';
 
 export const MODE_ID = 'menu';
 
-// ---- the set (world metres). The Ledgerstone stands at the origin; the King faces +x, toward the camera.
-const CAM0 = new THREE.Vector3(30.5, 1.75, 8.2);
-const LOOK0 = new THREE.Vector3(-1, 10.4, -1.8);
+// ---- the set (world metres). The Ledgerstone stands at the origin in a misty hollow (floor BOWL.depth below the
+// forest floor); the camera stands among the trunks at the hollow's rim, the dusk sun low behind the stone; the King
+// faces +x, toward us.
+const BOWL = { x: 0, z: 0, r0: 15, r1: 36, depth: 7 };
+const STONE_Y = -BOWL.depth;
+const CAM_D = 46, CAM_A = -2 * (Math.PI / 180);
+const CAM0 = new THREE.Vector3(Math.cos(CAM_A) * CAM_D, 1.75, Math.sin(CAM_A) * CAM_D);
+const LOOK0 = new THREE.Vector3(0, 5.6, 0);
 const FWD = LOOK0.clone().sub(CAM0).setY(0).normalize();
 const RIGHT = new THREE.Vector3(-FWD.z, 0, FWD.x);
 const UP = new THREE.Vector3(0, 1, 0);
 const at = (f: number, r: number, y = 0) => CAM0.clone().addScaledVector(FWD, f).addScaledVector(RIGHT, r).setY(y);
-const HERO = at(5.6, -2.75);
-const SIGN_AT = new THREE.Vector3(12.6, 0, 3.4);
+const HERO = at(4.6, -2.35);
+const SIGN_AT = at(7.2, 2.3);
+const SKY_TIME = 18.05;
 
 type PageId = 'continue' | 'new' | 'codex' | 'settings' | 'quit';
 interface Page { id: PageId; prop: PaperProp; btn: HTMLButtonElement; label: string; desc: string; rect: { x: number; y: number; w: number; h: number; z: number } }
@@ -69,7 +75,8 @@ class MenuMode implements Mode {
   private camGoalPos = CAM0.clone(); private camGoalLook = LOOK0.clone(); private camOverride = false;
   private par = new THREE.Vector2();
   private gazeK = 0; private gazeAt = new THREE.Vector3(); private gazeGoal = new THREE.Vector3(); private lastMove = -99; private kingClip = 'write';
-  private saved = { fogK: 0, mistDen: 0, mistH: 0, mist: 0, mistCol: new THREE.Color(), shafts: 0, wet: 0 };
+  private saved = { fogK: 0, mistDen: 0, mistH: 0, mist: 0, mistCol: new THREE.Color(), shafts: 0, wet: 0, sea: 0 };
+  private seat = new THREE.Vector3(0, 10.6, -2.5); private fogCol = new THREE.Color(); private readonly slate = new THREE.Color(0.2, 0.24, 0.3);
   private stoneMats: { m: THREE.MeshStandardMaterial; r: number; c: THREE.Color }[] = [];
   private swing = { a: 0, v: 0 };
   private hadSuspended = false;
@@ -100,66 +107,76 @@ class MenuMode implements Mode {
   // ------------------------------------------------------------------------------------------------ build (once)
   private async build() {
     const S = this.scene;
-    this.sky = createSky(S, { shadows: true, fog: true, time: 19.0, environment: true });
-    this.sky.setFocus(new THREE.Vector3(14, 4, 4), 26);
+    this.sky = createSky(S, { shadows: true, fog: true, time: SKY_TIME, environment: true });
+    this.sky.setFocus(new THREE.Vector3(22, -2, 2), 30);
+    this.sky.driveFog = false; this.sky.driveGrading = false; // the menu grades itself (lookFrame)
     this.weather = createWeather(S, { sky: this.sky, kind: 'rain' });
     (this.weather as unknown as { nextBolt: number }).nextBolt = Infinity; // our own lightning strikes behind the stone
     const setP = buildLedgerSet({ detail: true }).then((set) => {
       set.root.rotation.y = Math.PI / 2; // the King faces +x (the camera)
+      set.root.position.y = STONE_Y;
       S.add(set.root); this.set = set;
+      set.root.updateMatrixWorld(true);
+      this.seat.copy(set.seat).applyMatrix4(set.root.matrixWorld); // set.seat was taken before we moved the set
       set.root.traverse((o) => {
         const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
         if ((o as THREE.Mesh).isMesh && m?.isMeshStandardMaterial && !this.stoneMats.some((x) => x.m === m) && !(m.alphaTest > 0)) this.stoneMats.push({ m, r: m.roughness, c: m.color.clone() });
         if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; }
       });
     }).catch((e) => console.warn('[menu] ledger set', e));
-    // the forest: one giant trunk in the foreground carries the pages; more stand round the clearing in the rain
+    // the forest: one giant trunk at our shoulder carries the pages; more stand round the hollow's rim in the rain,
+    // and across it, grey in the mist
     const trunks: TrunkSpec[] = [
-      { x: HERO.x, z: HERO.z, r: 1.3, h: 48, seed: 3.7, lobes: 6, roots: 5, radial: 56, rings: 60, lean: 0.015, leanDir: 2.4, branches: 2 },
-      { ...xz(at(11, 7.6)), r: 1.75, h: 52, seed: 8.1, lobes: 5, roots: 4, radial: 40, rings: 44 },
-      { ...xz(at(24, -14)), r: 2.1, h: 55, seed: 1.3, roots: 4 },
-      { ...xz(at(44, 19)), r: 2.6, h: 60, seed: 5.5, roots: 3, radial: 32, rings: 30 },
-      { ...xz(at(47, -20)), r: 2.3, h: 60, seed: 9.9, roots: 3, radial: 32, rings: 30 },
-      { ...xz(at(58, 4)), r: 3.0, h: 64, seed: 2.2, roots: 3, radial: 32, rings: 30 },
-      { ...xz(at(36, -30)), r: 1.9, h: 55, seed: 4.4, roots: 2, radial: 28, rings: 26 },
-      { ...xz(at(30, 26)), r: 1.6, h: 52, seed: 6.6, roots: 2, radial: 28, rings: 26 },
-      { ...xz(at(70, -9)), r: 3.4, h: 70, seed: 7.7, roots: 2, radial: 28, rings: 26 },
-      { ...xz(at(18, 15)), r: 1.2, h: 44, seed: 3.3, roots: 3, radial: 32, rings: 32 },
-      { ...xz(at(2.5, 9)), r: 1.5, h: 50, seed: 1.9, roots: 3, radial: 36, rings: 36 },
+      { x: HERO.x, z: HERO.z, r: 0.95, h: 46, seed: 3.7, lobes: 6, roots: 5, radial: 56, rings: 60, lean: 0.015, leanDir: 2.4, branches: 2 },
+      { ...xz(at(11.5, 7.6)), r: 1.5, h: 50, seed: 8.1, lobes: 5, roots: 4, radial: 44, rings: 44 },
+      { ...xz(at(9.5, -8.6)), r: 1.15, h: 44, seed: 3.3, roots: 3, radial: 36, rings: 36 },
+      { ...xz(at(24, -13)), r: 2.0, h: 55, seed: 1.3, roots: 4, radial: 36, rings: 36 },
+      { ...xz(at(31, -25)), r: 1.8, h: 52, seed: 4.4, roots: 3, radial: 32, rings: 30 },
+      { ...xz(at(22, 15.5)), r: 1.7, h: 52, seed: 6.6, roots: 3, radial: 32, rings: 30 },
+      { ...xz(at(34, 24)), r: 2.2, h: 56, seed: 2.9, roots: 3, radial: 32, rings: 30 },
     ];
-    const puddles: [number, number, number][] = [[10.5, 6.5, 1.6], [14.5, -1.5, 1.1], [19.5, 7.8, 1.3], [8.6, -5.5, 0.9], [23, 2.5, 0.8]];
-    const forestP = buildForest({ seed: 11, trunks, clear: [[0, 0, 11.5], [SIGN_AT.x, SIGN_AT.z, 1.8], [CAM0.x, CAM0.z, 2.2]], view: { x: CAM0.x, z: CAM0.z, yaw: Math.atan2(FWD.x, FWD.z) }, puddles })
+    // across the hollow: whole trees grown giant, their crowns dark against the dusk
+    const giants: [number, number, number, number][] = [
+      [...xz2(at(74, -22)), 7.5, 0], [...xz2(at(82, 20)), 8, 0], [...xz2(at(66, 35)), 7, 1], [...xz2(at(62, -39)), 7, 1],
+      [...xz2(at(104, -7)), 9, 0], [...xz2(at(110, 31)), 9, 1], [...xz2(at(100, -45)), 9, 1], [...xz2(at(40, 30)), 5.5, 1], [...xz2(at(42, -31)), 5, 0],
+    ];
+    const puddles: [number, number, number][] = [[12.5, 5, 1.7], [10.5, -5.5, 1.2], [13.6, -0.6, 1.0], [...xz2(at(9.5, 1.2)), 1.1], [...xz2(at(13.5, -3.5)), 0.8]];
+    const forestP = buildForest({ seed: 11, trunks, bowl: BOWL, clear: [[0, 0, 11.5], [SIGN_AT.x, SIGN_AT.z, 1.6], [CAM0.x, CAM0.z, 4]], view: { x: CAM0.x, z: CAM0.z, yaw: Math.atan2(FWD.x, FWD.z) }, puddles, giants })
       .then((f) => { this.forest = f; S.add(f.group); });
-    // atmosphere
-    this.flies = new Fireflies(110, new THREE.Vector3(16, 2.2, 3), new THREE.Vector3(26, 3.6, 22), 5); S.add(this.flies.mesh);
+    // atmosphere: fireflies over the hollow, mist banks pooled in it, light slanting through the canopy
+    this.flies = new Fireflies(120, new THREE.Vector3(20, -3.2, 1), new THREE.Vector3(30, 8, 28), 5); S.add(this.flies.mesh);
     const mist: number[][] = [];
-    for (let i = 0; i < 16; i++) {
-      const f = 9 + i * 3.4 + (i % 3) * 1.7, r = ((i * 7.3) % 11) - 5.5 + (i % 2 ? 6 : -6) * (i / 16);
-      const p = at(f, r * 1.6, 0);
-      mist.push([p.x, -0.6 + (i % 4) * 0.25, p.z, 14 + (i % 5) * 4, 3.2 + (i % 3) * 1.4, Math.atan2(FWD.x, FWD.z) + ((i % 5) - 2) * 0.12, 0.28 + (i % 4) * 0.06]);
+    const yaw = Math.atan2(FWD.x, FWD.z);
+    for (let i = 0; i < 18; i++) {
+      const f = 12 + i * 3.6 + (i % 3) * 1.7, r = ((i * 7.3) % 11) - 5.5 + (i % 2 ? 7 : -7) * (i / 18);
+      const p = at(f, r * 1.8, 0), dB = Math.hypot(p.x - BOWL.x, p.z - BOWL.z);
+      const floor = dB < BOWL.r1 ? -BOWL.depth * (1 - smooth01((dB - BOWL.r0) / (BOWL.r1 - BOWL.r0))) : 0;
+      mist.push([p.x, floor - 0.6 + (i % 4) * 0.3, p.z, 16 + (i % 5) * 4, 3.4 + (i % 3) * 1.6, yaw + ((i % 5) - 2) * 0.12, 0.3 + (i % 4) * 0.06]);
     }
     this.mist = new MistSheets(mist, 9); S.add(this.mist.group);
-    // light falling through the canopy behind the stone, slanting toward us
-    const yaw = Math.atan2(FWD.x, FWD.z);
     this.shafts = new Shafts([
-      [-6, 34, -9, 5, 40, yaw, 0.35], [2, 33, 6, 3.4, 38, yaw, 0.28], [-12, 36, 4, 6, 46, yaw, 0.4], [9, 30, -12, 3, 32, yaw, 0.3], [20, 30, 12, 2.6, 30, yaw, 0.22],
-    ], new THREE.Color(0.7, 0.62, 0.62));
+      [-8, 30, -10, 5, 40, yaw, 0.32], [2, 28, 7, 3.4, 36, yaw, 0.26], [-14, 31, 5, 6, 42, yaw, 0.38], [8, 26, -13, 3, 32, yaw, 0.3], [18, 24, 13, 2.6, 28, yaw, 0.22],
+    ], new THREE.Color(0.75, 0.62, 0.55));
     S.add(this.shafts.group);
     this.bolt = new Lightning(S);
     this.bolt.onStrike = (near) => { for (const p of this.pages) p.prop.kick(0.6 + near); this.lanternKick(1.2); if (this.set && Math.random() < 0.5 && this.kingClip === 'write') this.king('gaze_down', 4); };
-    this.litter = new LitterFx(CAM0.clone().addScaledVector(FWD, 6), 12, (x, z) => 0 * x * z);
-    // the signing stump, the birds; the lantern hangs off the real bark (needs the trunk)
-    this.signing = new LedgerSigning(); this.signing.group.position.copy(SIGN_AT); this.signing.group.rotation.y = Math.atan2(CAM0.x - SIGN_AT.x, CAM0.z - SIGN_AT.z);
+    // the signing stump in the foreground, the birds
+    this.signing = new LedgerSigning(); this.signing.group.rotation.y = Math.atan2(CAM0.x - SIGN_AT.x, CAM0.z - SIGN_AT.z);
     S.add(this.signing.group);
     this.birds = new Birds(S, { trees: trunks.map((t) => new THREE.Vector3(t.x, 0, t.z)), view: { pos: CAM0, fwd: FWD } });
     await Promise.all([setP, forestP, this.birds.ready]);
+    // things that stand on the real floor / hang off the real bark
+    const gy = (x: number, z: number) => this.forest?.groundY(x, z) ?? 0;
+    this.signing.group.position.set(SIGN_AT.x, gy(SIGN_AT.x, SIGN_AT.z), SIGN_AT.z);
+    const lc = CAM0.clone().addScaledVector(FWD, 7);
+    this.litter = new LitterFx(lc, 12, gy);
     this.buildLantern();
     S.updateMatrixWorld(true);
   }
 
   private buildLantern() {
     const L = this.lantern; L.name = 'menuLantern';
-    const hook = this.surface(3.55, -0.12);
+    const hook = this.surface(3.8, -0.1);
     // an iron hook driven into the bark, an arm out, the lantern on a short loop
     const arm = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, -0.12), new THREE.Vector3(0, 0.02, 0.18), new THREE.Vector3(0, 0.08, 0.42), new THREE.Vector3(0, 0.0, 0.52)]), 16, 0.014, 6, false),
       new THREE.MeshStandardMaterial({ color: 0x2c2724, metalness: 0.85, roughness: 0.55 }));
@@ -181,8 +198,8 @@ class MenuMode implements Mode {
     });
     this.lanternFlame = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), flameM); this.lanternFlame.position.y = -0.33; this.lanternFlame.frustumCulled = false; this.lanternFlame.renderOrder = 41;
     L.add(this.lanternFlame);
-    this.lanternGlow = new THREE.PointLight(0xffa24a, 5, 7, 2); this.lanternGlow.position.y = -0.3; L.add(this.lanternGlow);
-    this.lanternSpot = new THREE.SpotLight(0xffb066, 26, 9, 1.0, 0.75, 2); this.lanternSpot.position.y = -0.3;
+    this.lanternGlow = new THREE.PointLight(0xffa24a, 3, 7, 2); this.lanternGlow.position.y = -0.3; L.add(this.lanternGlow);
+    this.lanternSpot = new THREE.SpotLight(0xffb066, 14, 9, 1.0, 0.75, 2); this.lanternSpot.position.y = -0.3;
     this.lanternSpot.castShadow = true; this.lanternSpot.shadow.mapSize.set(1024, 1024); this.lanternSpot.shadow.bias = -0.0004; this.lanternSpot.shadow.normalBias = 0.02; this.lanternSpot.shadow.radius = 3;
     L.add(this.lanternSpot);
     const tgt = this.surface(1.85, 0.25).p; this.lanternSpot.target.position.copy(tgt); this.scene.add(this.lanternSpot.target);
@@ -221,16 +238,17 @@ class MenuMode implements Mode {
     let n = 1;
     for (const it of list) {
       const poster = it.id === 'continue';
-      const w = poster ? 0.5 : 0.66, hh = poster ? 0.67 : 0.195;
+      const w = poster ? 0.44 : 0.74, hh = poster ? 0.587 : 0.19;
       const art = poster
         ? await wantedArt({ name: run!.captain?.name ?? 'Unknown', bounty: run!.bounty ?? 0, look: run!.captain?.look ?? null, line: `Day ${run!.day ?? 1}  ·  ${locName(run!)}`, stamp: 'AT LARGE', seed: 31 })
-        : await stripArt(it.label, it.desc, 50 + n * 7, n + (run ? 1 : 0));
+        : await stripArt(it.label, 50 + n * 7, n + (run ? 1 : 0));
       const prop = new PaperProp({ w, h: hh, art, nail: true, seed: n * 3.3, tearAt: poster ? 0.12 : 0.3 });
       const a = (poster ? 0.2 : 0.3) + ((n * 37) % 7) * 0.018 - 0.05;
       const s = this.surface(y, a);
       prop.group.position.copy(s.p).addScaledVector(s.n, 0.03);
       prop.group.lookAt(s.p.clone().addScaledVector(s.n, 2));
       prop.group.rotateZ((((n * 53) % 9) - 4) * 0.012);
+      this.fitToBark(prop);
       prop.windK = 0.5;
       this.scene.add(prop.group);
       const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'menu-hit ui-block'; btn.setAttribute('aria-label', it.label);
@@ -238,6 +256,22 @@ class MenuMode implements Mode {
       y -= hh + (poster ? 0.12 : 0.085);
       n++;
     }
+  }
+
+  /** push a page out along its normal until no part of it sinks into the bark (ridges, buttress lobes) */
+  private fitToBark(prop: PaperProp) {
+    const trunk = this.forest?.trunks[0];
+    if (!trunk) return;
+    const g = prop.group; g.updateMatrixWorld(true);
+    const n = this._fw.set(0, 0, 1).transformDirection(g.matrixWorld);
+    let push = 0;
+    for (const [u, v] of [[-0.5, -0.08], [0.5, -0.08], [-0.5, -0.92], [0.5, -0.92], [0, -1], [0, -0.5], [-0.25, -0.5], [0.25, -0.5]]) {
+      const p = this._eye.set(u * prop.w, v * prop.h, 0).applyMatrix4(g.matrixWorld);
+      this._r.set(this._dir.copy(p).addScaledVector(n, 3), this._v.copy(n).negate()); this._r.far = 6;
+      const hit = this._r.intersectObject(trunk, false)[0];
+      if (hit) push = Math.max(push, 3 - hit.distance);
+    }
+    if (push > 0) g.position.addScaledVector(n, push + 0.012);
   }
 
   private buildDom() {
@@ -356,17 +390,30 @@ class MenuMode implements Mode {
   // ------------------------------------------------------------------------------------------------ look
   private applyLook() {
     const s = this.saved;
-    s.fogK = ENV.fogK; s.mistDen = POSTU.uMistDen.value; s.mistH = POSTU.uMistH.value; s.mist = POSTU.uMist.value; s.mistCol.copy(POSTU.uMistCol.value); s.shafts = POSTU.uShafts.value; s.wet = WET.value;
-    POSTU.uMistDen.value = 0.045; POSTU.uMistH.value = 3.2; POSTU.uMist.value = 1; POSTU.uMistCol.value.set(0.3, 0.35, 0.4); POSTU.uShafts.value = 0.7;
+    s.fogK = ENV.fogK; s.mistDen = POSTU.uMistDen.value; s.mistH = POSTU.uMistH.value; s.mist = POSTU.uMist.value; s.mistCol.copy(POSTU.uMistCol.value); s.shafts = POSTU.uShafts.value; s.wet = WET.value; s.sea = POSTU.uSeaLevel.value;
     WET.value = 0.65;
     // rain-dark, glossy stone
     for (const x of this.stoneMats) { x.m.roughness = x.r * 0.6; x.m.color.copy(x.c).multiplyScalar(0.78); }
-    this.sky.setTime(19.0);
+    this.sky.setTime(SKY_TIME);
     this.weather.set('rain', 0);
   }
+  /** after sky.update: the menu's own fog / mist / grade (the sky would wash it all dusk-pink) */
+  private lookFrame() {
+    const fc = this.fogCol.copy(ENV.uSkyHor.value).lerp(this.slate, 0.62).multiplyScalar(0.9);
+    ENV.uFogCol.value.copy(fc);
+    if (this.scene.fog !== this.sky.fog) this.scene.fog = this.sky.fog;
+    this.sky.fog.color.copy(fc); this.sky.fog.density = 0.0095;
+    // mist pooled in the hollow: densest on its floor, thinning above the rim
+    POSTU.uSeaLevel.value = STONE_Y; POSTU.uMistDen.value = 0.034; POSTU.uMistH.value = 3.0; POSTU.uMist.value = 1;
+    POSTU.uMistCol.value.copy(fc).multiplyScalar(0.92);
+    POSTU.uShafts.value = 0.6;
+    engine.grading({ exposure: 1.38, sat: 1.0, contrast: 1.12, tint: [1.02, 0.99, 0.98], vignette: 0.5, bloom: 0.5, lift: [0, 0.004, 0.012] });
+  }
+  /** after weather.update: rain falls here, but the sky behind the stone stays broken (the dusk shows through) */
+  private skyWeather() { ENV.uStorm.value = 0; ENV.uRain.value = 0.26; ENV.uCloud.value = 0.45; }
   private restoreLook() {
     const s = this.saved;
-    ENV.fogK = s.fogK; POSTU.uMistDen.value = s.mistDen; POSTU.uMistH.value = s.mistH; POSTU.uMist.value = s.mist; POSTU.uMistCol.value.copy(s.mistCol); POSTU.uShafts.value = s.shafts; WET.value = s.wet;
+    ENV.fogK = s.fogK; POSTU.uMistDen.value = s.mistDen; POSTU.uMistH.value = s.mistH; POSTU.uMist.value = s.mist; POSTU.uMistCol.value.copy(s.mistCol); POSTU.uShafts.value = s.shafts; WET.value = s.wet; POSTU.uSeaLevel.value = s.sea;
     for (const x of this.stoneMats) { x.m.roughness = x.r; x.m.color.copy(x.c); }
     ENV.uLightning.value = 0;
   }
@@ -399,13 +446,15 @@ class MenuMode implements Mode {
     if (this.camera.aspect !== innerWidth / innerHeight) { this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); }
     // world
     this.sky.update(dt, this.camera);
+    this.lookFrame();
     this.weather.update(dt, this.camera);
+    this.skyWeather();
     if (this.set) { this.set.update(dt); this.gaze(realDt); }
     this.forest?.update(dt);
     this.flies.update(t); this.flies.strength = 0.85;
     this.mist.update(t, this.camera, 1);
     this.shafts.update(t); this.shafts.strength = 0.05 + ENV.uLightning.value * 0.4;
-    if (this.set) this.bolt.update(dt, this.camera, this.set.seat);
+    if (this.set) this.bolt.update(dt, this.camera, this.seat);
     this.litter.update(dt, this.weather.wind, { leaves: 0.7, rain: 0.9 });
     this.birds?.update(dt, this.camera);
     this.signing.update(dt, this.camera);
@@ -414,7 +463,7 @@ class MenuMode implements Mode {
     sw.v += (-sw.a * 9 - sw.v * 0.6 + (ENV.gust ?? 0) * Math.sin(t * 1.3) * 0.6) * dt; sw.a += sw.v * dt;
     this.lantern.rotation.set(sw.a * 0.6, 0, sw.a);
     const fl = 1 + Math.sin(t * 13.1) * 0.06 + Math.sin(t * 27.7) * 0.04 + Math.sin(t * 3.3) * 0.05;
-    this.lanternSpot.intensity = 26 * fl; this.lanternGlow.intensity = 5 * fl;
+    this.lanternSpot.intensity = 14 * fl; this.lanternGlow.intensity = 3 * fl;
     (this.lanternFlame.material as THREE.ShaderMaterial).uniforms.uTime.value = t;
     // pages + their hit boxes
     const z = ui.zoom || 1;
@@ -473,6 +522,8 @@ class MenuMode implements Mode {
 }
 
 function xz(v: THREE.Vector3) { return { x: v.x, z: v.z }; }
+function xz2(v: THREE.Vector3): [number, number] { return [v.x, v.z]; }
+function smooth01(t: number) { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); }
 function locName(run: { location?: { kind: string; id: string } }) {
   const l = run.location; if (!l) return 'the Wide Brine';
   if (l.kind === 'island') return l.id.split('_').map((s) => s[0].toUpperCase() + s.slice(1)).join(' ');

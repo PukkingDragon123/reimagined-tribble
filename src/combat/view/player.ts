@@ -40,6 +40,8 @@ export class PlayerControl {
   cardsExternal = false;
   /** extra pointer blockers (card hand hover) */
   pointerBlocked: () => boolean = () => false;
+  /** the card hand is targeting: pad B / Esc cancel it instead of dodging */
+  cardsBusy: () => boolean = () => false;
   onRetreat: () => void = () => {};
   onOrder: (kind: OrderKind, who: Unit[]) => void = () => {};
   /** order marker (point or unit) for a short while */
@@ -76,7 +78,7 @@ export class PlayerControl {
     if (this.hasGround) I.aim.copy(this.ground);
     // ---- block / dodge
     I.block = input.down('block');
-    if (input.pressed('dodge')) I.dodge = true;
+    if (input.pressed('dodge') && !this.cardsBusy()) I.dodge = true;
     // ---- attack: pad A swings (or attack-moves on the cursor's foe); LMB clicks
     const overUI = input.mouse.overUI || this.pointerBlocked() || this.wheelOpen;
     I.attack = false;

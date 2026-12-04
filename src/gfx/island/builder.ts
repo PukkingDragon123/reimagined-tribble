@@ -11,10 +11,25 @@ import { NavGrid } from './nav';
 import { instanceModel, MODELS, type ModelName } from '../models';
 import { floraGroup, type FloraPlacement } from '../props/flora';
 import { putModel } from '../props/glb';
+import { setpiece, dockAlong, SETPIECES, type SetpieceOpts } from '../setpieces';
 
-export interface WorldCollider extends PropCollider { x: number; z: number; rot?: number; prop?: string; ref?: THREE.Object3D }
-export interface WorldWalk extends WalkSurface { upper?: boolean }
+/** collider in island space: y = base height (top = y + h), prop = prop / set piece name, ref = its object (dynamic props, pieces) */
+export interface WorldCollider extends PropCollider { x: number; z: number; y?: number; rot?: number; prop?: string; ref?: THREE.Object3D }
+/** walk surface in island space. upper = raised floor (wall walk, rib platform, rope bridge, balcony): not part of
+ *  heightAt / the nav grid, reached by stairs/ladders; surfaceAt(x, z, y) finds it. */
+export interface WorldWalk extends WalkSurface { upper?: boolean; prop?: string }
 export interface PlaceOpts extends PropOpts { y?: number; dy?: number; far?: boolean; noCollide?: boolean; static?: boolean; sink?: boolean; anchor?: string }
+/** IslandBuilder.piece() options: placement keys + everything else goes to setpiece() (len, h, n, v, open, y = dock deck...) */
+export type PieceOpts = SetpieceOpts & {
+  /** base height (island y) of the piece; default: ground (heightAt) under (x, z) */ base?: number;
+  /** offset added to the base */ dy?: number;
+  /** also in the 'far' (sea view) build, at LOD1 */ far?: boolean;
+  /** skip its colliders */ noCollide?: boolean;
+  /** lean the whole piece back (rad, about its local x: + tips the front up), e.g. stone heads gazing at the sky */ pitch?: number;
+};
+/** A set piece placed on an island (island space). points (door, end, moor, platform...) are stable Vector3s: a GLB
+ *  piece (dock, stone_head, fort_*) fills them, its colliders and walks when its GLB has loaded (see ready). */
+export interface IslandPiece { name: string; obj: THREE.Group; x: number; y: number; z: number; ry: number; points: Record<string, THREE.Vector3>; info: PropInfo | null; ready: Promise<void> }
 export interface IslandAnchors { dock: THREE.Vector3; shrine?: THREE.Vector3; spawn: THREE.Vector3; shops: Record<string, THREE.Vector3>; arena?: THREE.Vector3; [k: string]: THREE.Vector3 | Record<string, THREE.Vector3> | undefined }
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
@@ -26,7 +41,11 @@ export class IslandBuilder {
   /** dry run (shape only, e.g. for islandSea): place/scatter do nothing */
   dry = false;
   T!: Terrain; layers!: TerrainLayers;
-  readonly group = new THREE.Group(); readonly dynamic = new THREE.Group(); readonly extras = new THREE.Group();
+  readonly group = new THREE.Group(); readonly dynamic = new THREE.Group(); readonly extras = new THREE.Group(); readonly pieces = new THREE.Group();
+  /** set pieces placed (setpiece()); pieceUse: what a dry run asked for (preloadIsland); pending: GLB pieces still loading */
+  readonly placed: IslandPiece[] = []; readonly pieceUse: { name: string; o: SetpieceOpts; make?: () => THREE.Object3D }[] = []; readonly pending: Promise<void>[] = [];
+  /** dry run that lists every set piece (near opts), whatever the detail (preloadIsland) */
+  collectAll = false;
   readonly colliders: WorldCollider[] = []; readonly walks: WorldWalk[] = []; readonly lights: PropLight[] = []; readonly fx: PropInfo['fx'] = [];
   readonly anchors: IslandAnchors = { dock: new THREE.Vector3(), spawn: new THREE.Vector3(), shops: {} };
   readonly scatterPts = new Map<string, { pts: ScatterPoint[]; o: PropOpts & { shadows?: boolean; variants?: number } }>();
@@ -38,7 +57,7 @@ export class IslandBuilder {
   sea = { x: 0, z: 0, r: 50, rz: 50, rot: 0, shelf: 20 };
   constructor(readonly def: IslandDef, detail: 'near' | 'far') {
     this.far = detail === 'far'; this.rng = new Rng(hashStr(def.id) + (this.far ? 7 : 0));
-    this.group.name = 'island:' + def.id + ':' + detail; this.dynamic.name = 'dynamic'; this.extras.name = 'extras';
+    this.group.name = 'island:' + def.id + ':' + detail; this.dynamic.name = 'dynamic'; this.extras.name = 'extras'; this.pieces.name = 'pieces';
     this.chunkSize = this.far ? 1e5 : Math.max(48, def.radius * 0.95);
   }
   r() { return this.rng.next(); }
@@ -90,17 +109,62 @@ export class IslandBuilder {
     this.flora.push(...info.flora);
     return this.record(info, x, y, z, ry, o);
   }
-  private record(info: PropInfo, x: number, y: number, z: number, ry: number, o: PlaceOpts, ref?: THREE.Object3D): PropInfo {
+  private record(info: PropInfo, x: number, y: number, z: number, ry: number, o: { noCollide?: boolean; anchor?: string }, ref?: THREE.Object3D, piece = false): PropInfo {
     const c = Math.cos(ry), s = Math.sin(ry); const tx = (lx: number, lz: number) => [x + lx * c + lz * s, z - lx * s + lz * c];
     const out = newInfo(info.name); out.size = info.size; out.h = info.h; out.breakable = info.breakable; out.throwable = info.throwable; out.explosive = info.explosive; out.hp = info.hp;
-    if (!o.noCollide) for (const col of info.colliders) { const [wx, wz] = tx(col.x ?? 0, col.z ?? 0); const wc: WorldCollider = { ...col, x: wx, z: wz, rot: (col.rot ?? 0) + ry, prop: info.name, ref }; this.colliders.push(wc); out.colliders.push(wc); }
-    for (const w of info.walk) { const [wx, wz] = tx(w.x, w.z); const ww: WorldWalk = { ...w, x: wx, z: wz, rot: (w.rot ?? 0) + ry, y0: w.y0 + y, y1: w.y1 != null ? w.y1 + y : undefined, upper: w.y0 > 2.2 && info.name !== 'dock' && info.name !== 'stairs' && info.name !== 'platform' && info.name !== 'temple_steps' && info.name !== 'fort_wall' && info.name !== 'fort_gate' }; this.walks.push(ww); out.walk.push(ww); }
+    if (!o.noCollide) for (const col of info.colliders) { const [wx, wz] = tx(col.x ?? 0, col.z ?? 0); const wc: WorldCollider = { ...col, x: wx, z: wz, y, rot: (col.rot ?? 0) + ry, prop: info.name, ref }; this.colliders.push(wc); out.colliders.push(wc); }
+    for (const w of info.walk) {
+      const [wx, wz] = tx(w.x, w.z); const y0 = w.y0 + y, y1 = w.y1 != null ? w.y1 + y : undefined;
+      // set pieces: a floor standing > 2.2 m over the ground (or the sea) is an upper floor; props keep their own rule
+      const upper = piece ? Math.min(y0, y1 ?? y0) - Math.max(0, this.T.heightAt(wx, wz)) > 2.2
+        : w.y0 > 2.2 && info.name !== 'dock' && info.name !== 'stairs' && info.name !== 'platform' && info.name !== 'temple_steps' && info.name !== 'fort_wall' && info.name !== 'fort_gate';
+      const ww: WorldWalk = { ...w, x: wx, z: wz, rot: (w.rot ?? 0) + ry, y0, y1, upper, prop: info.name }; this.walks.push(ww); out.walk.push(ww);
+    }
     for (const l of info.lights) { const [wx, wz] = tx(l.x, l.z); const wl = { ...l, x: wx, y: l.y + y, z: wz }; this.lights.push(wl); out.lights.push(wl); }
     for (const f of info.fx) { const [wx, wz] = tx(f.x, f.z); const wf = { ...f, x: wx, y: f.y + y, z: wz }; this.fx.push(wf); out.fx.push(wf); }
     for (const [k, p] of Object.entries(info.points)) { const [wx, wz] = tx(p.x, p.z); out.points[k] = new THREE.Vector3(wx, p.y + y, wz); }
     if (o.anchor) (this.anchors as Record<string, unknown>)[o.anchor] = out.points.door ?? out.points.use ?? new THREE.Vector3(x, y, z);
     return out;
   }
+  /** Place a set piece (gfx/setpieces: lighthouse, dock, hut, giant_rib, crab_shell_arena, fort_wall...) at (x, z)
+   *  facing ry (its front, +Z local, turned by ry). Its colliders, walks (upper floors flagged), lights (island light
+   *  pool) and fx are recorded in island space; returns its points (stable Vector3s, filled when a GLB piece loads). */
+  piece(name: string, x: number, z: number, ry = 0, o: PieceOpts = {}): IslandPiece | null {
+    if (this.dry) { if (this.collectAll) { this.pieceUse.push({ name, o: this.spOpts(o, false) }); if (o.far) this.pieceUse.push({ name, o: this.spOpts(o, true) }); } return null; }
+    if (this.far && !o.far) return null;
+    const y = (o.base ?? this.heightAt(x, z)) + (o.dy ?? 0);
+    const obj = setpiece(name, this.spOpts(o, this.far)); obj.position.set(x, y, z); obj.rotation.set(-(o.pitch ?? 0), ry, 0, 'YXZ'); this.pieces.add(obj);
+    const p: IslandPiece = { name, obj, x, y, z, ry, points: {}, info: null, ready: Promise.resolve() };
+    for (const a of (SETPIECES as Record<string, { anchors: string[] }>)[name]?.anchors ?? []) p.points[a] = new THREE.Vector3(x, y, z);
+    const apply = () => {
+      const u = obj.userData; if (!u.colliders) return;
+      const info = newInfo(name); Object.assign(info, { colliders: u.colliders, walk: u.walk, lights: u.lights, fx: u.fx, points: u.points, size: u.size, h: u.h });
+      p.info = this.record(info, x, y, z, ry, o, obj, true);
+      for (const [k, v] of Object.entries(p.info.points)) (p.points[k] ??= new THREE.Vector3()).copy(v);
+    };
+    if (obj.userData.colliders) apply();
+    else { p.ready = ((obj.userData.ready as Promise<void> | undefined) ?? Promise.resolve()).then(apply); this.pending.push(p.ready); }
+    this.placed.push(p);
+    return p;
+  }
+  /** A timber wharf: 3 m dock modules (setpieces dockAlong) following a shoreline polyline (island x, z; first point
+   *  on shore), deck y m over the sea (base = sea level). Walk + points (start, end) recorded; returns them. */
+  wharf(pts: Pt[], o: { y?: number; base?: number; far?: boolean } = {}): IslandPiece | null {
+    const base = o.base ?? 0; const path = () => pts.map(([x, z]) => new THREE.Vector3(x, base, z));
+    if (this.dry) { if (this.collectAll) this.pieceUse.push({ name: 'dock_section', o: { y: o.y }, make: () => dockAlong(path(), { y: o.y ?? 1.4 }) }); return null; }
+    if (this.far && !o.far) return null;
+    const g = dockAlong(path(), { y: o.y ?? 1.4, lod: this.far ? 1 : 0 }); this.pieces.add(g);
+    const info = newInfo('wharf'); Object.assign(info, { walk: g.userData.walk ?? [], points: g.userData.points ?? {}, size: [1, 1], h: (o.y ?? 1.4) + 1 });
+    const out = this.record(info, 0, 0, 0, 0, {}, g, true);
+    const p: IslandPiece = { name: 'wharf', obj: g, x: pts[0][0], y: base, z: pts[0][1], ry: 0, points: out.points, info: out, ready: Promise.resolve() };
+    this.placed.push(p); return p;
+  }
+  private spOpts(o: PieceOpts, far: boolean): SetpieceOpts {
+    const { base: _b, dy: _d, far: _f, noCollide: _n, pitch: _p, ...rest } = o; void _b; void _d; void _f; void _n; void _p;
+    return far ? { ...rest, lod: 1, lights: false } : { ...rest, lights: false };
+  }
+  /** a point in a piece's local space (front +Z) -> island space */
+  local(p: { x: number; y: number; z: number; ry: number }, lx: number, lz: number, ly = 0) { const c = Math.cos(p.ry), s = Math.sin(p.ry); return new THREE.Vector3(p.x + lx * c + lz * s, p.y + ly, p.z - lx * s + lz * c); }
   anchor(name: string, x: number, z: number, y?: number) { const v = new THREE.Vector3(x, y ?? this.heightAt(x, z), z); (this.anchors as Record<string, unknown>)[name] = v; return v; }
   shop(service: string, p: THREE.Vector3 | { x: number; z: number }) { this.anchors.shops[service] = p instanceof THREE.Vector3 ? p.clone() : new THREE.Vector3(p.x, this.heightAt(p.x, p.z), p.z); }
   /** is (x, z) inside any collider (inflated by pad)? */
@@ -225,6 +289,7 @@ export class IslandBuilder {
     this.group.add(this.dynamic); this.dynamic.traverse((m) => { if ((m as THREE.Mesh).isMesh) draws++; });
     this.group.add(this.extras);
     const ticks: THREE.Object3D[] = []; this.group.traverse((o) => { if (typeof o.userData.tick === 'function') ticks.push(o); });
+    this.group.add(this.pieces); draws += this.placed.length * 4;   // set pieces tick themselves (island.update)
     const nav = this.far ? null : NavGrid.build(this);
     return { group: this.group, nav, ticks, drawEstimate: draws };
   }

@@ -136,7 +136,7 @@ export class Presenter {
       case 'rail_break': this.stage.breakRail(e.region, e.rail); fx.throwDebris('plank', e.pos, 5, { speed: 5, up: 3 }); fx.play('wood_chips', e.pos, { scale: 1.2 }); this.sfx('wood_break', e.pos, 1); engine.shake(0.15 * this.near(e.pos), 6); break;
       case 'splash': {
         const p = _d.copy(e.pos); if (this.stage.ocean) p.y = this.stage.ocean.heightAt(p.x, p.z);
-        fx.play(e.size > 1.3 ? 'splash_big' : 'splash_small', p, { scale: e.size }); this.stage.ocean?.splash(p, e.size * 1.6);
+        fx.play(e.size > 1.3 ? 'splash_big' : 'splash_small', p, { scale: Math.min(2, e.size) }); this.stage.ocean?.splash(p, Math.min(2.2, e.size * 0.85)); // a body, not a cannonball (ocean: ~1.5 m)
         this.sfx(e.size > 1.3 ? 'splash_big' : 'splash_small', p, 1);
         if (e.u) { const b = this.body(e.u); if (b.ragdolled && e.u.alive) { b.recover(); b.stop(); } }
         break;

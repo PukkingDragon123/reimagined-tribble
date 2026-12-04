@@ -4,6 +4,7 @@
 //   freeze=<s>  pause the sim after s battle seconds (stills)   slow=<k>  time scale (0.1..1)
 //   loop=1      restart when it ends (default 1)       script=0   skip the encounter's director script
 //   ff=<k>      fast-forward the sim k x (headless screenshots: SwiftShader runs ~3 fps)
+//   warp=<s>    run the whole battle (sim + presenter + HUD, no rendering) s seconds ahead on load
 // Keys: N next encounter · B previous · K defeat all foes · H toggle HUD · T toggle autoplay captain.
 // window.__combat = { battle, sim, cards, director, restart(enc?), next(d) }
 import * as THREE from 'three';
@@ -38,13 +39,14 @@ class CombatLab implements Mode {
     if (p.zoom) b.cam.dist = Math.max(b.cam.minD, Math.min(b.cam.maxD, +p.zoom));
     if (p.yaw) b.cam.yaw = +p.yaw;
     if (p.zoom || p.yaw) b.cam.snap(b.cam.focus);
+    if (p.warp) { const n = Math.round(Math.min(120, +p.warp) * 30); for (let i = 0; i < n && !b.sim.outcome && gen === this.gen; i++) b.update(1 / 30, 1 / 30); }
     const w = window as unknown as { __combat: unknown };
     w.__combat = { battle: b, sim: b.sim, cards: b.cards, director: b.director, presenter: b.presenter, restart: (e?: string) => this.load(e ?? this.enc), next: (d = 1) => this.step(d) };
   }
   private step(d: number) { const i = ENCOUNTER_IDS.indexOf(this.enc); const n = ENCOUNTER_IDS[(i + d + ENCOUNTER_IDS.length) % ENCOUNTER_IDS.length]; toast(n, 'info'); this.load(n); }
 
   update(dt: number, realDt: number) {
-    if (pauseMenu.poll()) return;
+    if (this.battle ? this.battle.pausePoll() : pauseMenu.poll()) return;
     const b = this.battle; if (!b) return;
     if (input.key('KeyN')) { this.step(1); return; }
     if (input.key('KeyB')) { this.step(-1); return; }

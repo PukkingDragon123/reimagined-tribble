@@ -171,6 +171,10 @@ const HAIR: Record<string, { s: string; mode?: 'mohawk' | 'bun' | 'topknot' }> =
   braids: { s: 'braid01' }, wild: { s: 'short01' }, slick: { s: 'short04' }, topknot: { s: 'ponytail01', mode: 'topknot' }, afro: { s: 'afro01' },
   pony: { s: 'ponytail01' }, short: { s: 'short03' }, bob: { s: 'bob02' }, mullet: { s: 'short01' }, receding: { s: 'short04' }, wavy: { s: 'bob02' },
 };
+/** beard card style -> its shell (tools/chars/beardshell.py) */
+const SHELL: Record<string, string> = {
+  full: 'full', long: 'full', braided: 'full', moustache: 'moustache', handlebar: 'moustache', goatee: 'goatee', chops: 'chops', soul: 'soul', strap: 'strap',
+};
 const BEARD: Record<string, string> = {
   full: 'full', beard: 'full', long: 'long', braided: 'braided', moustache: 'moustache', handlebar: 'handlebar', goatee: 'goatee',
   chops: 'chops', mutton: 'chops', soul: 'soul', soul_patch: 'soul', chin_strap: 'strap', strap: 'strap',
@@ -182,7 +186,7 @@ export function hdEligible(look: CharLook): boolean {
 
 // ------------------------------------------------------------------ material
 const VERT_PARS = 'attribute float aReg;\nvarying float vReg;\n';
-const FRAG_PARS = 'uniform sampler2D hairMap; uniform vec4 uFlash; uniform float uWet; varying float vReg; float gSkin = 0.0;\n';
+const FRAG_PARS = 'uniform sampler2D hairMap; uniform sampler2D beardMap; uniform vec3 uBeardC; uniform float uShell; uniform vec4 uFlash; uniform float uWet; varying float vReg; float gSkin = 0.0; float gHair = 0.0;\n';
 // skin's direct light wraps past the terminator, red furthest (a cheap subsurface look); everything else is plain GGX
 const WRAP_FROM = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F );';
 const WRAP_TO = /* glsl */`
@@ -198,6 +202,13 @@ const MAP_GLSL = /* glsl */`
   float irisM = isEye * clamp( tx.a * 2.0 - 1.0, 0.0, 1.0 );
   vec3 tint = mix( vColor.rgb, mix( vec3( 1.0 ), vColor.rgb, irisM ), isEye );
   diffuseColor.rgb *= tx.rgb * 4.0 * tint;
+  // the beard's shell: short hair painted over the skin under the cards (beard_shell_*.webp spans the head slot only)
+  if ( uShell > 0.0 && vReg < 0.45 && vMapUv.x < 0.5156 ) {
+    vec4 bs = texture2D( beardMap, vec2( vMapUv.x * 1.93939, 1.0 - ( 1.0 - vMapUv.y ) * 1.024 ) );
+    gHair = bs.a * uShell;
+    diffuseColor.rgb = mix( diffuseColor.rgb, uBeardC * bs.r * 2.0, gHair );
+    gSkin *= 1.0 - gHair;
+  }
   diffuseColor.a = vReg > 3.5 ? tx.a : 1.0;
   // alpha-test per region: brows 4, lashes 5, hair 6, beard 7
   float aCut = vReg < 4.5 ? 0.24 : vReg < 5.5 ? 0.3 : vReg < 6.5 ? 0.42 : 0.36;
@@ -208,21 +219,28 @@ const NORMAL_GLSL = /* glsl */`
 #ifdef USE_NORMALMAP_TANGENTSPACE
   if ( vReg < 0.5 ) {
     vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;
-    mapN.xy *= normalScale;
+    mapN.xy *= normalScale * ( 1.0 - 0.75 * gHair );
     normal = normalize( tbn * mapN );
   }
 #endif
 `;
 const ROUGH_GLSL = /* glsl */`
-  roughnessFactor = vReg < 0.5 ? 0.6 : vReg < 1.5 ? 0.05 : vReg < 2.5 ? 0.3 : 0.62;
+  roughnessFactor = vReg < 0.5 ? mix( 0.6, 0.66, gHair ) : vReg < 1.5 ? 0.05 : vReg < 2.5 ? 0.3 : 0.62;
   roughnessFactor = mix( roughnessFactor, 0.3, uWet );
 `;
 // the eyes' wet catch-light (a soft window reflection fixed to the view); skin keeps a soft sheen, hair and brow cards
 // (whose card normals do not follow the strands) get a dim, hair-tinted sky reflection instead of a white one
 const EYE_GLSL = /* glsl */`
-  if ( vReg < 0.5 ) reflectedLight.indirectSpecular *= 0.6;
+  // hair (cards and the beard's shell) takes the sky's light dimmer and greyer than skin: strands shade each other,
+  // and pale hair otherwise turns blue in the shade
+  float hairK = vReg > 3.5 ? 1.0 : gHair;
+  if ( hairK > 0.0 ) {
+    vec3 iD = reflectedLight.indirectDiffuse;
+    reflectedLight.indirectDiffuse = mix( iD, vec3( dot( iD, vec3( 0.299, 0.587, 0.114 ) ) ), 0.55 * hairK ) * ( 1.0 - 0.45 * hairK );
+  }
+  if ( vReg < 0.5 ) reflectedLight.indirectSpecular *= 0.6 * ( 1.0 - 0.6 * gHair );
   else if ( vReg > 3.5 ) {
-    reflectedLight.indirectSpecular *= 0.35 * min( diffuseColor.rgb * 2.5, vec3( 1.0 ) );
+    reflectedLight.indirectSpecular = vec3( dot( reflectedLight.indirectSpecular, vec3( 0.299, 0.587, 0.114 ) ) ) * 0.35 * min( diffuseColor.rgb * 2.5, vec3( 1.0 ) );
     reflectedLight.directSpecular *= 0.6 * min( diffuseColor.rgb * 3.0, vec3( 1.0 ) );
   }
   if ( vReg > 0.5 && vReg < 1.5 ) {
@@ -232,11 +250,14 @@ const EYE_GLSL = /* glsl */`
   }
 `;
 interface HDUniforms { uFlash: { value: THREE.Vector4 }; uWet: { value: number } }
-function hdMaterial(map: THREE.Texture, normal: THREE.Texture, hair: THREE.Texture, u: HDUniforms): THREE.MeshStandardMaterial {
+let noShell: THREE.DataTexture | null = null;
+function hdMaterial(map: THREE.Texture, normal: THREE.Texture, hair: THREE.Texture, u: HDUniforms, shell: THREE.Texture | null, beardC: THREE.Color): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ map, normalMap: normal, vertexColors: true, roughness: 0.5, metalness: 0, side: THREE.FrontSide });
   m.normalScale.set(1, 1);
   m.onBeforeCompile = (sh) => {
     sh.uniforms.hairMap = { value: hair }; sh.uniforms.uFlash = u.uFlash; sh.uniforms.uWet = u.uWet;
+    if (!shell && !noShell) { noShell = new THREE.DataTexture(new Uint8Array(4), 1, 1); noShell.needsUpdate = true; }
+    sh.uniforms.beardMap = { value: shell ?? noShell }; sh.uniforms.uBeardC = { value: beardC }; sh.uniforms.uShell = { value: shell ? 1 : 0 };
     sh.vertexShader = VERT_PARS + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vReg = aReg;');
     const lp = THREE.ShaderChunk.lights_physical_pars_fragment;
     sh.fragmentShader = FRAG_PARS + sh.fragmentShader
@@ -248,7 +269,7 @@ function hdMaterial(map: THREE.Texture, normal: THREE.Texture, hair: THREE.Textu
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + EYE_GLSL)
       .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, uFlash.rgb, uFlash.a);\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'saltcrown-hd-2';
+  m.customProgramCacheKey = () => 'saltcrown-hd-5';
   return m;
 }
 function hdDepthMaterial(map: THREE.Texture, hair: THREE.Texture): THREE.MeshDepthMaterial {
@@ -354,10 +375,11 @@ export async function buildHD(rig: HumanRig, look: CharLook, spec: BodySpec, sha
   const browK = look.race === 'giant' || ((app.age ?? 0) > 0.6 && fem < 0.5) || app.brows === 0 ? 'thick' : fem > 0.5 ? 'thin' : 'mid';
   const beardK = wantHead ? BEARD[look.beard || ''] || '' : '';
   const variant = skinVariant(spec);
-  const [hairPart, faceMap, faceN, hairMap] = await Promise.all([
+  const [hairPart, faceMap, faceN, hairMap, shellMap] = await Promise.all([
     hairStyle ? loadHair(hairStyle.s, D) : Promise.resolve(null),
     tex('face_' + variant + '.webp', true), tex('face_' + variant + '_n.webp', false),
     tex('hair_' + (hairStyle?.s ?? 'short02') + '.webp', true),
+    beardK && SHELL[beardK] ? tex('beard_shell_' + SHELL[beardK] + '.webp', false) : Promise.resolve(null),
   ]);
   const use: { key: string; p: Part; side?: 1 | -1 }[] = [];
   if (wantHead) use.push({ key: 'head', p: D.parts.head }, { key: 'eyes', p: D.parts.eyes }, { key: 'lashes', p: D.parts.lashes }, { key: 'brow', p: D.parts['brow_' + browK] }, { key: 'teeth', p: D.parts.teeth });
@@ -572,7 +594,7 @@ export async function buildHD(rig: HumanRig, look: CharLook, spec: BodySpec, sha
   // ---------------- the painted hat (built round the painted head and its hair shell) shrinks onto the HD head and hair
   const hatFit = bandP ? fitHat(rig, pos, bandP[1], (prop?.head ?? 1) * P.hu, D.parts.head.n, hairO, hairN) : null;
   // ---------------- mesh
-  const mat = hdMaterial(faceMap, faceN, hairMap, rig.uniforms);
+  const mat = hdMaterial(faceMap, faceN, hairMap, rig.uniforms, shellMap, beardC);
   const mesh = new THREE.SkinnedMesh(geo, mat);
   mesh.name = 'hdHead';
   mesh.frustumCulled = false;

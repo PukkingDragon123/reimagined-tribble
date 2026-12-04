@@ -24,19 +24,16 @@ export function mercyRock(B: IslandBuilder) {
   B.seaCliffs({ minTop: 4.5 });                                                     // the north face + shelves: scanned sea cliffs
   B.cliffRocks({ minSlope: 0.7, spacing: 3.0, s: [1.0, 2.4], tint: '#d0ccc4' });   // banks and shelves are scanned rock
 
-  // ---- cove + pier
-  const dock = B.place('dock', 0, 22, 0, { len: 20, w: 2.6, y: 1.3, far: true })!;
-  if (dock) { B.anchors.dock = dock.points.end; B.anchor('moor', dock.points.moor.x, dock.points.moor.z, 0); }
-  B.anchor('spawn', 0, 26.5);
-  B.place('rope_coil', -0.6, 33, 0, { y: 1.3 });
-  B.place('barrel', 0.7, 37, 0, { y: 1.3 }); B.place('crate', -0.7, 38.4, 0.3, { y: 1.3, v: 1 });
-  B.place('lantern', 1.1, 41.2, 0, { post: true, y: 1.3, lit: true });
+  // ---- cove + pier (set piece: CC0 pier modules on barnacled piles, deck 1.3 m over the sea; it brings its own cargo)
+  const dock = B.piece('dock', 0, 22, 0, { base: 0, y: 1.3, len: 21, far: true });
+  if (dock) { B.anchors.dock = dock.points.end; B.anchors.moor = dock.points.moor; B.anchors.spawn = dock.points.spawn; }
+  else B.anchor('spawn', 0, 23.5, 1.3);
   B.place('anchor', 3.2, 21, 0.5, { lean: 0.35, dy: -0.15 });
   B.place('rowboat', 10, 28.5, 2.4, { color: '#4a8a6a', dy: -0.12 });
   B.place('driftwood', -9, 30, 0.7); B.place('driftwood', 16, 31, -0.4);
   // ---- Grandpa's shack + garden
-  const hut = B.place('hut', -14, 8.5, 0.12, { lit: true, far: true })!;
-  if (hut) { B.anchor('shack', hut.points.porch.x, hut.points.porch.z); B.anchor('grandpa', hut.points.porch.x + 0.6, hut.points.porch.z + 0.2); }
+  const hut = B.piece('hut', -14, 8.5, 0.12, { far: true });   // set piece: fisher's hut on stilts, porch + steps to the south
+  if (hut) { B.anchors.shack = hut.points.door; B.anchors.porch = hut.points.porch; B.anchors.grandpa = B.local(hut, 0.9, 2.55, 1.25); B.anchors.shackSteps = hut.points.spawn; }
   B.place('laundry', -21.5, 14.5, 0.35, { len: 5.5 });
   B.place('net', -5.5, 5, -0.55);
   B.place('barrel', -7.5, 10.5, 0, {}); B.place('bucket', -8.2, 12, 0);
@@ -55,8 +52,8 @@ export function mercyRock(B: IslandBuilder) {
   B.anchor('clearing', 24.5, 0);
   B.place('signpost', 5.5, 15.5, 0.2, { dirs: [0.9, 2.6, -1.3] });
   // ---- the light + the shrine
-  const lh = B.place('lighthouse', -5, -41.5, 0.3, { h: 15, lit: true, far: true });
-  if (lh) B.anchor('lighthouse', lh.points.door.x, lh.points.door.z);
+  const lh = B.piece('lighthouse', -5, -41.5, 0.3, { h: 15, far: true });   // set piece: rubble tower, gallery, beam at night
+  if (lh) { B.anchors.lighthouse = lh.points.door; B.anchors.gallery = lh.points.gallery; }
   const sh = B.place('shrine', -5, -32.5, 0, { v: 0, far: true });
   if (sh) B.anchors.shrine = sh.points.use;
   B.place('bench', -11.5, -31, 0.9); B.place('flag', 1.5, -36.5, 0, { flag: 'flag_biscuit', h: 5 });

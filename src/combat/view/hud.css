@@ -83,7 +83,8 @@
 .cb-card-face { position: absolute; left: 6px; right: 6px; top: 6px; height: 84px; display: grid; place-items: center; overflow: hidden;
   background: radial-gradient(ellipse at 50% 40%, rgba(255, 230, 170, .35), rgba(90, 50, 20, .25) 70%), var(--tex-leather) 0 0 / 512px 512px; box-shadow: inset 0 0 0 2px #2a1810, inset 0 3px 8px rgba(0, 0, 0, .6); }
 .cb-card-name { position: absolute; left: 4px; right: 4px; top: 96px; text-align: center; font-family: var(--font-title); font-size: 16px; line-height: 16px; color: var(--ink-2); }
-.cb-card-who { position: absolute; left: 4px; right: 4px; top: 116px; text-align: center; font-family: var(--font-title); font-size: 16px; line-height: 16px; color: var(--ink-faded); }
+.cb-card-who { position: absolute; left: 4px; right: 4px; top: 116px; text-align: center; font-family: var(--font-title); font-size: 16px; line-height: 16px; color: var(--ink-faded);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cb-card-cost { position: absolute; left: -16px; top: -16px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%;
   font-family: var(--font-pixel); font-size: 26px; line-height: 26px; color: #2a1404; padding-bottom: 3px;
   background: radial-gradient(circle at 38% 32%, #fff4c4, #f2d36c 30%, #d8a63a 55%, #7b4a1a 100%); box-shadow: inset 0 0 0 2px #4b2a12, 0 2px 1px rgba(0, 0, 0, .6); }
@@ -135,3 +136,14 @@
 @keyframes cb-stamp { from { transform: scale(1.8) rotate(-12deg); opacity: 0; } }
 @keyframes cb-fade { from { opacity: 0; } }
 @keyframes cb-board { from { opacity: 0; transform: translateY(-40px) rotate(-2deg); } }
+
+/* smaller screens (720p .. 800p): the crew column hangs from the top instead of centring, the card slots move right */
+@media (max-height: 820px) {
+  .cb-crew { top: 108px; transform: none; gap: 6px; }
+}
+@media (max-width: 1500px) {
+  .cb-cards { left: auto; right: 214px; transform: none; gap: 8px; }
+}
+
+/* while the victory / defeat board is up (fx numbers live in their own layer above the HUD) */
+.cb-banner-on .fx-nums, .cb-banner-on .cb-tags, .cb-banner-on .cb-callouts, .cb-banner-on .cb-target { visibility: hidden; }

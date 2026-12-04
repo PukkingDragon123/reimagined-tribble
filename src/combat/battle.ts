@@ -61,6 +61,12 @@ export interface BattleOpts {
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const _t = V(), _c = V();
+// engine.onResize has no unsubscribe: hook it once and keep the live battle cameras in a set
+const CAMS = new Set<BattleCamera>(); let resizeHooked = false;
+function trackResize(cam: BattleCamera, on: boolean) {
+  if (on) CAMS.add(cam); else CAMS.delete(cam);
+  if (on && !resizeHooked) { resizeHooked = true; engine.onResize((w, h) => { for (const c of CAMS) c.aspect(w, h); }); }
+}
 
 function designFor(name: string | undefined, fb: ShipDesign): ShipDesign {
   if (!name || name === 'player') return G?.ship ?? SHIP_PRESETS.starter;
@@ -79,6 +85,15 @@ export class Battle {
   cards!: CardHand;
   outcome: Outcome | null = null; result: BattleResult | null = null; disposed = false;
   private offUpdate: (() => void) | null = null; private ending = false; private kills = 0;
+  /** the 3D card hand (src/cards) once mounted */
+  hand: { update(dt: number): void; dispose(): void; readonly blocksPointer: boolean; readonly busy?: boolean; visible?: boolean } | null = null;
+  /** slide the card hand away (cutscenes, the end board) or back */
+  showHand(on: boolean) { if (this.hand && 'visible' in this.hand) this.hand.visible = on; }
+  /** a card is armed / animating: Esc and pad B belong to the hand */
+  get cardsBusy() { return !!this.hand?.busy; }
+  private offHand: (() => void) | null = null;
+  /** pauseMenu.poll() unless the card hand owns Esc this frame; true while paused */
+  pausePoll() { return this.cardsBusy ? pauseMenu.isOpen : pauseMenu.poll(); }
   private focus = V(); private started = false;
 
   get scene() { return this.stage.scene; }
@@ -122,7 +137,7 @@ export class Battle {
       for (const a of this.def.ambience ?? []) audio.ambience(a, a === 'crowd' ? 0.8 : 0.6);
     }
     if (this.o.drive !== false) this.offUpdate = engine.onUpdate((dt, realDt) => this.update(dt, realDt));
-    engine.onResize?.((w, h) => this.cam.aspect(w, h));
+    trackResize(this.cam, true);
     this.started = true;
     bus.emit('battle:start', this);
     // an encounter's opening bark
@@ -138,13 +153,13 @@ export class Battle {
     const mods = import.meta.glob('../cards/index.ts') as Record<string, () => Promise<Record<string, unknown>>>;
     const load = mods['../cards/index.ts']; if (!load || !this.hud) return;
     load().then((m) => {
-      const make = (m.createHand ?? m.cardHand ?? m.hand) as ((host: unknown, o: unknown) => { update(dt: number): void; dispose(): void; blocksPointer: boolean }) | undefined;
+      const make = (m.createHand ?? m.cardHand ?? m.hand) as ((host: unknown, o: unknown) => NonNullable<Battle['hand']>) | undefined;
       if (!make || this.disposed || !this.hud) return;
       try {
-        const hand = make(this.cards, { camera: this.cam.cam });
+        const hand = make(this.cards, { camera: this.cam.cam }); this.hand = hand;
         this.hud.showCards = false;
-        this.player.pointerBlocked = () => hand.blocksPointer;
-        const off = engine.onUpdate((_dt, realDt) => { if (this.disposed) { off(); hand.dispose(); return; } hand.update(realDt); });
+        this.player.pointerBlocked = () => hand.blocksPointer; this.player.cardsBusy = () => !!hand.busy;
+        this.offHand = engine.onUpdate((_dt, realDt) => hand.update(realDt));
       } catch (e) { console.warn('[combat] card hand', e); }
     }).catch(() => {});
   }
@@ -159,7 +174,7 @@ export class Battle {
   // ================================================================== frame
   update(dt: number, realDt: number) {
     if (this.disposed || !this.started) return;
-    if (pauseMenu.poll()) return;
+    if (this.pausePoll()) return;
     const sim = this.sim;
     this.player.update(dt, realDt);
     sim.step(dt);
@@ -238,7 +253,10 @@ export class Battle {
     await new Promise((r) => setTimeout(r, 1700));
     if (this.disposed) return;
     if (this.o.applyRewards !== false && G) this.apply(res);
-    if (this.hud && this.o.banner !== false) await this.hud.banner(outcome, { gold: res.gold, bounty: res.bounty, xp: res.xp });
+    const A = this.def.arena.kind;
+    const sub = !win ? '' : A === 'ring' ? 'The crowd roars your name. Mostly spelled right.' : A === 'island' ? 'The island goes quiet. Somewhere, a crab sulks.' : 'The deck is yours.';
+    this.showHand(false);
+    if (this.hud && this.o.banner !== false) await this.hud.banner(outcome, { gold: res.gold, bounty: res.bounty, xp: res.xp }, sub);
     bus.emit('battle:end', res);
     try { this.o.onEnd?.(res); } catch (e) { console.error('[combat] onEnd', e); }
   }
@@ -258,7 +276,8 @@ export class Battle {
 
   dispose() {
     if (this.disposed) return; this.disposed = true;
-    this.offUpdate?.(); this.offUpdate = null;
+    this.offUpdate?.(); this.offUpdate = null; trackResize(this.cam, false);
+    this.offHand?.(); this.offHand = null; try { this.hand?.dispose(); } catch (e) { console.warn('[combat] card hand dispose', e); } this.hand = null;
     input.padCursor = false;
     this.hud?.dispose(); this.presenter.dispose(); this.decals.clear(); this.stage.dispose();
     clearWorldLabels(); fx.ground = null; engine.letterbox(false); engine.grading({ desat: 0 });

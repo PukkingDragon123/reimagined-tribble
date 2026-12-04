@@ -56,9 +56,14 @@ huge battles). Never copy names/designs from existing works. Everything here is 
   tiny props. Linear filtering + mips + anisotropy 8 (NearestFilter only on pixel-hd atlases). NEVER 128 px maps or chunky
   low-density pixel art (owner rejected that barrel). Painted wear/grime/moss is fine on top of real photo detail.
 - Materials: lit MeshStandardMaterial/Physical with the full map set; metal only on brass/iron; wet/clearcoat where it fits.
-- Icons: NEVER low-res or pixel icons. Learn from OddWorld ICONS v8 (automatic-disco `src/ui/icons8/studio.ts`,
-  `src/ui/kit/floatIcon.ts`): detailed PBR 3D models photographed at device resolution with one studio light rig; important
-  buttons are live 3D objects (anchor on a chain, compass, bottle) attached to the UI with spring physics. No ink lines.
+- UI (OWNER CORRECTION #4): **pixel-art UI like OddWorld's UI kit** (automatic-disco `src/ui/kit/*`: px.ts, panel.ts, style.ts,
+  model3d.ts, floatIcon.ts, pixelart.ts), NOT photoreal. Icons and UI objects are real 3D models rendered INTO the UI as crafted
+  pixel art (OddWorld model3d pixel pass, crisp, integer-scaled); live physics objects (anchor on a chain, lantern, compass) stay,
+  drawn as pixel art. Alagard for titles/dialogue, pixel fonts for small labels. Never generic or AI-looking.
+- Eyes: ALL eyes are 2D (flat painted pupils/whites on the face, OddWorld-style flat pupil plates). No realistic or cartoony 3D eyeballs.
+- Creatures: OddWorld's creature engine (automatic-disco `src/life/*`: sculpt kit, anatomy, forms, procedural anim) with
+  hand-designed species data. Buildings: handcrafted like Lerfolese `src/models/village.js` (rubble plinths, tiled roofs, planked
+  doors, chimneys, hand-placed clutter, asymmetry, sag, weathering), lit realistically. No generic kit boxes.
 - Lighting: physical sun + sky/HDRI env (PMREM), soft shadows, SSAO/GTAO, fog/mist, volumetric shafts, subtle bloom, ACES, filmic grade.
 - Characters: ported from Limbo Phobia's HumanRig (humanRig/humanLooks/humanAnim/humanRagdoll). Races vary in proportion
   (giants, tiny round cook, winged skyborn, finned gillfolk, brass cogborn) but are rendered realistically.
@@ -68,7 +73,7 @@ huge battles). Never copy names/designs from existing works. Everything here is 
 - Mood: handcrafted, cinematic, strange, funny, dangerous. Comedy in animation timing and writing; danger in lighting and sound.
 - UI is physical and realistic: real wood grain, worn brass, stitched leather, aged parchment, bounty posters, blueprint tables,
   compass parts. Real shadows, depth/parallax, buttons press down, paper unrolls. Context-specific UI per activity.
-  Never flat default HTML. Never emoji. UI textures from real CC0 photo sources (Poly Haven, ambientCG) at full resolution. Item icons = 3D renders of
+  Never flat default HTML. Never emoji. UI surfaces are crafted pixel art (see UI rule above). Item icons = 3D renders of
   real models (pre-rendered to public/icons). Glyph icons = game-icons.net (CC BY, credited) rendered embossed/stamped with real lighting.
   Nothing may look AI-generated or programmer-drawn.
 
@@ -79,7 +84,7 @@ huge battles). Never copy names/designs from existing works. Everything here is 
   calls everyone "sprout"), terrifying when serious (sky dims, sea goes still). Power: *Tidefist* — punches carry the weight of the sea.
 - **Dumpling** — a Woolwyrm (fat sheep-dragon: tiny wings, stubby legs, huge belly, dumb face). Attack: *Big Belch* — one huge fireball
   that splits into 5 near the target. Commands: attack, follow, defend, distract, move-to, protect captain, retreat.
-- **The Ledger King** — god-like ruler atop the **Ledgerstone** (giant cubic root-wrapped stone, main menu). Rewinds time after death;
+- **The Ledger King** — a dark, gaunt HUMAN figure (no robe, no paper; original design: tailored dark coat, iron crown, ink-black hands, 2D pale eyes) — god-like ruler atop the **Ledgerstone** (giant cubic root-wrapped stone, main menu). Rewinds time after death;
   saves are his ledger pages = bounty posters. "Every debt is paid. Every page can be torn."
 - Races: Humans, **Gillfolk** (fish-folk), **Beastkin**, **Giants**, **Skyborn** (winged), **Cogborn** (robots).
 - Islands: **Mercy Rock** (tutorial, lighthouse), **Port Brindle** (town inside a sea-giant's ribcage), **Clawhold** (arena in a

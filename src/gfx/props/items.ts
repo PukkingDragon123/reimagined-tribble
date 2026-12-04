@@ -327,10 +327,11 @@ export const ITEMS: Record<string, PropBuilder> = {
     info.colliders.push({ type: 'box', w: B, d: L, h: 0.7 * s }); info.size = [B, L]; info.h = 0.7 * s;
   },
   laundry(ks, o, info) { // line between two posts (or `len` along +x from 0) with flapping clothes
-    const s = o.scale ?? 1, L = (o.len ?? 4) as number, h = (o.h ?? 2.2) as number, sag = Math.min(0.6, L * 0.06); const seed = o.seed ?? 1; const posts = o.posts !== false;
-    if (posts) for (const x of [0, L]) ks.solid.cyl(0.05, 0.06, h + 0.1, 6, { t: 'drift' }, x, (h + 0.1) / 2 - 0.05, 0);
-    const line = (t: number) => V(t * L, h - Math.sin(t * Math.PI) * sag, 0);
-    ks.solid.tube([0, 0.25, 0.5, 0.75, 1].map(line), 0.01, { t: 'rope' }, 3);
+    // rise: the far end is that much higher (lines strung between ribs / balconies); sag: dip at the middle
+    const s = o.scale ?? 1, L = (o.len ?? 4) as number, h = (o.h ?? 2.2) as number, sag = (o.sag as number) ?? Math.min(0.6, L * 0.06), rise = (o.rise as number) ?? 0; const seed = o.seed ?? 1; const posts = o.posts !== false;
+    if (posts) for (const x of [0, L]) ks.solid.cyl(0.05, 0.06, h + 0.1 + (x ? rise : 0), 6, { t: 'drift' }, x, (h + 0.1 + (x ? rise : 0)) / 2 - 0.05, 0);
+    const line = (t: number) => V(t * L, h + rise * t - Math.sin(t * Math.PI) * sag, 0);
+    const nSeg = Math.max(4, Math.round(L / 1.5)); ks.solid.tube(Array.from({ length: nSeg + 1 }, (_, i) => line(i / nSeg)), L > 8 ? 0.016 : 0.01, { t: 'rope' }, 3);
     const cols = ['#e8e0d0', '#c84a3a', '#4a7ac0', '#e8c050', '#7ab060', '#f0f0f0', '#d890b0', '#405070'];
     let t = 0.08;
     while (t < 0.92) {

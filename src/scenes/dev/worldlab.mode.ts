@@ -19,7 +19,7 @@ import { atlas, TEX_KEYS, texInfo } from '../../gfx/tex';
 import { Kit } from '../../gfx/props/kit';
 import { MODEL_NAMES, preloadModels, model, isModel, type ModelName } from '../../gfx/models';
 import { prop, PROP_NAMES, scatter, type ScatterPoint } from '../../gfx/props';
-import { buildIsland, type IslandModel } from '../../gfx/island';
+import { buildIsland, preloadIsland, type IslandModel } from '../../gfx/island';
 import { MODELS } from '../../gfx/models';
 
 export const MODE_ID = 'worldlab';
@@ -86,22 +86,25 @@ class WorldLab implements Mode {
   }
 
   island: IslandModel | null = null;
-  buildIslandView(id: string, p: Record<string, string>) {
+  async buildIslandView(id: string, p: Record<string, string>) {
+    const tp = performance.now(); if (p.preload !== '0') await preloadIsland(id); const msPre = performance.now() - tp;
     const t0 = performance.now();
     const isl = buildIsland(id, { detail: p.detail === 'far' ? 'far' : 'near' }); this.island = isl;
+    const ms = performance.now() - t0; await isl.ready;
     if (this.ocean && ISLAND[id]) this.ocean.setIslands([{ ...islandSea({ ...ISLAND[id], x: 0, z: 0 }) }]);
-    const ms = performance.now() - t0;
     this.subject.add(isl.group);
     const R = isl.def.radius;
     if (p.nav === '1' && isl.navGrid) this.subject.add(isl.navGrid.debugMesh());
     if (p.anchors === '1') {
       const mk = (v: THREE.Vector3, c: number) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 6, 6), new THREE.MeshBasicMaterial({ color: c })); m.position.copy(v).add(new THREE.Vector3(0, 3, 0)); this.subject.add(m); };
-      for (const [k, v] of Object.entries(isl.anchors)) { if (v instanceof THREE.Vector3) mk(v, k === 'dock' ? 0x2060ff : k === 'spawn' ? 0x20ff60 : k === 'shrine' ? 0xff20ff : 0xffff20); }
+      for (const [k, v] of Object.entries(isl.anchors)) { if (v instanceof THREE.Vector3) mk(v, k === 'dock' ? 0x2060ff : k === 'spawn' ? 0x20ff60 : k === 'shrine' ? 0xff20ff : 0xffff20); else if (v && k !== 'shops') for (const w of Object.values(v)) mk(w, 0x20e0ff); }
       for (const v of Object.values(isl.anchors.shops)) mk(v, 0xff4020);
     }
     if (p.cols === '1') {
       const g = new THREE.Group(); const mat = new THREE.MeshBasicMaterial({ color: 0xff3030, wireframe: true });
-      for (const c of isl.colliders) { const m = c.type === 'circle' ? new THREE.Mesh(new THREE.CylinderGeometry(c.r ?? 0.5, c.r ?? 0.5, c.h ?? 2, 12, 1, true), mat) : new THREE.Mesh(new THREE.BoxGeometry(c.w ?? 1, c.h ?? 2, c.d ?? 1), mat); m.position.set(c.x, isl.heightAt(c.x, c.z) + (c.h ?? 2) / 2, c.z); m.rotation.y = c.rot ?? 0; g.add(m); }
+      for (const c of isl.colliders) { const m = c.type === 'circle' ? new THREE.Mesh(new THREE.CylinderGeometry(c.r ?? 0.5, c.r ?? 0.5, c.h ?? 2, 12, 1, true), mat) : new THREE.Mesh(new THREE.BoxGeometry(c.w ?? 1, c.h ?? 2, c.d ?? 1), mat); m.position.set(c.x, (c.y ?? isl.heightAt(c.x, c.z)) + (c.h ?? 2) / 2, c.z); m.rotation.y = c.rot ?? 0; g.add(m); }
+      const wm = new THREE.MeshBasicMaterial({ color: 0x30a0ff, wireframe: true }), um = new THREE.MeshBasicMaterial({ color: 0xffa020, wireframe: true });
+      for (const w of isl.walks) { const m = new THREE.Mesh(new THREE.BoxGeometry(w.w, 0.05, w.d), w.upper ? um : wm); m.position.set(w.x, (w.y0 + (w.y1 ?? w.y0)) / 2, w.z); m.rotation.order = "YXZ"; m.rotation.y = w.rot ?? 0; if (w.y1 != null) m.rotation.x = Math.atan2(w.y1 - w.y0, w.d) * -1; g.add(m); }
       this.subject.add(g);
     }
     const tgt = p.at ? (isl.anchors[p.at] as THREE.Vector3 | undefined) : undefined;
@@ -112,7 +115,7 @@ class WorldLab implements Mode {
     let verts = 0; isl.group.traverse((m) => { const g = (m as THREE.Mesh).geometry; if (g && (m as THREE.Mesh).isMesh && !m.userData.isOutline) verts += g.attributes.position.count * ((m as THREE.InstancedMesh).isInstancedMesh ? (m as THREE.InstancedMesh).count : 1); });
     const nOpen = isl.navGrid ? isl.navGrid.open.reduce((a, b) => a + b, 0) : 0;
     const anchors = Object.keys(isl.anchors).filter((k) => k !== 'shops').join(' ');
-    return `${isl.def.name}  build ${ms.toFixed(0)}ms  draws~${isl.drawEstimate}  verts ${(verts / 1000).toFixed(0)}k  colliders ${isl.colliders.length}  walks ${isl.walks.length}  lights ${isl.lights.length}  nav ${nOpen}\nanchors: ${anchors}\nshops: ${Object.keys(isl.anchors.shops).join(' ')}`;
+    return `${isl.def.name}  preload ${msPre.toFixed(0)}ms  build ${ms.toFixed(0)}ms  pieces ${isl.pieces.length}  draws~${isl.drawEstimate}  verts ${(verts / 1000).toFixed(0)}k  colliders ${isl.colliders.length}  walks ${isl.walks.length}  lights ${isl.lights.length}  nav ${nOpen}\nanchors: ${anchors}\nshops: ${Object.keys(isl.anchors.shops).join(' ')}`;
   }
   buildShipView(id: string, p: Record<string, string>) {
     const t0 = performance.now();
