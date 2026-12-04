@@ -232,6 +232,7 @@ export class Character {
     if (!hd || this.disposed) { hd?.dispose(); return; }
     this.hd = hd;
     (this.rig.mesh.parent ?? this.rig.root).add(hd.mesh);
+    this.rig.setHatFit(hd.hatFit);
     this.rig.setHDParts(hd.head, hd.hands);
     this.rig.hdActive = true;
   }

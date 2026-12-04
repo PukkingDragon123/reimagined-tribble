@@ -36,17 +36,21 @@ export interface TypeStyle {
   /** back panel tint over the parchment */
   backTint: string;
   backInk: string;
+  /** stamped numbers on the frame */
+  stat: string;
+  /** the crest's enamel field */
+  enamel: number;
 }
 
 export const STYLE: Record<SkillType, TypeStyle> = {
-  sword: { label: 'Steel', glyph: 'sword', accent: [0.55, 0.75, 1.6], text: { fill: '#e2c47a', mode: 'engrave', metal: 1, rough: 0.35 }, shatter: 'splinter', edge: 0xc8d4e8, sfx: ['blade_cut', 'sword_hit'], backTint: '#e6d2c2', backInk: '#3a1012' },
-  gun: { label: 'Powder', glyph: 'gun', accent: [1.6, 1.15, 0.45], text: { fill: '#2a1a0c', mode: 'engrave', rough: 0.8 }, shatter: 'powder', edge: 0x6a4424, sfx: ['wood_hit', 'gun_shot'], backTint: '#e8d8b8', backInk: '#2a1a0c' },
-  fist: { label: 'Brawl', glyph: 'fist', accent: [1.6, 0.8, 0.4], text: { fill: '#f0dcb0', mode: 'emboss', rough: 0.7 }, shatter: 'burst', edge: 0x5a3822, sfx: ['punch', 'leather'], backTint: '#ead8c0', backInk: '#3a2414' },
-  animal: { label: 'Beast', glyph: 'paw', accent: [1.2, 1.3, 0.45], text: { fill: '#f2e4c4', mode: 'emboss', rough: 0.6 }, shatter: 'claw', edge: 0x7a5434, sfx: ['blade_cut', 'growl'], backTint: '#e8dcc0', backInk: '#33240f' },
-  ship: { label: 'Ship', glyph: 'ship', accent: [1.1, 1.0, 0.75], text: { fill: '#e8dcc2', mode: 'emboss', rough: 0.9 }, shatter: 'planks', edge: 0x4a3220, sfx: ['wood_break', 'rope_snap'], backTint: '#e2d6bc', backInk: '#23180e' },
-  fire: { label: 'Fire', glyph: 'fire', accent: [2.2, 0.85, 0.25], text: { fill: '#ffb050', mode: 'engrave', glow: 2.4, rough: 0.6 }, shatter: 'burn', edge: 0x2a201a, sfx: ['fire_ignite', 'sizzle'], backTint: '#e6cfae', backInk: '#3a1206' },
-  water: { label: 'Tide', glyph: 'water', accent: [0.45, 1.35, 1.6], text: { fill: '#16384c', mode: 'engrave', rough: 0.3 }, shatter: 'splash', edge: 0xb8e8e0, sfx: ['splash_small', 'glass_clink'], backTint: '#d8e6e0', backInk: '#10303e' },
-  support: { label: 'Rally', glyph: 'heart', accent: [1.6, 1.35, 0.7], text: { fill: '#3a2212', mode: 'engrave', rough: 0.9 }, shatter: 'tear', edge: 0xe8dcc0, sfx: ['paper_rustle'], backTint: '#efe2c4', backInk: '#3a2212' },
+  sword: { label: 'Steel', glyph: 'sword', accent: [0.55, 0.75, 1.6], text: { fill: '#e2c47a', mode: 'engrave', metal: 1, rough: 0.35 }, shatter: 'splinter', edge: 0xc8d4e8, sfx: ['blade_cut', 'sword_hit'], backTint: '#e6d2c2', backInk: '#3a1012', stat: '#e6cc8a', enamel: 0x0e1a34 },
+  gun: { label: 'Powder', glyph: 'gun', accent: [1.6, 1.15, 0.45], text: { fill: '#2a1a0c', mode: 'engrave', rough: 0.8 }, shatter: 'powder', edge: 0x6a4424, sfx: ['wood_hit', 'gun_shot'], backTint: '#e8d8b8', backInk: '#2a1a0c', stat: '#f0d08a', enamel: 0x10241a },
+  fist: { label: 'Brawl', glyph: 'fist', accent: [1.6, 0.8, 0.4], text: { fill: '#f0dcb0', mode: 'emboss', rough: 0.7 }, shatter: 'burst', edge: 0x5a3822, sfx: ['punch', 'leather'], backTint: '#ead8c0', backInk: '#3a2414', stat: '#f4e0b8', enamel: 0x3a0e0a },
+  animal: { label: 'Beast', glyph: 'paw', accent: [1.2, 1.3, 0.45], text: { fill: '#f2e4c4', mode: 'emboss', rough: 0.6 }, shatter: 'claw', edge: 0x7a5434, sfx: ['blade_cut', 'growl'], backTint: '#e8dcc0', backInk: '#33240f', stat: '#2c1a0c', enamel: 0x2a1c0c },
+  ship: { label: 'Ship', glyph: 'ship', accent: [1.1, 1.0, 0.75], text: { fill: '#e8dcc2', mode: 'emboss', rough: 0.9 }, shatter: 'planks', edge: 0x4a3220, sfx: ['wood_break', 'rope_snap'], backTint: '#e2d6bc', backInk: '#23180e', stat: '#ece0c4', enamel: 0x0c1626 },
+  fire: { label: 'Fire', glyph: 'fire', accent: [2.2, 0.85, 0.25], text: { fill: '#ffb050', mode: 'engrave', glow: 2.4, rough: 0.6 }, shatter: 'burn', edge: 0x2a201a, sfx: ['fire_ignite', 'sizzle'], backTint: '#e6cfae', backInk: '#3a1206', stat: '#ffb456', enamel: 0x1c0604 },
+  water: { label: 'Tide', glyph: 'water', accent: [0.45, 1.35, 1.6], text: { fill: '#16384c', mode: 'engrave', rough: 0.3 }, shatter: 'splash', edge: 0xb8e8e0, sfx: ['splash_small', 'glass_clink'], backTint: '#d8e6e0', backInk: '#10303e', stat: '#123444', enamel: 0x063a3a },
+  support: { label: 'Rally', glyph: 'heart', accent: [1.6, 1.35, 0.7], text: { fill: '#3a2212', mode: 'engrave', rough: 0.9 }, shatter: 'tear', edge: 0xe8dcc0, sfx: ['paper_rustle'], backTint: '#efe2c4', backInk: '#3a2212', stat: '#3a2212', enamel: 0x5a0c10 },
 };
 
 // ------------------------------------------------------------------------------------------------ textures
@@ -180,27 +184,31 @@ let _claw: { map: THREE.Texture; nor: THREE.Texture } | null = null;
 /** animal: three raking claw gashes (albedo + alpha, normal), drawn on a square decal */
 export function clawMaps(): { map: THREE.Texture; nor: THREE.Texture } {
   if (_claw) return _claw;
-  const N = 256, hgt = new Float32Array(N * N), a = new Float32Array(N * N);
-  // three tapered gashes, slightly curved, top-right to bottom-left
+  const N = 512, hgt = new Float32Array(N * N), a = new Float32Array(N * N), core = new Float32Array(N * N);
+  // three tapered gashes raked top-right to bottom-left, ragged edges, a thin pale torn lip, dark depth inside
   for (let k = 0; k < 3; k++) {
-    const off = (k - 1) * 0.2;
-    for (let s = 0; s <= 400; s++) {
-      const t = s / 400, x0 = 0.86 - t * 0.72 + off * 0.6, y0 = 0.12 + t * 0.76 + off * 0.45 + Math.sin(t * Math.PI) * 0.04;
-      const wdt = (0.012 + 0.05 * Math.sin(Math.min(1, t * 1.15) * Math.PI) ** 0.8) * (k === 1 ? 1.12 : 0.92);
-      const cx = x0 * N, cy = y0 * N, r = wdt * N;
-      for (let y = Math.max(0, Math.floor(cy - r - 2)); y < Math.min(N, cy + r + 2); y++) for (let x = Math.max(0, Math.floor(cx - r - 2)); x < Math.min(N, cx + r + 2); x++) {
-        const dd = Math.hypot(x - cx, y - cy) / r; if (dd > 1.35) continue;
+    const off = (k - 1) * 0.19;
+    for (let s = 0; s <= 900; s++) {
+      const t = s / 900, x0 = 0.84 - t * 0.68 + off * 0.62, y0 = 0.14 + t * 0.72 + off * 0.42 + Math.sin(t * Math.PI) * 0.035;
+      const wdt = (0.004 + 0.03 * Math.sin(Math.min(1, t * 1.1) * Math.PI) ** 0.7) * (k === 1 ? 1.15 : 0.9) * (0.8 + 0.4 * fbm(t * 14 + k * 3, 0.5, 64, 3, 7));
+      const cx = x0 * N, cy = y0 * N, r = Math.max(1.2, wdt * N);
+      for (let y = Math.max(0, Math.floor(cy - r * 1.5 - 2)); y < Math.min(N, cy + r * 1.5 + 2); y++) for (let x = Math.max(0, Math.floor(cx - r * 1.5 - 2)); x < Math.min(N, cx + r * 1.5 + 2); x++) {
+        const dd = Math.hypot(x - cx, y - cy) / r; if (dd > 1.45) continue;
         const i = y * N + x;
-        const depth = Math.max(0, 1 - dd); hgt[i] = Math.min(hgt[i], -depth);                   // the cut
-        if (dd > 0.85 && dd < 1.35) hgt[i] = Math.max(hgt[i], (1.35 - dd) * 0.5 * (dd > 1 ? 1 : 0)); // torn lip
-        a[i] = Math.max(a[i], Math.min(1, (1.35 - dd) * 3));
+        hgt[i] = Math.min(hgt[i], -Math.max(0, 1 - dd));                                          // the cut
+        core[i] = Math.max(core[i], Math.max(0, 1 - dd * 1.25));
+        if (dd > 0.95 && dd < 1.45) hgt[i] = Math.max(hgt[i], Math.min(dd - 0.95, 1.45 - dd) * 0.9); // torn lip
+        a[i] = Math.max(a[i], Math.min(1, (1.45 - dd) * 4));
       }
     }
   }
   const c = canvas(N, N), g = c.getContext('2d')!, img = g.createImageData(N, N), d = img.data;
   for (let i = 0; i < N * N; i++) {
-    const cut = Math.max(0, -hgt[i]), lip = Math.max(0, hgt[i]);
-    const r = 92 - 70 * cut + 70 * lip, gg = 52 - 40 * cut + 50 * lip, b = 34 - 26 * cut + 34 * lip;
+    const cut = Math.max(0, -hgt[i]), lip = Math.min(1, Math.max(0, hgt[i]) * 5), deep = core[i];
+    // pale torn fibres on the lip, dark red-brown flesh in the cut, near black at the bottom
+    let r = 70 - 40 * cut, gg = 34 - 20 * cut, b = 22 - 14 * cut;
+    r = r * (1 - deep) + 14 * deep; gg = gg * (1 - deep) + 8 * deep; b = b * (1 - deep) + 6 * deep;
+    r += (226 - r) * lip; gg += (200 - gg) * lip; b += (160 - b) * lip;
     d[i * 4] = r; d[i * 4 + 1] = gg; d[i * 4 + 2] = b; d[i * 4 + 3] = a[i] * 255;
   }
   g.putImageData(img, 0, 0);
@@ -232,20 +240,20 @@ export function typeKit(t: SkillType): TypeKit {
   if (k) return k;
   switch (t) {
     case 'sword': {
-      const steel = pbr('iron', { rep: 1.6, color: 0x7f93b8, metal: 1, rough: 0.62, normal: 0.6, physical: { iridescence: 0.75, iridescenceIOR: 1.9, iridescenceThicknessRange: [260, 540], clearcoat: 0.35, clearcoatRoughness: 0.25 } });
-      k = { body: pbr('leatherred', { rep: 1.3, color: 0x9a6a62, rough: 1, normal: 1.1 }), trim: steel, plaque: steel, detail: pbr('iron', { rep: 0.8, color: 0xb4bcc8, metal: 1, rough: 0.4 }), extra: null };
+      const steel = pbr('iron', { rep: 1.6, color: 0x6c7e9c, metal: 1, rough: 1.7, normal: 0.6, physical: { iridescence: 0.3, iridescenceIOR: 1.8, iridescenceThicknessRange: [380, 460], clearcoat: 0.25, clearcoatRoughness: 0.2 } });
+      k = { body: pbr('leatherred', { rep: 1.3, color: 0x9a6a62, rough: 1, normal: 1.1 }), trim: steel, plaque: steel, detail: pbr('iron', { rep: 0.8, color: 0xb4bcc8, metal: 1, rough: 1.9 }), extra: null };
       break;
     }
     case 'gun': {
-      const brass = pbr('brass', { rep: 1.2, metal: 1, rough: 0.7, normal: 0.7 });
-      k = { body: pbr('darkwood', { rep: 0.9, color: 0xb88a68, rough: 0.9, normal: 0.9, physical: { clearcoat: 0.8, clearcoatRoughness: 0.22 } }), trim: brass, plaque: brass, detail: pbr('brass', { rep: 0.5, metal: 1, rough: 0.45 }), extra: null };
+      const brass = pbr('brass', { rep: 1.2, color: 0xc8a068, metal: 1, rough: 3.3, normal: 0.8 });
+      k = { body: pbr('darkwood', { rep: 0.9, color: 0xc89470, rough: 0.9, normal: 0.9, physical: { clearcoat: 0.5, clearcoatRoughness: 0.3 } }), trim: brass, plaque: brass, detail: pbr('brass', { rep: 0.5, color: 0xe0b878, metal: 1, rough: 2.2 }), extra: null };
       break;
     }
     case 'fist': {
       k = {
-        body: pbr('leather', { rep: 1.4, color: 0xa87a58, rough: 1, normal: 1.2 }), trim: pbr('leather', { rep: 1.4, color: 0x5a3a26, rough: 0.9 }),
-        plaque: pbr('leather', { rep: 2, color: 0x4a2c1c, rough: 0.85 }), detail: pbr('iron', { rep: 0.6, color: 0xc8ccd2, metal: 1, rough: 0.32 }),
-        extra: pbr('cards/bandage', { rep: 1.2, rough: 1, normal: 1.4 }),
+        body: pbr('leather', { rep: 1.4, color: 0xb88a66, rough: 1, normal: 1.2 }), trim: pbr('leather', { rep: 1.4, color: 0x5a3a26, rough: 0.9 }),
+        plaque: pbr('leather', { rep: 2, color: 0x4a2c1c, rough: 0.85 }), detail: pbr('iron', { rep: 0.6, color: 0xa8acb2, metal: 1, rough: 2.4 }),
+        extra: pbr('cards/bandage', { rep: 1.2, color: 0xd2c09c, rough: 1, normal: 1.4 }),
       };
       break;
     }
@@ -262,7 +270,7 @@ export function typeKit(t: SkillType): TypeKit {
       const rope = ropeMaps();
       k = {
         body: pbr('cards/planks', { rep: 1, color: 0xd8c4b0, rough: 1, normal: 1.3 }), trim: pbr('wood', { rep: 1.5, color: 0x8a7058, rough: 0.95 }),
-        plaque: pbr('wood', { rep: 1.2, color: 0x9a7e62, rough: 0.9 }), detail: pbr('iron', { rep: 0.6, color: 0x8a8580, metal: 1, rough: 0.6 }),
+        plaque: pbr('wood', { rep: 1.2, color: 0x9a7e62, rough: 0.9 }), detail: pbr('iron', { rep: 0.6, color: 0x8a8580, metal: 1, rough: 3.4 }),
         extra: new THREE.MeshStandardMaterial({ map: rope.map, normalMap: rope.nor, normalScale: new THREE.Vector2(1.6, 1.6), roughness: 0.95, metalness: 0 }),
       };
       break;
@@ -270,21 +278,21 @@ export function typeKit(t: SkillType): TypeKit {
     case 'fire': {
       const body = pbr('cards/scorched', { rep: 1, metal: 0.85, rough: 0.85, normal: 1.3 });
       body.emissiveMap = emberMap(); body.emissive = new THREE.Color(0xff6a1a); body.emissiveIntensity = 2.2;
-      const iron = pbr('iron', { rep: 1.4, color: 0x3a3634, metal: 1, rough: 0.75 });
-      k = { body, trim: iron, plaque: iron, detail: pbr('iron', { rep: 0.6, color: 0x5a5450, metal: 1, rough: 0.55 }), extra: null };
+      const iron = pbr('iron', { rep: 1.4, color: 0x4a4440, metal: 1, rough: 3.2 });
+      k = { body, trim: iron, plaque: iron, detail: pbr('iron', { rep: 0.6, color: 0x6a6460, metal: 1, rough: 2.8 }), extra: null };
       break;
     }
     case 'water': {
-      const glass = phys({ color: 0x6fb3a8, roughness: 0.3, metalness: 0, normalMap: frostNormal(), normalScale: new THREE.Vector2(0.55, 0.55), clearcoat: 1, clearcoatRoughness: 0.06, specularIntensity: 1, ior: 1.52, sheen: 0.6, sheenRoughness: 0.35, sheenColor: new THREE.Color(0xbff8ee), iridescence: 0.18, emissive: new THREE.Color(0x0c3a38), emissiveIntensity: 0.6 });
+      const glass = phys({ color: 0x3f8a80, roughness: 0.32, metalness: 0, normalMap: frostNormal(), normalScale: new THREE.Vector2(0.55, 0.55), clearcoat: 1, clearcoatRoughness: 0.05, specularIntensity: 1, ior: 1.52, sheen: 0.15, sheenRoughness: 0.4, sheenColor: new THREE.Color(0x9fe8dc), iridescence: 0.15, emissive: new THREE.Color(0x0e4a46), emissiveIntensity: 0.85 });
       (glass.normalMap as THREE.Texture).repeat.set(1.5, 1.5);
-      const silver = pbr('iron', { rep: 1.2, color: 0xdfe6ea, metal: 1, rough: 0.28, normal: 0.35 });
+      const silver = pbr('iron', { rep: 1.2, color: 0xb4c0c8, metal: 1, rough: 1.5, normal: 0.35 });
       const pearl = phys({ color: 0xf2ece4, roughness: 0.22, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.1, iridescence: 1, iridescenceIOR: 1.6, iridescenceThicknessRange: [300, 700], sheen: 0.5, sheenColor: new THREE.Color(0xffe6f0) });
       k = { body: glass, trim: silver, plaque: pearl.clone(), detail: pearl, extra: null };
       break;
     }
     case 'support': {
       k = {
-        body: pbr('paper', { rep: 0.9, color: 0xf0e0c4, rough: 1, normal: 1.6 }), trim: pbr('gold', { rep: 1.4, metal: 1, rough: 0.38, normal: 0.4 }),
+        body: pbr('paper', { rep: 0.9, color: 0xf0e0c4, rough: 1, normal: 1.6 }), trim: pbr('gold', { rep: 1.4, color: 0xf0cc88, metal: 1, rough: 1.1, normal: 0.4 }),
         plaque: pbr('paper', { rep: 1.4, color: 0xd8c098, rough: 1, normal: 1.4 }),
         detail: phys({ color: 0x8c1418, roughness: 0.34, clearcoat: 0.8, clearcoatRoughness: 0.18, sheen: 0.4, sheenColor: new THREE.Color(0xff8080) }),
         extra: pbr('velvet', { rep: 2.5, color: 0x8a1a22, rough: 1 }),
@@ -297,13 +305,30 @@ export function typeKit(t: SkillType): TypeKit {
 }
 
 // ------------------------------------------------------------------------------------------------ shared parts
-let _common: { brass: THREE.MeshStandardMaterial; gem: THREE.MeshPhysicalMaterial; dark: THREE.MeshStandardMaterial } | null = null;
-/** the cost gem (amber, the HUD's energy colour), its brass bezel and the crest, a dark lacquer for recesses */
+/** fake internal fire for a faceted gem (material.clone() drops it: call again on clones) */
+export function jewel<T extends THREE.MeshStandardMaterial>(m: T): T {
+  // facets facing the eye glow gold, the pavilion falls off to deep red
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { float f = abs(dot(normal, normalize(vViewPosition)));
+        vec3 fire = mix(vec3(0.35, 0.04, 0.0), vec3(1.6, 0.95, 0.35), smoothstep(0.25, 0.8, f));
+        totalEmissiveRadiance *= fire * (1.0 - 0.55 * smoothstep(0.9, 0.99, f)); }`);
+  };
+  m.customProgramCacheKey = () => 'card-jewel';
+  return m;
+}
+
+let _common: { brass: THREE.MeshStandardMaterial; bronze: THREE.MeshStandardMaterial; gem: THREE.MeshPhysicalMaterial; enamel: THREE.MeshPhysicalMaterial; dark: THREE.MeshStandardMaterial } | null = null;
+/** the cost gem (amber, the HUD's energy colour) in a brass bezel on a blackened-bronze mount, the crest's brass and enamel */
 export function commonMats() {
   if (_common) return _common;
+  const gem = phys({ color: 0xd04a06, roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, specularIntensity: 1, ior: 1.77, iridescence: 0.12, iridescenceIOR: 1.5, emissive: new THREE.Color(0xff6a08), emissiveIntensity: 1, flatShading: true });
+  jewel(gem);
   _common = {
-    brass: pbr('brass', { rep: 0.7, metal: 1, rough: 0.55, normal: 0.6 }),
-    gem: phys({ color: 0xffb21e, roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, specularIntensity: 1, ior: 1.75, iridescence: 0.25, iridescenceIOR: 1.5, emissive: new THREE.Color(0xff8a10), emissiveIntensity: 0.55, sheen: 0.2, sheenColor: new THREE.Color(0xfff0c0), flatShading: true }),
+    brass: pbr('brass', { rep: 0.7, color: 0xdcb070, metal: 1, rough: 2.6, normal: 0.6 }),
+    bronze: pbr('brass', { rep: 0.9, color: 0x6a5238, metal: 1, rough: 3.6, normal: 0.8 }),
+    gem,
+    enamel: phys({ color: 0x14100c, roughness: 0.42, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08 }),
     dark: new THREE.MeshStandardMaterial({ color: 0x0c0907, roughness: 0.9 }),
   };
   return _common;

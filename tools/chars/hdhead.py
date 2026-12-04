@@ -571,6 +571,7 @@ def main():
     # ---- head vertex masks: scalp (hair stubble) and beard zone (stubble)
     hp.extra['scalp'] = scalp_mask(hp.pos, land)
     hp.extra['beard'] = beard_zone(hp.pos, land, 'full')
+    hp.extra['sun'] = sun_mask(hp.pos, land)
 
     # ---- deltas
     for p in list(parts.values()) + list(hairs.values()):
@@ -594,6 +595,18 @@ def scalp_mask(P, land):
     ear = (np.abs(P[:, 0]) > 0.62) & (y < 7.55) & (z > -0.2) & (z < 0.6)
     m[ear] *= 0.0
     return m
+
+
+def sun_mask(P, land):
+    """where weather and sun mark a face: nose, cheekbones, forehead, ear rims (0..1 per head vertex)"""
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    ey = land['eyeL'][1]
+    g = lambda cx, cy, cz, r: np.exp(-((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) / (r * r))
+    m = 1.0 * g(0, ey - 0.3, land['noseZ'], 0.3)
+    m += 0.8 * (g(0.42, ey - 0.3, 1.2, 0.3) + g(-0.42, ey - 0.3, 1.2, 0.3))
+    m += 0.55 * np.clip((y - (ey + 0.3)) / 0.25, 0, 1) * np.clip((ey + 1.05 - y) / 0.3, 0, 1) * np.clip((z - 0.85) / 0.3, 0, 1)
+    m += 0.6 * (np.abs(x) > 0.66) * np.clip((y - (ey - 0.2)) / 0.4, 0, 1) * np.clip((0.55 - np.abs(z - 0.1)) / 0.3, 0, 1)
+    return np.clip(m, 0, 1)
 
 
 def beard_zone(P, land, style):
@@ -642,8 +655,8 @@ def make_beards(V, F, head, land, Ds):
     n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
     cen = (a + b + c) / 3
     styles = {
-        'full': dict(zone='full', count=150, length=(0.16, 0.34), width=(0.11, 0.16), droop=0.75, slot='beard', seg=2),
-        'long': dict(zone='full', count=115, length=(0.3, 1.15), width=(0.13, 0.2), droop=1.0, slot='beard2', seg=3, chinlong=True),
+        'full': dict(zone='full', count=150, length=(0.16, 0.34), width=(0.16, 0.24), droop=0.75, slot='beard', seg=2),
+        'long': dict(zone='full', count=115, length=(0.3, 1.15), width=(0.2, 0.32), droop=1.0, slot='beard2', seg=3, chinlong=True),
         'braided': dict(zone='full', count=120, length=(0.16, 0.34), width=(0.11, 0.16), droop=0.8, slot='beard', seg=2, braid=True),
         'moustache': dict(zone='moustache', count=40, length=(0.12, 0.22), width=(0.09, 0.13), droop=0.55, slot='beard', seg=2),
         'handlebar': dict(zone='moustache', count=44, length=(0.14, 0.3), width=(0.09, 0.13), droop=0.2, slot='beard', seg=3, curl=True),
@@ -787,6 +800,7 @@ def part_json(p, B):
     if 'scalp' in p.extra:
         j['scalp'] = B.add(np.round(p.extra['scalp'] * 255).astype(np.uint8))
         j['beard'] = B.add(np.round(p.extra['beard'] * 255).astype(np.uint8))
+        j['sun'] = B.add(np.round(p.extra['sun'] * 255).astype(np.uint8))
     if 'w' in p.extra:
         j['w'] = B.add(np.round(p.extra['w'] * 255).astype(np.uint8).ravel())
     return j
@@ -967,6 +981,78 @@ def bake_geo_normals():
     return out / (np.linalg.norm(out, axis=-1, keepdims=True) + 1e-12)
 
 
+def strand_cards(img):
+    """tall thin alpha components of a hair texture (loose strand cards) as RGBA float crops, root end up"""
+    W0 = 512
+    a = np.asarray(img.resize((W0, W0), Image.BILINEAR), float)[..., 3] / 255 > 0.3
+    lab = np.zeros(a.shape, int)
+    out = []
+    n = 0
+    full = np.asarray(img, float) / 255
+    k = full.shape[0] / W0
+    for y0 in range(W0):
+        for x0 in range(W0):
+            if not a[y0, x0] or lab[y0, x0]:
+                continue
+            n += 1
+            st = [(y0, x0)]; lab[y0, x0] = n; pts = []
+            while st:
+                yy, xx = st.pop(); pts.append((yy, xx))
+                for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    v, u = yy + dy, xx + dx
+                    if 0 <= v < W0 and 0 <= u < W0 and a[v, u] and not lab[v, u]:
+                        lab[v, u] = n; st.append((v, u))
+            P = np.array(pts)
+            y1, x1 = P.min(0); y2, x2 = P.max(0)
+            hh, ww = y2 - y1 + 1, x2 - x1 + 1
+            if hh < 40 or ww > 0.3 * hh or len(P) < 60:
+                continue
+            m = lab[y1:y2 + 1, x1:x2 + 1] == n
+            m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((int(ww * k), int(hh * k)), Image.BILINEAR).filter(ImageFilter.MaxFilter(5)), float) / 255
+            c = full[int(y1 * k):int(y1 * k) + m.shape[0], int(x1 * k):int(x1 * k) + m.shape[1]].copy()
+            m = m[:c.shape[0], :c.shape[1]]
+            c[..., 3] *= m
+            top, bot = c[: c.shape[0] // 3, :, 3].sum(), c[-c.shape[0] // 3:, :, 3].sum()
+            if bot > top:
+                c = c[::-1]
+            out.append(c)
+    return out
+
+
+def strand_sheet(strands, w, h, rng, count, hr):
+    """a card texture of overlapping strands hanging from the top edge: grey detail (tinted per character) + alpha"""
+    S = 3
+    acc = np.zeros((h * S, w * S, 3)); al = np.zeros((h * S, w * S))
+    for i in range(count):
+        c = strands[rng.integers(len(strands))]
+        th = int(h * S * rng.uniform(*hr))
+        tw = max(6, int(c.shape[1] * th / c.shape[0] * rng.uniform(0.9, 1.6)))
+        im = Image.fromarray((np.clip(c, 0, 1) * 255).astype(np.uint8), 'RGBA').resize((tw, th), Image.LANCZOS)
+        if rng.random() < 0.5:
+            im = im.transpose(Image.FLIP_LEFT_RIGHT)
+        q = np.asarray(im, float) / 255
+        x0 = int((i + rng.uniform(-0.4, 0.4)) / count * w * S - tw / 2) % (w * S)
+        y0 = int(rng.uniform(0, 0.06) * h * S)
+        for part in ((x0, 0, min(tw, w * S - x0)), (0, w * S - x0, tw - (w * S - x0))):
+            dx, sx_, n_ = part
+            if n_ <= 0:
+                continue
+            sl = q[: h * S - y0, sx_:sx_ + n_]
+            a_ = sl[..., 3]
+            dst = (slice(y0, y0 + sl.shape[0]), slice(dx, dx + n_))
+            acc[dst] = acc[dst] * (1 - a_[..., None]) + srgb2lin(sl[..., :3]) * a_[..., None]
+            al[dst] = al[dst] * (1 - a_) + a_
+    rgb = acc / np.maximum(al, 1e-4)[..., None]
+    rgb = np.stack([np.asarray(Image.fromarray(rgb[..., k].astype(np.float32), 'F').resize((w, h), Image.LANCZOS)) for k in range(3)], -1)
+    al = np.asarray(Image.fromarray(al.astype(np.float32), 'F').resize((w, h), Image.LANCZOS))
+    al = np.clip(al, 0, 1) * np.clip(np.linspace(1.5, 0.2, h), 0, 1)[:, None] ** 0.4
+    lum = rgb @ np.array([0.2126, 0.7152, 0.0722])
+    mean = (lum * al).sum() / max(1e-6, al.sum())
+    d = np.clip((lum / max(mean, 1e-6)) ** 0.75, 0, 2.2)
+    out = dilate(np.repeat(d[..., None], 3, -1), al > 0.02, 6)
+    return out, al
+
+
 def bake_atlases(src, src_isl, V, VT, F):
     geoN = bake_geo_normals()
     eye = Image.open(os.path.join(X, 'eyes/materials/brown_eye.png')).convert('RGBA')
@@ -1012,12 +1098,14 @@ def bake_atlases(src, src_isl, V, VT, F):
         img = Image.open(os.path.join(X, 'eyebrows/%s/%s.png' % (b, b))).convert('RGBA')
         x, y, w, h, rgb, al = card(img, SLOT['brow_' + k], src['brow_' + k])
         blocks.append(('brow', x, y, w, h, rgb, al, None))
-    # beard strands: short coarse (short02 fan) and long straight (long01 left panel)
-    x, y, w, h, rgb, al = card(longh, SLOT['beard'], (0.02, 0.35, 0.3, 0.98))
-    al = al * np.clip(np.linspace(1.6, -0.2, h)[:, None] + 0 * al, 0, 1) ** 0.6
+    # beard cards: clumps of real tapered strands (the loose strand cards of MakeHuman's bob02 hair texture), roots on top
+    strands = strand_cards(Image.open(os.path.join(X, 'hair/bob02/bob02_diffuse.png')).convert('RGBA'))
+    log('beard strands', len(strands))
+    x, y, w, h = SLOT['beard']
+    rgb, al = strand_sheet(strands, w, h, np.random.default_rng(5), 30, (0.55, 1.0))
     blocks.append(('beard', x, y, w, h, rgb, al, None))
-    x, y, w, h, rgb, al = card(longh, SLOT['beard2'], (0.02, 0.02, 0.3, 0.98))
-    al = al * np.clip(np.linspace(2.4, -0.1, h)[:, None] + 0 * al, 0, 1) ** 0.5
+    x, y, w, h = SLOT['beard2']
+    rgb, al = strand_sheet(strands, w, h, np.random.default_rng(9), 26, (0.7, 1.0))
     blocks.append(('beard', x, y, w, h, rgb, al, None))
 
     for v, sk in SKINS.items():
@@ -1027,11 +1115,9 @@ def bake_atlases(src, src_isl, V, VT, F):
         alb = np.zeros((A, A, 3)); alp = np.zeros((A, A)); nor = np.zeros((A, A, 3)); nor[..., 2] = 1; nor = nor * 0.5 + 0.5; nor[..., 2] = 1
         nalpha = np.zeros((A, A))
         # skin islands: mean colour over the face island
-        hs = src['head']
-        hc = crop_uv(img, hs)
-        hcl = srgb2lin(np.asarray(hc, float) / 255)
-        hm = island_mask(src_isl['head'], V, VT, F, hc.size, hs)
-        mean = (hcl * hm[..., None]).reshape(-1, 3).sum(0) / hm.sum()
+        # the photo is a detail layer: large-scale colour casts and baked light are flattened (the look's skin colour and
+        # the real lights do that work), pores, redness, creases and stubble stay; normalised on the face front
+        mean = None
         for key, slot in (('head', SLOT['head']), ('mouth', SLOT['mouth']), ('pocket', SLOT['pocket']), ('hand', SLOT['hand']), ('neck', SLOT['neck'])):
             s = src[key] if key != 'hand' else (*src_isl['hand'][0]['uv0'], *src_isl['hand'][0]['uv1'])
             c = crop_uv(img, s)
@@ -1039,11 +1125,24 @@ def bake_atlases(src, src_isl, V, VT, F):
             msk = island_mask(src_isl[key], V, VT, F, c.size, s)
             cl = srgb2lin(np.asarray(c, float) / 255)
             cl = fill(cl, msk)
+            cl = np.stack([np.asarray(Image.fromarray(cl[..., k].astype(np.float32), 'F').resize((w, h), Image.LANCZOS)) for k in range(3)], -1).astype(float)
+            cl = np.clip(cl, 1e-4, None)
+            Lw = np.array([0.2126, 0.7152, 0.0722])
+            L = cl @ Lw
+            sig = max(w, h) * 0.045
+            Lb = blur(L, sig)
+            C = cl / L[..., None]
+            Cb = np.stack([blur(C[..., k], sig) for k in range(3)], -1)
+            cl = cl * (np.maximum(Lb, 1e-4) ** -0.45)[..., None] * np.maximum(Cb, 1e-3) ** -0.8
+            if mean is None:
+                win = np.zeros((h, w)); win[int(h * 0.33):int(h * 0.68), int(w * 0.38):int(w * 0.89)] = 1
+                mk = np.asarray(Image.fromarray((msk * 255).astype(np.uint8)).resize((w, h), Image.BILINEAR), float) / 255 > 0.5
+                ref = win * mk
+                mean = (cl * ref[..., None]).reshape(-1, 3).sum(0) / ref.sum()
             det = cl / mean[None, None]
-            det = np.asarray(Image.fromarray((lin2srgb(np.clip(det * 0.25, 0, 1)) * 255).astype(np.uint8)).resize((w, h), Image.LANCZOS), float) / 255
-            alb[y:y + h, x:x + w] = srgb2lin(det)
+            alb[y:y + h, x:x + w] = np.clip(det * 0.25, 0, 1)
             alp[y:y + h, x:x + w] = 1
-            lum = (srgb2lin(det) * 4) @ np.array([0.2126, 0.7152, 0.0722])
+            lum = det @ np.array([0.2126, 0.7152, 0.0722])
             pn = normal_from(lum, 4.0 if key != 'mouth' else 1.5) * 2 - 1
             gn = geoN[y:y + h, x:x + w]
             bn = np.stack([gn[..., 0] + pn[..., 0], gn[..., 1] + pn[..., 1], gn[..., 2] * pn[..., 2]], -1)
@@ -1069,7 +1168,7 @@ def bake_hair(hairs):
         rgb = srgb2lin(a[..., :3]); al = a[..., 3]
         lum = rgb @ np.array([0.2126, 0.7152, 0.0722])
         mean = (lum * al).sum() / max(1e-6, al.sum())
-        det = np.clip(lum / mean, 0, 3.5)
+        det = np.clip((lum / mean) ** 0.7, 0, 2.2)  # softened: baked highlights read as plastic under real lights
         det = dilate(np.repeat(det[..., None], 3, -1), al > 0.05, 8)[..., 0]
         out = np.stack([lin2srgb(det * 0.25)] * 3 + [al], -1)
         Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(OUT, 'hair_%s.webp' % hs), quality=90, method=6, exact=True)

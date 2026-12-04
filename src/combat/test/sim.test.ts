@@ -39,7 +39,6 @@ function run(id: string, seed: number, crewIds: string[], o: { cards?: boolean; 
         else if (e.type === 'fire' && e.on) rep.fires++;
         else if (e.type === 'rail_break') rep.rails++;
         else if (e.type === 'death') rep.kills++;
-        else if (e.type === 'hit' && e.dst === sim.captain && process.env.CAPLOG) console.log(sim.t.toFixed(1), 'cap hit by', e.src?.name, e.kind, e.skill, e.dmg, 'hp', e.dst.hp);
       }
       sim.events.length = 0;
       quiet = Math.max(quiet, sim.t - lastHit);

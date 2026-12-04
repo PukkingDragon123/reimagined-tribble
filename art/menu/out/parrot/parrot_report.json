@@ -1,0 +1,156 @@
+{
+  "name": "Parrot",
+  "parts": 16,
+  "instances": 32,
+  "faces": 1060,
+  "triangles": 2370,
+  "vertices_flat": 4490,
+  "vertices_unique": 1163,
+  "atlas": [
+    1024,
+    2048
+  ],
+  "atlas_fill": 0.618,
+  "texel_density": 22.0,
+  "colors_used": 68,
+  "palette": {
+    "scarlet": [
+      "#2e0405",
+      "#4c0808",
+      "#6d0d0c",
+      "#8e1410",
+      "#ad1d16",
+      "#c92a1e",
+      "#df402c",
+      "#ee6448"
+    ],
+    "gold": [
+      "#4a2e03",
+      "#6e4606",
+      "#94620a",
+      "#b88012",
+      "#d69f22",
+      "#e9bd3e",
+      "#f4d672"
+    ],
+    "blue": [
+      "#061430",
+      "#0b2250",
+      "#123470",
+      "#1a4892",
+      "#245eb0",
+      "#3474c6",
+      "#4f8ed8",
+      "#74aae6"
+    ],
+    "teal": [
+      "#062a2c",
+      "#0b3e44",
+      "#11565c",
+      "#1a7074",
+      "#2a8a8a"
+    ],
+    "skin": [
+      "#7c766e",
+      "#9a948a",
+      "#b8b2a8",
+      "#d2cdc4",
+      "#e6e2da",
+      "#f4f2ec"
+    ],
+    "bill": [
+      "#2c261e",
+      "#4a4034",
+      "#6c604e",
+      "#908268",
+      "#b4a688",
+      "#d2c6aa",
+      "#e8e0cc"
+    ],
+    "black": [
+      "#060606",
+      "#0d0d0f",
+      "#161618",
+      "#202023",
+      "#2b2b2f"
+    ],
+    "leg": [
+      "#24201e",
+      "#38322e",
+      "#4e4640",
+      "#665c54",
+      "#7e746a"
+    ]
+  },
+  "bounds": {
+    "min": [
+      -25.296,
+      0.0,
+      -17.684
+    ],
+    "max": [
+      25.296,
+      28.178,
+      13.692
+    ],
+    "size": [
+      50.592,
+      28.178,
+      31.377
+    ]
+  },
+  "warnings": [
+    "part[6] 'eye_l': no ramp set - using first ramp",
+    "part[7] 'eye_r': no ramp set - using first ramp",
+    "part[11] 'leg': no ramp set - using first ramp",
+    "part[13] 'ankle': no ramp set - using first ramp"
+  ],
+  "animations": {
+    "idle": 3.6,
+    "fly": 0.62,
+    "glide": 3.0
+  },
+  "joints": [
+    "body",
+    "neck",
+    "head",
+    "face",
+    "face_mirror",
+    "beak",
+    "jaw",
+    "eye_l",
+    "eye_r",
+    "fold",
+    "fold_mirror",
+    "wing_0",
+    "wing_1",
+    "wing_2",
+    "wing_3",
+    "wing_4",
+    "wing_0_mirror",
+    "wing_1_mirror",
+    "wing_2_mirror",
+    "wing_3_mirror",
+    "wing_4_mirror",
+    "tail",
+    "leg",
+    "tarsus",
+    "ankle",
+    "toes_f",
+    "toes_b",
+    "leg_mirror",
+    "tarsus_mirror",
+    "ankle_mirror",
+    "toes_f_mirror",
+    "toes_b_mirror"
+  ],
+  "files": {
+    "parrot.glb": "art/menu/out/parrot/parrot.glb",
+    "parrot.obj": "art/menu/out/parrot/parrot.obj",
+    "parrot.mtl": "art/menu/out/parrot/parrot.mtl",
+    "parrot.bbmodel": "art/menu/out/parrot/parrot.bbmodel",
+    "parrot_texture.png": "art/menu/out/parrot/parrot_texture.png",
+    "parrot_hero.png": "art/menu/out/parrot/parrot_hero.png",
+    "parrot_sheet.png": "art/menu/out/parrot/parrot_sheet.png"
+  }
+}

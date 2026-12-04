@@ -98,9 +98,12 @@ export function giantVertebra(b: Build) {
   };
   const archOut = sd.torus(0, 0, 0, 1.6, 0.65); // neural arch (ring round the canal), lying in the xy plane
   const arch: SDF = (x, y, z) => Math.max(archOut(x, z, y - 4.9) /* rotated */, -(y - 3.4));
-  const spine = sd.capsule(0, 5.6, -0.3, 0, 10.5, -2.6, 0.75, 0.32);
-  const blade: SDF = (x, y, z) => Math.max(spine(x, y, z), Math.abs(x) - 0.38);
-  const trans = (sx: number) => sd.capsule(sx * 1.4, 5.0, 0.1, sx * 5.2, 6.2, -0.5, 0.62, 0.38);
+  // spinous process: a tall blade raked back (broad fore-and-aft, thin across), flaring at its tip
+  const spineA = sd.capsule(0, 5.4, -0.2, 0, 10.2, -2.9, 1.05, 0.62);
+  const blade: SDF = (x, y, z) => Math.max(spineA(x, y, z), Math.abs(x) - 0.3 - 0.06 * Math.max(0, y - 8));
+  // transverse processes: flat wings (squashed vertically), sweeping out, up and back, wider at their tips
+  const transC = (sx: number) => sd.capsule(sx * 1.3, 5.0, 0.2, sx * 5.4, 5.0, -0.7, 0.75, 0.6);
+  const trans = (sx: number): SDF => { const c = transC(sx); return (x, y, z) => { const lift = (Math.abs(x) - 1.3) * 0.22; return c(x, 5.0 + (y - 5.0 - lift) * 2.3, z) / 2.3; }; };
   const artic = (sx: number) => sd.capsule(sx * 1.0, 5.9, 0.9, sx * 1.1, 6.4, 1.9, 0.42, 0.3);
   const canal = sd.capsule(0, 4.9, -3, 0, 4.9, 3, 1.05, 1.05);
   let f: SDF = union(0.55, body, arch, blade, trans(1), trans(-1), artic(1), artic(-1));
@@ -108,10 +111,10 @@ export function giantVertebra(b: Build) {
   const field: SDF = (x, y, z) => { x /= s; y /= s; z /= s; return (f(x, y, z) + fbm3(x * 0.6, y * 0.6, z * 0.6, 3, 7) * 0.12 + (ridge3(x * 1.7, y * 1.7, z * 1.7, 9) - 0.7) * 0.05) * s; };
   const cell = (b.lod1 ? 0.34 : 0.16) * s;
   const g = sdfMesh(field, V(-6.2 * s, -0.8 * s, -3.6 * s), V(6.2 * s, 11.4 * s, 3.4 * s), cell, { smooth: 2 });
-  b.add(M.bone, g, mat(0, -0.6 * s, 0, 0, -0.08), boneMask);
+  b.add(M.bone, g, mat(0, -1.5 * s, 0, 0, -0.08, 0.04), boneMask);
   const I = b.info; I.size = [11 * s, 6 * s]; I.h = 10.5 * s;
   I.colliders.push({ type: 'circle', r: 2.4 * s, h: 4.4 * s }, { type: 'box', w: 10 * s, d: 1.4 * s, h: 6 * s });
-  I.points.top = V(0, 10 * s, -2.2 * s); I.points.canal = V(0, 4.3 * s, 2.6 * s);
+  I.points.top = V(0, 9.1 * s, -2.5 * s); I.points.canal = V(0, 3.4 * s, 2.6 * s);
 }
 
 // ---------------------------------------------------------------------------------------------- skull

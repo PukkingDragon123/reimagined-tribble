@@ -801,8 +801,13 @@ export interface Atlas {
 const PITCH = 144, GRID = 28, GUT = 8, ASIZE = 4096, NSIZE = 2048;
 let _atlas: Atlas | null = null;
 const photoBase = () => import.meta.env.BASE_URL + 'models/tex/';
+/** hero photo sets (what the camera meets up close: decks, planking, beams, hulls, paint, plaster, roofs) get 5x5 blocks
+ *  (704 px per repeat) from 1k sources in public/models/tex1k (falls back to the 512 set) */
+const BIG: Partial<Record<TexKey, 1>> = { deck: 1, wood: 1, woodDark: 1, beam: 1, hull: 1, paintWhite: 1, paintBlue: 1, plaster: 1, roof: 1 };
+const photo1kBase = () => import.meta.env.BASE_URL + 'models/tex1k/';
 /** All materials packed into the shared PBR atlas (albedo 4096 sRGB + normal / ARM 2048 linear, same layout): Poly Haven
- *  photo sets (3x3 blocks, 416 px per repeat) and painted recipes (2x2 blocks). Linear + mips + anisotropy 8.
+ *  photo sets (3x3 blocks, 416 px per repeat from 512 sources; BIG hero sets 5x5 blocks, 704 px from 1k) and painted recipes
+ *  (2x2 blocks). Linear + mips + anisotropy 8.
  *  Photos stream in (painted placeholder first); atlas().ready resolves when done. */
 export function atlas(): Atlas {
   if (_atlas) return _atlas;
@@ -850,12 +855,12 @@ export function atlas(): Atlas {
     blit(ab, kn, clamp, false, bx / 2, by / 2, ncw, nch, GUT / 2, cta, (si, D, di) => { D[di] = ab.d[si]; D[di + 1] = ab.d[si + 1]; D[di + 2] = ab.d[si + 2]; });
     return { cw, chh, clamp, k };
   };
-  for (const key of photoKeys) {
-    const ph = PHOTO[key]!; const [bx0, by0] = alloc(3); const bx = bx0 + GUT, by = by0 + GUT; const C = PITCH * 3 - GUT * 2; // 416
+  for (const key of [...photoKeys.filter((q) => BIG[q]), ...photoKeys.filter((q) => !BIG[q])]) { // big blocks first (packing)
+    const ph = PHOTO[key]!; const nb = BIG[key] ? 5 : 3; const [bx0, by0] = alloc(nb); const bx = bx0 + GUT, by = by0 + GUT; const C = PITCH * nb - GUT * 2; // 704 | 416
     paint(key, bx, by, C); // placeholder until the photo arrives
     tiles[key] = { x: bx, y: by, w: C, h: C, mw: ph.m, mh: ph.m, clamp: false, key, photo: ph.id };
     if (typeof Image === 'undefined') continue;
-    const load = (suf: string) => new Promise<HTMLImageElement | null>((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = photoBase() + ph.id + '_' + suf + '.jpg'; });
+    const load = (suf: string, big = !!BIG[key]): Promise<HTMLImageElement | null> => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => (big ? load(suf, false).then(res) : res(null)); im.src = (big ? photo1kBase() : photoBase()) + ph.id + '_' + suf + '.jpg'; });
     jobs.push(Promise.all([load('diff'), load('nor'), load('arm')]).then(([d, n, a]) => {
       const tile = (c2: CanvasRenderingContext2D, im: HTMLImageElement | null, x: number, y: number, size: number, g: number, tint?: string) => {
         if (!im) return; c2.save(); c2.beginPath(); c2.rect(x - g, y - g, size + g * 2, size + g * 2); c2.clip(); c2.imageSmoothingQuality = 'high';

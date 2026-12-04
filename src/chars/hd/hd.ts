@@ -17,11 +17,11 @@ import { reshapeBody } from '../limbo/reshape';
 const BASE = 'models/chars/hd/';
 
 // ------------------------------------------------------------------ data
-interface PartJ { n: number; pos: number; uv: number; idx: number; ni: number; reg: number; morph: [number, number, number, number][]; sub?: number; scalp?: number; beard?: number; w?: number }
+interface PartJ { n: number; pos: number; uv: number; idx: number; ni: number; reg: number; morph: [number, number, number, number][]; sub?: number; scalp?: number; beard?: number; sun?: number; w?: number }
 interface Land { crown: number; chin: number; chinZ: number; noseZ: number; backZ: number; frontZ: number; halfW: number; neckBot: number; mouthY: number; eyeL: number[]; eyeR: number[]; teeth: number[] }
 interface HDJson { v: number; q: number; morphs: string[]; ident: number; land: Land; skins: string[]; parts: Record<string, PartJ>; hair: Record<string, PartJ>; atlas: number }
 interface Morph { mi: number; idx: Uint16Array; d: Int16Array }
-interface Part { n: number; pos: Float32Array; uv: Float32Array; idx: Uint16Array; reg: number; morph: Morph[]; sub?: Uint8Array; scalp?: Uint8Array; beard?: Uint8Array; w?: Uint8Array }
+interface Part { n: number; pos: Float32Array; uv: Float32Array; idx: Uint16Array; reg: number; morph: Morph[]; sub?: Uint8Array; scalp?: Uint8Array; beard?: Uint8Array; sun?: Uint8Array; w?: Uint8Array }
 interface HDData { j: HDJson; parts: Record<string, Part>; mi: Record<string, number>; chinV: number; crownV: number }
 
 function decode(p: PartJ, b: ArrayBuffer): Part {
@@ -29,7 +29,8 @@ function decode(p: PartJ, b: ArrayBuffer): Part {
     n: p.n, pos: new Float32Array(b, p.pos, p.n * 3), uv: new Float32Array(b, p.uv, p.n * 2), idx: new Uint16Array(b, p.idx, p.ni), reg: p.reg,
     morph: p.morph.map(([mi, nn, io, dof]) => ({ mi, idx: new Uint16Array(b, io, nn), d: new Int16Array(b, dof, nn * 3) })),
     sub: p.sub != null ? new Uint8Array(b, p.sub, p.n) : undefined, scalp: p.scalp != null ? new Uint8Array(b, p.scalp, p.n) : undefined,
-    beard: p.beard != null ? new Uint8Array(b, p.beard, p.n) : undefined, w: p.w != null ? new Uint8Array(b, p.w, p.n * 4) : undefined,
+    beard: p.beard != null ? new Uint8Array(b, p.beard, p.n) : undefined, sun: p.sun != null ? new Uint8Array(b, p.sun, p.n) : undefined,
+    w: p.w != null ? new Uint8Array(b, p.w, p.n * 4) : undefined,
   };
 }
 let dataP: Promise<HDData> | null = null;
@@ -181,15 +182,26 @@ export function hdEligible(look: CharLook): boolean {
 
 // ------------------------------------------------------------------ material
 const VERT_PARS = 'attribute float aReg;\nvarying float vReg;\n';
-const FRAG_PARS = 'uniform sampler2D hairMap; uniform vec4 uFlash; uniform float uWet; varying float vReg;\n';
+const FRAG_PARS = 'uniform sampler2D hairMap; uniform vec4 uFlash; uniform float uWet; varying float vReg; float gSkin = 0.0;\n';
+// skin's direct light wraps past the terminator, red furthest (a cheap subsurface look); everything else is plain GGX
+const WRAP_FROM = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F );';
+const WRAP_TO = /* glsl */`
+	vec3 wrapW = vec3( 0.55, 0.24, 0.13 );
+	vec3 wrapI = clamp( ( vec3( dot( geometryNormal, directLight.direction ) ) + wrapW ) / ( 1.0 + wrapW ), 0.0, 1.0 ) * directLight.color;
+	reflectedLight.directDiffuse += mix( irradiance, wrapI, gSkin ) * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F );`;
 const MAP_GLSL = /* glsl */`
   vec4 tx = (vReg > 5.5 && vReg < 6.5) ? texture2D( hairMap, vMapUv ) : texture2D( map, vMapUv );
+  // skin region 0..0.4: the fraction smooths the photo detail toward plain skin (a bald scalp's stubble)
+  if ( vReg < 0.45 ) tx.rgb = mix( tx.rgb, vec3( 0.25 ), vReg * 2.0 );
+  gSkin = vReg < 0.45 ? 1.0 : 0.0;
   float isEye = step( 0.5, vReg ) * step( vReg, 1.5 );
   float irisM = isEye * clamp( tx.a * 2.0 - 1.0, 0.0, 1.0 );
   vec3 tint = mix( vColor.rgb, mix( vec3( 1.0 ), vColor.rgb, irisM ), isEye );
   diffuseColor.rgb *= tx.rgb * 4.0 * tint;
   diffuseColor.a = vReg > 3.5 ? tx.a : 1.0;
-  if ( diffuseColor.a < 0.42 ) discard;
+  // alpha-test per region: brows 4, lashes 5, hair 6, beard 7
+  float aCut = vReg < 4.5 ? 0.24 : vReg < 5.5 ? 0.3 : vReg < 6.5 ? 0.42 : 0.36;
+  if ( diffuseColor.a < aCut ) discard;
   diffuseColor.rgb *= mix( 1.0, 0.62, uWet );
 `;
 const NORMAL_GLSL = /* glsl */`
@@ -202,11 +214,17 @@ const NORMAL_GLSL = /* glsl */`
 #endif
 `;
 const ROUGH_GLSL = /* glsl */`
-  roughnessFactor = vReg < 0.5 ? 0.5 : vReg < 1.5 ? 0.05 : vReg < 2.5 ? 0.28 : vReg > 5.5 ? 0.42 : 0.55;
+  roughnessFactor = vReg < 0.5 ? 0.6 : vReg < 1.5 ? 0.05 : vReg < 2.5 ? 0.3 : 0.62;
   roughnessFactor = mix( roughnessFactor, 0.3, uWet );
 `;
-// the eyes' wet catch-light (a soft window reflection fixed to the view)
+// the eyes' wet catch-light (a soft window reflection fixed to the view); skin keeps a soft sheen, hair and brow cards
+// (whose card normals do not follow the strands) get a dim, hair-tinted sky reflection instead of a white one
 const EYE_GLSL = /* glsl */`
+  if ( vReg < 0.5 ) reflectedLight.indirectSpecular *= 0.6;
+  else if ( vReg > 3.5 ) {
+    reflectedLight.indirectSpecular *= 0.35 * min( diffuseColor.rgb * 2.5, vec3( 1.0 ) );
+    reflectedLight.directSpecular *= 0.6 * min( diffuseColor.rgb * 3.0, vec3( 1.0 ) );
+  }
   if ( vReg > 0.5 && vReg < 1.5 ) {
     vec3 hl = normalize( vec3( -0.35, 0.5, 1.0 ) );
     float sp = pow( max( dot( reflect( -geometryViewDir, normal ), hl ), 0.0 ), 180.0 );
@@ -220,7 +238,9 @@ function hdMaterial(map: THREE.Texture, normal: THREE.Texture, hair: THREE.Textu
   m.onBeforeCompile = (sh) => {
     sh.uniforms.hairMap = { value: hair }; sh.uniforms.uFlash = u.uFlash; sh.uniforms.uWet = u.uWet;
     sh.vertexShader = VERT_PARS + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vReg = aReg;');
+    const lp = THREE.ShaderChunk.lights_physical_pars_fragment;
     sh.fragmentShader = FRAG_PARS + sh.fragmentShader
+      .replace('#include <lights_physical_pars_fragment>', lp.includes(WRAP_FROM) ? lp.replace(WRAP_FROM, WRAP_TO) : lp)
       .replace('#include <map_fragment>', MAP_GLSL)
       .replace('#include <color_fragment>', '')
       .replace('#include <normal_fragment_maps>', NORMAL_GLSL)
@@ -228,7 +248,7 @@ function hdMaterial(map: THREE.Texture, normal: THREE.Texture, hair: THREE.Textu
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + EYE_GLSL)
       .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, uFlash.rgb, uFlash.a);\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'saltcrown-hd-1';
+  m.customProgramCacheKey = () => 'saltcrown-hd-2';
   return m;
 }
 function hdDepthMaterial(map: THREE.Texture, hair: THREE.Texture): THREE.MeshDepthMaterial {
@@ -248,6 +268,8 @@ const EXPR = ['blinkL', 'blinkR', 'wide', 'squint', 'browDown', 'browInner', 'br
 const NM = EXPR.length + 2; // + lookX, lookY
 type FaceState = { E: Record<string, number>; blink: number; wink: number; lookX: number; lookY: number };
 
+/** the painted hat's refit onto the HD head: p' = [x*k, y0 + (y - y0)*k, z1 + (z - z0)*k] for hat vertices */
+export interface HatFit { y0: number; z0: number; z1: number; k: number }
 export class HDHead {
   readonly mesh: THREE.SkinnedMesh;
   /** triangles drawn */
@@ -256,6 +278,8 @@ export class HDHead {
   readonly head: boolean;
   /** replaces the painted hands (false with gloves / gauntlets) */
   readonly hands: boolean;
+  /** how the painted hat shrinks onto the HD head and hair while HD is on (HumanRig.setHatFit) */
+  hatFit: HatFit | null = null;
   private infl: number[];
   private fs: FaceState = { E: {}, blink: 0, wink: 0, lookX: 0, lookY: 0 };
   private tgt = new Float32Array(NM);
@@ -298,6 +322,8 @@ export class HDHead {
   }
 }
 
+/** a hat's band height above the brow, in head units (gg/body.ts pirateHat / pirateHatDims) */
+const HAT_BAND: Record<string, number> = { tricorn: 0.19, bicorne: 0.16, flatcap: 0.19, cap: 0.19, strawWide: 0.17, chef: 0.12, bandana: 0.1 };
 const _c = new THREE.Color();
 function lin(hex: number) { return _c.setHex(hex, THREE.SRGBColorSpace).clone(); }
 const PATCH_SEG = 14, PATCH_RINGS = 3, STRAP_N = 48;
@@ -373,8 +399,8 @@ export async function buildHD(rig: HumanRig, look: CharLook, spec: BodySpec, sha
   for (const u of use) nv += u.p.n;
   const patch = wantHead && spec.eyepatch ? (spec.eyepatch === 'L' ? 1 : -1) : 0;
   const nvT = nv + (patch ? PATCH_V + STRAP_V : 0);
-  // hats: hair above the brim goes (keeps sides, back, tails)
-  const cutY = hatK ? P.browY + (hatK === 'bandana' ? 0.08 : 0.13) * P.hu : Infinity;
+  // hats: hair inside the crown goes (above the hat's band, as gg/body.ts pirateHat places it); sides, back and tails stay
+  const cutY = hatK ? P.browY + ((HAT_BAND[hatK] ?? 0.15) + 0.05) * P.hu : Infinity;
   const pos = new Float32Array(nvT * 3), uv = new Float32Array(nvT * 2), col = new Float32Array(nvT * 3), reg = new Float32Array(nvT);
   const si = new Uint16Array(nvT * 4), sw = new Float32Array(nvT * 4);
   const index: number[] = [];
@@ -384,11 +410,14 @@ export async function buildHD(rig: HumanRig, look: CharLook, spec: BodySpec, sha
   for (let e = 0; e < NM; e++) exprD.push(new Float32Array(nvT * 3));
   const ex = EXPR.map((n) => D.mi[n]);
   const bHead = rig.boneIdx('head'), bNeck = rig.boneIdx('neck'), bHair = rig.boneIdx('hair');
-  const skin = lin(app.skin), hairC = lin(app.hair);
+  // the look's skin colour as albedo (a touch under the painted page's: the HD head is smooth-shaded and lit, not painted)
+  const skin = lin(app.skin).multiplyScalar(0.86), hairC = lin(app.hair);
   const beardC = lin(typeof x.beardColor === 'string' ? parseInt(x.beardColor.replace('#', ''), 16) : app.hair);
   const eyeC = lin(app.eyeColor ?? 0x5a3a22);
   const stub = hairC.clone().multiplyScalar(0.55);
   const shaved = !hairStyle && (app.hairStyle === 'shaved' || app.hairStyle === 'buzz');
+  const bald = wantHead && !hairStyle && !shaved && !hatK;
+  const sunK = clamp(0.5 + 0.6 * (app.age ?? 0) - 0.25 * fem + (Number(x.sun) || 0) + (x.officer ? -0.25 : 0), 0, 1.3);
   const stubBeard = fem < 0.5 ? (look.beard === 'stubble' ? 0.55 : beardK ? 0.35 : 0.14 * clamp(1 - (app.age ?? 0), 0, 1)) : 0;
   let v0 = 0, tris = 0;
   const keyW = new Map<string, number>();
@@ -441,15 +470,19 @@ export async function buildHD(rig: HumanRig, look: CharLook, spec: BodySpec, sha
       if (u.key === 'head') {
         const sub = p.sub ? p.sub[i] : 0;
         if (sub === 1) { cr = 0.5; cg = 0.3; cb = 0.28; } else if (sub === 2) { cg *= 0.82; cb *= 0.8; } else {
-          const sc = p.scalp ? p.scalp[i] / 255 : 0, bz = p.beard ? p.beard[i] / 255 : 0;
-          const a = (shaved ? sc * 0.55 : hairStyle ? sc * 0.35 : 0) + bz * stubBeard;
-          if (a > 0) { const t = Math.min(0.75, a); cr += (stub.r - cr) * t; cg += (stub.g - cg) * t; cb += (stub.b - cb) * t; }
+          const sc = p.scalp ? p.scalp[i] / 255 : 0, bz = p.beard ? p.beard[i] / 255 : 0, sn = p.sun ? (p.sun[i] / 255) * sunK : 0;
+          // weather: nose, cheekbones, forehead and ear rims run redder and darker
+          if (sn > 0) { cr *= 1 + 0.05 * sn; cg *= 1 - 0.13 * sn; cb *= 1 - 0.2 * sn; }
+          // the scalp under the hair takes the hair's colour (no skin through the cards); stubble on the jaw
+          const a = (shaved ? sc * 0.55 : hairStyle ? sc * 0.85 : 0) + bz * stubBeard;
+          if (a > 0) { const t = Math.min(0.85, a); cr += (stub.r - cr) * t; cg += (stub.g - cg) * t; cb += (stub.b - cb) * t; }
         }
       } else if (u.key === 'eyes') { cr = eyeC.r; cg = eyeC.g; cb = eyeC.b; } else if (u.key === 'teeth') { const y = (app.age ?? 0) > 0.6 ? 0.8 : 0.92; cr = 0.9 * y; cg = 0.84 * y; cb = 0.7 * y; } else if (u.key === 'brow') {
         const bc = (app.age ?? 0) > 0.6 ? beardC : hairC; cr = bc.r * 0.85; cg = bc.g * 0.85; cb = bc.b * 0.85;
       } else if (u.key === 'lashes') { cr = hairC.r * 0.4; cg = hairC.g * 0.4; cb = hairC.b * 0.4; } else if (u.key === 'hair') { cr = hairC.r; cg = hairC.g; cb = hairC.b; } else if (u.key === 'beard') { cr = beardC.r; cg = beardC.g; cb = beardC.b; }
       col[o * 3] = cr; col[o * 3 + 1] = cg; col[o * 3 + 2] = cb;
       reg[o] = regv;
+      if (u.key === 'head' && bald && p.scalp && (!p.sub || p.sub[i] === 0)) reg[o] = 0.4 * (p.scalp[i] / 255);
       // weld (uv seams share the neutral position)
       if (u.key === 'head' || isHand) {
         const kk = u.key + side + ':' + Math.round(p.pos[i * 3] * 1e4) + ',' + Math.round(p.pos[i * 3 + 1] * 1e4) + ',' + Math.round(p.pos[i * 3 + 2] * 1e4);
@@ -480,6 +513,20 @@ export async function buildHD(rig: HumanRig, look: CharLook, spec: BodySpec, sha
     }
     v0 += n;
   });
+  // ---------------- the scalp under the hair's cards takes the hair's root colour (no skin between strands)
+  if (hairO >= 0 && wantHead) {
+    const hp: number[] = [];
+    for (let i = hairO; i < hairO + hairN; i++) if (pos[i * 3 + 1] < cutY) hp.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+    const sub = D.parts.head.sub, r0 = (0.03 * P.hu) ** 2, r1 = (0.085 * P.hu) ** 2, yMin = P.browY - 0.02 * P.hu;
+    for (let i = 0; i < D.parts.head.n; i++) {
+      if ((sub && sub[i] !== 0) || pos[i * 3 + 1] < yMin) continue;
+      const x0 = pos[i * 3], y0 = pos[i * 3 + 1], z0 = pos[i * 3 + 2];
+      let dm = 1e9;
+      for (let j = 0; j < hp.length; j += 3) { const dx = x0 - hp[j], dy = y0 - hp[j + 1], dz = z0 - hp[j + 2], d = dx * dx + dy * dy + dz * dz; if (d < dm) dm = d; }
+      const t = (1 - sstep(r0, r1, dm)) * 0.85;
+      if (t > 0) { col[i * 3] += (stub.r - col[i * 3]) * t; col[i * 3 + 1] += (stub.g - col[i * 3 + 1]) * t; col[i * 3 + 2] += (stub.b - col[i * 3 + 2]) * t; }
+    }
+  }
   // ---------------- buns / top knots, hair tucked under a brim
   if (hairO >= 0) {
     if (hairStyle?.mode === 'bun' || hairStyle?.mode === 'topknot') coilTail(pos, hairO, hairN, P, hairStyle.mode);
@@ -502,7 +549,8 @@ export async function buildHD(rig: HumanRig, look: CharLook, spec: BodySpec, sha
   geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
   geo.setIndex(nvT > 65535 ? new THREE.BufferAttribute(new Uint32Array(index), 1) : new THREE.BufferAttribute(new Uint16Array(index), 1));
   const prop = rig.proportions;
-  if (prop) reshapeBody(geo, rig.baseDims, prop, rig.boneOf);
+  const bandP = wantHead && hatK && HAT_BAND[hatK] != null ? [0, P.browY + HAT_BAND[hatK] * P.hu, P.hcz] : null;
+  if (prop) reshapeBody(geo, rig.baseDims, prop, rig.boneOf, bandP ? [{ bone: 'head', p: bandP }] : []);
   const hs = prop?.head ?? 1;
   if (hs !== 1) for (let e = 0; e < EXPR.length; e++) { const A = exprD[e]; for (let i = 0; i < A.length; i++) A[i] *= hs; }
   // eye look morphs (after the proportion pass): rotations about the eyeball centres
@@ -521,6 +569,8 @@ export async function buildHD(rig: HumanRig, look: CharLook, spec: BodySpec, sha
   }
   geo.setAttribute('normal', new THREE.BufferAttribute(weldedNormals(pos, index, weld, nvT), 3));
   if (wantHead) { geo.morphAttributes.position = exprD.map((a) => new THREE.BufferAttribute(a, 3)); geo.morphTargetsRelative = true; }
+  // ---------------- the painted hat (built round the painted head and its hair shell) shrinks onto the HD head and hair
+  const hatFit = bandP ? fitHat(rig, pos, bandP[1], (prop?.head ?? 1) * P.hu, D.parts.head.n, hairO, hairN) : null;
   // ---------------- mesh
   const mat = hdMaterial(faceMap, faceN, hairMap, rig.uniforms);
   const mesh = new THREE.SkinnedMesh(geo, mat);
@@ -530,7 +580,34 @@ export async function buildHD(rig: HumanRig, look: CharLook, spec: BodySpec, sha
   mesh.customDepthMaterial = hdDepthMaterial(faceMap, hairMap);
   mesh.bind(rig.skel, new THREE.Matrix4());
   if (wantHead) mesh.updateMorphTargets();
-  return new HDHead(rig, mesh, tris, wantHead, wantHands);
+  const hd = new HDHead(rig, mesh, tris, wantHead, wantHands);
+  hd.hatFit = hatFit;
+  return hd;
+}
+
+/** extents round the hat band: the HD head + hair against the painted head + hair shell (head-bone, non-hat vertices) */
+function fitHat(rig: HumanRig, pos: Float32Array, y0: number, hu: number, headN: number, hairO: number, hairN: number): HatFit | null {
+  const win = 0.05 * hu;
+  let hw = 0, za = Infinity, zb = -Infinity;
+  const scan = (o: number, n: number) => {
+    for (let i = o; i < o + n; i++) {
+      if (Math.abs(pos[i * 3 + 1] - y0) > win) continue;
+      hw = Math.max(hw, Math.abs(pos[i * 3])); za = Math.min(za, pos[i * 3 + 2]); zb = Math.max(zb, pos[i * 3 + 2]);
+    }
+  };
+  scan(0, headN);
+  if (hairO >= 0) scan(hairO, hairN);
+  const g = rig.mesh.geometry, gp = g.getAttribute('position') as THREE.BufferAttribute, si = g.getAttribute('skinIndex') as THREE.BufferAttribute;
+  const hv = rig.gg.hatV, bh = rig.boneIdx('head');
+  let lw = 0, la = Infinity, lb = -Infinity;
+  // (the painted head is a low-poly prism with few rings: its upper half's extent stands for the band's)
+  for (let i = 0; i < gp.count; i++) {
+    if (hv[i] || si.getX(i) !== bh || gp.getY(i) < y0 - 3 * win || gp.getY(i) > y0 + 4 * win) continue;
+    lw = Math.max(lw, Math.abs(gp.getX(i))); la = Math.min(la, gp.getZ(i)); lb = Math.max(lb, gp.getZ(i));
+  }
+  if (!(hw > 0 && lw > 0 && zb > za && lb > la)) return null;
+  const k = clamp(((hw / lw + (zb - za) / (lb - la)) / 2) * 1.08, 0.62, 1);
+  return { y0, z0: (la + lb) / 2, z1: (za + zb) / 2, k };
 }
 
 function weldedNormals(pos: Float32Array, I: number[], weld: Int32Array, n: number): Float32Array {

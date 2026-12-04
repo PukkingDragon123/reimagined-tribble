@@ -17,6 +17,8 @@ import { hut } from './hut';
 import { giantRib, giantVertebra, giantSkull, ropeBridge } from './bones';
 import { fortWall, fortTower, fortGate, fortLive } from './fort';
 import { crabArena, crabClaw, crabLeg } from './crab';
+import { stoneHead, skybornTemple } from './skyborn';
+import { wreckMast } from './wreck';
 
 export type { SetpieceInfo, SetpieceOpts } from './core';
 export { spMat, texSet, glassMat, lampMat } from './mats';
@@ -90,6 +92,21 @@ export const SETPIECES = {
   crab_leg: {
     desc: 'Giant crab walking leg lying as debris: merus, carpus, propodus, pointed dactyl, knuckles, spines (o.len)',
     size: [12, 4], h: 2.2, anchors: ['socket', 'tip'], ao: { cell: 0.2, dist: 2, rays: 16, ground: 0, strength: 1.0 }, build: crabLeg,
+  },
+  stone_head: {
+    desc: 'Mossjaw colossal Skyborn head: weathered limestone bust (CC0 sculpt) sunk and tilted, carved stone wings (one snapped), moss, roots (o.scale, o.tilt)',
+    size: [15, 9], h: 10, hero: true, glb: ['bust'], anchors: ['face', 'top', 'spawn', 'wing_l', 'wing_r'],
+    ao: { cell: 0.25, dist: 2.5, rays: 16, ground: 0, strength: 1.1 }, build: stoneHead,
+  },
+  skyborn_temple: {
+    desc: 'Mossjaw feather shrine: stepped round plinth, fluted columns with feather capitals (one fallen), feather frieze, cracked dome with oculus, great carved feather on the altar, roots',
+    size: [9.6, 11], h: 9.7, hero: true, anchors: ['altar', 'steps', 'spawn', 'oculus'],
+    ao: { cell: 0.15, dist: 1.6, rays: 20, ground: 0, strength: 1.1 }, build: skybornTemple,
+  },
+  wreck_mast: {
+    desc: 'Wreck on the shoals: listing lower mast snapped in splinters, fallen yard with a torn sail draped to the sand, parted shrouds, hull ribs, salvage (o.h)',
+    size: [12, 10], h: 11.3, anchors: ['top', 'yard', 'sail', 'spawn', 'loot'],
+    ao: { cell: 0.15, dist: 1.6, rays: 16, ground: 0, strength: 1.0 }, build: wreckMast,
   },
   fort_wall: {
     desc: 'Bluecoat Watch curtain wall (CC0 modular fort, limewashed): crenellated parapet, casemate arches, guns in the crenels, Admiralty banners (o.n modules of 14 m, o.v 0 thick | 1 thin, o.guns)',

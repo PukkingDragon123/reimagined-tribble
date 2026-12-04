@@ -8,6 +8,7 @@
 // cyberware, limb-loss gear, outlines, the hazmat gloss and glitch shaders.
 import * as THREE from 'three';
 import { BONES, BoneName, BONE_PARENT, BI, Dims, rigDims, PAGE } from './humanModel';
+import { loadFabrics, fabricUniforms, FABRIC_PARS, FABRIC_MAP, FABRIC_ROUGH, FABRIC_NORMAL } from './fabric';
 import { makePageTexture, EYE_COLORS } from './humanPaint';
 import { GGSkin } from './gg/skin';
 import { specOf, type SpecOverrides } from './gg/spec';
@@ -168,16 +169,21 @@ export interface RigUniforms { uFlash: { value: THREE.Vector4 }; uWet: { value: 
 export function rigMaterial(map: THREE.Texture, u: RigUniforms, o: { metal?: number; rough?: number } = {}): THREE.MeshStandardMaterial {
   // alphaTest: the ragged tips of the hair shells are cut out of the painted page
   const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, flatShading: true, alphaTest: 0.5, roughness: o.rough ?? 0.84, metalness: o.metal ?? 0 });
+  loadFabrics();
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uFlash = u.uFlash; sh.uniforms.uWet = u.uWet;
+    sh.uniforms.fabArr = fabricUniforms.fabArr; sh.uniforms.fabOn = fabricUniforms.fabOn;
+    // real-fabric detail (fabric.ts): the layer id rides in the page alpha, tiled on the faces' metric coordinates
+    sh.vertexShader = 'attribute vec2 aDet;\nvarying vec2 vDet;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDet = aDet;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec4 uFlash; uniform float uWet;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix(1.0, 0.62, uWet);')
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.3, uWet);')
+      .replace('#include <common>', '#include <common>\nuniform vec4 uFlash; uniform float uWet;\n' + FABRIC_PARS)
+      .replace('#include <map_fragment>', '#include <map_fragment>\n' + FABRIC_MAP + '\n diffuseColor.rgb *= mix(1.0, 0.62, uWet);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + FABRIC_ROUGH + '\n roughnessFactor = mix(roughnessFactor, 0.3, uWet);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FABRIC_NORMAL)
       .replace('#include <lights_fragment_end>', FACET_GLSL + '#include <lights_fragment_end>')
       .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, uFlash.rgb, uFlash.a);\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'saltcrown-limbo-gg-2';
+  m.customProgramCacheKey = () => 'saltcrown-limbo-gg-3';
   return m;
 }
 
@@ -402,6 +408,30 @@ export class HumanRig {
   get skel(): THREE.Skeleton { return this.skeleton; }
   /** the proportion pass this body was built with */
   get proportions(): Proportions | undefined { return this.o.proportions; }
+  /** the painted hat's refit onto an HD head while `hdActive` (src/chars/hd: HatFit); null: the hat stays as built */
+  setHatFit(f: { y0: number; z0: number; z1: number; k: number } | null) { this.hatFitP = f; this.fitHat(false); this.applyHD(); }
+  private hatFitP: { y0: number; z0: number; z1: number; k: number } | null = null;
+  private hatOrig: Float32Array | null = null;
+  private hatFitted = false;
+  private fitHat(on: boolean) {
+    if (on === this.hatFitted) return;
+    const geo = this.mesh.geometry, pos = geo.getAttribute('position') as THREE.BufferAttribute, hv = this.gg.hatV, f = this.hatFitP;
+    if (!hv.length || hv.length !== pos.count || (on && !f)) return;
+    if (!this.hatOrig) {
+      let n = 0;
+      for (let i = 0; i < hv.length; i++) if (hv[i]) n++;
+      this.hatOrig = new Float32Array(n * 3);
+      for (let i = 0, j = 0; i < hv.length; i++) if (hv[i]) { this.hatOrig[j++] = pos.getX(i); this.hatOrig[j++] = pos.getY(i); this.hatOrig[j++] = pos.getZ(i); }
+    }
+    const o = this.hatOrig;
+    for (let i = 0, j = 0; i < hv.length; i++) {
+      if (!hv[i]) continue;
+      const x = o[j++], y = o[j++], z = o[j++];
+      if (on && f) pos.setXYZ(i, x * f.k, f.y0 + (y - f.y0) * f.k, f.z1 + (z - f.z0) * f.k); else pos.setXYZ(i, x, y, z);
+    }
+    pos.needsUpdate = true;
+    this.hatFitted = on;
+  }
   /** which painted parts an HD head replaces while `hdActive` */
   setHDParts(head: boolean, hands: boolean) { this.hdWant = { head, hands }; this.idxHD = null; this.applyHD(); }
   /** swap the painted head / hands out (HD near) or back in (HD far / off) */
@@ -418,6 +448,7 @@ export class HumanRig {
       this.idxHD = hiddenIndex(geo, this.idxFull, bones, this.hdWant.head ? this.gg.hatV : null);
     }
     geo.setIndex(on ? this.idxHD : this.idxFull);
+    this.fitHat(on && this.hdWant.head && !!this.hatFitP);
     const paint = !(on && this.hdWant.head);
     if (paint && !this.gg.paintFaces) this.gg.invalidateFace();
     this.gg.paintFaces = paint;
@@ -472,6 +503,7 @@ export class HumanRig {
       this.mesh.geometry = geo;
       old.dispose();
       this.idxFull = geo.getIndex() as THREE.BufferAttribute; this.idxHD = null;
+      this.hatOrig = null; this.hatFitted = false;
       if (this.hdOn) this.applyHD();
       this.tris = this.gg.tris;
       this.sole = spec.sole;

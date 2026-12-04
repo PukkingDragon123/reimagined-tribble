@@ -129,7 +129,7 @@ export function bodySpec(look: CharLook): BodySpec {
       // a buttoned brocade waistcoat with a neckcloth, the braided frock coat over it, breeches, sea boots
       const wc = hex(x.waistcoat, mixHex(c1, 0x3a2c20, 0.35));
       o.torso = lp('sc_waistcoat', wc, { color2: mixHex(wc, 0xd8b060, 0.45), color3: 0xc9a24a });
-      o.torsoOuter = lp('sc_frock', c0, { sleeve: 'long', item: 'captain coat', color2: hex(x.hatTrim ?? x.braid, 0xc9a24a), color3: hex(x.lining, mixHex(c0, 0x000000, 0.35)), wear });
+      o.torsoOuter = lp('sc_frock', c0, { sleeve: 'long', item: x.gilded ? 'brocade captain coat' : 'captain coat', color2: hex(x.hatTrim ?? x.braid, 0xc9a24a), color3: hex(x.lining, mixHex(c0, 0x000000, 0.35)), wear });
       o.legs = lp('sc_breeches', mixHex(c1, 0x2a2420, 0.2), { color3: STOCK, wear: wear * 0.6 });
       o.feet = tallBoots();
       o.belt = lp('sc_belt', 0x3a2618);

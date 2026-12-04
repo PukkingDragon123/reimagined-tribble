@@ -18,7 +18,7 @@ import { PARTS } from '../data/shipparts';
 import { Kit, prim, mat4 } from './props/kit';
 import { KitSet, newInfo, type PropLight } from './props/core';
 import { BUILDERS } from './props';
-import { instanceModel, type ModelName } from './models';
+import { instanceModel, MODELS, type ModelName } from './models';
 import { SHIP_PRESETS, type ShipPresetId } from './ship/presets';
 import type { TexKey } from './tex';
 export { SHIP_PRESETS, type ShipPresetId };
@@ -36,7 +36,7 @@ export interface ShipModel {
   /** lantern light spots (local) */ lanterns: PropLight[];
   /** fx points (local): fires from damage.fire, galley smoke */ fx: { kind: 'fire' | 'smoke'; x: number; y: number; z: number }[];
   masts: THREE.Vector3[];
-  /** figurehead slot at the stem head: +z forward (leaning out over the water), +y up; userData.size = suggested size (m) */ figurehead: THREE.Object3D;
+  /** figurehead slot on the forward face of the stem head: +z forward, +y up the raked stem (leans out over the water); userData.size = suggested size (m) */ figurehead: THREE.Object3D;
   /** 0..1 overall wear, or a design.damage record (rails, sails, floors, fire) */ setDamage(d: number | ShipDesign['damage']): void;
   /** wind in ship-local x/z (direction it blows toward), strength 0..1 */ setWind(dir: THREE.Vector2, strength: number): void;
   update(dt: number, night?: number): void;
@@ -580,18 +580,23 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
   k.cyl(0.02, 0.02, 1.2, 4, { t: 'beam' }, 0, flagTop + 0.5, mainM.z);
   const fw = 0.8 + w * 0.13, fh = fw * 0.62;
   cloth.sheet(fw, fh, 8, 4, { t: flagKey, sway: (x: number) => Math.max(0, x + 0.5) * 1.4 }, 0, flagTop + 1.1 - fh / 2, mainM.z - fw / 2 - 0.03, 0, Math.PI / 2, 0);
-  // figurehead slot at the stem head (+z forward, leaning out over the water): a GLB statue, or the carved gull
-  const fsc = 0.45 + w * 0.08; const fhp = S.pt(0.985, 0.82, 1);
-  const figurehead = new THREE.Object3D(); figurehead.name = 'figurehead'; figurehead.position.set(0, fhp.y - fsc * 0.3, fhp.z + 0.1); figurehead.rotation.x = -0.5; figurehead.userData.size = fsc; figurehead.updateMatrix(); group.add(figurehead);
+  // figurehead slot on the forward face of the stem head, leaning out with the stem rake (+z forward, +y up the stem):
+  // a GLB statue standing on the knee of the head with its back to the stem, or the carved gull
+  const fsc = 0.45 + w * 0.08; const sp = S.pt(0.99, 0.68, 1);
+  const figurehead = new THREE.Object3D(); figurehead.name = 'figurehead'; figurehead.position.set(0, sp.y, sp.z + 0.06 + (0.07 + 0.012 * w) * 1.6); figurehead.rotation.x = 0.35; figurehead.userData.size = fsc; figurehead.updateMatrix(); group.add(figurehead);
   const fig: ModelName | null = D.figurehead === 'whale' ? 'statue_whale' : D.figurehead === 'shark' ? 'statue_shark' : D.figurehead === 'bust' ? 'bust' : null;
+  const gs = fig ? (fsc * 1.2) / Math.max(...MODELS[fig].size) : 1; const fOff = fig ? MODELS[fig].size[2] * gs * 0.5 - 0.04 : 0.1;
+  const fb = V3(0, 0, fOff).applyMatrix4(figurehead.matrix); // the figure's foot (top of the knee)
   if (!far && o.figurehead !== false) {
-    if (fig) (models.get(fig) ?? models.set(fig, []).get(fig)!).push(figurehead.matrix.clone().multiply(new THREE.Matrix4().makeScale(fsc, fsc, fsc)));
-    else if (D.figurehead === 'gull') k.with(figurehead.matrix, () => gullFigure(k, fsc));
+    if (fig) (models.get(fig) ?? models.set(fig, []).get(fig)!).push(figurehead.matrix.clone().multiply(new THREE.Matrix4().compose(V3(0, 0, fOff), new THREE.Quaternion(), V3(gs, gs, gs))));
+    else if (D.figurehead === 'gull') { const fhp = S.pt(0.985, 0.82, 1); k.with(new THREE.Matrix4().compose(V3(0, fhp.y - fsc * 0.3, fhp.z + 0.1), new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), -0.5), ONE), () => gullFigure(k, fsc)); }
   }
-  if (!far && w >= 5) { // knee of the head (cutwater) under the figurehead, head rails sweeping up to it
-    const st0 = S.pt(1, 0.35, 1); const fb = figurehead.position;
-    k.sweep([V3(0, st0.y, st0.z - 0.06), V3(0, (st0.y + fb.y) / 2 - 0.1, (st0.z + fb.z) / 2 + 0.32), V3(0, fb.y - 0.1, fb.z + 0.04)], [0.17, 0.14, 0.08], { t: 'beam' }, { radial: 6, squash: 0.3, up: V3(1, 0, 0) });
-    for (const side of [-1, 1]) for (const [ph, dy] of [[0.86, 0.12], [0.96, 0.3]]) { const a = S.pt(0.95, ph, side); k.sweep([a, V3(side * 0.3, (a.y + fb.y) / 2 + dy * 0.3, (a.z + fb.z) / 2 + 0.22), V3(side * 0.09, fb.y + dy * 0.4, fb.z - 0.06)], [0.045, 0.038, 0.03], trimS, { radial: 5 }); }
+  if (!far && w >= 5) { // knee of the head (cutwater) up under the figure, head rails sweeping forward to it
+    const st0 = S.pt(1, 0.35, 1);
+    k.sweep([V3(0, st0.y, st0.z - 0.06), V3(0, (st0.y + fb.y) / 2 - 0.1, (st0.z + fb.z) / 2 + 0.3), V3(0, fb.y - 0.06, fb.z)], [0.17, 0.14, 0.1], { t: 'beam' }, { radial: 6, squash: 0.3, up: V3(1, 0, 0) });
+    for (const side of [-1, 1]) for (const [ph, h] of [[0.84, 0.04], [0.95, 0.3 * fsc]]) { // head rails: hug the bows, meet behind the figure
+      const pts = [0.92, 0.955, 0.98].map((s0) => S.pt(s0, ph - (s0 - 0.92) * 1.2, side).add(V3(side * 0.045, 0, 0))); pts.push(V3(side * 0.08, h, 0.02).applyMatrix4(figurehead.matrix));
+      k.sweep(pts, [0.05, 0.045, 0.04, 0.035], trimS, { radial: 5 }); }
   }
   if (!far) { // bow: bitts + windlass on the big hulls, a samson post on the small; anchor at the cathead
     const zb = Math.min(S.zB - 0.9, l / 2 + 0.4);
@@ -604,7 +609,7 @@ export function buildShip(d: ShipDesign | ShipPresetId, o: { detail?: 'near' | '
   }
   if (!far && w < 5) { // small boats: old rope fenders hung over the side on short lanyards from the cap rail
     const prof = [[0.001, -0.16], [0.05, -0.15], [0.075, -0.1], [0.078, 0], [0.075, 0.1], [0.05, 0.15], [0.001, 0.16]];
-    for (const side of [-1, 1]) for (const s0 of side > 0 ? [0.2, 0.64] : [0.24, 0.7]) {
+    for (const side of [-1, 1]) for (const s0 of side > 0 ? [0.255, 0.64] : [0.255, 0.7]) {
       const rim = S.pt(s0, 1, side), c = S.pt(s0, 0.78, side); const hx = Math.max(Math.abs(rim.x), Math.abs(c.x)) + 0.09;
       const fc = V3(side * hx, c.y, c.z); k.at(fc.x, fc.y, fc.z, 0, () => k.lathe(prof, 8, { t: 'rope', c: '#7a6650' }), side * 0.06, 0);
       rope(V3(side * (Math.abs(rim.x) + 0.02), rim.y + F.bul + 0.07, rim.z), fc.clone().add(V3(0, 0.15, 0)), 0.009, false, 0);

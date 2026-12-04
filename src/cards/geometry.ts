@@ -8,11 +8,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const CARD = { W: 1, H: 1.4, R: 0.075, T: 0.022, BT: 0.009, BS: 0.008 };
 /** the picture window (at mid-depth of the slab) */
-export const WIN = { x0: -0.42, x1: 0.42, y0: -0.36, y1: 0.62, r: 0.045 };
+export const WIN = { x0: -0.38, x1: 0.38, y0: -0.32, y1: 0.58, r: 0.04 };
 export const WIN_W = WIN.x1 - WIN.x0, WIN_H = WIN.y1 - WIN.y0, WIN_CX = (WIN.x0 + WIN.x1) / 2, WIN_CY = (WIN.y0 + WIN.y1) / 2;
-export const PLAQUE = { cx: 0, cy: -0.45, w: 0.92, h: 0.155, r: 0.035 };
-export const GEM = { x: -0.405, y: 0.605, r: 0.13 };
-export const CREST = { x: 0.405, y: 0.605, r: 0.105 };
+export const PLAQUE = { cx: 0, cy: -0.425, w: 0.9, h: 0.15, r: 0.034 };
+export const GEM = { x: -0.385, y: 0.585, r: 0.13 };
+export const CREST = { x: 0.39, y: 0.59, r: 0.1 };
 /** z of the front face (slab + bevel) */
 export const FRONT = CARD.T / 2 + CARD.BT;
 
@@ -118,10 +118,12 @@ export function capsGeo(size = 0.2) {
   });
 }
 /** a band across the card at angle a (radians), centre offset d along its normal, width w */
-export function bandGeo(key: string, a: number, d: number, w: number, extra = 0.006) {
+export function bandGeo(key: string, a: number, d: number, w: number, extra = 0.006, side = 0) {
   return once('band:' + key, () => {
     const nx = -Math.sin(a), ny = Math.cos(a);
     let p = clip(outline(0.004), nx, ny, d - w / 2); p = clip(p, -nx, -ny, -(d + w / 2));
+    // side != 0: only the part over that side's frame strip (a wrap round the edge, clear of the picture)
+    if (side) p = clip(p, Math.sign(side), 0, Math.abs(side));
     const g = wrapGeo(p, extra, 0.003);
     // uv along the band: u across the card, v across the band (bandage weave runs along it)
     const pos = g.getAttribute('position'), uv = g.getAttribute('uv');
@@ -165,6 +167,10 @@ export function bezelGeo() {
 /** crest medallion: a coin with a raised rim, radius 1 */
 export function medallionGeo() {
   return once('medal', () => latheZ([[0, 0.1], [0.78, 0.1], [0.82, 0.18], [0.92, 0.24], [1, 0.16], [1.02, 0], [0.98, -0.1], [0, -0.1]], 56));
+}
+/** the crest's enamel field: a shallow dome filling the medallion's face (radius 1 = the medallion's) */
+export function enamelGeo() {
+  return once('enamel', () => latheZ([[0, 0.03], [0.4, 0.026], [0.7, 0.012], [0.8, 0]], 48));
 }
 /** a domed stud / rivet, radius 1 */
 export function domeGeo(facets = 24) {

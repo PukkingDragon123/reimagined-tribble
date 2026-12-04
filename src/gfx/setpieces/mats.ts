@@ -299,11 +299,21 @@ const FRAG_EMIT = /* glsl */`
 totalEmissiveRadiance += uSpEmit.x > 0.0 || uSpEmit.y > 0.0 ? emissive * diffuseColor.rgb * (uSpEmit.x + uSpEmit.y * uSpLamps) * uSpEmit.z : vec3(0.0);`;
 
 const matCache = new Map<string, THREE.MeshStandardMaterial>();
+/** cache-key form of the options: textures by uuid. (A JSON.stringify replacer is too late: Texture.toJSON runs first
+ *  and serialises the whole image to a data URL - seconds per call for a GLB's 2k atlas.) */
+function keyOf(v: unknown): unknown {
+  if (!v || typeof v !== 'object') return v;
+  if ((v as THREE.Texture).isTexture) return 'tex:' + (v as THREE.Texture).uuid;
+  if (Array.isArray(v)) return v.map(keyOf);
+  const r: Record<string, unknown> = {};
+  for (const k of Object.keys(v)) r[k] = keyOf((v as Record<string, unknown>)[k]);
+  return r;
+}
 const C = (c: Col | undefined, d: Col = 0xffffff) => new THREE.Color(c ?? d);
 
 /** The SETPIECES material (cached by options). */
 export function spMat(o: SpMatOpts): THREE.MeshStandardMaterial {
-  const key = JSON.stringify(o, (k, v) => (v && typeof v === 'object' && (v as THREE.Texture).isTexture ? (v as THREE.Texture).uuid : v));
+  const key = JSON.stringify(keyOf(o));
   let m = matCache.get(key);
   if (m) return m;
   const maps = o.maps ?? texSet(o.set ?? 'rubble');

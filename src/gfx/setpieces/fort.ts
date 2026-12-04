@@ -55,6 +55,7 @@ export type FortMats = ReturnType<typeof fortMats>;
 // ------------------------------------------------------------------------------------------------ GLB frames
 const _rc = new THREE.Raycaster(); const _ds = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
 const rayMeshes = new WeakMap<GlbNode, THREE.Mesh[]>();
+const castMemo = new WeakMap<GlbNode, Map<string, number>>();   // the kit never changes: every ray is cast once
 /** a source node placed in piece space (centred on its module, base on y = 0) + ray queries against it */
 class Frame {
   M: THREE.Matrix4; Mi: THREE.Matrix4; meshes: THREE.Mesh[];
@@ -67,8 +68,12 @@ class Frame {
   }
   /** distance from piece-space point p along direction d to the stone (Infinity if it misses) */
   cast(p: THREE.Vector3, d: THREE.Vector3, far = 200) {
-    _rc.set(p.clone().applyMatrix4(this.Mi), d.clone().transformDirection(this.Mi)); _rc.far = far;
-    const h = _rc.intersectObjects(this.meshes, false); return h.length ? h[0].distance : Infinity;
+    const o = p.clone().applyMatrix4(this.Mi), dd = d.clone().transformDirection(this.Mi);
+    let memo = castMemo.get(this.node); if (!memo) castMemo.set(this.node, (memo = new Map()));
+    const key = [o.x, o.y, o.z, dd.x, dd.y, dd.z, far].map((v) => v.toFixed(3)).join(',');
+    let r = memo.get(key);
+    if (r === undefined) { _rc.set(o, dd); _rc.far = far; const h = _rc.intersectObjects(this.meshes, false); r = h.length ? h[0].distance : Infinity; memo.set(key, r); }
+    return r;
   }
   /** highest stone surface under (x, z) (-Infinity: none) */
   top(x: number, z: number, from = 40) { const d = this.cast(V(x, from, z), V(0, -1, 0), from + 5); return d === Infinity ? -Infinity : from - d; }
@@ -203,11 +208,12 @@ export function fortWall(b: Build) {
     const merlon = Math.max(...ys);
     const emb = runs(xs, ys, (y) => y < merlon - 0.4 && y > 4).filter(([a, z]) => z - a > 0.5 && z - a < 2.6).map(([a, z]) => (a + z) / 2);
     const xM = xs[ys.indexOf(merlon)];
-    let zEdge = -hz + 0.6; for (let z = -hz; z < hz; z += 0.05) if (F.top(xM, z) > 6.95) { zEdge = z; break; }
+    let lo = -hz, hi = hz; for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (F.top(xM, m) > 6.95) hi = m; else lo = m; }
+    const zEdge = hi;   // inner face reaches walk height (bisection: the face rises monotonically outward)
     const zW = zEdge + 0.04 - ww / 2;
     const walkY = new Frame(walkN, 0, zW, Math.PI / 2, wc).top(0, zW);
     const face: number[] = [], fx: number[] = [];
-    for (let x = -STEP / 2 + 0.3; x <= STEP / 2 - 0.3; x += 0.12) { fx.push(x); face.push(F.cast(V(x, 3.6, hz + 4), V(0, 0, -1), 12)); }
+    for (let x = -STEP / 2 + 0.3; x <= STEP / 2 - 0.3; x += 0.18) { fx.push(x); face.push(F.cast(V(x, 3.6, hz + 4), V(0, 0, -1), 12)); }
     const dFace = Math.min(...face);
     const holes = runs(fx, face, (d) => d > dFace + 0.4).map(([a, z]) => (a + z) / 2);
     const banners = holes.length >= 2 ? holes.slice(1).map((h, i) => (h + holes[i]) / 2) : [-STEP / 4, STEP / 4];
@@ -253,7 +259,7 @@ export function fortTower(b: Build) {
   // radius of the parapet top + crenels round the circle, roof level, wall face at the door
   let Rt = R0; for (let r = R0; r > 2; r -= 0.05) if (F.top(r, 0) > H - 1.6) { Rt = r; break; }
   const angs: number[] = [], ys: number[] = [];
-  for (let a = 0; a < Math.PI * 2; a += 0.01) { angs.push(a); ys.push(F.top(Math.sin(a) * (Rt - 0.3), Math.cos(a) * (Rt - 0.3))); }
+  for (let a = 0; a < Math.PI * 2; a += 0.02) { angs.push(a); ys.push(F.top(Math.sin(a) * (Rt - 0.3), Math.cos(a) * (Rt - 0.3))); }
   const merlon = Math.max(...ys);
   const cren = runs(angs, ys, (y) => y < merlon - 0.35 && y > 4).map(([a, z]) => (a + z) / 2);
   const roofS: number[] = []; for (let a = 0; a < 6.28; a += 0.4) roofS.push(F.top(Math.sin(a) * Rt * 0.55, Math.cos(a) * Rt * 0.55));

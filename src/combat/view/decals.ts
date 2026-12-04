@@ -9,6 +9,8 @@ const FRAG = `
 uniform vec3 uCol; uniform float uProg, uShape, uAngle, uAlpha, uTime, uLen;
 varying vec2 vUv;
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// smoothstep with edge0 > edge1 is undefined in GLSL: falling edge helper
+float sdn(float e0, float e1, float x){ return 1.0 - smoothstep(e1, e0, x); }
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
 void main(){
   vec2 q = vec2(vUv.x, 1.0 - vUv.y); vec2 p = q * 2.0 - 1.0; float a = 0.0; float glow = 0.0; float grain = 0.75 + 0.25 * n(vUv * 38.0);
@@ -16,21 +18,21 @@ void main(){
     float r = length(p); if (r > 1.0) discard;
     float rim = smoothstep(0.9, 0.975, r) * (1.0 - smoothstep(0.985, 1.0, r));
     float fill = (r < uProg ? 0.42 : 0.13) * grain;
-    glow = smoothstep(0.05, 0.0, abs(r - uProg)) * step(0.02, uProg) * (1.0 - step(0.999, uProg));
+    glow = sdn(0.05, 0.0, abs(r - uProg)) * step(0.02, uProg) * (1.0 - step(0.999, uProg));
     a = max(rim, fill) + glow * 0.8;
   } else if (uShape < 1.5) {                // cone (apex at the centre, opens along +y)
-    float r = length(p); float ang = atan(p.x, p.y); float half = uAngle * 0.5;
-    if (r > 1.0 || abs(ang) > half) discard;
-    float side = smoothstep(0.035, 0.0, (half - abs(ang)) * r);
+    float r = length(p); float ang = atan(p.x, p.y); float hw = uAngle * 0.5;
+    if (r > 1.0 || abs(ang) > hw) discard;
+    float side = sdn(0.035, 0.0, (hw - abs(ang)) * r);
     float rim = max(smoothstep(0.92, 0.985, r), side);
     float fill = (r < uProg ? 0.42 : 0.12) * grain;
-    glow = smoothstep(0.05, 0.0, abs(r - uProg)) * step(0.02, uProg) * (1.0 - step(0.999, uProg));
+    glow = sdn(0.05, 0.0, abs(r - uProg)) * step(0.02, uProg) * (1.0 - step(0.999, uProg));
     a = max(rim, fill) + glow * 0.8;
   } else if (uShape < 2.5) {                // line: x across (-1..1), y along (0..1)
     float y = q.y; float x = abs(p.x);
     float rim = max(smoothstep(0.82, 0.96, x), smoothstep(0.985 - 0.4 / max(uLen, 1.0), 1.0, y));
     float fill = (y < uProg ? 0.42 : 0.12) * grain;
-    glow = smoothstep(0.06 / max(uLen * 0.2, 1.0), 0.0, abs(y - uProg)) * step(0.02, uProg);
+    glow = sdn(0.06 / max(uLen * 0.2, 1.0), 0.0, abs(y - uProg)) * step(0.02, uProg);
     a = max(rim * 0.9, fill) + glow * 0.8;
     a *= smoothstep(0.0, 0.04, y);
   } else if (uShape < 3.5) {                // ring (selection / buff): rotating ticks
@@ -38,10 +40,10 @@ void main(){
     float rim = smoothstep(0.80, 0.86, r) * (1.0 - smoothstep(0.93, 0.99, r));
     float ang = atan(p.x, p.y) / 6.2831853 + 0.5;
     float ticks = step(0.55, fract(ang * 16.0 + uTime * 0.25)) * smoothstep(0.7, 0.78, r) * (1.0 - smoothstep(0.8, 0.82, r));
-    a = rim + ticks * 0.6 + smoothstep(0.86, 0.0, r) * 0.08;
+    a = rim + ticks * 0.6 + sdn(0.86, 0.0, r) * 0.08;
   } else {                                  // aim: thin bright beam that firms up
     float y = q.y; float x = abs(p.x);
-    float core = smoothstep(1.0, 0.0, x) * (0.25 + 0.75 * uProg);
+    float core = sdn(1.0, 0.0, x) * (0.25 + 0.75 * uProg);
     a = core * (0.5 + 0.5 * step(fract(y * uLen * 0.8 - uTime * 3.0), 0.6 + uProg * 0.4)) * smoothstep(0.0, 0.03, y) * (1.0 - smoothstep(0.92, 1.0, y));
     glow = uProg;
   }

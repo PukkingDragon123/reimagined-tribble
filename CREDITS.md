@@ -96,7 +96,9 @@ shadows are added at runtime (`src/gfx/props/foliage.ts`).
 
 ### PBR textures: Poly Haven (CC0 1.0)
 
-Diffuse + OpenGL normal + ARM (AO/rough/metal) sets. `public/models/tex/` 512 px (shared kit atlas), `public/models/ship/` 2k/1k (hulls, decks, sails),
+Diffuse + OpenGL normal + ARM (AO/rough/metal) sets. `public/models/tex/` 512 px (shared kit atlas), `public/models/tex1k/` 1k (the atlas's hero
+sets: Old Planks 02, Rough Wood, Weathered Plank Siding, White Plaster Rough 01, Clay Roof Tiles; Wood Floor Deck, Weathered Planks,
+Distressed / Blue Painted Planks resized from the 2k ship sets), `public/models/ship/` 2k/1k (hulls, decks, sails),
 `public/models/terrain/` 2k albedo + normal, 1k ARM (island terrain layers).
 
 | set | author(s) | used in |

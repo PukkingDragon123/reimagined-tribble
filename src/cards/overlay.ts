@@ -5,16 +5,17 @@
 //     camera, so tilts and flips read as real depth)
 //   - cards render into a 4x MSAA half-float target (smooth edges, HDR highlights), then one premultiplied composite
 //     pass tone-maps (ACES) and blends them over the frame
-//   - `portal` holds meshes that show the finished frame itself (screen-space): drawn straight onto the screen before
-//     the composite, under the cards (the play transition's "the card's picture IS the world view")
+//   - meshes on PORTAL_LAYER show the finished frame itself (screen-space): drawn straight onto the screen before the
+//     composite, under the cards (the play transition's "the card's picture IS the world view"); needScreen() per frame
 //   - costs nothing while no layer is active (overlay.retain() / release())
 // The hook wraps engine.composer.render once (core/* stays untouched); prepare() callbacks run first each frame (the
 // live-art atlas renders there).
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { engine } from '../core/engine';
 
 type Prep = (r: THREE.WebGLRenderer, realDt: number) => void;
+/** layer of the screen portals (drawn in their own pass, before the cards) */
+export const PORTAL_LAYER = 1;
 
 const COMP_VS = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const COMP_FS = /* glsl */`
@@ -37,8 +38,6 @@ void main(){
 class CardOverlay {
   /** cards, shards, arcs: lit HDR, tone-mapped by the composite */
   readonly scene = new THREE.Scene();
-  /** screen-space portals (display-referred; drawn straight onto the frame, under the cards) */
-  readonly portal = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(30, 1, 10, 40000);
   /** viewport in CSS px */
   width = 1; height = 1;
@@ -125,8 +124,9 @@ class CardOverlay {
 
   private ensureEnv(r: THREE.WebGLRenderer) {
     if (this.envReady) return; this.envReady = true;
-    const pm = new THREE.PMREMGenerator(r); const env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
-    this.scene.environment = env; this.scene.environmentIntensity = 0.85;
+    const pm = new THREE.PMREMGenerator(r), studio = studioScene(); const env = pm.fromScene(studio, 0.02).texture; pm.dispose();
+    studio.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } });
+    this.scene.environment = env; this.scene.environmentIntensity = 1;
   }
 
   private afterWorld() {
@@ -141,14 +141,14 @@ class CardOverlay {
       for (const f of this.prep) { try { f(r, dt); } catch (e) { console.error('[cards] prepare', e); } }
       r.setRenderTarget(null); r.toneMapping = THREE.NoToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = false;
       // 1) portals: grab the finished frame, then draw the screen-space windows straight onto it
-      if (this.wantScreen > 0 || this.portal.children.length) {
+      if (this.wantScreen > 0) {
         if (!this.screenTex || this.screenTex.image.width !== this.screenRes.x || this.screenTex.image.height !== this.screenRes.y) {
           this.screenTex?.dispose(); this.screenTex = new THREE.FramebufferTexture(this.screenRes.x, this.screenRes.y);
           this.screenTex.minFilter = THREE.LinearFilter; this.screenTex.magFilter = THREE.LinearFilter; this.screenTex.generateMipmaps = false;
         }
         r.copyFramebufferToTexture(this.screenTex);
         this.wantScreen--;
-        if (this.portal.children.length) { r.autoClear = false; r.render(this.portal, this.camera); }
+        r.autoClear = false; this.camera.layers.set(PORTAL_LAYER); r.render(this.scene, this.camera); this.camera.layers.set(0);
       }
       // 2) the cards: MSAA HDR target
       r.setRenderTarget(this.rt); r.setClearColor(0x000000, 0); r.autoClear = true; r.clear(true, true, false);
@@ -163,5 +163,28 @@ class CardOverlay {
   }
 }
 const _v = new THREE.Vector3();
+
+/** the cards' reflection studio: a dark warm room, a big warm softbox above-left behind the viewer (the faces catch it as
+ *  they tilt toward it), a cool strip rim right-back, a warm kicker left-back, a dim ceiling and table bounce */
+function studioScene() {
+  const s = new THREE.Scene();
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
+    vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec3 vD; void main(){ float y = vD.y;
+      vec3 c = mix(vec3(0.07, 0.05, 0.035), vec3(0.11, 0.1, 0.095), smoothstep(-0.35, 0.15, y));
+      c = mix(c, vec3(0.2, 0.21, 0.23), smoothstep(0.2, 0.95, y));
+      gl_FragColor = vec4(c, 1.0); }` })));
+  const box = (w: number, h: number, x: number, y: number, z: number, col: number, k: number) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m);
+  };
+  box(7, 4.5, -4, 4.5, 9, 0xfff0dc, 4.5);   // key softbox
+  box(14, 1.2, 0, -1.5, 12, 0xffe8d0, 1.2); // a low wide strip in front (keeps faces from going black head-on)
+  box(1.4, 9, 10, 1.5, -4, 0xcfe6ff, 6);    // rim strip
+  box(1.4, 8, -10, 0, -3, 0xffc890, 3);     // warm kicker
+  box(10, 10, 0, 12, 0, 0xfff6ec, 0.9);     // ceiling bounce
+  box(16, 6, 0, -9, 5, 0x6a5040, 0.5);      // table bounce
+  return s;
+}
 
 export const overlay = new CardOverlay();

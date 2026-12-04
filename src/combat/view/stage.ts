@@ -16,7 +16,7 @@ import { damp } from '../../core/util';
 
 const BASE = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const _v = V(), _q = new THREE.Quaternion(), _up = V(0, 1, 0), _m = new THREE.Matrix4();
+const _v = V(), _e = V(), _d = V(), _q = new THREE.Quaternion(), _up = V(0, 1, 0), _fwd = V(0, 0, 1), _m = new THREE.Matrix4(), _wind = new THREE.Vector2();
 const TEX = new Map<string, THREE.Texture>();
 export function pbrTex(dir: string, id: string, suf: string, srgb: boolean, rep = 1) {
   const key = dir + id + suf + rep; let t = TEX.get(key);
@@ -36,6 +36,7 @@ export class Stage {
   island: IslandModel | null = null;
   ships: ShipView[] = [];
   ropes: RopeView[] = [];
+  planks: THREE.Object3D[] = [];
   ring: THREE.Object3D | null = null;
   ground: GroundProvider | null = null;
   center = V();
@@ -59,7 +60,7 @@ export class Stage {
         this.scene.add(m.group); this.island = m;
         m.group.traverse((o) => { const mm = o as THREE.Mesh; if (mm.isMesh) { mm.receiveShadow = true; } });
         this.ocean?.setIslands([islandFromTerrain(m.group)]);
-        const a = m.anchors[A.anchor] ?? m.anchors.spawn ?? V();
+        const an = m.anchors[A.anchor]; const a = (an instanceof THREE.Vector3 ? an : m.anchors.spawn) ?? V();
         this.center.set(a.x + (A.offset?.[0] ?? 0), 0, a.z + (A.offset?.[1] ?? 0));
         const obs: { x: number; z: number; r: number }[] = [];
         for (const c of m.colliders) { const r = c.type === 'circle' ? c.r ?? 0.5 : Math.max(c.w ?? 1, c.d ?? 1) * 0.45; if (Math.hypot(c.x - this.center.x, c.z - this.center.z) < A.radius + r + 2) obs.push({ x: c.x, z: c.z, r }); }
@@ -85,7 +86,7 @@ export class Stage {
     // gangplanks
     const plankMat = pbr('models/ship', 'weathered_planks', 1);
     for (const L of A.links) {
-      if (L.kind === 'plank') this.scene.add(this.plank(L, plankMat));
+      if (L.kind === 'plank') { const o = this.plank(L, plankMat); this.planks.push(o); this.scene.add(o); }
       else this.rope(L);
     }
     if (A.def.kind === 'ring') this.buildRing(A.def.radius);
@@ -168,13 +169,13 @@ export class Stage {
       if (this.ocean) {
         const pose = this.ocean.hullPose(s.x, s.z, 0, m.length, m.beam);
         v.heave = damp(v.heave, pose.y * this.bobScale, 4, dt); v.pitch = damp(v.pitch, pose.pitch * this.bobScale, 4, dt); v.roll = damp(v.roll, pose.roll * this.bobScale + Math.sin(this.t * 0.6 + s.idx * 2) * 0.006, 4, dt);
-        this.ocean.addWake(_v.set(s.x, this.ocean.level ?? 0, s.z), V(0, 0, 1), m.beam, 0.05, m.length, true);
+        this.ocean.addWake(_v.set(s.x, this.ocean.level ?? 0, s.z), _fwd, m.beam, 0.05, m.length, true);
       }
       const g = m.group; g.position.set(s.x, v.heave, s.z); g.rotation.set(0, 0, 0); g.rotateX(-v.pitch); g.rotateZ(v.roll);
       g.updateMatrixWorld(true);
       // rest-frame -> world: world = G * (p - origin)
       v.mat.copy(g.matrixWorld).multiply(_m.makeTranslation(-s.x, 0, -s.z)); v.inv.copy(v.mat).invert();
-      m.setWind?.(new THREE.Vector2(ENV.uWind.value.x, ENV.uWind.value.y), Math.min(1, ENV.uWind.value.length() / 12));
+      m.setWind?.(_wind.set(ENV.uWind.value.x, ENV.uWind.value.y), Math.min(1, ENV.uWind.value.length() / 12));
       m.update(dt, night);
       // sails above the deck hide the fight from the high camera: thin them
       if (v.sails) {
@@ -183,14 +184,16 @@ export class Stage {
       }
     }
     // planks ride between the hulls
-    this.scene.children.forEach((o) => { const L = o.userData.link as Link | undefined; if (!L) return; const va = this.shipView(L.ra), vb = this.shipView(L.rb); if (!va || !vb) return; o.position.y = (va.heave + vb.heave) / 2 + (L.a.y + L.b.y) / 2 + 0.04; });
+    for (const o of this.planks) { const L = o.userData.link as Link; const va = this.shipView(L.ra), vb = this.shipView(L.rb); if (!va || !vb) continue; o.position.y = (va.heave + vb.heave) / 2 + (L.a.y + L.b.y) / 2 + 0.04; }
     // ropes: from the pivot to whoever swings on them, else tied off at the near end
     for (const r of this.ropes) {
       const L = r.link; const top = _v.copy(L.top!);
-      const rider = this.sim.units.find((u) => u.rope && u.rope.link === L);
-      const end = rider ? V(rider.pos.x, rider.pos.y + rider.height * 0.95, rider.pos.z) : (() => { const a = L.a.clone().setY(L.a.y + 1.05); const sv = this.shipView(L.ra); return sv ? a.applyMatrix4(sv.mat) : a; })();
-      r.end.lerp(end, rider ? 1 : Math.min(1, dt * 6));
-      const d = V().subVectors(r.end, top); const len = d.length();
+      let rider = null as (typeof this.sim.units)[number] | null;
+      for (const u of this.sim.units) if (u.rope && u.rope.link === L) { rider = u; break; }
+      if (rider) _e.set(rider.pos.x, rider.pos.y + rider.height * 0.95, rider.pos.z);
+      else { _e.copy(L.a); _e.y += 1.05; const sv = this.shipView(L.ra); if (sv) _e.applyMatrix4(sv.mat); }
+      r.end.lerp(_e, rider ? 1 : Math.min(1, dt * 6));
+      const d = _d.subVectors(r.end, top); const len = d.length();
       r.mesh.position.copy(top); _q.setFromUnitVectors(_up, d.normalize()); r.mesh.quaternion.copy(_q); r.mesh.scale.set(1, len, 1);
     }
     if (this.island) this.island.update(dt, night, focus);

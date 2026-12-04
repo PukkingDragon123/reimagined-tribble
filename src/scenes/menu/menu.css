@@ -1,0 +1,57 @@
+/* SALTCROWN main menu / codex / rewind (scenes/menu). Authored at 1080p px (#ui zoom scales it). */
+.menu-root { position: absolute; inset: 0; pointer-events: none; }
+.menu-root .ui-block, .menu-root button { pointer-events: auto; }
+
+/* ---- title: cast gold letters with a hammered face */
+.menu-title { position: absolute; left: 72px; top: 54px; pointer-events: none; opacity: 0; transform: translateY(-10px); transition: opacity 1.6s ease, transform 1.6s ease; }
+.menu-root.shown .menu-title { opacity: 1; transform: none; }
+.menu-title .t-main { font-family: var(--font-title); font-size: 112px; line-height: 112px; letter-spacing: 10px;
+  background: linear-gradient(180deg, rgba(255, 238, 190, .9) 0%, rgba(255, 220, 140, .2) 38%, rgba(120, 70, 10, .35) 62%, rgba(255, 210, 120, .4) 100%), var(--tex-gold) 0 0 / 320px;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(255, 230, 170, .35)) drop-shadow(0 3px 0 #4a2a06) drop-shadow(0 8px 10px rgba(0, 0, 0, .75)) drop-shadow(0 0 28px rgba(255, 170, 70, .16)); }
+.menu-title .t-sub { margin: 10px 0 0 8px; font-family: var(--font-title); font-size: 32px; line-height: 32px; letter-spacing: 3px; color: #cdb88e;
+  text-shadow: 0 2px 1px rgba(0, 0, 0, .9), 0 4px 12px rgba(0, 0, 0, .8); opacity: .9; }
+
+/* ---- invisible hit targets over the 3D pages (keyboard / pad focus drives the 3D hover) */
+.menu-hit { position: absolute; left: 0; top: 0; margin: 0; padding: 0; border: 0; background: transparent; color: transparent; font-size: 1px;
+  cursor: var(--cursor-hot, pointer); outline: none; transform-origin: 0 0; }
+.menu-hit:focus-visible { outline: none; }
+
+/* the label that eases in beside the focused page (what the page does) */
+.menu-caption { position: absolute; pointer-events: none; font-family: var(--font-title); font-size: 32px; line-height: 32px; letter-spacing: 2px; color: #f3e3bd;
+  text-shadow: 0 2px 1px rgba(0, 0, 0, .95), 0 4px 14px rgba(0, 0, 0, .85), 0 0 22px rgba(255, 170, 80, .22); opacity: 0; transform: translateX(-8px); transition: opacity .25s, transform .25s; white-space: nowrap; }
+.menu-caption.on { opacity: 1; transform: none; }
+.menu-caption small { display: block; margin-top: 8px; font-family: var(--font-mono); font-size: 16px; line-height: 16px; letter-spacing: 1px; color: #bfae8c; }
+
+/* ---- prompts + footer */
+.menu-prompts { position: absolute; right: 48px; bottom: 38px; display: flex; gap: 26px; align-items: center; opacity: 0; transition: opacity 1.2s ease 1s; }
+.menu-root.shown .menu-prompts { opacity: 1; }
+.menu-foot { position: absolute; left: 48px; bottom: 40px; font-family: var(--font-pixel); font-size: 16px; line-height: 16px; letter-spacing: 1px; color: rgba(214, 196, 160, .62);
+  text-shadow: 0 1px 1px #000, 0 2px 6px rgba(0, 0, 0, .8); opacity: 0; transition: opacity 1.2s ease 1.2s; }
+.menu-root.shown .menu-foot { opacity: 1; }
+.menu-farewell { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #050403; pointer-events: auto;
+  font-family: var(--font-title); color: #d9c69c; font-size: 48px; line-height: 48px; text-shadow: 0 3px 10px #000; }
+.menu-farewell small { font-family: var(--font-mono); font-size: 16px; line-height: 16px; color: #8a7a5e; }
+
+/* ---- signing the ledger: a brass letter rail under the book */
+.menu-sign { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 12px; pointer-events: auto;
+  animation: sign-in .5s cubic-bezier(.2, .9, .25, 1.15) both; }
+.menu-sign.shake { animation: sign-shake .35s ease; }
+@keyframes sign-in { from { opacity: 0; transform: translate(-50%, 30px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes sign-shake { 0%, 100% { transform: translateX(-50%); } 25% { transform: translateX(calc(-50% - 8px)); } 75% { transform: translateX(calc(-50% + 8px)); } }
+.menu-sign .sign-head { font-family: var(--font-title); font-size: 48px; line-height: 48px; letter-spacing: 3px; color: #f1dfb6; text-shadow: 0 3px 2px #000, 0 6px 18px rgba(0, 0, 0, .9); }
+.menu-sign .sign-sub { font-family: var(--font-title); font-size: 16px; line-height: 16px; letter-spacing: 2px; color: #c2ad86; text-shadow: 0 2px 2px #000; margin-top: -4px; }
+.menu-sign .sign-name { display: none; }
+.menu-sign .sign-rail { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 980px; padding: 14px 18px; border-radius: 6px;
+  background: var(--tex-walnut) 0 0 / 512px; border: 10px solid transparent; border-image: var(--frame-brass) 20 / 10px round;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .7), inset 0 2px 8px rgba(0, 0, 0, .6); }
+.menu-sign .sign-key { min-width: 40px; height: 40px; padding: 0 8px; border: 0; border-radius: 4px; cursor: var(--cursor-hot, pointer);
+  font-family: var(--font-title); font-size: 16px; line-height: 16px; color: #2a1a0c; letter-spacing: 1px;
+  background: var(--tex-parch) 0 0 / 512px; box-shadow: 0 3px 0 #5a3a18, 0 5px 8px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(90, 60, 20, .4);
+  transform: translateY(0); transition: transform .08s, box-shadow .08s, filter .12s; }
+.menu-sign .sign-key.wide { min-width: 84px; }
+.menu-sign .sign-key.seal { color: #f6e6c0; background: var(--tex-leather-red) 0 0 / 256px; box-shadow: 0 3px 0 #3a0a08, 0 5px 8px rgba(0, 0, 0, .55); }
+.menu-sign .sign-key:hover, .menu-sign .sign-key:focus { filter: brightness(1.12); transform: translateY(-3px); box-shadow: 0 6px 0 #5a3a18, 0 9px 12px rgba(0, 0, 0, .5), 0 0 0 2px #e0b04a; outline: none; }
+.menu-sign .sign-key:active { transform: translateY(2px); box-shadow: 0 1px 0 #5a3a18, 0 2px 4px rgba(0, 0, 0, .5); }
+.menu-sign .sign-prompts { display: flex; gap: 24px; align-items: center; font-family: var(--font-title); font-size: 16px; color: #d6c39b; }
+.menu-sign .sign-hint { font-family: var(--font-mono); font-size: 16px; line-height: 16px; color: #a8987a; text-shadow: 0 1px 2px #000; }

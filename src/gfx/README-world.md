@@ -40,7 +40,9 @@ PropOpts: `seed, v (variant), color, trim, scale, w/d/h/len, lit, text/sign/flag
 GLB-backed props (`props/glb.ts`): barrel, powder_keg, crate (v%2 small/large), chest, bucket, stool, table, bench, cannon, anchor, campfire,
 rock (6 mossy variants, `tint` grey|dark|sand|moss|red), outcrop, pebbles, reef (no collider), sea_stack (`h`), cliff (`h`), driftwood, log,
 stump, cannonball_pile; every other MODELS name is also a plain prop (`prop('compass')`). Kit-built props
-(docks, huts, lighthouse, ribs, fort walls, ruins) use the shared PBR atlas (`tex.ts atlas()`: Poly Haven photo tiles + painted tiles).
+(docks, huts, lighthouse, ribs, fort walls, ruins) use the shared PBR atlas (`tex.ts atlas()`, albedo 4096 + normal / ARM 2048: Poly Haven
+photo tiles, the hero sets `deck wood woodDark beam hull paintWhite paintBlue plaster roof` at 704 px per repeat from 1k sources in
+`public/models/tex1k`, the rest 416 px from 512; plus painted tiles for signs, flags, windows, cards).
 `putModel(ks, info, name, x, y, z, ry, s | [sx, sy, sz], tint?, tilt?)` places a GLB inside a custom builder (non-uniform scale allowed).
 
 Flora (`props/flora.ts`, `props/foliage.ts`): `floraGroup(placements, { shadows })` instances everything in 32 m cells of THREE.LOD (near
@@ -71,15 +73,28 @@ with `setDamage(1)`, heeled, in `extras`). port_brindle, clawhold, mossjaw, furr
 
 ## Ships (`gfx/ship.ts`, presets in `gfx/ship/presets.ts`)
 ```ts
-buildShip(d: ShipDesign | ShipPresetId, o?: { detail?: 'near' | 'far' }): ShipModel
+buildShip(d: ShipDesign | ShipPresetId, o?: { detail?: 'near' | 'far'; figurehead?: boolean }): ShipModel  // figurehead: false = empty slot
 SHIP_PRESETS: starter | marine | magpie | dinghy | sloop | cutter | brig | galleon
+ship.figurehead.add(myCarving)   // slot on the forward face of the stem head: +z forward, +y up the raked stem, userData.size = suggested size (m)
 ```
 ShipModel: `group`, `deckY`, `length`, `beam`, `bounds`, `cellToLocal(x, y)`, `localToCell(p)`, `buoyancyPoints`, `rails: ShipRail[]`
-(`break()/repair()`, index = row*2 + (side>0)), `partObjects` (uid -> anchor), `lanterns`, `fx`, `masts`, `setDamage(0..1 | design.damage)`
+(`break()/repair()`, index = row*2 + (side>0)), `partObjects` (uid -> anchor), `lanterns`, `fx`, `masts`, `figurehead`, `setDamage(0..1 | design.damage)`
 (scorch, sail holes, broken rails), `setWind(dir, strength)`, `update(dt, night)`, `debugGrid()`, `dispose()`.
-Lofted hull + bulwarks (planking runs on), 2k Poly Haven plank sets chosen from `hullColor` (natural / blue / black / painted), copper or tar
-boot-top, gilt trim for gold `trimColor`, linen sails with seams, billow, flutter and backlit translucency, Poly Haven cannon GLB on gun parts.
-Tris: starter ~6.5k, marine (brig) ~12.5k, magpie (galleon) ~16k.
+`design.figurehead`: `gull` (carved in the kit) | `bust` | `whale` | `shark` (Poly Haven statues standing on the knee of the head) | `none`.
+- Hull: lofted hull + bulwarks (planking runs on), 2k Poly Haven plank sets from `hullColor` (natural / blue / black / painted), copper or tar
+  boot-top, wales + painted strake (galleon: 3 wales, gilt strake, closed lower-tier port lids), gilt trim for gold `trimColor`, framed gun ports
+  (cheeks, lintel, hinged lid; cannon / long_nine only), stern windows (glazed lights, moulded frames, sill, cornice; name board on big hulls),
+  rudder with pintle straps, stern lanterns (1 / 2 / 3 by size), knee of the head + head rails (beam >= 5), bitts + windlass or samson post,
+  anchor, rope fenders (small boats), Poly Haven cannon GLB on gun parts.
+- Rig: masts with iron bands and a doubling (cap, trestle / cross trees, D-shaped top on square rigs), fife rail + pin rails with belaying pins
+  and coiled falls, shrouds on deadeyes with three-part lanyards over tarred channels + chain plates, ratlines, futtock + topmast shrouds,
+  backstays, stays, bobstay, bowsprit shrouds, yards (sling, lifts, footropes on stirrups, braces through pendant blocks), gaff gear (jaws, mast
+  hoops, throat / peak halyards, topping lift, 3-part mainsheet on a traveller). Every line is a tube (tarred standing, hemp running rigging);
+  blocks have rope strops and iron eyes.
+- Sails: rough_linen PBR (diff / nor / ARM), seams, tablings + bolt rope, corner patches, reef bands with tied reef points, stitched patches and
+  mildew / salt stains by owner (Grandpa's biscuit patched, Admiralty tidy, Rook vain), billow, flutter, backlit translucency, damage holes.
+Tris (procedural, GLB fittings / deck props excluded): starter 12.4k, marine (brig) 19.7k, magpie (galleon) 24.4k; `detail: 'far'` drops
+rigging hardware, ropes detail and parts.
 
 ## Dev lab
 `#dev=worldlab&what=<view>` (or `/tools/world/lab.html#what=<view>`: boots only this mode, immune to other modules' breakage).

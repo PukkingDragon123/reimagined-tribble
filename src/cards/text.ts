@@ -23,25 +23,29 @@ function blur(a: Float32Array, w: number, h: number, r: number) {
 }
 
 export interface Decal { map: THREE.CanvasTexture; normalMap: THREE.CanvasTexture; aspect: number }
-/** lettering decal: fill colour + alpha, normal map from the coverage (engraved: cut in; emboss: raised) */
-export function letterDecal(text: string, o: { font: string; size: number; fill: string; mode: 'engrave' | 'emboss'; w: number; h: number; pixel?: boolean; spacing?: number; maxW?: number }): Decal {
+export interface LetterOpts { font: string; size: number; fill: string; mode: 'engrave' | 'emboss'; w: number; h: number; pixel?: boolean; spacing?: number; maxW?: number; stroke?: string; strokeW?: number; icon?: HTMLImageElement | null }
+/** lettering decal: real colours + coverage alpha, normal map from the coverage (engrave: cut in; emboss: raised) */
+export function letterDecal(text: string, o: LetterOpts): Decal {
   const W = o.w, H = o.h, c = cv(W, H), g = c.getContext('2d')!;
   let size = o.size;
   const set = () => { g.font = `${size}px ${o.font}`; (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${o.spacing ?? 0}px`; };
   set();
   const maxW = o.maxW ?? W * 0.92;
-  while (g.measureText(text).width > maxW && size > 8) { size -= o.pixel ? 8 : 2; set(); }
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.imageSmoothingEnabled = !o.pixel;
-  g.fillStyle = '#fff'; g.fillText(text, W / 2, H / 2 + size * 0.06);
-  // coverage -> height -> normals
-  const img = g.getImageData(0, 0, W, H), d = img.data, cov = new Float32Array(W * H);
-  for (let i = 0; i < W * H; i++) cov[i] = d[i * 4 + 3] / 255;
-  const hgt = cov.slice(); blur(hgt, W, H, Math.max(1, Math.round(size / 22)));
+  const iw = () => (o.icon ? size * 0.95 + size * 0.22 : 0);
+  while (g.measureText(text).width + iw() > maxW && size > 8) { size -= o.pixel ? 8 : 2; set(); }
+  g.textAlign = 'left'; g.textBaseline = 'middle'; g.imageSmoothingEnabled = !o.pixel;
+  const tw = g.measureText(text).width, total = tw + iw(), x0 = (W - total) / 2, y = H / 2 + size * 0.06;
+  if (o.icon) { const s = size * 0.95; g.imageSmoothingEnabled = true; g.drawImage(o.icon, x0, H / 2 - s / 2, s, s); g.imageSmoothingEnabled = !o.pixel; }
+  const tx = x0 + iw();
+  if (o.stroke) { g.lineJoin = 'round'; g.strokeStyle = o.stroke; g.lineWidth = o.strokeW ?? size * 0.18; g.strokeText(text, tx, y); }
+  g.fillStyle = o.fill; g.fillText(text, tx, y);
+  // coverage -> height -> normals; shade the colours toward the cut walls
+  const img = g.getImageData(0, 0, W, H), d = img.data, hgt = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) hgt[i] = d[i * 4 + 3] / 255;
+  blur(hgt, W, H, Math.max(1, Math.round(size / 22)));
   if (o.mode === 'engrave') for (let i = 0; i < hgt.length; i++) hgt[i] = 1 - hgt[i];
   const nor = heightToNormal(hgt, W, H, size / 9, false);
-  // fill colour with coverage as alpha, a touch darker toward the cut walls
-  const col = new THREE.Color(o.fill), r = col.r * 255, gg = col.g * 255, b = col.b * 255;
-  for (let i = 0; i < W * H; i++) { const k = 0.72 + 0.28 * Math.min(1, hgt[i] * 1.2 + (o.mode === 'engrave' ? 0.3 : 0)); d[i * 4] = r * k; d[i * 4 + 1] = gg * k; d[i * 4 + 2] = b * k; }
+  for (let i = 0; i < W * H; i++) { const k = 0.74 + 0.26 * Math.min(1, (o.mode === 'engrave' ? 1 - hgt[i] : hgt[i]) * 1.4); d[i * 4] *= k; d[i * 4 + 1] *= k; d[i * 4 + 2] *= k; }
   g.putImageData(img, 0, 0);
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
   const normalMap = new THREE.CanvasTexture(nor); normalMap.colorSpace = THREE.NoColorSpace; normalMap.anisotropy = 8;
@@ -53,13 +57,37 @@ export function nameDecal(def: SkillDef): Decal {
   const s = STYLE[def.type].text;
   return letterDecal(def.name, { font: 'Alagard', size: 64, fill: s.fill, mode: s.mode, w: 640, h: 104, spacing: 1 });
 }
-/** the cost number on the gem (NanoPlus, white with a dark cut) */
-export function costDecal(n: number, fill = '#fff8e8'): Decal {
-  return letterDecal(String(n), { font: 'NanoPlus', size: 96, fill, mode: 'emboss', w: 160, h: 128, pixel: true, maxW: 150 });
+/** the cost number on the gem (NanoPlus, light with a dark cut outline) */
+export function costDecal(n: number, fill = '#fff6e0'): Decal {
+  return letterDecal(String(n), { font: 'NanoPlus', size: 96, fill, stroke: '#2a1204', strokeW: 22, mode: 'emboss', w: 176, h: 144, pixel: true, maxW: 168 });
 }
-/** a small stamped stat (power / cooldown) */
-export function statDecal(text: string, fill: string): Decal {
-  return letterDecal(text, { font: 'NanoPlus', size: 48, fill, mode: 'engrave', w: 192, h: 64, pixel: true, maxW: 186 });
+const iconCache = new Map<string, Promise<HTMLImageElement | null>>();
+/** a game-icons glyph as a tinted image */
+export function glyphImage(name: string, color: string): Promise<HTMLImageElement | null> {
+  const k = name + color; let p = iconCache.get(k);
+  if (!p) {
+    p = fetch(url(`ui/glyph/${name}.svg`)).then((r) => r.text()).then((svg) => new Promise<HTMLImageElement | null>((res) => {
+      const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null);
+      im.src = 'data:image/svg+xml;base64,' + btoa(svg.replace(/fill="#000"/g, `fill="${color}"`));
+    })).catch(() => null);
+    iconCache.set(k, p);
+  }
+  return p;
+}
+/** a small stamped stat with its glyph (power / cooldown) */
+export async function statDecal(text: string, fill: string, icon: string, mode: 'engrave' | 'emboss' = 'engrave'): Promise<Decal> {
+  await fontsReady();
+  const im = await glyphImage(icon, fill);
+  return letterDecal(text, { font: 'NanoPlus', size: 48, fill, mode, w: 224, h: 64, pixel: true, maxW: 216, icon: im });
+}
+/** the cooldown count drawn over the picture (white, dark outline); redrawn into the same canvas */
+export function countCanvas(): { canvas: HTMLCanvasElement; tex: THREE.CanvasTexture; draw(n: number): void } {
+  const c = cv(128, 96), g = c.getContext('2d')!, t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return { canvas: c, tex: t, draw(n: number) {
+    g.clearRect(0, 0, 128, 96); g.font = '64px NanoPlus'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineJoin = 'round'; g.strokeStyle = 'rgba(10,6,4,0.95)'; g.lineWidth = 14; g.strokeText(String(n), 64, 50);
+    g.fillStyle = '#f4ead4'; g.fillText(String(n), 64, 50); t.needsUpdate = true;
+  } };
 }
 
 // ------------------------------------------------------------------------------------------------ the back

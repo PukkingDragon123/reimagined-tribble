@@ -307,7 +307,7 @@ export function lighthouse(b: Build) {
 // ---------------------------------------------------------------- night beam (per instance)
 const beamGeo = (() => {
   // a cone along +X from the lamp, soft-edged in the shader by uv.y (radial) and faded by uv.x (along)
-  const g = new THREE.CylinderGeometry(7.5, 0.25, 70, 24, 1, true); g.rotateZ(-Math.PI / 2); g.translate(35, 0, 0);
+  const g = new THREE.CylinderGeometry(3.2, 0.22, 60, 24, 1, true); g.rotateZ(-Math.PI / 2); g.translate(30, 0, 0);
   return g;
 })();
 let beamMat: THREE.ShaderMaterial | null = null;
@@ -318,8 +318,8 @@ function getBeamMat() {
     vertexShader: /* glsl */`varying float vAlong; varying vec3 vN; varying vec3 vV;
       void main() { vAlong = clamp(position.x / 70.0, 0.0, 1.0); vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: /* glsl */`uniform float uLamps; uniform vec3 uCol; varying float vAlong; varying vec3 vN; varying vec3 vV;
-      void main() { float edge = pow(abs(dot(normalize(vN), normalize(vV))), 1.6); float fall = pow(1.0 - vAlong, 2.2) * smoothstep(0.0, 0.04, vAlong);
-        float a = edge * fall * smoothstep(0.25, 0.85, uLamps) * 0.32; gl_FragColor = vec4(uCol * a, a); }`,
+      void main() { float edge = pow(abs(dot(normalize(vN), normalize(vV))), 2.5); float fall = pow(1.0 - vAlong, 2.0) * smoothstep(0.0, 0.03, vAlong);
+        float a = edge * fall * smoothstep(0.25, 0.85, uLamps) * 0.25; gl_FragColor = vec4(uCol * a, a); }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
   });
   return beamMat;

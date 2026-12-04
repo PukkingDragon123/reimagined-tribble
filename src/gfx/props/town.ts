@@ -169,8 +169,11 @@ export const TOWN: Record<string, PropBuilder> = {
     k.box(w + 0.8, 0.08, 2.2, { t: 'drift', c: '#d8d0c0' }, 0, 2.62, pz - 0.05, 0.16);
     k.box(1.6, 0.06, 0.06, { t: 'drift' }, w / 2 - 0.7, 1.05, pz + 0.95);
     info.walk.push({ x: 0, z: pz, w: w + 0.6, d: 2.0, y0: 0.37 });
-    // fishing junk: buoys, rod, net on the wall, egg jar
-    for (let i = 0; i < 3; i++) k.sphere(0.13, 6, 5, { t: 'paintWhite', c: i % 2 ? '#e04030' : '#f4f0e8' }, w / 2 + 0.12, 1.2 + i * 0.35, -0.6 + i * 0.25);
+    // fishing junk: painted wooden net floats hung on lanyards, rod, net on the wall, egg jar
+    const floatP = [[0.001, -0.15], [0.07, -0.13], [0.115, -0.06], [0.125, 0.02], [0.105, 0.09], [0.06, 0.135], [0.03, 0.15], [0.03, 0.19], [0.001, 0.19]];
+    for (let i = 0; i < 3; i++) { const fx = w / 2 + 0.15, fy = 1.2 + i * 0.34, fz = -0.8 - i * 0.24; // clear of the side window
+      k.lathe(floatP, 10, { t: 'paintWhite', c: i % 2 ? '#c8452f' : '#ece6d8' }, fx, fy, fz, 0, 0, (i - 1) * 0.12);
+      k.rod(V(fx, fy + 0.18, fz), V(w / 2 + 0.03, fy + 0.4, fz), 0.008, 3, { t: 'rope' }); }
     ks.cutout.plane(1.4, 1.2, { t: 'net', su: 4, sv: 3.4 }, -w * 0.05, 1.55, -d / 2 - 0.03, 0, Math.PI, 0);
     k.rod(V(w / 2 + 0.2, 0.3, d / 2 + 0.2), V(w / 2 - 0.2, 2.6, d / 2 + 1.0), 0.02, 4, { t: 'bark' });
     k.lathe([[0.001, 0], [0.12, 0], [0.13, 0.22], [0.09, 0.27], [0.1, 0.32], [0.001, 0.32]], 8, { t: 'paintWhite', c: '#d8f0d0' }, w * 0.3, 0.37, pz + 0.4);

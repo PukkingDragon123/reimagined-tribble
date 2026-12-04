@@ -12,13 +12,13 @@ import { CAPTAIN_LOOK, CREW_POOL } from '../data/crew';
 import { ANIMALS } from '../data/animals';
 import type { CharLook, SkillDef, SkillType } from '../data/types';
 import { buildCharacter, type Character } from '../chars/character';
-import { buildCreature, type Creature } from '../chars/creatures';
+import { buildCreature, Creature } from '../chars/creatures';
 import { marineGrunt } from '../chars/presets';
 import { FxSystem } from '../gfx/fx';
 import { model, type ModelName } from '../gfx/models';
 import { overlay } from './overlay';
 
-export const TILE_W = 256, TILE_H = 298, COLS = 8, ROWS = 3;
+export const TILE_W = 256, TILE_H = 304, COLS = 8, ROWS = 3;
 const STAGE_Y = 300, STAGE_GAP = 400;
 
 export interface ArtHandle {
@@ -118,7 +118,25 @@ function performer(def: SkillDef): Who {
   return { look: CAPTAIN_LOOK, weapon: def.id in w ? w[def.id] : undefined, personality: '' };
 }
 type Actor = Character | Creature;
-const isChar = (a: Actor): a is Character => (a as Character).rig !== undefined;
+/** a Bluecoat of ordinary size (giants would dwarf the performer in a portrait frame) */
+function humanMarine(seed: number): CharLook {
+  for (let i = 0; i < 40; i++) { const l = marineGrunt(seed + i * 7); if (l.race === 'human') return l; }
+  return marineGrunt(seed);
+}
+const isChar = (a: Actor): a is Character => !(a instanceof Creature);
+
+// ------------------------------------------------------------------------------------------------ framing
+/** camera position + look point that fit every point in a portrait frustum seen along -toCam (margins in) */
+function fitCamera(pts: THREE.Vector3[], toCam: THREE.Vector3, fovDeg: number, aspect: number, outPos: THREE.Vector3, outLook: THREE.Vector3, mx = 0.1, my = 0.08) {
+  const f = toCam.clone().normalize().negate(), rr = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize(), u = new THREE.Vector3().crossVectors(rr, f);
+  const tv = Math.tan(THREE.MathUtils.degToRad(fovDeg / 2)), tV = tv * (1 - my), tH = tv * aspect * (1 - mx);
+  const X = pts.map((p) => p.dot(rr)), Y = pts.map((p) => p.dot(u)), Z = pts.map((p) => p.dot(f));
+  const need = (c: number, A: number[], t: number) => { let m = -1e9; for (let i = 0; i < A.length; i++) m = Math.max(m, Math.abs(A[i] - c) / t - Z[i]); return m; };
+  const solve = (A: number[], t: number) => { let lo = Math.min(...A), hi = Math.max(...A); for (let k = 0; k < 40; k++) { const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3; if (need(m1, A, t) < need(m2, A, t)) hi = m2; else lo = m1; } return (lo + hi) / 2; };
+  const cx = solve(X, tH), cy = solve(Y, tV), d = Math.max(need(cx, X, tH), need(cy, Y, tV), 1);
+  outPos.copy(rr).multiplyScalar(cx).addScaledVector(u, cy).addScaledVector(f, -d);
+  outLook.copy(outPos).add(f);
+}
 
 // ------------------------------------------------------------------------------------------------ stage
 interface Timer { at: number; f: () => void }
@@ -129,13 +147,14 @@ class Stage {
   readonly cam = new THREE.PerspectiveCamera(30, TILE_W / TILE_H, 0.1, 90);
   readonly rect: THREE.Vector4;
   actor: Actor | null = null; dummy: Character | null = null;
-  users = 0; idleT = 0; visible = false; priority = false; ready = false;
+  users = 0; idleT = 0; visible = false; priority = false; ready = false; private unculled = false;
   t = 0; period = 3; lastRender = -1;
   private mood: Mood; private dome: THREE.Mesh; private timers: Timer[] = [];
   private camPos = new THREE.Vector3(); private camLook = new THREE.Vector3();
   private matchQ: THREE.Quaternion | null = null; private matchK = 0;
   private hits = 0; private anchorObj: THREE.Object3D | null = null; private anchorT = -1;
   private h = 1.8; private ranged = false;
+  private own: { dispose(): void }[] = [];
   readonly base = new THREE.Vector3();
 
   constructor(def: SkillDef, slot: number) {
@@ -150,7 +169,7 @@ class Stage {
     const dm = new THREE.ShaderMaterial({ vertexShader: DOME_VS, fragmentShader: DOME_FS, side: THREE.BackSide, depthWrite: false,
       uniforms: { uZen: { value: new THREE.Color(M.zen) }, uHor: { value: new THREE.Color(M.hor) }, uSea: { value: new THREE.Color(M.sea) }, uSun: { value: new THREE.Color(M.sun) }, uSunDir: { value: new THREE.Vector3(...M.keyDir).normalize() } } });
     this.dome = new THREE.Mesh(w.domeGeo, dm); this.dome.renderOrder = -10; this.dome.frustumCulled = false; this.root.add(this.dome);
-    const dg = new THREE.CircleGeometry(11, 48); dg.rotateX(-Math.PI / 2);
+    const dg = new THREE.CircleGeometry(16, 48); dg.rotateX(-Math.PI / 2); this.own.push(dm, dg);
     const deck = new THREE.Mesh(dg, w.deck); this.root.add(deck);
     // who performs it, on whom
     const who = performer(def);
@@ -163,22 +182,24 @@ class Stage {
       this.actor = ch; this.h = Math.max(1.2, ch.height || 1.8);
     }
     this.root.add(this.actor.root);
-    const s = this.h / 1.8;
+    const s = this.h / 1.8, sk = Math.max(1, s * 0.9, ((this.actor as Creature).radius ?? 0.4) / 0.45);
     if (tgt !== 'self') {
       const ally = tgt === 'ally';
-      const look = ally ? (CREW_POOL.find((c) => c.id === 'pim')?.look ?? CAPTAIN_LOOK) : marineGrunt(3 + slot);
+      const look = ally ? (CREW_POOL.find((c) => c.id === 'pim')?.look ?? CAPTAIN_LOOK) : humanMarine(3 + slot);
       this.dummy = buildCharacter(look, { shadows: false, detail: 2, personality: ally ? 'nervous' : 'guard', seed: 11 + slot });
-      const dx = this.ranged ? 4.6 * Math.max(1, s * 0.8) : ally ? 1.25 * Math.max(1, s) : 1.75 * Math.max(1, s * 0.9), dz = this.ranged ? -1.8 : ally ? 0.25 : -0.15;
-      this.dummy.root.position.set(dx, 0, dz);
+      const ar = (this.actor as Creature).radius ?? 0.35;
+      if (this.ranged) this.dummy.root.position.set(2.3 + ar, 0, -0.9);
+      else if (ally) this.dummy.root.position.set(1.15 * sk, 0, 0.35);
+      else this.dummy.root.position.set(1.45 * sk, 0, -0.25);
       this.root.add(this.dummy.root);
       if (ally) this.dummy.play('kneel', { loop: true });
     }
-    // face each other
-    const tx = this.dummy ? this.dummy.root.position.x : 1, tz = this.dummy ? this.dummy.root.position.z : 0.6;
-    this.actor.root.rotation.y = Math.atan2(tx, tz) - (this.ranged ? 0 : 0.35);
+    // face each other (the performer cheats toward the camera)
+    const tx = this.dummy ? this.dummy.root.position.x : 1, tz = this.dummy ? this.dummy.root.position.z : 1.6;
+    this.actor.root.rotation.y = Math.atan2(tx, tz) - (this.dummy ? 0.45 : 0);
     if (this.dummy) this.dummy.root.rotation.y = Math.atan2(-tx, -tz) + 0.35;
     // contact shadows
-    const blob = (o: THREE.Object3D, r: number) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: w.blob, color: 0x000000, transparent: true, depthWrite: false, opacity: 0.55 })); m.rotation.x = -Math.PI / 2; m.position.set(o.position.x, 0.012, o.position.z); this.root.add(m); };
+    const blob = (o: THREE.Object3D, r: number) => { const g = new THREE.PlaneGeometry(r * 2, r * 2), mt = new THREE.MeshBasicMaterial({ map: w.blob, color: 0x000000, transparent: true, depthWrite: false, opacity: 0.55 }); this.own.push(g, mt); const m = new THREE.Mesh(g, mt); m.rotation.x = -Math.PI / 2; m.position.set(o.position.x, 0.012, o.position.z); this.root.add(m); };
     blob(this.actor.root, Math.max(0.55, ((this.actor as Creature).radius ?? 0.4) * 1.6)); if (this.dummy) blob(this.dummy.root, 0.55);
     // set dressing
     M.props.forEach((p, i) => { const o = model(p, { shadows: false }); o.position.set(i ? 2.6 : -2.4, 0, i ? -3.4 : -2.8); o.rotation.y = i ? -0.5 : 0.7; this.root.add(o); });
@@ -188,22 +209,14 @@ class Stage {
     this.loop();
   }
 
-  /** the camera: melee = 3/4 front on both, ranged = over the shoulder toward the target, self = hero shot */
+  /** the camera: fit performer (and target) in the portrait frame from a 3/4 front view */
   private frame() {
-    const h = this.h, a = this.actor!.root.position, d = this.dummy?.root.position;
-    if (this.ranged && d) {
-      this.camLook.set(a.x + (d.x - a.x) * 0.45, h * 0.62, a.z + (d.z - a.z) * 0.45);
-      this.camPos.set(a.x - 1.35 * h * 0.62, h * 1.02, a.z + 2.65 * h * 0.62);
-    } else if (d) {
-      this.camLook.set((a.x + d.x) * 0.5 - 0.1 * h, h * 0.55, (a.z + d.z) * 0.5);
-      const span = Math.max(d.x - a.x + 1.0, h * 1.25);
-      const dist = (span * 0.62) / Math.tan(THREE.MathUtils.degToRad(15)) / (TILE_W / TILE_H) * 0.82;
-      this.camPos.set(this.camLook.x - dist * 0.22, h * 0.78, this.camLook.z + dist);
-    } else {
-      this.camLook.set(a.x, h * 0.56, a.z);
-      const dist = (h * 0.78) / Math.tan(THREE.MathUtils.degToRad(15));
-      this.camPos.set(a.x + dist * 0.28, h * 0.72, a.z + dist);
-    }
+    const h = this.h, a = this.actor!.root.position, d = this.dummy?.root.position, r = Math.max(0.35, (this.actor as Creature).radius ?? 0.35);
+    const pts = [new THREE.Vector3(a.x - r, 0, a.z), new THREE.Vector3(a.x + r, 0, a.z), new THREE.Vector3(a.x, h * 1.06, a.z), new THREE.Vector3(a.x, 0, a.z + r), new THREE.Vector3(a.x, 0, a.z - r)];
+    // the target may be cropped by the frame edge (its near half stays in): the performer is the subject
+    if (d) { const dh = this.dummy!.height || 1.8, k = this.ranged ? 0.18 : 0; pts.push(new THREE.Vector3(d.x - k, dh * (k ? 0.12 : 0), d.z), new THREE.Vector3(d.x - k, dh * 1.02, d.z)); }
+    const toCam = this.ranged ? new THREE.Vector3(0.04, 0.3, 1) : d ? new THREE.Vector3(-0.12, 0.3, 1) : new THREE.Vector3(0.22, 0.26, 1);
+    fitCamera(pts, toCam, 30, TILE_W / TILE_H, this.camPos, this.camLook);
   }
 
   restart() { this.t = this.period; }
@@ -323,8 +336,13 @@ class Stage {
     w.hemi.color.setHex(M.sky); w.hemi.groundColor.setHex(M.ground); w.hemi.intensity = M.hemiI;
     w.fog.color.setHex(M.fog); w.scene.environmentIntensity = M.env;
     this.place();
+    if (!this.unculled && (isChar(this.actor!) || (this.actor as Creature).loaded)) {
+      this.unculled = true; this.root.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) o.frustumCulled = false; });
+    }
+    for (const st of slots) if (st && st !== this) st.root.visible = false;
     r.setRenderTarget(w.scratch); r.setClearColor(M.fog, 1); r.clear(true, true, false);
     r.render(w.scene, this.cam);
+    for (const st of slots) if (st) st.root.visible = true;
     // copy into the atlas tile
     const x = (this.slot % COLS) * TILE_W, y = Math.floor(this.slot / COLS) * TILE_H;
     w.atlas.viewport.set(x, y, TILE_W, TILE_H); w.atlas.scissor.set(x, y, TILE_W, TILE_H);
@@ -334,7 +352,7 @@ class Stage {
 
   dispose() {
     this.actor?.dispose(); this.dummy?.dispose();
-    this.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry !== world().domeGeo && !(m.geometry as THREE.BufferGeometry).userData?.shared) { if (m.material !== world().deck && (m.material as THREE.Material).dispose && !(o.parent?.name ?? '').startsWith('model:')) (m.material as THREE.Material).dispose(); } });
+    for (const d of this.own) d.dispose();
     this.root.removeFromParent();
   }
 }
@@ -342,6 +360,7 @@ class Stage {
 // ------------------------------------------------------------------------------------------------ scheduler
 const slots: (Stage | null)[] = new Array(COLS * ROWS).fill(null);
 const bySkill = new Map<string, Stage>();
+if (import.meta.env?.DEV) (window as unknown as Record<string, unknown>).__cardArt = { slots, bySkill };
 let rr = 0, hooked = false, frameNo = 0;
 /** tiles rendered per frame besides the priority ones */
 export let artBudget = 2;
@@ -356,11 +375,12 @@ function prepare(r: THREE.WebGLRenderer, dt: number) {
   if (!any) return;
   ensureEnv(r);
   const prevTarget = r.getRenderTarget(), prevCol = r.getClearColor(new THREE.Color()), prevA = r.getClearAlpha();
-  w.fx.update(dt, null as unknown as THREE.Camera);
+  w.fx.update(dt);
   for (const s of slots) if (s && s.users > 0 && s.visible) s.step(dt);
   let n = 0;
-  for (const s of slots) if (s && s.users > 0 && s.visible && (s.priority || !s.ready)) { s.render(r); s.lastRender = frameNo; n++; }
-  for (let k = 0; k < slots.length && n < artBudget + (n > 0 ? 0 : 0); k++) {
+  for (const s of slots) if (s && s.users > 0 && s.visible && s.priority) { s.render(r); s.lastRender = frameNo; }
+  for (const s of slots) if (s && s.users > 0 && s.visible && !s.ready && n < artBudget) { s.render(r); s.lastRender = frameNo; n++; }
+  for (let k = 0; k < slots.length && n < artBudget; k++) {
     rr = (rr + 1) % slots.length; const s = slots[rr];
     if (!s || s.users <= 0 || !s.visible || s.lastRender === frameNo) continue;
     s.render(r); s.lastRender = frameNo; n++;
