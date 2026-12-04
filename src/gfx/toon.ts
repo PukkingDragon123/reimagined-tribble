@@ -4,15 +4,15 @@ import * as THREE from 'three';
 
 const ramps = new Map<string, THREE.DataTexture>();
 /** Nearest-filtered gradient map. bands: brightness steps from shadow to lit. */
-export function gradientMap(bands: number[] = [0.38, 0.72, 1.0]) {
-  const key = bands.join(',');
-  let t = ramps.get(key);
+export function gradientMap(_bands: number[] = []) {
+  // DEPRECATED cel look. Returns a smooth linear ramp so legacy MeshToonMaterials shade like plain Lambert (no bands).
+  let t = ramps.get('smooth');
   if (!t) {
-    const data = new Uint8Array(bands.length * 4);
-    bands.forEach((b, i) => { const v = Math.round(b * 255); data.set([v, v, v, 255], i * 4); });
-    t = new THREE.DataTexture(data, bands.length, 1, THREE.RGBAFormat);
-    t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
-    ramps.set(key, t);
+    const n = 64, data = new Uint8Array(n * 4);
+    for (let i = 0; i < n; i++) { const v = Math.round((i / (n - 1)) * 255); data.set([v, v, v, 255], i * 4); }
+    t = new THREE.DataTexture(data, n, 1, THREE.RGBAFormat);
+    t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true;
+    ramps.set('smooth', t);
   }
   return t;
 }
@@ -28,40 +28,25 @@ export const TOON = {
 export interface ToonOpts { map?: THREE.Texture | null; emissive?: THREE.ColorRepresentation; emissiveIntensity?: number; bands?: number[]; transparent?: boolean; opacity?: number; side?: THREE.Side; rim?: number; vertexColors?: boolean; alphaTest?: number; flatShading?: boolean }
 const cache = new Map<string, THREE.MeshToonMaterial>();
 
-/** Cel material. Cached by params when no map is given, so call freely. */
+/** DEPRECATED name, now realistic: returns a PBR MeshStandardMaterial (owner: no cel shading). Prefer gfx/materials.ts. */
 export function toonMat(color: THREE.ColorRepresentation = 0xffffff, o: ToonOpts = {}): THREE.MeshToonMaterial {
   const key = !o.map ? `${new THREE.Color(color).getHexString()}|${JSON.stringify(o)}` : '';
   if (key && cache.has(key)) return cache.get(key)!;
-  const m = new THREE.MeshToonMaterial({
-    color, map: o.map ?? null, gradientMap: gradientMap(o.bands), transparent: !!o.transparent, opacity: o.opacity ?? 1,
-    side: o.side ?? THREE.FrontSide, vertexColors: !!o.vertexColors, alphaTest: o.alphaTest ?? 0,
+  const m = new THREE.MeshStandardMaterial({
+    color, map: o.map ?? null, roughness: 0.82, metalness: 0, transparent: !!o.transparent, opacity: o.opacity ?? 1,
+    side: o.side ?? THREE.FrontSide, vertexColors: !!o.vertexColors, alphaTest: o.alphaTest ?? 0, flatShading: !!o.flatShading,
   });
   if (o.emissive != null) { m.emissive = new THREE.Color(o.emissive); m.emissiveIntensity = o.emissiveIntensity ?? 1; }
-  const rim = o.rim ?? 1;
-  m.onBeforeCompile = (sh) => applyToonShading(sh, rim);
-  m.customProgramCacheKey = () => 'toon-rim-' + rim;
-  if (key) cache.set(key, m);
-  return m;
+  const out = m as unknown as THREE.MeshToonMaterial;
+  if (key) cache.set(key, out);
+  return out;
 }
 
 /** The shared cel look (cool shadow tint + stepped rim) as a shader patch. Call it from the onBeforeCompile of any
  *  custom material built on MeshToonMaterial so it matches toonMat() exactly (gfx/props worldMat, terrain, sails). */
 export function applyToonShading(sh: { uniforms: Record<string, THREE.IUniform>; fragmentShader: string }, rim = 1) {
-  sh.uniforms.uRimColor = TOON.rimColor; sh.uniforms.uRimStrength = TOON.rimStrength;
-  sh.uniforms.uShadowTint = TOON.shadowTint; sh.uniforms.uShadowTintAmt = TOON.shadowTintAmt;
-  sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform vec3 uRimColor; uniform float uRimStrength; uniform vec3 uShadowTint; uniform float uShadowTintAmt;')
-    .replace('#include <opaque_fragment>', `
-      {
-        float lum = dot(outgoingLight, vec3(0.299,0.587,0.114));
-        float base = max(1e-3, dot(diffuseColor.rgb, vec3(0.299,0.587,0.114)));
-        float shade = clamp(lum / base, 0.0, 1.0);
-        outgoingLight = mix(outgoingLight, outgoingLight * mix(vec3(1.0), uShadowTint * 2.2, uShadowTintAmt), 1.0 - smoothstep(0.35, 0.75, shade));
-        float rimF = pow(1.0 - clamp(dot(normalize(vViewPosition) * -1.0, normal), 0.0, 1.0), 3.0);
-        rimF = step(0.55, rimF) * ${rim.toFixed(2)};
-        outgoingLight += uRimColor * rimF * uRimStrength * diffuseColor.rgb;
-      }
-      #include <opaque_fragment>`);
+  // DEPRECATED: no cel look (owner correction). Intentionally does nothing.
+  void sh; void rim;
 }
 
 /** Shared wind for everything that sways (palms, grass, sails, flags, laundry, banners). Sky/weather code sets
@@ -115,30 +100,17 @@ export function outlineMat(color: THREE.ColorRepresentation = 0x1a1210, width = 
 }
 /** Add ink outlines to every mesh under obj (skips userData.noInk). Works with SkinnedMesh. */
 export function addOutline(obj: THREE.Object3D, color: THREE.ColorRepresentation = 0x1a1210, width = 0.012) {
-  const meshes: THREE.Mesh[] = [];
-  obj.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !m.userData.noInk && !m.userData.isOutline) meshes.push(m); });
-  for (const m of meshes) {
-    const mat = outlineMat(color, width);
-    let o: THREE.Mesh;
-    if ((m as THREE.SkinnedMesh).isSkinnedMesh) {
-      const sm = m as THREE.SkinnedMesh;
-      const s = new THREE.SkinnedMesh(sm.geometry, mat); s.bind(sm.skeleton, sm.bindMatrix); o = s;
-    } else o = new THREE.Mesh(m.geometry, mat);
-    o.userData.isOutline = true; o.castShadow = false; o.receiveShadow = false; o.renderOrder = m.renderOrder;
-    m.add(o);
-  }
+  // DEPRECATED: no ink outlines (owner correction).
+  void color; void width;
   return obj;
 }
-/** Convert any loaded model (GLB) to toon materials, keeping maps/colors. */
+/** Prepare a loaded model (GLB): keeps its realistic PBR materials, enables shadows, optional nearest-filtered maps. */
 export function toonify(obj: THREE.Object3D, o: { shadows?: boolean; nearest?: boolean } = {}) {
   obj.traverse((c) => {
     const m = c as THREE.Mesh;
     if (!m.isMesh || m.userData.isOutline) return;
     const src = m.material as THREE.MeshStandardMaterial;
-    if (src && !(src as any).isMeshToonMaterial && !(src as any).isShaderMaterial) {
-      if (src.map && o.nearest) { src.map.magFilter = THREE.NearestFilter; src.map.needsUpdate = true; }
-      m.material = toonMat(src.color ?? 0xffffff, { map: src.map ?? null, transparent: src.transparent, opacity: src.opacity, alphaTest: src.alphaTest, emissive: src.emissiveMap ? undefined : (src.emissive && src.emissive.getHex() ? src.emissive : undefined) });
-    }
+    if (src?.map && o.nearest) { src.map.magFilter = THREE.NearestFilter; src.map.needsUpdate = true; }
     if (o.shadows !== false) { m.castShadow = true; m.receiveShadow = true; }
   });
   return obj;

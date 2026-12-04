@@ -1,7 +1,7 @@
 # SALTCROWN — engineering + art bible (read fully before coding)
 
 3D pirate crew roguelike for Steam PC (Electron later). Three.js 0.186 + TypeScript + Vite. No external engine.
-Original IP inspired by the *spirit* of big-adventure pirate anime (freedom, comedy, strange races, emotional crews,
+Original IP inspired by the *spirit* of big-adventure pirate stories (freedom, comedy, strange races, emotional crews,
 huge battles). Never copy names/designs from existing works. Everything here is original.
 
 ## Commands
@@ -19,8 +19,8 @@ huge battles). Never copy names/designs from existing works. Everything here is 
 - Own only the files/dirs assigned to you. Shared files (`src/core/*`, `src/data/types.ts`, `src/main.ts`) — read-only
   unless your brief says otherwise; if you need a change, add it in your own file or note it in your report.
 - NEVER lazy primitive shapes (raw boxes/cylinders/spheres stuck together) as final art. Models are professional: custom geometry,
-  lofted/lathed/extruded forms, bevels, trims, wear, detailed textures. Water is realistic (PBR-ish reflection, depth absorption,
-  refraction, SSS crests, foam breakup) with light stylization only. Benchmark: Sea of Thieves / AC Black Flag.
+  lofted/lathed/extruded forms, bevels, trims, wear, detailed textures. Water is realistic (PBR reflection, depth absorption,
+  refraction, SSS crests, foam breakup). Benchmark: Sea of Thieves / AC Black Flag.
 - Asset pipeline: real CC0 assets first (Poly Haven API: api.polyhaven.com) converted to the house style with the owner's tool
   lowpix (repo PukkingDragon123/symmetrical-goggles). No asset? Author a detailed lowpix JSON spec. Credit everything in CREDITS.md.
 - No `any`-soup: types are loose (strict off) but keep public APIs typed.
@@ -37,22 +37,26 @@ huge battles). Never copy names/designs from existing works. Everything here is 
 - `core/save.ts` posters: `makePoster(label)`, `list()`, `rewindTo(id)`, `repair(id)`; tear rules.
 - `core/util.ts`: rng (seeded), lerp, damp, clamp, easing, `tween()` timeline helper.
 - `data/*`: content (types.ts, races, crew, skills/cards, animals, items, islands, story/dialogue). Content lives in data, not in scenes.
-- `gfx/*`: ocean, sky/weather, toon+outline materials, pixel particles, procedural pixel textures, props, island terrain, ship model.
-- `chars/*`: segmented procedural characters (6 races), procedural anims, verlet ragdoll, creatures, portrait renders.
+- `gfx/*`: ocean, sky/weather, realistic PBR materials (materials.ts), pixel particles, textures, props, island terrain, ship model.
+  (gfx/toon.ts is DEPRECATED: do not use toonMat/addOutline in new code.)
+- `chars/*`: Limbo Phobia HumanRig port (6 races), anims, ragdoll, creatures, portrait renders.
 - `ui/*`: theme.css, procedural UI textures, components (panel, scroll, poster, button, dialogue, radial, toast, glyphs), cards, transitions.
 - `scenes/*`: one file (or folder) per Mode: menu, codex, prologue, sail, island(town/ruins/wild/arena), combat, blueprint, training, rewind.
 - `combat/*`: real-time crew battle sim (used by prologue, sail boarding, island fights, arena).
 
-## Art direction
-- Low-poly PS3-era models + crunchy pixel-art textures (64–128px, NearestFilter) + cel shading (3–4 band toon ramp) + ink outlines
-  (inverted hull) on characters/hero props. Cinematic lighting: warm key sun, cool sky fill, rim light, soft PCF shadows, fog, bloom on emissives.
-- Anime-exaggerated proportions, strong silhouettes: every crew member must read from silhouette alone (giant vs tiny, winged, finned, boxy robot).
-- Palette: saturated sea blues/teals, golden sand, warm wood, brass; storms desaturate to slate; night = deep indigo + moonlight + warm lanterns.
-- 2D pixel particles (square points, nearest, limited palette ramps) for sparks/embers/splashes/smoke/leaves/coins.
+## Art direction (OWNER-CORRECTED — overrides anything else)
+- Target look = the owner's **Limbo Phobia** (repo fictional-octo-train): low-poly PS3-era models + **realistic detailed textures**
+  + **realistic lighting**. **NO anime style, NO cel/toon shading, NO ink outlines.**
+- Materials: realistic lit PBR (MeshStandardMaterial/Physical): Poly Haven PBR textures or lowpix pixel-hd textures, normal/roughness.
+- Lighting: physical sun + sky/HDRI env (PMREM), soft shadows, SSAO/GTAO, fog/mist, volumetric shafts, subtle bloom, ACES, filmic grade.
+- Characters: ported from Limbo Phobia's HumanRig (humanRig/humanLooks/humanAnim/humanRagdoll). Races vary in proportion
+  (giants, tiny round cook, winged skyborn, finned gillfolk, brass cogborn) but are rendered realistically.
+- 2D pixel particles are allowed for VFX, coloured/lit to read as real smoke, fire, water.
+- Palette: natural; tropical sea blues, sand, weathered wood, brass; storms slate; night moonlit with warm lantern light.
 - Mood: handcrafted, cinematic, strange, funny, dangerous. Comedy in animation timing and writing; danger in lighting and sound.
-- UI is physical: wood panels, brass fittings, leather straps, stitched paper, scrolls, bounty posters, painted cards, blueprint tables,
-  compass parts. Real shadows, depth/parallax (CSS 3D), buttons press down, paper unrolls. Context-specific UI per activity.
-  Never flat default HTML. Never emoji as icons. Icons are hand-drawn pixel art (canvas/SVG) or 3D renders.
+- UI is physical and realistic: real wood grain, worn brass, stitched leather, aged parchment, bounty posters, blueprint tables,
+  compass parts. Real shadows, depth/parallax, buttons press down, paper unrolls. Context-specific UI per activity.
+  Never flat default HTML. Never emoji. Icons hand-drawn pixel art or 3D renders.
 
 ## World canon (keep consistent)
 - Sea: **the Wide Brine**, ringed by the **Wall of Weather**. Slice region: **the Cradle Shoals**.

@@ -20,6 +20,7 @@ import { slider, toggle, selector } from './controls';
 import { tabs, type Tabs } from './tabs';
 import { confirm } from './modal';
 import { paperSheet } from './textures';
+import { poster } from './poster';
 import { dialogue } from './dialogue';
 
 type View = 'menu' | 'settings';
@@ -65,7 +66,7 @@ class PauseMenu {
     h('i', 'bk-ribbon', book);
     const pages = h('div', 'bk-pages', book);
     const pl = h('div', 'bk-page l on-paper', pages), pr = h('div', 'bk-page r on-paper', pages);
-    pl.style.backgroundImage = pr.style.backgroundImage = `url("${pageTex()}")`;
+    pl.style.backgroundImage = `url("${pageTex(0)}")`; pr.style.backgroundImage = `url("${pageTex(1)}")`;
     this.left = h('div', 'bk-in', pl); this.right = h('div', 'bk-in', pr);
     h('i', 'bk-gutter', pages);
     for (const c of ['tl', 'tr', 'bl', 'br']) h('i', 'bk-corner ' + c, book);
@@ -91,7 +92,7 @@ class PauseMenu {
   private turn(v: View) {
     if (this.busy) return; this.view = v; ui.sfx('page', 0.8);
     const flip = h('div', 'bk-flip' + (v === 'menu' ? ' back' : ''), this.book.querySelector('.bk-pages')!);
-    flip.style.backgroundImage = `url("${pageTex()}")`;
+    flip.style.backgroundImage = `url("${pageTex(v === 'menu' ? 0 : 1)}")`;
     setTimeout(() => this.render(), 180);
     setTimeout(() => flip.remove(), 520);
   }
@@ -114,6 +115,9 @@ class PauseMenu {
     button('Settings', () => this.turn('settings'), { style: 'ink', icon: 'gear', parent: m });
     button('Quit to Menu', () => this.quit(), { style: 'ink', icon: 'flag', parent: m, sound: 'back' });
     const hint = h('div', 'bk-hint', L); hint.append(glyph('pause', { text: 'Resume' }), glyph('confirm', { text: 'Select' }));
+    const tuck = h('div', 'bk-tuck', L); // the captain's own bounty poster, tucked into the log
+    poster({ name: G?.captain?.name || 'Captain', reward: G?.bounty ?? 0, size: 'sm', tilt: 6, seed: 5, label: G ? `Day ${G.day}` : '', parent: tuck });
+    h('i', 'bk-clip', tuck);
     // right page: the run at a glance
     h('div', 'bk-head', R, G ? G.ship.name : 'The Soggy Biscuit');
     const stats = h('div', 'bk-stats', R);
@@ -127,6 +131,14 @@ class PauseMenu {
     const names = G ? [G.captain.name, ...G.crew.filter((c) => !c.dead).map((c) => c.name)] : ['You'];
     for (const n of names.slice(0, 8)) { const r = h('div', 'bk-cm', crew); r.appendChild(icon(n === names[0] ? 'helm' : 'crew', 16)); h('span', '', r, n); }
     if (G?.companions?.length) for (const a of G.companions.slice(0, 3)) { const r = h('div', 'bk-cm', crew); r.appendChild(icon('paw', 16)); h('span', '', r, a.name); }
+    h('div', 'bk-sub', R, 'Ledger');
+    const led = h('div', 'bk-ledger', R);
+    const tally = (label: string, v: number) => { const c = h('div', 'bk-tally', led); h('b', '', c, String(v)); h('span', '', c, label); };
+    const st = G?.stats; tally('Battles', st?.battles ?? 0); tally('Ships taken', st?.shipsStolen ?? 0); tally('Treasure', st?.treasure ?? 0); tally('Rewinds', st?.rewinds ?? 0);
+    if (G?.deals?.length) {
+      h('div', 'bk-sub', R, 'Open deals');
+      for (const d of G.deals.slice(0, 2)) { const r = h('div', 'bk-deal', R); r.appendChild(icon('scroll', 16)); h('span', '', r, `${d.with}: ${d.terms}${d.dueDay ? `  (day ${d.dueDay})` : ''}`); }
+    }
     h('div', 'bk-quote', R, '"Every debt is paid. Every page can be torn."');
   }
   private settingsPages() {
@@ -193,5 +205,6 @@ class PauseMenu {
 }
 export const pauseMenu = new PauseMenu();
 
-let pageUrl = '';
-function pageTex() { if (!pageUrl) pageUrl = paperSheet(270, 330, { tone: 'log', edge: 'clean', seed: 41, stains: 3, vignette: 0.7 }).toDataURL(); return pageUrl; }
+const pageUrl: string[] = [];
+/** a page is 530 x 666 css px: 265 x 333 art px at exactly 2x; each side its own sheet (no twin stains) */
+function pageTex(side: 0 | 1) { return pageUrl[side] || (pageUrl[side] = paperSheet(265, 333, { tone: 'log', edge: 'clean', seed: 41 + side * 17, stains: 3, vignette: 0.7 }).toDataURL()); }

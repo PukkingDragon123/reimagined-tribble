@@ -193,7 +193,7 @@ button.poster:hover, button.poster:focus { transform: rotate(0deg) translateY(-6
 .book .bk-page.l::after { right: 0; background: linear-gradient(90deg, rgba(60, 30, 10, 0), rgba(60, 30, 10, .22) 60%, rgba(30, 14, 4, .55)); }
 .book .bk-page.r::after { left: 0; background: linear-gradient(270deg, rgba(60, 30, 10, 0), rgba(60, 30, 10, .22) 60%, rgba(30, 14, 4, .55)); }
 .book .bk-gutter { position: absolute; left: 50%; top: -6px; bottom: -8px; width: 6px; margin-left: -3px; background: #2a1408; box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); z-index: 2; }
-.book .bk-ribbon { position: absolute; left: 50%; top: -14px; z-index: 7; width: 24px; height: 786px; margin-left: 40px; pointer-events: none; image-rendering: pixelated;
+.book .bk-ribbon { position: absolute; left: 50%; top: -14px; z-index: 7; width: 24px; height: 786px; margin-left: 10px; pointer-events: none; image-rendering: pixelated;
   background: linear-gradient(90deg, #3a0608 0 2px, #6a0e12 2px 6px, #9a1a1c 6px 12px, #c8302a 12px 16px, #9a1a1c 16px 22px, #3a0608 22px);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 16px), 0 100%); filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, .4)); transform-origin: top; animation: ribbon 3.2s ease-in-out infinite alternate; }
 @keyframes ribbon { from { transform: rotate(-.6deg); } to { transform: rotate(.6deg); } }
@@ -231,6 +231,16 @@ button.poster:hover, button.poster:focus { transform: rotate(0deg) translateY(-6
 .book .bk-sub { margin: 26px 0 10px; font-family: var(--font-caps); font-size: 10px; line-height: 10px; letter-spacing: 2px; text-transform: uppercase; color: #8a3a1c; }
 .book .bk-crew { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; }
 .book .bk-cm { display: flex; align-items: center; gap: 8px; font-family: var(--font-title); font-size: 16px; line-height: 16px; color: #2a1810; }
+.book .bk-ledger { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.book .bk-tally { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0 6px; border: 2px solid rgba(90, 58, 28, .35); border-width: 0 0 2px; }
+.book .bk-tally b { font-family: var(--font-title); font-weight: normal; font-size: 32px; line-height: 32px; color: #6a1a14; }
+.book .bk-tally span { font-family: var(--font-caps); font-size: 10px; line-height: 10px; letter-spacing: 1px; text-transform: uppercase; color: #8a5a34; white-space: nowrap; }
+.book .bk-deal { display: flex; align-items: center; gap: 8px; font-family: var(--font-title); font-size: 16px; line-height: 20px; color: #2a1810; margin-bottom: 6px; }
+.book .bk-tuck { position: absolute; right: 54px; bottom: 34px; pointer-events: none; }
+.book .bk-tuck .poster { filter: drop-shadow(0 3px 0 rgba(60, 30, 10, .35)) drop-shadow(0 8px 10px rgba(40, 20, 6, .3)); }
+.book .bk-tuck .ps-pin { display: none; }
+.book .bk-clip { position: absolute; left: 50%; top: -14px; width: 20px; height: 44px; margin-left: -10px; transform: rotate(6deg); z-index: 3;
+  border: 3px solid #8a8e96; border-radius: 10px 10px 8px 8px; box-shadow: inset 0 0 0 2px #d8dce4, 0 2px 0 rgba(20, 10, 4, .5); clip-path: inset(0 0 14px 0); }
 .book .bk-quote { margin-top: auto; font-family: var(--font-hand); font-size: 22px; line-height: 24px; color: #5a3a1c; text-align: center; }
 .book .bk-tabs { position: absolute; top: -46px; left: 40px; right: 40px; justify-content: flex-start; padding: 0; z-index: -1; height: 48px; }
 .book .bk-tabs .tab { height: 42px; padding: 0 14px 6px; }
