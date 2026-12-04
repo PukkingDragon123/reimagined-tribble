@@ -18,6 +18,9 @@ huge battles). Never copy names/designs from existing works. Everything here is 
 - Real sounds only (files copied from the owner's projects, CC0/licensed). Never synthesize music/SFX. See `src/core/audio.ts`.
 - Own only the files/dirs assigned to you. Shared files (`src/core/*`, `src/data/types.ts`, `src/main.ts`) — read-only
   unless your brief says otherwise; if you need a change, add it in your own file or note it in your report.
+- NEVER lazy primitive shapes (raw boxes/cylinders/spheres stuck together) as final art. Models are professional: custom geometry,
+  lofted/lathed/extruded forms, bevels, trims, wear, detailed textures. Water is realistic (PBR-ish reflection, depth absorption,
+  refraction, SSS crests, foam breakup) with light stylization only. Benchmark: Sea of Thieves / AC Black Flag.
 - No `any`-soup: types are loose (strict off) but keep public APIs typed.
 - Performance target: 60fps on a mid GPU at 1080p. Reuse geometries/materials, instance repeated props, no per-frame allocations in hot loops.
 
