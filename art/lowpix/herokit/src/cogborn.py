@@ -109,8 +109,9 @@ def palette(S):
     S.ramp("leather", ["#140a06", "#24120a", "#361c10", "#4a2817", "#5f3520", "#76452b"])
     S.ramp("smoke", ["#2e2d2b", "#4a4845", "#66635f", "#86827c", "#a7a39b"])
     brass_layers = [
-        {"id": "photo", "op": "photo", "src": "polyhaven:metal_plate", "scale": 2.0, "amount": 0.9},
-        {"id": "tarnish", "op": "patches", "scale": 0.7, "threshold": 0.56, "shift": -1.4},
+        {"id": "photo", "op": "photo", "src": "polyhaven:rusty_metal_03", "scale": 3.0, "amount": 0.45},
+        {"id": "hammered", "op": "noise", "scale": 0.25, "amount": 0.35},
+        {"id": "tarnish", "op": "patches", "scale": 0.32, "threshold": 0.6, "shift": -0.8},
         {"id": "patina", "op": "patches", "scale": 0.45, "threshold": 0.8, "ramp": "patina", "tone": 2.2, "faces": ["-top"]},
         {"id": "scratch", "op": "cracks", "scale": 0.5, "width": 0.02, "shift": 1.2},
         {"id": "wear", "op": "wear", "width": 1, "density": 0.45, "shift": 1.8, "post": True},
@@ -122,11 +123,11 @@ def palette(S):
                            "rim": {"light": 1, "dark": 1, "light_shift": 1.6, "dark_shift": -1.2}, "layers": brass_layers})
     S.style("hoop", {"ramp": "brass", "tone": 7.2, "light": 0.55,
                      "rim": {"light": 1, "dark": 1, "light_shift": 1.6, "dark_shift": -1.6},
-                     "layers": brass_layers[:2] + [brass_layers[4]],
+                     "layers": brass_layers[:2] + [brass_layers[5]],
                      "stamps": [{"faces": ["sides"], "at": "center", "art": RIVET, "key": RIVET_KEY}]})
     S.style("copper", {"ramp": "copper", "tone": 4.4, "light": 0.55,
                        "rim": {"light": 1, "dark": 1, "light_shift": 1.6, "dark_shift": -1.2},
-                       "layers": [{"id": "photo", "op": "photo", "src": "polyhaven:metal_plate", "scale": 2.0, "amount": 0.9},
+                       "layers": [{"id": "photo", "op": "photo", "src": "polyhaven:rusty_metal_03", "scale": 3.0, "amount": 0.45},
                                   {"id": "patina", "op": "patches", "scale": 0.4, "threshold": 0.7, "ramp": "patina", "tone": 2.6},
                                   {"id": "wear", "op": "wear", "width": 1, "density": 0.4, "shift": 1.6, "post": True}]})
     S.style("iron", {"ramp": "iron", "tone": 3.4, "light": 0.55,
@@ -149,7 +150,7 @@ def palette(S):
                                    {"id": "scuff", "op": "wear", "width": 1, "density": 0.5, "shift": 1.4}]})
     S.style("grille", {"ramp": "brass", "tone": 4.0, "light": 0.55,
                        "layers": [{"id": "slots", "op": "grille", "rect": [0.08, 0.15, 0.92, 0.85], "period": 2},
-                                  {"id": "photo", "op": "photo", "src": "polyhaven:metal_plate", "scale": 2.0, "amount": 0.8}]})
+                                  {"id": "photo", "op": "photo", "src": "polyhaven:rusty_metal_03", "scale": 3.0, "amount": 0.4}]})
     S.mats.update({
         "brass": {"metal": 0.9, "rough": 0.38, "relief": 1.3, "rough_var": 0.35},
         "patina": {"metal": 0.15, "rough": 0.78, "relief": 1.0},
