@@ -160,7 +160,7 @@ export class AtmoPass extends Pass {
   render(r: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
     const cam = this.camera, depth = readBuffer.depthTexture;
     this.compU.tColor.value = readBuffer.texture;
-    if (!cam || !depth) { this.compU.uAO.value; this.copyThrough(r, writeBuffer, readBuffer); return; }
+    if (!cam || !depth) { this.copyThrough(r, writeBuffer, readBuffer); return; }
     this.t += 1 / 60;
     cam.updateMatrixWorld();
     (this.aoU.uProjInv.value as THREE.Matrix4).copy(cam.projectionMatrixInverse);
@@ -193,10 +193,11 @@ export class AtmoPass extends Pass {
     r.autoClear = ac;
   }
   private copyThrough(r: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
-    this.compU.tColor.value = readBuffer.texture; this.compU.uAO.value; this.compU.uShaftVis.value = 0;
-    const m = this.compU.uMist.value; this.compU.uMist.value = 0;
+    // no depth: nothing but the grade-ready copy (no AO from a stale target, no mist)
+    this.compU.tColor.value = readBuffer.texture; this.compU.uShaftVis.value = 0;
+    const m = this.compU.uMist.value, ao = this.compU.uAO.value; this.compU.uMist.value = 0; this.compU.uAO.value = 0;
     r.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.comp.render(r);
-    this.compU.uMist.value = m;
+    this.compU.uMist.value = m; this.compU.uAO.value = ao;
   }
   dispose() { this.aoRT.dispose(); this.maskRT.dispose(); this.shaftRT.dispose(); this.ao.dispose(); this.mask.dispose(); this.blur.dispose(); this.comp.dispose(); }
 }

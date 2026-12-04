@@ -40,10 +40,20 @@ export interface RacePart {
   variant?: string;
   /** clip started on attach (looping) */
   idle?: string;
+  /**
+   * measured fit: the body section the part was authored on (metres, bone frame, y range relative to the joint).
+   * With x/z0/z1 the part is stretched from it onto the wearer's measured torso; with r (limb radius) and len (bone
+   * length) onto the wearer's limb. Without it the part scales with s and the proportion pass only.
+   */
+  ref?: { y0: number; y1: number; x?: number; z0?: number; z1?: number; r?: number; len?: number };
 }
 
 const U = 1 / 16;
 const M = 'models/herokit/';
+/** The reference body the torso / limb parts were authored on (the stocky cogborn build, s = 1), metres. */
+const REF_CHEST = { y0: -0.01, y1: 0.22, x: 0.19, z0: -0.117, z1: 0.141 };
+const REF_UARM = { y0: -0.12, y1: -0.02, r: 0.0585, len: 0.285 };
+const REF_FARM = { y0: -0.1, y1: 0.02, r: 0.0445, len: 0.25 };
 
 export const RACE_PARTS: RacePart[] = [
   // ---- gillfolk (bases: lionfish, anglerfish)
@@ -54,9 +64,12 @@ export const RACE_PARTS: RacePart[] = [
   { id: 'sky_wings', race: 'skyborn', url: M + 'sky_wings.glb', bone: 'chest', offset: [0, 0, 0], rot: [0, 0, 0], scale: U, fit: 'body', idle: 'folded' },
   // ---- cogborn brass set (bases: robot, pot_golem)
   { id: 'cog_head', race: 'cogborn', url: M + 'cog_head.glb', bone: 'head', offset: [0, 0, 0], rot: [0, 0, 0], scale: U, fit: 'head', replacesHead: true, idle: 'idle' },
-  { id: 'cog_boiler', race: 'cogborn', url: M + 'cog_boiler.glb', bone: 'chest', offset: [0, 0, 0], rot: [0, 0, 0], scale: U, fit: 'body', idle: 'idle' },
-  { id: 'cog_pauldron', race: 'cogborn', url: M + 'cog_pauldron.glb', bone: 'uarmL', offset: [0, 0, 0], rot: [0, 0, 0], scale: U, fit: 'arm', mirror: true },
-  { id: 'cog_piston', race: 'cogborn', url: M + 'cog_piston.glb', bone: 'farmL', offset: [0, 0, 0], rot: [0, 0, 0], scale: U, fit: 'arm', mirror: true, idle: 'idle' },
+  { id: 'cog_boiler', race: 'cogborn', url: M + 'cog_boiler.glb', bone: 'chest', offset: [0, 0, 0], rot: [0, 0, 0], scale: U, fit: 'body', idle: 'idle',
+    ref: REF_CHEST },
+  { id: 'cog_pauldron', race: 'cogborn', url: M + 'cog_pauldron.glb', bone: 'uarmL', offset: [0, 0, 0], rot: [0, 0, 0], scale: U, fit: 'arm', mirror: true,
+    ref: REF_UARM },
+  { id: 'cog_piston', race: 'cogborn', url: M + 'cog_piston.glb', bone: 'farmL', offset: [0, 0, 0], rot: [0, 0, 0], scale: U, fit: 'arm', mirror: true, idle: 'idle',
+    ref: REF_FARM },
   // ---- beastkin heads (bases: ibis_scribe, soul_bull, pipe_otter, rexhood_bunny)
   { id: 'beast_crow', race: 'beastkin', variant: 'crow', url: M + 'beast_crow.glb', bone: 'head', offset: [0, 0, 0], rot: [0, 0, 0], scale: U, fit: 'head', replacesHead: true, idle: 'idle' },
   { id: 'beast_boar', race: 'beastkin', variant: 'boar', url: M + 'beast_boar.glb', bone: 'head', offset: [0, 0, 0], rot: [0, 0, 0], scale: U, fit: 'head', replacesHead: true, idle: 'idle' },
@@ -152,6 +165,46 @@ export function measureHead(c: Boned): HeadBox | null {
   return box;
 }
 
+export interface BoneBox { x: number; z0: number; z1: number; r: number; len: number }
+const boneCache = new WeakMap<THREE.BufferGeometry, Map<string, BoneBox | null>>();
+const CHILD: Record<string, string> = { chest: 'neck', uarmL: 'farmL', uarmR: 'farmR', farmL: 'handL', farmR: 'handR', spine: 'chest' };
+
+/**
+ * Measure a body section in bind pose: vertices skinned mostly to `bone` within y0..y1 metres of its joint (x by the
+ * 98th percentile of |x|, z by the 2nd / 98th percentiles), plus the bone length to its child joint.
+ */
+export function measureBone(c: Boned, bone: string, y0: number, y1: number): BoneBox | null {
+  const mesh = (c as { mesh?: THREE.SkinnedMesh }).mesh;
+  const rest = (c as { dims?: { rest?: Record<string, number[]> } }).dims?.rest;
+  const r0 = rest?.[bone];
+  if (!mesh?.isSkinnedMesh || !r0) return null;
+  const g = mesh.geometry;
+  let m = boneCache.get(g);
+  if (!m) { m = new Map(); boneCache.set(g, m); }
+  const key = bone + ':' + y0 + ':' + y1;
+  if (m.has(key)) return m.get(key) ?? null;
+  const pos = g.getAttribute('position'), si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight');
+  const bi = mesh.skeleton.bones.findIndex((b) => b.name === bone);
+  if (!pos || !si || !sw || bi < 0) { m.set(key, null); return null; }
+  const xs: number[] = [], zs: number[] = [];
+  for (let i = 0; i < pos.count; i++) {
+    let w = 0;
+    for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === bi) w += sw.getComponent(i, k);
+    if (w < 0.5) continue;
+    const y = pos.getY(i) - r0[1];
+    if (y < y0 || y > y1) continue;
+    xs.push(Math.abs(pos.getX(i) - r0[0])); zs.push(pos.getZ(i) - r0[2]);
+  }
+  if (xs.length < 8) { m.set(key, null); return null; }
+  const q = (a: number[], t: number) => { const b = a.slice().sort((u, v) => u - v); return b[Math.min(b.length - 1, Math.max(0, Math.round(t * (b.length - 1))))]; };
+  const x = q(xs, 0.98), z0 = q(zs, 0.02), z1 = q(zs, 0.98);
+  const ch = rest?.[CHILD[bone]];
+  const len = ch ? Math.hypot(ch[0] - r0[0], ch[1] - r0[1], ch[2] - r0[2]) : 0;
+  const box = { x, z0, z1, r: (x + (z1 - z0) / 2) / 2, len };
+  m.set(key, box);
+  return box;
+}
+
 function fitScale(def: RacePart, f: RaceFit, side: 1 | -1): THREE.Vector3 {
   const s = f.s ?? 1, p = f.prop || {};
   const fit = def.fit ?? (def.bone === 'head' ? 'head' : 'none');
@@ -206,7 +259,20 @@ export async function attachRaceParts(character: Boned, what: string | string[],
       holder.rotation.set(def.rot[0], def.rot[1] * side, def.rot[2] * side);
       holder.scale.copy(fitScale(def, fit, side));
       const hb = def.bone === 'head' && !def.replacesHead && (def.fit ?? 'head') === 'head' ? measureHead(character) : null;
-      if (hb) {
+      const rf = def.ref;
+      const mb = rf ? measureBone(character, side === 1 ? def.bone : OTHER(def.bone), rf.y0 * fit.s!, rf.y1 * fit.s!) : null;
+      if (rf && mb) {
+        if (rf.x && rf.z0 !== undefined && rf.z1 !== undefined) {
+          // torso: stretch from the reference chest onto the measured one, front and back faces matched
+          const sx = mb.x / rf.x, sz = (mb.z1 - mb.z0) / (rf.z1 - rf.z0), sy = fit.s! * (fit.prop?.torso ?? 1);
+          holder.scale.set(side * def.scale * sx, def.scale * sy, def.scale * sz);
+          holder.position.z += mb.z0 - rf.z0 * sz;
+        } else if (rf.r) {
+          // limb: thickness from the measured radius, length from the bone
+          const k = mb.r / rf.r, ly = rf.len && mb.len ? mb.len / rf.len : fit.s!;
+          holder.scale.set(side * def.scale * k, def.scale * ly, def.scale * k);
+        }
+      } else if (hb) {
         // stretch the part from the reference skull onto the measured one (per axis), keeping it centred
         const R = REF_HEAD, sx = hb.x / R.x, sy = (hb.y1 - hb.y0) / (R.y1 - R.y0), sz = (hb.z1 - hb.z0) / (R.z1 - R.z0);
         holder.scale.set(side * def.scale * sx, def.scale * sy, def.scale * sz);

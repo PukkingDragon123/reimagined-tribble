@@ -4,7 +4,7 @@
 // authored on the left and mirrored onto the right bones; unlike the original, the mirror gets its own texture
 // space so injuries, tattoos and the watch can differ left and right.
 import type { Dims, BoneName, RegKey } from '../humanModel';
-import type { Seg, GGSpec, Props, BoneKey, SecBone } from './types';
+import type { Seg, GGSpec, Props, BoneKey, SecBone, Dress } from './types';
 
 type Ring = number[]; // [cx, cz, hx, hz]
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -193,6 +193,7 @@ export function planBody(sp: GGSpec, P: Props, opts: PlanOpts): BodyPlan {
   // ================================================================ garment extras
   hairSegs(pl, sp, P, pivots);
   accSegs(pl, sp, P, pivots, tTorso, tArm, bootTop);
+  if (D.race) raceSegs(pl, D.race, P, tTorso);
 
   // ---- mirror the left side onto the right bones / regions (own texture space)
   const out: Seg[] = [];
@@ -505,6 +506,104 @@ function pirateHat(pl: Plan, k: string, P: Props, th: number, yHat: number, pivo
   } else if (k === 'flatcap') {
     add('hatCrown', 'head', 'hat', yb, P.crown + 0.05 * hu, cs(P, yb, th + 0.012 * hu, th + 0.01 * hu), [0, P.hcz + 0.05 * hu, P.hw * 1.12 + th, P.hd * 1.08 + th], { ch: 0.42, caps: 'top' });
     add('visor', 'head', 'hat2', yb - 0.008 * hu, yb + 0.016 * hu, [0, P.zf + 0.1 * hu, P.hw * 0.72, 0.1 * hu], null, { ch: 0.5, rot: { p: [0, yb, P.zf], e: [0.25, 0, 0] } });
+  }
+}
+
+// ================================================================ SALTCROWN race features (interim, until HEROKIT's parts)
+/**
+ * Beastkin muzzles (a boar's blunt snout, a crow's hooked beak, a raccoon's pointed muzzle), ears, tusks and tails;
+ * skyborn folded wings; cogborn antenna and back boiler. Same kit as the body: chamfered prisms on the bones, painted
+ * on the page by the 'race' painter (paint.ts), feather and fur edges alpha-cut.
+ */
+function raceSegs(pl: Plan, R: NonNullable<Dress['race']>, P: Props, tTorso: number) {
+  const hu = P.hu, H = P.H;
+  const add = (part: string, bone: BoneKey, reg: RegKey, y0: number, y1: number, b: Ring, t: Ring | null, o: O = {}) => pl.add(part, bone, 'race', reg, y0, y1, b, t, o);
+  /** a prism grown forward (+z) from the face: local y runs along z, local z maps to -y */
+  const fwd = (part: string, y: number, z0: number, len: number, base: number[], tip: number[], droop: number, o: O = {}) =>
+    add(part, 'head', 'HEAD', z0, z0 + len, [0, y, base[0], base[1]], [0, y + droop, tip[0], tip[1]], { ch: 0.45, caps: 'top', ...o, rot: { p: [0, y, y], e: [Math.PI / 2, 0, 0] } });
+  // a forward prism: rot about (0, y, y) maps local (x, Y, Z) -> (x, y - (Z - y), y + (Y - y)): so Y = z0..z0+len runs along +z,
+  // and the ring's cz (= y) sits at height y
+  const sn = R.snout || '';
+  const ym = (P.noseY + P.mouthY) / 2;
+  const zIn = P.zf - 0.1 * hu;
+  if (sn === 'boar') {
+    fwd('snout', ym, zIn, 0.46 * hu, [0.19 * hu, 0.15 * hu], [0.16 * hu, 0.125 * hu], 0.015 * hu);
+    fwd('snoutDisc', ym + 0.015 * hu, zIn + 0.46 * hu, 0.035 * hu, [0.165 * hu, 0.13 * hu], [0.15 * hu, 0.115 * hu], 0.004 * hu);
+  } else if (sn === 'crow') {
+    fwd('beak', P.noseY + 0.01 * hu, zIn, 0.5 * hu, [0.14 * hu, 0.12 * hu], [0.05 * hu, 0.045 * hu], 0.035 * hu);
+    fwd('beakTip', P.noseY + 0.045 * hu, zIn + 0.5 * hu, 0.16 * hu, [0.05 * hu, 0.045 * hu], [0.008 * hu, 0.012 * hu], 0.07 * hu, { ch: 0.3 });
+  } else if (sn === 'raccoon' || sn === 'dog' || sn === 'cat') {
+    const L = sn === 'cat' ? 0.2 : sn === 'dog' ? 0.42 : 0.36;
+    fwd('snout', ym + 0.01 * hu, zIn, L * hu, [0.16 * hu, 0.12 * hu], [0.06 * hu, 0.05 * hu], 0.03 * hu);
+    fwd('noseTip', ym + 0.04 * hu, zIn + L * hu, 0.04 * hu, [0.055 * hu, 0.045 * hu], [0.03 * hu, 0.025 * hu], 0.004 * hu);
+  }
+  if (R.tusks) {
+    const x = (sn === 'boar' ? 0.17 : 0.12) * hu, z = P.zf + 0.05 * hu, y = P.mouthY - 0.04 * hu;
+    add('tusk', 'head', 'HEAD', y, y + 0.17 * hu, [x, z, 0.028 * hu, 0.028 * hu], [x + 0.03 * hu, z + 0.02 * hu, 0.006 * hu, 0.006 * hu], { ch: 0.4, caps: 'top', mirror: true, rot: { p: [x, y, z], e: [0.55, 0, -0.3] } });
+  }
+  // ears: flat prisms (local y along the ear) on the head bone
+  const ek = R.ears || '';
+  if (ek) {
+    const top = P.crown - 0.04 * hu;
+    if (ek === 'boar') {
+      const x = P.hw * 0.78, y = P.crown - 0.2 * hu, z = P.hcz - 0.02 * hu;
+      add('ear', 'head', 'HAIR', y, y + 0.34 * hu, [x, z, 0.075 * hu, 0.016 * hu], [x, z, 0.012 * hu, 0.01 * hu], { ch: 0.3, mirror: true, rot: { p: [x, y, z], e: [0, -0.35, -2.05] } });
+    } else if (ek === 'round') {
+      const x = P.hw * 0.62, z = P.hcz - 0.04 * hu;
+      add('ear', 'head', 'HAIR', top - 0.02 * hu, top + 0.17 * hu, [x, z, 0.07 * hu, 0.022 * hu], [x, z, 0.045 * hu, 0.016 * hu], { ch: 0.5, mirror: true, rot: { p: [x, top, z], e: [-0.15, 0.1, -0.38] } });
+    } else if (ek === 'pointed') {
+      const x = P.hw * 0.6, z = P.hcz - 0.03 * hu;
+      add('ear', 'head', 'HAIR', top - 0.02 * hu, top + 0.26 * hu, [x, z, 0.07 * hu, 0.02 * hu], [x, z, 0.006 * hu, 0.01 * hu], { ch: 0.3, mirror: true, rot: { p: [x, top, z], e: [-0.1, 0.1, -0.3] } });
+    } else if (ek === 'tuft') {
+      const x = P.hw * 0.55, z = P.hcz - 0.05 * hu;
+      add('ear', 'head', 'HAIR', top - 0.03 * hu, top + 0.3 * hu, [x, z, 0.05 * hu, 0.012 * hu], [x, z, 0.006 * hu, 0.008 * hu], { ch: 0.3, mirror: true, rot: { p: [x, top, z], e: [-0.75, 0.15, -0.35] } });
+    }
+  }
+  // tails on the hips bone, from the small of the back: chains of links, each aimed along a direction
+  const link = (part: string, p: number[], d: number[], L: number, r0: number[], r1: number[], o: O = {}): number[] => {
+    const n = Math.hypot(d[0], d[1], d[2]) || 1, dx = d[0] / n, dy = d[1] / n, dz = d[2] / n;
+    add(part, 'hips', 'SKIRT', p[1], p[1] + L, [p[0], p[2], r0[0], r0[1]], [p[0], p[2], r1[0], r1[1]], { ch: 0.45, caps: 'none', ...o, rot: { p: [p[0], p[1], p[2]], e: [Math.atan2(dz, dy), 0, -Math.asin(dx)] } });
+    return [p[0] + dx * L, p[1] + dy * L, p[2] + dz * L];
+  };
+  const tk = R.tail || '';
+  if (tk) {
+    const y = P.pelvisY - 0.015 * H, z = -(P.hipsZ * 1.02 + tTorso) + 0.006;
+    if (tk === 'curl') {
+      // a pig's corkscrew
+      let q = [0, y, z];
+      const dirs = [[0, 0.3, -1], [0.35, 1, -0.35], [0.25, 0.45, 0.9], [-0.7, -0.25, 0.7], [-0.4, -0.9, -0.3]];
+      dirs.forEach((d, i) => { const r = 0.0075 * H * (1 - i * 0.12); q = link('tail', q, d, 0.024 * H, [r, r], [r * 0.9, r * 0.9], { caps: i === dirs.length - 1 ? 'top' : 'none' }); });
+    } else if (tk === 'fan') {
+      // a crow's fan of tail feathers spread down behind the legs
+      link('tailFan', [0, y + 0.01 * H, z - 0.004 * H], [0, -0.9, -0.42], 0.25 * H, [0.03 * H, 0.008 * H], [0.085 * H, 0.006 * H], { caps: 'both', ch: 0.3 });
+    } else {
+      // ringed / bushy: a thick brush out behind and curling down
+      let q = [0, y, z];
+      q = link('tail', q, [0, -0.35, -1], 0.13 * H, [0.022 * H, 0.022 * H], [0.036 * H, 0.036 * H]);
+      q = link('tail', q, [0.12, -0.85, -0.5], 0.13 * H, [0.036 * H, 0.036 * H], [0.034 * H, 0.034 * H]);
+      link('tailEnd', q, [0.2, -0.98, 0.05], 0.11 * H, [0.034 * H, 0.034 * H], [0.012 * H, 0.012 * H], { caps: 'top' });
+    }
+  }
+  // skyborn: folded wings on the shoulder blades, the primaries hanging to the back of the knees
+  if (R.wings) {
+    const x = 0.052 * H, zb = -(P.chestZ + tTorso) - 0.012 * H, yTop = P.shoulderY + 0.07 * H, yMid = P.waistY - 0.01 * H, yLow = P.kneeY + 0.03 * H;
+    add('wingArm', 'chest', 'PACK', yMid, yTop, [x + 0.012 * H, zb - 0.02 * H, 0.05 * H, 0.016 * H], [x + 0.03 * H, zb - 0.008 * H, 0.03 * H, 0.012 * H], { ch: 0.45, mirror: true, rot: { p: [x, yTop, zb], e: [0.06, -0.25, 0.1] } });
+    add('wingPrim', 'chest', 'PACK', yLow, yMid + 0.02 * H, [x - 0.005 * H, zb - 0.06 * H, 0.04 * H, 0.006 * H], [x + 0.012 * H, zb - 0.022 * H, 0.06 * H, 0.01 * H], { ch: 0.3, mirror: true, rot: { p: [x, yMid, zb], e: [0.1, -0.25, 0.07] } });
+  }
+  // cogborn: an antenna off the crown and a boiler on the back with its stack
+  if (R.cog) {
+    if (R.cog.antenna) {
+      const x = P.hw * 0.42, y = P.crown - 0.03 * hu, z = P.hcz - 0.05 * hu;
+      add('antenna', 'head', 'WATCH', y, y + 0.42 * hu, [x, z, 0.014 * hu, 0.014 * hu], [x, z, 0.01 * hu, 0.01 * hu], { ch: 0.4, caps: 'none' });
+      add('antTip', 'head', 'WATCH', y + 0.42 * hu, y + 0.5 * hu, [x, z, 0.04 * hu, 0.04 * hu], [x, z, 0.03 * hu, 0.03 * hu], { ch: 0.5 });
+      add('antBase', 'head', 'WATCH', y - 0.02 * hu, y + 0.04 * hu, [x, z, 0.045 * hu, 0.045 * hu], [x, z, 0.035 * hu, 0.035 * hu], { ch: 0.45, caps: 'top' });
+    }
+    if (R.cog.boiler) {
+      const zb = -(P.chestZ + tTorso) - 0.004 * H, d = 0.045 * H, y0 = P.waistY - 0.03 * H, y1 = P.shoulderY - 0.01 * H;
+      add('boiler', 'chest', 'PACK', y0, y1, [0, zb - d, 0.06 * H, d], [0, zb - d, 0.058 * H, d * 0.96], { ch: 0.48 });
+      add('boilerCap', 'chest', 'PACK', y1, y1 + 0.012 * H, [0, zb - d, 0.05 * H, d * 0.8], [0, zb - d, 0.035 * H, d * 0.55], { ch: 0.48, caps: 'top' });
+      add('stack', 'chest', 'PACK', y1, y1 + 0.1 * H, [0.035 * H, zb - d * 1.3, 0.012 * H, 0.012 * H], [0.035 * H, zb - d * 1.3, 0.014 * H, 0.014 * H], { ch: 0.45, caps: 'top' });
+    }
   }
 }
 
