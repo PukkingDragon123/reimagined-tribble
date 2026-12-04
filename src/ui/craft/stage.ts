@@ -46,6 +46,8 @@ export interface PropOpts {
   pad?: number | { t?: number; r?: number; b?: number; l?: number };
   /** hanging: the hinge sits this many CSS px above the element's top edge (null = mounted, wobbles in place) */
   hang?: number | null;
+  /** hinge x offset from the element centre (CSS px) */
+  hangX?: number;
   /** react to hover / focus / press (default true) */
   hover?: boolean;
   /** hover lift toward the camera (CSS px) */
@@ -71,6 +73,7 @@ export class Prop {
   /** hinge (hanging) */ hinge = new THREE.Group();
   /** springs move this */ pivot = new THREE.Group();
   /** the builder fills this; rebuilt on resize */ body = new THREE.Group();
+  /** parts that do not swing (the nail a sign hangs from); also rebuilt */ fixed = new THREE.Group();
   /** element size (CSS px, untransformed) */ w = 0; h = 0;
   o: PropOpts; pad = { t: 0, r: 0, b: 0, l: 0 };
   swing = new Spring(0, 5.2, 0.16); lift = new Spring(0, 16, 0.55); sq = new Spring(0, 24, 0.32); wob = new Spring(0, 12, 0.22); tx = new Spring(0, 12, 0.5);
@@ -87,7 +90,7 @@ export class Prop {
     if (o.z != null) this.cv.style.zIndex = String(o.z);
     this.g = this.cv.getContext('2d')!;
     el.classList.add('craft'); el.prepend(this.cv); (el as any).__prop = this;
-    this.root.add(this.hinge); this.hinge.add(this.pivot); this.pivot.add(this.body);
+    this.root.add(this.hinge, this.fixed); this.hinge.add(this.pivot); this.pivot.add(this.body);
     if (o.hover !== false) {
       el.addEventListener('pointerenter', () => { this.hover(true); this.brush(); });
       el.addEventListener('pointerleave', () => this.hover(false));
@@ -113,7 +116,10 @@ export class Prop {
   kick(k = 1) { if (this.o.hang != null) this.swing.kick((Math.random() < 0.5 ? -1 : 1) * 0.9 * k); else this.wob.kick((Math.random() < 0.5 ? -1 : 1) * 4 * k); this.dirty = true; }
   destroy() { this.dead = true; this.sleep(); this.cv.remove(); RO?.unobserve(this.el); delete (this.el as any).__prop; this.el.classList.remove('craft'); }
   /** free GPU resources (rebuilt when it shows again) */
-  sleep() { if (this.asleep) return; this.asleep = true; disposeTree(this.body); this.body.clear(); this.needBuild = true; }
+  sleep() { if (this.asleep) return; this.asleep = true; this.clear(); this.needBuild = true; }
+  private clear() { disposeTree(this.body); this.body.clear(); disposeTree(this.fixed); this.fixed.clear(); }
+  /** hinge x offset from the element centre (CSS px) */
+  get hx() { return this.o.hangX ?? 0; }
 
   // ------------------------------------------------------------ per frame
   step(dt: number): boolean {
@@ -125,7 +131,7 @@ export class Prop {
   render() {
     const el = this.el; const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) return false;
     if (w !== this.w || h !== this.h) { this.w = w; this.h = h; this.needBuild = true; }
-    if (this.needBuild) { disposeTree(this.body); this.body.clear(); this.asleep = false; this.needBuild = false; try { this.build(this); } catch (e) { console.error('[ui] craft build', e); } }
+    if (this.needBuild) { this.clear(); this.asleep = false; this.needBuild = false; try { this.build(this); } catch (e) { console.error('[ui] craft build', e); } }
     const r = studio(); if (!r) return false;
     const P = this.pad, cw = w + P.l + P.r, ch = h + P.t + P.b, dp = devPx();
     const W = Math.max(2, Math.round(cw * dp)), H = Math.max(2, Math.round(ch * dp));
@@ -135,7 +141,7 @@ export class Prop {
     const cx = (rc.left + rc.width / 2) / z, cy = (rc.top + rc.height / 2) / z;
     // pose: hinge above the top edge for hanging things, otherwise the centre
     const hang = this.o.hang;
-    if (hang != null) { this.hinge.position.set(0, h / 2 + hang, 0); this.pivot.position.set(0, -(h / 2 + hang), this.lift.x); this.hinge.rotation.z = this.swing.x; }
+    if (hang != null) { const hx = this.hx; this.hinge.position.set(hx, h / 2 + hang, 0); this.pivot.position.set(-hx, -(h / 2 + hang), this.lift.x); this.hinge.rotation.z = this.swing.x; }
     else { this.hinge.position.set(0, 0, 0); this.pivot.position.set(this.tx.x, 0, this.lift.x); this.hinge.rotation.z = this.wob.x * 0.012; }
     const sq = this.sq.x * 0.01; this.pivot.scale.set(1 - sq * 0.25, 1 - sq * 0.25, Math.max(0.2, 1 + sq * 3));
     this.root.position.set(cx, -cy, 0);
@@ -160,7 +166,8 @@ export class Prop {
   private mirror(_cx: number, _cy: number) {
     const m = this.o.mirror; if (!m) return;
     const hang = this.o.hang; const ang = hang != null ? this.swing.x : this.wob.x * 0.012; const s = (1 - this.sq.x * 0.0025) * (1 + this.lift.x * 0.0035);
-    const t = `${hang != null ? `translate(0px, ${(-(this.h / 2 + hang)).toFixed(1)}px) rotate(${ang.toFixed(4)}rad) translate(0px, ${(this.h / 2 + hang).toFixed(1)}px)` : `translate(${this.tx.x.toFixed(2)}px,0) rotate(${ang.toFixed(4)}rad)`} scale(${s.toFixed(4)})`;
+    const hx = this.hx;
+    const t = `${hang != null ? `translate(${hx}px, ${(-(this.h / 2 + hang)).toFixed(1)}px) rotate(${ang.toFixed(4)}rad) translate(${-hx}px, ${(this.h / 2 + hang).toFixed(1)}px)` : `translate(${this.tx.x.toFixed(2)}px,0) rotate(${ang.toFixed(4)}rad)`} scale(${s.toFixed(4)})`;
     if (t !== this.lastMirror) { this.lastMirror = t; m.style.transform = t; }
   }
 }

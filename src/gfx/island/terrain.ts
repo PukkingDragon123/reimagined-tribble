@@ -253,7 +253,7 @@ function loadArrays(ids: string[], ms: number[] = ids.map(() => 4)): Promise<Arr
     const ims = await Promise.all(ids.map((id) => img(base + id + '_' + suf + '.jpg')));
     // pixel art (house look): each layer resampled onto a ~36 px/m grid (albedo posterised), drawn back with nearest
     g.imageSmoothingEnabled = false;
-    ims.forEach((im, li) => { if (im) { const P = pixelGrid(2048, ms[li], 36) * size / 2048; g.clearRect(0, 0, size, size); g.drawImage(pixelArt(im, Math.max(16, Math.round(P)), { post: srgb }), 0, 0, size, size); data.set(g.getImageData(0, 0, size, size).data, li * size * size * 4); } else for (let q = 0; q < size * size; q++) data.set([...fill, 255], (li * size * size + q) * 4); });
+    ims.forEach((im, li) => { if (im) { const P = pixelGrid(2048, ms[li], 60) * size / 2048; g.clearRect(0, 0, size, size); g.drawImage(pixelArt(im, Math.max(16, Math.round(P)), { post: srgb }), 0, 0, size, size); data.set(g.getImageData(0, 0, size, size).data, li * size * size * 4); } else for (let q = 0; q < size * size; q++) data.set([...fill, 255], (li * size * size + q) * 4); });
     const t = new THREE.DataArrayTexture(data, size, size, ids.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.NearestFilter;
     t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = false; t.needsUpdate = true; return t;
   };

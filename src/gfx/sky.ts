@@ -192,7 +192,7 @@ float hs(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x *
 void main() {
   vec3 d = normalize(vDir);
   // under the sea, every ray that misses the surface (and everything else) ends in the blue: dark below, lighter up
-  if (uUnder > 0.5) { gl_FragColor = vec4(uUnderCol * mix(0.3, 1.0, smoothstep(-0.85, 0.0, d.y)), 1.0); return; }
+  if (uUnder > 0.5) { gl_FragColor = vec4(uUnderCol * mix(0.3, 1.0, smoothstep(-0.85, 0.0, d.y)), 0.995); return; }
   // the painted gradient: a pale band hugging the horizon, deepening to the zenith
   float e = degrees(asin(clamp(d.y, -1.0, 1.0)));
   vec3 c = mix(uHor, uLow, smoothstep(0.0, 4.5, e));
@@ -236,7 +236,7 @@ void main() {
   }
   // lightning lights the cloud deck from inside
   c *= 1.0 + uLightning * 3.0 * smoothstep(-0.02, 0.3, d.y);
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(c, 0.995);   // INK_OFF (gfx/style.ts): never outlined
 }`;
 
 // ------------------------------------------------------------------------------------------------ painted clouds

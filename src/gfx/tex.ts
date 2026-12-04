@@ -822,7 +822,7 @@ export function pixelArt(im: CanvasImageSource, P: number, o: { tint?: string; p
   g.putImageData(id, 0, 0); return c;
 }
 /** pixel-art grid for a repeat of `m` metres drawn at `size` px: the divisor of size closest to ~44 px per metre */
-export function pixelGrid(size: number, m: number, ppm = 44): number {
+export function pixelGrid(size: number, m: number, ppm = 72): number {
   let best = size, bd = 1e9; for (let k = 2; k <= 16; k++) { if (size % k) continue; const P = size / k; const dd = Math.abs(P - m * ppm); if (dd < bd) { bd = dd; best = P; } } return best;
 }
 /** All materials packed into the shared PBR atlas (albedo 4096 sRGB + normal / ARM 2048 linear, same layout): Poly Haven
