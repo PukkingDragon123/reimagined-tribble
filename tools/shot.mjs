@@ -1,7 +1,10 @@
 // Screenshot helper: PORT=5101 node tools/shot.mjs "#dev=sail" out.png [waitMs=6000] [w=1600] [h=900] [actions.json]
 // Starts (or reuses) a vite dev server on PORT, opens headless Chromium (WebGL via SwiftShader), waits, screenshots.
 // Optional actions JSON: [{"key":"Space"},{"wait":500},{"click":[800,450]},{"move":[x,y]},{"down":"KeyW","ms":800},{"shot":"b.png"},{"eval":"js"}]
-import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
+// ESM ignores NODE_PATH: fall back to CJS resolution (finds the pre-installed /opt/node-tools Playwright).
+let chromium;
+try { ({ chromium } = await import('playwright')); } catch { ({ chromium } = createRequire(import.meta.url)('playwright')); }
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 const [hash = '', out = 'shot.png', waitMs = '6000', w = '1600', h = '900', actionsFile] = process.argv.slice(2);
