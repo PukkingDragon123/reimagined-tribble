@@ -38,26 +38,47 @@ export function toonMat(color: THREE.ColorRepresentation = 0xffffff, o: ToonOpts
   });
   if (o.emissive != null) { m.emissive = new THREE.Color(o.emissive); m.emissiveIntensity = o.emissiveIntensity ?? 1; }
   const rim = o.rim ?? 1;
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.uRimColor = TOON.rimColor; sh.uniforms.uRimStrength = TOON.rimStrength;
-    sh.uniforms.uShadowTint = TOON.shadowTint; sh.uniforms.uShadowTintAmt = TOON.shadowTintAmt;
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uRimColor; uniform float uRimStrength; uniform vec3 uShadowTint; uniform float uShadowTintAmt;')
-      .replace('#include <opaque_fragment>', `
-        {
-          float lum = dot(outgoingLight, vec3(0.299,0.587,0.114));
-          float base = max(1e-3, dot(diffuseColor.rgb, vec3(0.299,0.587,0.114)));
-          float shade = clamp(lum / base, 0.0, 1.0);
-          outgoingLight = mix(outgoingLight, outgoingLight * mix(vec3(1.0), uShadowTint * 2.2, uShadowTintAmt), 1.0 - smoothstep(0.35, 0.75, shade));
-          float rimF = pow(1.0 - clamp(dot(normalize(vViewPosition) * -1.0, normal), 0.0, 1.0), 3.0);
-          rimF = step(0.55, rimF) * ${rim.toFixed(2)};
-          outgoingLight += uRimColor * rimF * uRimStrength * diffuseColor.rgb;
-        }
-        #include <opaque_fragment>`);
-  };
+  m.onBeforeCompile = (sh) => applyToonShading(sh, rim);
   m.customProgramCacheKey = () => 'toon-rim-' + rim;
   if (key) cache.set(key, m);
   return m;
+}
+
+/** The shared cel look (cool shadow tint + stepped rim) as a shader patch. Call it from the onBeforeCompile of any
+ *  custom material built on MeshToonMaterial so it matches toonMat() exactly (gfx/props worldMat, terrain, sails). */
+export function applyToonShading(sh: { uniforms: Record<string, THREE.IUniform>; fragmentShader: string }, rim = 1) {
+  sh.uniforms.uRimColor = TOON.rimColor; sh.uniforms.uRimStrength = TOON.rimStrength;
+  sh.uniforms.uShadowTint = TOON.shadowTint; sh.uniforms.uShadowTintAmt = TOON.shadowTintAmt;
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform vec3 uRimColor; uniform float uRimStrength; uniform vec3 uShadowTint; uniform float uShadowTintAmt;')
+    .replace('#include <opaque_fragment>', `
+      {
+        float lum = dot(outgoingLight, vec3(0.299,0.587,0.114));
+        float base = max(1e-3, dot(diffuseColor.rgb, vec3(0.299,0.587,0.114)));
+        float shade = clamp(lum / base, 0.0, 1.0);
+        outgoingLight = mix(outgoingLight, outgoingLight * mix(vec3(1.0), uShadowTint * 2.2, uShadowTintAmt), 1.0 - smoothstep(0.35, 0.75, shade));
+        float rimF = pow(1.0 - clamp(dot(normalize(vViewPosition) * -1.0, normal), 0.0, 1.0), 3.0);
+        rimF = step(0.55, rimF) * ${rim.toFixed(2)};
+        outgoingLight += uRimColor * rimF * uRimStrength * diffuseColor.rgb;
+      }
+      #include <opaque_fragment>`);
+}
+
+/** Shared wind for everything that sways (palms, grass, sails, flags, laundry, banners). Sky/weather code sets
+ *  dir (unit XZ, blowing toward) and strength (0 calm .. 1 storm); time advances with windTick(dt) (gfx/props
+ *  registers it on the engine loop automatically the first time a swaying material is built). */
+export const WIND = {
+  time: { value: 0 },
+  dir: { value: new THREE.Vector2(0.8, 0.6).normalize() },
+  strength: { value: 0.45 },
+  gust: { value: 0 },
+};
+let _gustT = 0;
+export function windTick(dt: number) {
+  WIND.time.value += dt;
+  _gustT += dt;
+  // slow rolling gusts layered on the base strength (0..1)
+  WIND.gust.value = Math.max(0, Math.sin(_gustT * 0.37) * 0.6 + Math.sin(_gustT * 1.13 + 1.7) * 0.4) * 0.5;
 }
 
 const outlineMats = new Map<string, THREE.ShaderMaterial>();
